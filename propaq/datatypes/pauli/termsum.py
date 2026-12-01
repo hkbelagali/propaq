@@ -7,9 +7,9 @@ from qiskit.circuit import Instruction
 from qiskit.quantum_info import SparsePauliOp
 
 from propaq._rust_core import PauliTermSum as _RustPauliTermSum
+from propaq.datatypes.pauli import PauliString
 
 from ..abstract import BitMask
-from .pauli import PauliString
 
 T = TypeVar("T")
 
@@ -177,7 +177,7 @@ class PauliTermSum(_RustPauliTermSum, Generic[T]):
         Arguments:
             instr: The instruction representing the gate, if any (unused; SWAP
                 carries no gate parameters). `None` when called from a non-Qiskit
-                frontend, e.g. propaq.circuits._cirq_gates.
+                frontend, e.g. propaq.circuits.adapters.cirq.
             q_indices: The indices of the qubits the gate acts on.
             n_modes: The total number of qubits in the system.
 

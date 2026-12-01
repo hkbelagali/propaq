@@ -104,8 +104,8 @@ The contract for `terms_fn`:
   `terms_fn(op, q_indices, width, rep)` for Cirq.
 - **Return shape.** A `list[list[tuple[generator, angle]]]`, the same shape
   propaq's own built-in dispatch branches produce (see the `cp` case in
-  `propaq.circuits._gates.gate_terms`, or the `ZZPowGate` case in
-  `propaq.circuits._cirq_gates.cirq_gate_terms`).
+  `propaq.circuits.adapters.gates.gate_terms`, or the `ZZPowGate` case in
+  `propaq.circuits.adapters.cirq.cirq_gate_terms`).
 - **Build generators with the helper.**
   [`pauli_rotation_generator`][propaq.circuits.pauli_rotation_generator] turns an
   \(n\)-qubit Pauli label such as `"XIZ"` into a `(generator, unit coefficient)`

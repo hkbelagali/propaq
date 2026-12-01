@@ -8,7 +8,7 @@
 use num_complex::Complex64;
 use rayon::prelude::*;
 
-use propaq_core::store::{split_planes, Position, TermSum};
+use propaq_core::storage::terms::{split_planes, Position, TermSum};
 
 use crate::mps::{apply_transfer, Environments, Mps};
 
@@ -59,7 +59,11 @@ impl LocalTable {
         // Label 0 must be the identity: the contraction skips such units.
         for s in 0..dim {
             for sp in 0..dim {
-                let want = if s == sp { Complex64::new(1.0, 0.0) } else { ZERO };
+                let want = if s == sp {
+                    Complex64::new(1.0, 0.0)
+                } else {
+                    ZERO
+                };
                 if table.matrix(0)[s * dim + sp] != want {
                     return Err("local matrix of label 0 must be the identity".to_string());
                 }
@@ -145,7 +149,11 @@ fn decode_plane_sites(row: &[Position], plane_span: usize, n_units: usize) -> Ve
 /// Decodes the nonzero units of a raw-word key. Unit `u` owns the bits
 /// `u * bits .. (u + 1) * bits`. `bits` divides 64, so no unit crosses a word.
 pub fn decode_word_sites(words: &[u64], bits: usize, n_units: usize) -> Vec<Site> {
-    let mask: u64 = if bits >= 64 { u64::MAX } else { (1u64 << bits) - 1 };
+    let mask: u64 = if bits >= 64 {
+        u64::MAX
+    } else {
+        (1u64 << bits) - 1
+    };
     let per_word = 64 / bits;
     let mut sites = Vec::new();
     for (wi, &word) in words.iter().enumerate() {

@@ -5,13 +5,20 @@ from typing import TYPE_CHECKING
 from qiskit import QuantumCircuit
 from qiskit.converters import circuit_to_dag
 
+from propaq.circuits.adapters.cirq_symbolic import ParamIndexPool as _CirqParamIndexPool
+from propaq.circuits.adapters.cirq_symbolic import (
+    expand_affine_rotation as _cirq_expand_affine_rotation,
+)
+from propaq.circuits.adapters.gates import MAJORANA, gate_terms
+from propaq.circuits.adapters.qiskit_symbolic import (
+    ParamIndexPool,
+    ParamSource,
+    expand_affine_rotation,
+)
+from propaq.circuits.majorana.rotations import SurrogateMajoranaRotation
+
 from ...datatypes import MajoranaMonomial
-from .._cirq_symbolic import ParamIndexPool as _CirqParamIndexPool
-from .._cirq_symbolic import expand_affine_rotation as _cirq_expand_affine_rotation
-from .._gates import MAJORANA, gate_terms
-from .._qiskit_symbolic import ParamIndexPool, ParamSource, expand_affine_rotation
 from .circuit import MajoranaCircuit
-from .surrogate_rotation import SurrogateMajoranaRotation
 
 if TYPE_CHECKING:
     import cirq
@@ -134,7 +141,7 @@ class SurrogateMajoranaCircuit:
 
         Gates in the native rotation basis (xx_plus_yy, p, rz, rx, ry, cp, x, swap)
         are converted directly. Any other gate is decomposed via Qiskit's
-        transpiler into that basis first (see `propaq.circuits._gates`), which
+        transpiler into that basis first (see `propaq.circuits.adapters.gates`), which
         works for arbitrary unitary gates as long as any free `Parameter`s survive
         the decomposition affinely, at the cost of a `UserWarning` and however many
         rotations the decomposition produces.
@@ -208,7 +215,7 @@ class SurrogateMajoranaCircuit:
         Gates in the native rotation basis (ZPowGate, XPowGate, YPowGate,
         CZPowGate, SWAP, PhasedISwapPowGate) are converted directly. Any other
         gate is decomposed via Cirq's own decomposition protocol into that basis
-        first (see `propaq.circuits._cirq_gates`), which works for arbitrary
+        first (see `propaq.circuits.adapters.cirq`), which works for arbitrary
         unitary gates as long as any free symbols survive the decomposition
         affinely.
 
@@ -231,7 +238,7 @@ class SurrogateMajoranaCircuit:
                 "Cirq support requires the optional 'cirq' extra: pip install propaq[cirq]"
             ) from exc
 
-        from .._cirq_gates import cirq_gate_terms
+        from propaq.circuits.adapters.cirq import cirq_gate_terms
 
         qubits = sorted(circuit.all_qubits())
         qmap = {q: i for i, q in enumerate(qubits)}

@@ -23,8 +23,7 @@ from qiskit.quantum_info import SparsePauliOp, Statevector
 
 from propaq.circuits import MajoranaCircuit, PauliCircuit
 from propaq.datatypes import MajoranaTermSum, PauliTermSum
-from propaq.propagators.majorana import MajoranaPropagator
-from propaq.propagators.pauli import PauliPropagator
+from propaq.propagators.native import MajoranaPropagator, PauliPropagator
 from propaq.truncation import TruncationPolicy
 
 N_QUBITS = 3

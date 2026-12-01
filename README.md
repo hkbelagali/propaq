@@ -63,37 +63,24 @@ pre-commit install
 import numpy as np
 from qiskit import QuantumCircuit
 from qiskit.circuit.library import XXPlusYYGate, RZGate, SwapGate
-from qiskit.quantum_info import SparsePauliOp
 
-from propaq.circuits import MajoranaCircuit
-from propaq.datatypes import MajoranaTermSum
-from propaq.noise import UniformNoiseModel
-from propaq.propagators import MajoranaPropagator
-from propaq.truncation import TruncationPolicy
+from propaq import Circuit, Pauli, Propagator, UniformNoiseModel, WeightTruncator
 
 # Build a random 4-qubit circuit
 qc = QuantumCircuit(4)
 qc.append(XXPlusYYGate(np.pi / 4, 0.0), [0, 1])
 qc.append(RZGate(np.pi / 3), [2])
 qc.append(SwapGate(), [2, 3])
+qc.rx(0.2, 0)
 
-# Observable: sum of single-site X operators
-observable = SparsePauliOp.from_list([
-    ("XIII", 1.0), ("IXII", 1.0), ("IIXI", 1.0), ("IIIX", 1.0)
-])
-
-# Convert to propaq types
-mc = MajoranaCircuit.from_qiskit(qc, n_modes=2 * qc.num_qubits)
-mts = MajoranaTermSum.from_sparse_pauli_op(observable)
-
-# Build propagator with noise and truncation
-prop = MajoranaPropagator(
+observable = sum(Pauli(2 << (2 * site), n_units=4) for site in range(4))
+circuit = Circuit.from_qiskit(qc, basis=Pauli)
+propagator = Propagator(
+    basis=Pauli,
     noise=UniformNoiseModel(damping=0.001),
-    truncation=TruncationPolicy(weight_cutoff=10, coeff_cutoff=1e-5),
+    truncation=WeightTruncator(4),
 )
-
-# Back-propagate and evaluate
-result = prop.expectation_value(mts, mc, initial_state=0)
+result = propagator.expectation_value(observable, circuit, initial_state=0)
 print("Expectation value:", result.expectation_value)
 ```
 

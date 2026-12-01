@@ -5,11 +5,11 @@ import math
 import pytest
 
 from propaq.circuits import PauliCircuit
-from propaq.circuits.pauli.rotation import PauliRotation
+from propaq.circuits.pauli.rotations import PauliRotation
 from propaq.datatypes import PauliString, PauliTermSum
 from propaq.datatypes.abstract import BitMask
 from propaq.noise import UniformNoiseModel
-from propaq.propagators.pauli import PauliPropagator
+from propaq.propagators.native import PauliPropagator
 from propaq.truncation import TruncationPolicy
 
 N = 4  # n_qubits for all tests

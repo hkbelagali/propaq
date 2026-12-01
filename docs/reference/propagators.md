@@ -10,6 +10,8 @@ See the [quickstart](../getting-started/quickstart.md) and the
 ::: propaq.propagators
     options:
       members:
+        - Propagator
+        - SurrogatePropagator
         - PauliPropagator
         - MajoranaPropagator
         - PauliSurrogatePropagator

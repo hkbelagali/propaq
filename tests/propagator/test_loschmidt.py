@@ -5,9 +5,9 @@ Use a Loschmidt echo to test that the Majorana propagator is correctly implement
 import numpy as np
 
 from propaq.circuits import MajoranaCircuit
-from propaq.circuits.majorana.rotation import MajoranaRotation
+from propaq.circuits.majorana.rotations import MajoranaRotation
 from propaq.datatypes import MajoranaMonomial, MajoranaTermSum
-from propaq.propagators.majorana import MajoranaPropagator
+from propaq.propagators.native import MajoranaPropagator
 from propaq.truncation import TruncationPolicy
 
 

@@ -1,24 +1,32 @@
 """Circuit representations and gate parameterizations for propaq."""
 
-from ._gate_validation import GateValidationError as GateValidationError
-from ._gates import GateDecompositionWarning as GateDecompositionWarning
-from ._gates import GateRep as GateRep
-from ._gates import pauli_rotation_generator as pauli_rotation_generator
-from ._qiskit_symbolic import ParamSource as ParamSource
-from ._registry import register_cirq_gate as register_cirq_gate
-from ._registry import register_qiskit_gate as register_qiskit_gate
 from .abstract import AbstractCircuit as AbstractCircuit
 from .abstract import AbstractRotation as AbstractRotation
+from .adapters.gates import GateDecompositionWarning as GateDecompositionWarning
+from .adapters.gates import GateRep as GateRep
+from .adapters.gates import pauli_rotation_generator as pauli_rotation_generator
+from .adapters.qiskit_symbolic import ParamSource as ParamSource
+from .adapters.registry import register_cirq_gate as register_cirq_gate
+from .adapters.registry import register_qiskit_gate as register_qiskit_gate
+from .adapters.validation import GateValidationError as GateValidationError
+from .circuit import Circuit as Circuit
+from .circuit import Parameter as Parameter
+from .circuit import Rotation as Rotation
 from .majorana.circuit import MajoranaCircuit as MajoranaCircuit
-from .majorana.rotation import MajoranaRotation as MajoranaRotation
+from .majorana.rotations import MajoranaRotation as MajoranaRotation
+from .majorana.rotations import (
+    SurrogateMajoranaRotation as SurrogateMajoranaRotation,
+)
 from .majorana.surrogate_circuit import SurrogateMajoranaCircuit as SurrogateMajoranaCircuit
-from .majorana.surrogate_rotation import SurrogateMajoranaRotation as SurrogateMajoranaRotation
 from .pauli.circuit import PauliCircuit as PauliCircuit
-from .pauli.rotation import PauliRotation as PauliRotation
+from .pauli.rotations import PauliRotation as PauliRotation
+from .pauli.rotations import SurrogateRotation as SurrogateRotation
 from .pauli.surrogate_circuit import SurrogatePauliCircuit as SurrogatePauliCircuit
-from .pauli.surrogate_rotation import SurrogateRotation as SurrogateRotation
 
 __all__ = [
+    "Circuit",
+    "Rotation",
+    "Parameter",
     "AbstractCircuit",
     "AbstractRotation",
     "GateDecompositionWarning",

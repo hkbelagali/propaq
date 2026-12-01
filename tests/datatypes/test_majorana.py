@@ -27,26 +27,6 @@ def test_weight_4():
     assert m.weight == 4
 
 
-@pytest.mark.parametrize(
-    "w, expected",
-    [
-        (0, 0),
-        (1, 0),
-        (2, 1),
-        (3, 1),
-        (4, 0),
-        (5, 0),
-        (6, 1),
-        (7, 1),
-        (8, 0),
-    ],
-)
-def test_hermiticity_exp(w, expected):
-    from propaq.datatypes.majorana.majorana import _hermiticity_exp
-
-    assert _hermiticity_exp(w) == expected
-
-
 def test_same_mode_commutes():
     m1 = monomial(1)
     assert m1.commutes_with(m1)

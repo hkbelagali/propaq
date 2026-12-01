@@ -1,7 +1,7 @@
 use super::*;
 use crate::symcoeff::{GateParam, SymbolicCoeff};
 use num_complex::Complex64;
-use propaq_core::coeff::CoeffRepr;
+use propaq_core::algebra::coeff::CoeffRepr;
 
 fn build_shared_model() -> (SurrogateModel, Vec<SymbolicCoeff>, Vec<f64>) {
     let phase = Complex64::new(0.0, -1.0);

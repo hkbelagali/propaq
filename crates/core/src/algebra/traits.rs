@@ -1,26 +1,14 @@
-use num_complex::Complex64;
-///
-/// An abstract class for \(\sum_i c_i B_i\)
-/// where \(B_i\) is a basis element belgonging to
-/// an operator basis (usually Pauli or Majorana)
-/// and \(c_i\) is a coefficient.
-///
+//!
+//! The term type that a `BasisCodec` stores and reports to Python.
+//!
+//! The algebra of a term (commutation, product, trace) is not here.
+//! It lives in the traced `Basis<W>` programs.
+//!
+
 use std::hash::Hash;
 
-use crate::bitset::Bitset;
-
+/// A term type with a size. The engine reads the unit count from it.
 pub trait AbstractTerm: Clone + PartialEq + Eq + Hash + Send + Sync + 'static {
-    fn weight(&self) -> u32;
-    fn commutes_with(&self, other: &Self) -> bool;
-    fn matmul_internal(&self, other: &Self) -> (Complex64, Self);
-    /// `diag_state` represents a single bitstring/Slater determinant
-    fn trace_with_diag_state(&self, diag_state: &Bitset) -> f64;
-    fn to_bytes_vec(&self) -> Vec<u8>;
-    fn partition_key(&self) -> u64;
-    /// Whether this term preserves particle number.
-    fn is_number_preserving(&self) -> bool {
-        false
-    }
+    /// The size of the system this term belongs to (qubits or modes).
     fn system_size(&self) -> u64;
-    fn from_bytes_vec(bytes: &[u8], system_size: u64) -> Self;
 }

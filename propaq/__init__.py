@@ -16,16 +16,25 @@ if isinstance(_readme, str) and _readme:
 
 
 from ._rust_core import Logger as Logger
+from .bases import Dirac as Dirac
+from .bases import Majorana as Majorana
+from .bases import Pauli as Pauli
+from .basis import Basis as Basis
+from .basis import Expansion as Expansion
+from .bits import BitMask as BitMask
 from .circuits import AbstractCircuit as AbstractCircuit
 from .circuits import AbstractRotation as AbstractRotation
+from .circuits import Circuit as Circuit
 from .circuits import GateDecompositionWarning as GateDecompositionWarning
 from .circuits import GateRep as GateRep
 from .circuits import GateValidationError as GateValidationError
 from .circuits import MajoranaCircuit as MajoranaCircuit
 from .circuits import MajoranaRotation as MajoranaRotation
+from .circuits import Parameter as Parameter
 from .circuits import ParamSource as ParamSource
 from .circuits import PauliCircuit as PauliCircuit
 from .circuits import PauliRotation as PauliRotation
+from .circuits import Rotation as Rotation
 from .circuits import SurrogateMajoranaCircuit as SurrogateMajoranaCircuit
 from .circuits import SurrogateMajoranaRotation as SurrogateMajoranaRotation
 from .circuits import SurrogatePauliCircuit as SurrogatePauliCircuit
@@ -57,6 +66,7 @@ from .log_parser import TruncationEvent as TruncationEvent
 from .models import MajoranaSurrogateModel as MajoranaSurrogateModel
 from .models import PauliSurrogateModel as PauliSurrogateModel
 from .models import VariationalSurrogateModel as VariationalSurrogateModel
+from .noise import BasisNoise as BasisNoise
 from .noise import GateNoiseModel as GateNoiseModel
 from .noise import NativeNoiseModel as NativeNoiseModel
 from .noise import NoiseModel as NoiseModel
@@ -68,6 +78,8 @@ from .propagators import MajoranaSurrogatePropagator as MajoranaSurrogatePropaga
 from .propagators import PauliPropagator as PauliPropagator
 from .propagators import PauliSurrogatePropagator as PauliSurrogatePropagator
 from .propagators import PropagationResult as PropagationResult
+from .propagators import Propagator as Propagator
+from .propagators import SurrogatePropagator as SurrogatePropagator
 from .truncation import CoefficientTruncator as CoefficientTruncator
 from .truncation import FrequencyTruncationPolicy as FrequencyTruncationPolicy
 from .truncation import FrequencyTruncator as FrequencyTruncator

@@ -9,20 +9,19 @@
 //! per-basis loops it replaces.
 //!
 
-use pyo3::prelude::*;
+use crate::error::{Error, Result};
 
-use crate::basis::Basis;
-use crate::coeff::CoeffRepr;
-use crate::noise_resolver::{resolve_noise, retabulate, NoiseTable, ResolvedNoise, PYTHON_TERM_HOOK};
-use crate::operator_index::{OperatorIndex, Pos};
-use crate::partitioned_termsum::{PartitionedTermSum, PhaseStats};
-use crate::progress::Progress;
-use crate::results::PropagationResult;
-use crate::strings::BasisString;
-use crate::noise::KeyTable;
-use crate::term_kernel::{Depends, LayerContext, NoiseKernel, TermView};
-use crate::termsum::EmitCutoff;
-use crate::truncators::ResolvedConfig;
+use crate::algebra::basis::Basis;
+use crate::algebra::coeff::CoeffRepr;
+use crate::algebra::strings::BasisString;
+use crate::engine::distributed::{PartitionedTermSum, PhaseStats};
+use crate::engine::partition::EmitCutoff;
+use crate::engine::progress::Progress;
+use crate::engine::results::PropagationResult;
+use crate::policy::noise::KeyTable;
+use crate::policy::noise_resolver::{retabulate, NoiseTable, ResolvedNoise};
+use crate::policy::term_kernel::{Depends, LayerContext, NoiseKernel, TermView};
+use crate::storage::operator_index::Pos;
 
 /// Inline row width the store starts at when nothing bounds a term's support.
 pub const INITIAL_INLINE_POSITIONS: usize = 24;
@@ -49,6 +48,7 @@ pub struct RunGate<C: CoeffRepr> {
     /// Position of the originating qiskit instruction, when there was one.
     pub qiskit_gate_idx: Option<usize>,
     pub generator: Vec<u64>,
+    pub generator_phase: num_complex::Complex64,
     pub angle: C::GateParam,
 }
 
@@ -90,7 +90,7 @@ pub struct RunInputs<'a, C: CoeffRepr> {
     pub diag_state: Option<&'a [u64]>,
     pub want_terms: bool,
     pub log_gates: bool,
-    pub progress: Option<&'a Progress>,
+    pub progress: Option<&'a dyn Progress>,
 }
 
 /// Copies raw words into a key. Extra words are dropped, missing ones are zero.
@@ -102,8 +102,8 @@ pub fn key_from_words<const W: usize>(words: &[u64]) -> BasisString<W> {
     BasisString::from_words(w)
 }
 
-fn runtime_err(e: impl ToString) -> PyErr {
-    pyo3::exceptions::PyRuntimeError::new_err(e.to_string())
+fn runtime_err(e: impl ToString) -> Error {
+    Error::Runtime(e.to_string())
 }
 
 /// What a hook learns about the gate that just ran.
@@ -124,6 +124,7 @@ pub struct GateCtx {
 pub trait GateHook<C: CoeffRepr>: Sync {
     /// False for a hook that does nothing. The loop skips the calls.
     const ACTIVE: bool = true;
+    const MANAGES_TRUNCATION: bool = false;
 
     /// Called after each gate, with the operator.
     fn after_gate<A, P, const W: usize>(
@@ -136,19 +137,26 @@ pub trait GateHook<C: CoeffRepr>: Sync {
     {
     }
 
-    /// Called once, after the last gate. `inline_positions` is the row width of the run.
-    fn finish<A, P, const W: usize>(
+    fn after_noise<A, P, const W: usize>(
         &self,
         _op: &mut PartitionedTermSum<C, P, W>,
-        _n_units: usize,
+        _ctx: &GateCtx,
     ) where
         A: Basis<W>,
         P: Pos,
     {
     }
 
+    /// Called once, after the last gate. `inline_positions` is the row width of the run.
+    fn finish<A, P, const W: usize>(&self, _op: &mut PartitionedTermSum<C, P, W>, _n_units: usize)
+    where
+        A: Basis<W>,
+        P: Pos,
+    {
+    }
+
     /// Advances the progress bar. The default shows the term count.
-    fn tick(&self, progress: &Progress, advance: usize, n_terms: usize) {
+    fn tick(&self, progress: &dyn Progress, advance: usize, n_terms: usize) {
         progress.tick(advance, n_terms);
     }
 }
@@ -179,7 +187,7 @@ impl<A: Basis<W>, const W: usize> NoiseKernel for KeyedKernel<A, W> {
 }
 
 /// Runs one circuit at a fixed storage width.
-pub fn run_at_width<A, C, const W: usize, P>(inp: &RunInputs<'_, C>) -> PyResult<RunOutput<C>>
+pub fn run_at_width<A, C, const W: usize, P>(inp: &RunInputs<'_, C>) -> Result<RunOutput<C>>
 where
     A: Basis<W>,
     C: CoeffRepr,
@@ -192,7 +200,7 @@ where
 pub fn run_at_width_hooked<A, C, H, const W: usize, P>(
     inp: &RunInputs<'_, C>,
     hook: &H,
-) -> PyResult<RunOutput<C>>
+) -> Result<RunOutput<C>>
 where
     A: Basis<W>,
     C: CoeffRepr,
@@ -201,23 +209,39 @@ where
 {
     let n_units = inp.n_units;
     let noise = inp.noise;
-    let mut cutoff = inp.cutoff.clone();
+    let mut cutoff = if H::MANAGES_TRUNCATION {
+        inp.cutoff.lossless()
+    } else {
+        inp.cutoff.clone()
+    };
+    if matches!(noise, Some(ResolvedNoise::BasisAction(_))) && !A::HAS_NOISE_ACTION {
+        return Err(runtime_err("this basis has no compiled noise method"));
+    }
     if matches!(noise, Some(ResolvedNoise::KeyTable(_))) && !<A as Basis<W>>::HAS_NOISE_KEY {
         return Err(runtime_err(
             "this basis has no noise_key program, so a KeyedNoiseModel cannot apply",
         ));
     }
     let n_layers = inp.layers.len() as u32;
-    let inline_positions = match cutoff.max_weight {
-        Some(w) => OperatorIndex::<P, W>::inline_width_for_support_cutoff(w as usize),
-        None => INITIAL_INLINE_POSITIONS.min(2 * n_units),
+    let key_bits = A::BITS_PER_UNIT.saturating_mul(n_units).min(W * 64);
+    let position_bound = if cutoff.min_terms.is_none() {
+        cutoff.max_weight.and_then(|weight| {
+            A::MAX_POSITIONS_PER_WEIGHT
+                .map(|scale| scale.saturating_mul(weight as usize).min(key_bits))
+        })
+    } else {
+        None
     };
-    let adaptive_width = cutoff.max_weight.is_none();
+    let inline_positions = position_bound
+        .unwrap_or(INITIAL_INLINE_POSITIONS.min(key_bits))
+        .max(1);
+    let adaptive_width = position_bound.is_none();
     let mut op: PartitionedTermSum<C, P, W> =
         PartitionedTermSum::with_inline_positions(n_units, inp.partitions, inline_positions);
 
     // Clifford frames only exist for the +-1 class.
-    if <A as Basis<W>>::BRANCHES > 2
+    if !<A as Basis<W>>::SUPPORTS_FRAME
+        || <A as Basis<W>>::HAS_ACTION
         || <A as Basis<W>>::HAS_KEEP
         || cutoff.depends_on_key()
         || noise.is_some_and(ResolvedNoise::depends_on_key)
@@ -225,13 +249,21 @@ where
         op.set_defer_cliffords(false);
     }
     for (words, coeff) in inp.observable {
-        let (key, c) = (key_from_words::<W>(words), coeff.clone());
-        if !cutoff.admits_initial::<A, C, W>(&key, &c, n_units) {
+        let (key, c) = (
+            A::canonical_key(&key_from_words::<W>(words), n_units),
+            coeff.clone(),
+        );
+        if !c.is_nonzero() {
             continue;
         }
         op.add(&key, c).map_err(runtime_err)?;
     }
 
+    op.retain::<A>(|_, c| c.is_nonzero()).map_err(runtime_err)?;
+    let initial_cutoff = inp.cutoff.at_size(op.len());
+    op.retain::<A>(|key, c| initial_cutoff.admits_initial::<A, C, W>(key, c, n_units))
+        .map_err(runtime_err)?;
+    drop(initial_cutoff);
     let mut n_terms = Vec::new();
     let mut gate_records: Vec<GateRecord> = Vec::new();
     let mut gate_idx = 0usize;
@@ -240,12 +272,42 @@ where
         cutoff.layer = LayerContext::new(layer_idx as u32, n_layers);
         if let Some(noise) = noise {
             match noise {
+                ResolvedNoise::BasisAction(strength) => {
+                    op.apply_noise_action::<A>(*strength, &cutoff)
+                        .map_err(runtime_err)?;
+                }
+                ResolvedNoise::UniformRate(rate) => {
+                    let mut factors = std::collections::HashMap::new();
+                    op.try_scale_by_weight::<A, std::convert::Infallible>(|w| {
+                        Ok(*factors.entry(w).or_insert_with(|| (-rate * w as f64).exp()))
+                    })
+                    .unwrap();
+                }
+                ResolvedNoise::WeightCallback(factor) => {
+                    let mut factors = std::collections::HashMap::new();
+                    op.try_scale_by_weight::<A, crate::error::Error>(|w| {
+                        if let Some(value) = factors.get(&w) {
+                            return Ok(*value);
+                        }
+                        let value = factor(w)?;
+                        factors.insert(w, value);
+                        Ok(value)
+                    })?;
+                }
                 ResolvedNoise::WeightTable(table) => {
                     op.scale_by_weight::<A>(|w| table[(w as usize).min(table.len() - 1)]);
                 }
                 ResolvedNoise::LayeredWeightTable(kernel) => {
-                    retabulate(kernel.as_ref(), A::KIND, n_units, cutoff.layer, &mut layer_table);
-                    op.scale_by_weight::<A>(|w| layer_table[(w as usize).min(layer_table.len() - 1)]);
+                    retabulate(
+                        kernel.as_ref(),
+                        A::KIND,
+                        n_units,
+                        cutoff.layer,
+                        &mut layer_table,
+                    );
+                    op.scale_by_weight::<A>(|w| {
+                        layer_table[(w as usize).min(layer_table.len() - 1)]
+                    });
                 }
                 ResolvedNoise::TermKernel(kernel) => {
                     op.scale_by_key::<A>(kernel.as_ref(), cutoff.layer);
@@ -257,24 +319,36 @@ where
                     };
                     op.scale_by_key::<A>(&kernel, cutoff.layer);
                 }
-                ResolvedNoise::PythonTerm(model) => Python::attach(|py| -> PyResult<()> {
-                    let model = model.bind(py);
-                    op.try_scale_by_key::<A, PyErr>(|key, weight| {
-                        model
-                            .call_method1(
-                                PYTHON_TERM_HOOK,
-                                (A::KIND.as_u32(), key.words().to_vec(), n_units, weight),
-                            )?
-                            .extract()
-                    })
-                })?,
+                ResolvedNoise::TermCallback(factor) => {
+                    op.try_scale_by_key::<A, crate::error::Error>(|key, weight| {
+                        factor(key.words(), weight)
+                    })?;
+                }
             }
-            op.reclaim::<A>(&cutoff).map_err(runtime_err)?;
+            if !matches!(noise, ResolvedNoise::BasisAction(_)) {
+                op.reclaim::<A>(&cutoff).map_err(runtime_err)?;
+            }
+        }
+        if noise.is_some() && H::ACTIVE {
+            hook.after_noise::<A, P, W>(
+                &mut op,
+                &GateCtx {
+                    gate_idx,
+                    layer_idx,
+                    qiskit_gate_idx: None,
+                    rotate_ms: 0.0,
+                },
+            );
         }
         if adaptive_width {
             op.repack_if_overflowing(OVERFLOW_REPACK_THRESHOLD);
         }
         for gate in layer {
+            if gate.generator_phase != num_complex::Complex64::new(1.0, 0.0)
+                && !A::HAS_GENERATOR_PHASE
+            {
+                return Err(runtime_err("this basis does not accept generator_phase"));
+            }
             let gen: BasisString<W> = key_from_words::<W>(&gate.generator);
             let (before, declined_before, l1_before, t0) = if inp.log_gates {
                 (
@@ -288,7 +362,7 @@ where
             };
             let hook_t0 = H::ACTIVE.then(std::time::Instant::now);
             let gained = op
-                .apply_rotation::<A>(&gen, &gate.angle, &cutoff)
+                .apply_phased_rotation::<A>(&gen, &gate.angle, gate.generator_phase, &cutoff)
                 .map_err(runtime_err)?;
             let rotate_ms = hook_t0.map_or(0.0, |t| t.elapsed().as_secs_f64() * 1e3);
             if let Some(t0) = t0 {
@@ -309,7 +383,12 @@ where
             if H::ACTIVE {
                 hook.after_gate::<A, P, W>(
                     &mut op,
-                    &GateCtx { gate_idx, layer_idx, qiskit_gate_idx: gate.qiskit_gate_idx, rotate_ms },
+                    &GateCtx {
+                        gate_idx,
+                        layer_idx,
+                        qiskit_gate_idx: gate.qiskit_gate_idx,
+                        rotate_ms,
+                    },
                 );
             }
             gate_idx += 1;
@@ -345,7 +424,17 @@ where
             })
             .collect::<Vec<_>>()
     });
-    let expectation_value = inp.diag_state.map_or(0.0, |f| op.expectation::<A>(f));
+    let value = inp
+        .diag_state
+        .map_or(num_complex::Complex64::new(0.0, 0.0), |f| {
+            op.expectation_complex::<A>(f)
+        });
+    if A::HAS_ACTION && value.im.abs() > 1e-9 * value.re.abs().max(1.0) {
+        return Err(Error::Value(
+            "expectation_value requires a real expectation; use propagate() for a complex observable".into(),
+        ));
+    }
+    let expectation_value = value.re;
     let terms_below_cutoff = cutoff.min_coeff.map_or(0, |c| op.terms_below(c));
     Ok(RunOutput {
         gates: gate_records,
@@ -386,7 +475,7 @@ macro_rules! width_ladder {
 }
 
 /// A run at one fixed width.
-pub type Runner<C> = for<'a> fn(&RunInputs<'a, C>) -> PyResult<RunOutput<C>>;
+pub type Runner<C> = for<'a> fn(&RunInputs<'a, C>) -> Result<RunOutput<C>>;
 
 /// Picks the monomorphized runner for a key of `bits` bits.
 /// Returns `None` when the key is wider than `MAX_DISPATCH_BITS`.
@@ -400,7 +489,7 @@ pub fn runner_for<A: BasisAll, C: CoeffRepr>(bits: usize) -> Option<Runner<C>> {
 }
 
 /// A run at one fixed width, with a hook.
-pub type HookRunner<C, H> = for<'a> fn(&RunInputs<'a, C>, &H) -> PyResult<RunOutput<C>>;
+pub type HookRunner<C, H> = for<'a> fn(&RunInputs<'a, C>, &H) -> Result<RunOutput<C>>;
 
 /// Like `runner_for`, for a run with a hook.
 pub fn hooked_runner_for<A: BasisAll, C: CoeffRepr, H: GateHook<C>>(
@@ -412,58 +501,4 @@ pub fn hooked_runner_for<A: BasisAll, C: CoeffRepr, H: GateHook<C>>(
         };
     }
     width_ladder!(bits, pick)
-}
-
-/// Runs a lowered circuit. `bits_per_unit` sets the key width used for
-/// dispatch (`n_units * bits_per_unit` bits). Returns `Ok(None)` when the
-/// key is too wide for the dispatch.
-#[allow(clippy::too_many_arguments)]
-pub fn run_circuit<A: BasisAll, C: CoeffRepr>(
-    py: Python<'_>,
-    observable: &[(Vec<u64>, C)],
-    layers: &[Vec<RunGate<C>>],
-    diag_state: Option<&[u64]>,
-    n_units: usize,
-    bits_per_unit: usize,
-    cfg: &ResolvedConfig,
-    pool: &rayon::ThreadPool,
-    n_threads: Option<usize>,
-    noise: Option<&Bound<'_, PyAny>>,
-    collect_counts: bool,
-    want_terms: bool,
-    log_gates: bool,
-    progress_bar: bool,
-    progress_every: usize,
-) -> PyResult<Option<RunOutput<C>>> {
-    let Some(run) = runner_for::<A, C>(n_units * bits_per_unit) else {
-        return Ok(None);
-    };
-    let cutoff = EmitCutoff::from(cfg);
-    let partitions = n_threads.unwrap_or_else(rayon::current_num_threads).max(1);
-    let noise = resolve_noise(noise, n_units, <A as Basis<1>>::KIND)?;
-    let total_gates = layers.iter().map(Vec::len).sum();
-    let progress = Progress::new(py, progress_bar, total_gates, progress_every)?;
-
-    let out = py.detach(|| {
-        pool.install(|| {
-            run(&RunInputs {
-                observable,
-                layers,
-                n_units,
-                partitions,
-                cutoff: &cutoff,
-                noise: noise.as_ref(),
-                collect_counts,
-                diag_state,
-                want_terms,
-                log_gates,
-                progress: progress.as_ref(),
-            })
-        })
-    });
-
-    if let Some(p) = progress.as_ref() {
-        p.close();
-    }
-    Ok(Some(out?))
 }

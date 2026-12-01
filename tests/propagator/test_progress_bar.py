@@ -5,10 +5,10 @@ import math
 import pytest
 
 from propaq.circuits import PauliCircuit
-from propaq.circuits.pauli.rotation import PauliRotation
+from propaq.circuits.pauli.rotations import PauliRotation
 from propaq.datatypes import PauliString, PauliTermSum
 from propaq.datatypes.abstract import BitMask
-from propaq.propagators.pauli import PauliPropagator
+from propaq.propagators.native import PauliPropagator
 
 N = 4
 
@@ -153,14 +153,14 @@ def test_progress_every_zero_is_treated_as_one(bars):
 
 def test_majorana_propagator_accepts_the_argument(bars):
     from propaq.circuits import MajoranaCircuit
-    from propaq.circuits.majorana.rotation import MajoranaRotation
+    from propaq.circuits.majorana.rotations import MajoranaRotation
     from propaq.datatypes import MajoranaMonomial, MajoranaTermSum
 
     n_modes = 8
     obs = MajoranaTermSum({MajoranaMonomial(0b11, n_modes): 1.0})
     circ = MajoranaCircuit([MajoranaRotation(MajoranaMonomial(0b0110, n_modes), 0.4)] * 3, n_modes)
 
-    from propaq.propagators.majorana import MajoranaPropagator
+    from propaq.propagators.native import MajoranaPropagator
 
     quiet = MajoranaPropagator().expectation_value(obs, circ, initial_state=0)
     loud = MajoranaPropagator(progress_bar=True).expectation_value(obs, circ, initial_state=0)

@@ -1,5 +1,5 @@
 use super::*;
-use crate::strings::BasisString;
+use crate::algebra::strings::BasisString;
 
 const W: usize = 2;
 type Store = OperatorIndex<u16, W>;

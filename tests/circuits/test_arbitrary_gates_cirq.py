@@ -11,8 +11,10 @@ from qiskit.quantum_info import SparsePauliOp  # noqa: E402
 
 from propaq.circuits import MajoranaCircuit, PauliCircuit  # noqa: E402
 from propaq.datatypes import MajoranaTermSum, PauliTermSum  # noqa: E402
-from propaq.propagators.majorana import MajoranaPropagator  # noqa: E402
-from propaq.propagators.pauli import PauliPropagator  # noqa: E402
+from propaq.propagators.native import (  # noqa: E402
+    MajoranaPropagator,  # noqa: E402
+    PauliPropagator,  # noqa: E402
+)
 from propaq.truncation import TruncationPolicy  # noqa: E402
 
 N_QUBITS = 3

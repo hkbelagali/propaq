@@ -14,6 +14,86 @@ fn empty_store_finds_nothing() {
     assert_eq!(s.find(&mono(&[1])), None);
 }
 
+fn dense_key(index: usize) -> BasisString<2> {
+    BasisString::from_words([u64::MAX, index as u64])
+}
+
+#[test]
+fn overflow_promotion_demotion_and_overwrites_preserve_rows() {
+    let mut store = Store::with_default_width();
+    for index in 0..512 {
+        let key = dense_key(index);
+        let row = store.push(&key).unwrap();
+        store.insert(&key, row).unwrap();
+    }
+    assert!(matches!(store.overflow, OverflowRows::Dense { .. }));
+    for index in 0..512 {
+        let key = dense_key(index);
+        assert_eq!(store.row(index), key);
+        assert_eq!(store.find(&key), Some(index));
+        assert_eq!(store.popcount(index), key.count());
+        let mut positions = Vec::new();
+        store.for_each_position(index, |p| positions.push(p));
+        assert_eq!(positions, key.positions().collect::<Vec<_>>());
+        store.set(index, &key);
+    }
+    assert_eq!(store.overflow_len(), 512);
+    for index in 0..400 {
+        store.set(index, &BasisString::zero());
+    }
+    assert!(matches!(store.overflow, OverflowRows::Sparse(_)));
+    assert_eq!(store.overflow_len(), 112);
+    for index in 0..400 {
+        assert_eq!(store.row(index), BasisString::zero());
+    }
+    for index in 400..512 {
+        assert_eq!(store.find(&dense_key(index)), Some(index));
+    }
+    for index in 0..512 {
+        store.set(index, &dense_key(index));
+    }
+    assert!(matches!(store.overflow, OverflowRows::Dense { .. }));
+    assert_eq!(store.overflow_len(), 512);
+    for index in 0..512 {
+        assert_eq!(store.find(&dense_key(index)), Some(index));
+    }
+}
+
+#[test]
+fn growing_a_dense_store_with_sparse_holes_does_not_require_a_dense_allocation() {
+    let mut store = Store::with_default_width();
+    for index in 0..256 {
+        store.push(&dense_key(index)).unwrap();
+    }
+    assert!(matches!(store.overflow, OverflowRows::Dense { .. }));
+    store.grow_rows(4096).unwrap();
+    let last = store.len() - 1;
+    assert_eq!(store.row(last), BasisString::zero());
+    store.set(last, &dense_key(last));
+    assert!(matches!(store.overflow, OverflowRows::Sparse(_)));
+    assert_eq!(store.overflow_len(), 257);
+    assert_eq!(store.row(last), dense_key(last));
+    for index in 0..256 {
+        assert_eq!(store.row(index), dense_key(index));
+    }
+}
+
+#[test]
+fn mostly_sparse_stores_keep_sparse_overflow() {
+    let mut store = Store::with_default_width();
+    for _ in 0..512 {
+        store.push(&mono(&[1])).unwrap();
+    }
+    for index in 0..128 {
+        store.push(&dense_key(index)).unwrap();
+    }
+    assert!(matches!(store.overflow, OverflowRows::Sparse(_)));
+    assert_eq!(store.overflow_len(), 128);
+    for index in 0..128 {
+        assert_eq!(store.row(512 + index), dense_key(index));
+    }
+}
+
 #[test]
 fn push_then_row_round_trips() {
     let mut s = Store::with_default_width();
@@ -153,16 +233,6 @@ fn grow_rows_returns_the_pre_growth_base() {
     assert_eq!(s.len(), 3);
     assert_eq!(s.grow_rows(2).unwrap(), 3);
     assert_eq!(s.len(), 5);
-}
-
-#[test]
-fn inline_width_for_support_cutoff_reserves_two_slots_per_unit() {
-    assert_eq!(Store::inline_width_for_support_cutoff(0), 1);
-    assert_eq!(Store::inline_width_for_support_cutoff(3), 6);
-    assert_eq!(
-        Store::inline_width_for_support_cutoff(100),
-        MAX_INLINE_POSITIONS
-    );
 }
 
 #[test]

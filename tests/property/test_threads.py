@@ -2,7 +2,8 @@
 
 import numpy as np
 import pytest
-from hypothesis import given, strategies as st
+from hypothesis import given
+from hypothesis import strategies as st
 
 from .dense import BASES
 from .helpers import (
@@ -35,7 +36,9 @@ def assert_same(out):
         res, terms = out[t]
         assert list(res.n_terms) == list(ref_res.n_terms), f"term counts differ at {t} threads"
         assert res.terms_below_cutoff == ref_res.terms_below_cutoff
-        assert res.expectation_value == pytest.approx(ref_res.expectation_value, abs=1e-12, rel=1e-12)
+        assert res.expectation_value == pytest.approx(
+            ref_res.expectation_value, abs=1e-12, rel=1e-12
+        )
         assert set(terms) == set(ref_terms), f"term sets differ at {t} threads"
         for k, v in ref_terms.items():
             assert terms[k] == pytest.approx(v, abs=1e-12, rel=1e-12)

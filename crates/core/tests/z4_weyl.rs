@@ -1,4 +1,4 @@
-//! Tests for the generic run loop and the m-branch path.
+//! Independent Weyl expansion actions on the generic run loop.
 //!
 //! The test basis is the Z_4 Weyl-Heisenberg group on qudits.
 //! Unit u owns bits 4u..4u+3 as (x0, x1, z0, z1). A digit is lo + 2 * hi.
@@ -8,20 +8,20 @@
 //! Three references are used:
 //!   * a dense matrix evolution (checks the table and the branch rule),
 //!   * a per-row dictionary evolution (checks the loop, noise and cutoffs),
-//!   * the same basis without a linear fold (checks the column evaluation).
+//!   * independent linear forms (check column evaluation).
 
 use std::collections::HashMap;
 
 use num_complex::Complex64;
 
-use propaq_core::basis::{Basis, BasisKind};
-use propaq_core::fold::LinearFold;
-use propaq_core::inverted_index::InvertedIndex;
-use propaq_core::noise_resolver::ResolvedNoise;
-use propaq_core::operator_index::OperatorIndex;
-use propaq_core::run::{run_at_width, RunGate, RunInputs};
-use propaq_core::strings::BasisString;
-use propaq_core::termsum::EmitCutoff;
+use propaq_core::algebra::basis::{Basis, BasisKind, NoRotation};
+use propaq_core::algebra::fold::LinearFold;
+use propaq_core::algebra::strings::BasisString;
+use propaq_core::engine::partition::EmitCutoff;
+use propaq_core::engine::run::{run_at_width, RunGate, RunInputs};
+use propaq_core::policy::noise_resolver::ResolvedNoise;
+use propaq_core::storage::inverted_index::InvertedIndex;
+use propaq_core::storage::operator_index::OperatorIndex;
 
 const I: Complex64 = Complex64::new(0.0, 1.0);
 
@@ -67,17 +67,21 @@ pub struct GenCtx<const W: usize> {
     gen: BasisString<W>,
     g: Digits,
     q: u32,
+    table: Vec<Complex64>,
 }
 
 /// Z_4 Weyl basis with a linear fold.
 pub struct Z4;
-/// The same basis, but `linear_fold` returns `None`.
-pub struct Z4NoFold;
 
 fn make_ctx<const W: usize>(gen: &BasisString<W>) -> GenCtx<W> {
     let g = digits(gen, 16.min(W * 16));
     let q = g.iter().map(|&(x, z)| x * z).sum::<u32>() % 4;
-    GenCtx { gen: *gen, g, q }
+    GenCtx {
+        gen: *gen,
+        g,
+        q,
+        table: Vec::new(),
+    }
 }
 
 fn chi_r<const W: usize>(ctx: &GenCtx<W>, t: &BasisString<W>) -> (u32, u32) {
@@ -88,14 +92,22 @@ fn chi_r<const W: usize>(ctx: &GenCtx<W>, t: &BasisString<W>) -> (u32, u32) {
 }
 
 fn z4_table(theta: f64, q: u32) -> Vec<Complex64> {
-    let mu = if q.is_multiple_of(2) { Complex64::new(1.0, 0.0) } else { Complex64::from_polar(1.0, std::f64::consts::FRAC_PI_4) };
+    let mu = if q.is_multiple_of(2) {
+        Complex64::new(1.0, 0.0)
+    } else {
+        Complex64::from_polar(1.0, std::f64::consts::FRAC_PI_4)
+    };
     let lam: Vec<Complex64> = (0..4).map(|j| mu * ipow(j)).collect();
     let mut tab = vec![Complex64::new(0.0, 0.0); 16];
     for s in 0..4u32 {
         let chi = ipow(s);
         let f: Vec<Complex64> = lam
             .iter()
-            .map(|l| (Complex64::new(0.0, 0.25 * theta) * ((chi - 1.0) * l + (chi.conj() - 1.0) * l.conj())).exp())
+            .map(|l| {
+                (Complex64::new(0.0, 0.25 * theta)
+                    * ((chi - 1.0) * l + (chi.conj() - 1.0) * l.conj()))
+                .exp()
+            })
             .collect();
         for k in 0..4u32 {
             let mut ck = Complex64::new(0.0, 0.0);
@@ -109,80 +121,72 @@ fn z4_table(theta: f64, q: u32) -> Vec<Complex64> {
     tab
 }
 
-macro_rules! impl_z4 {
-    ($ty:ty, $fold:expr) => {
-        impl<const W: usize> Basis<W> for $ty {
-            const KIND: BasisKind = BasisKind::Custom;
-            const BRANCHES: usize = 4;
-            const CHAR_MODULUS: u32 = 4;
-            const PHASE_ORDER: u32 = 4;
-            type GenContext = GenCtx<W>;
-
-            fn make_signed_gen_context(gen: &BasisString<W>, sign: f64) -> GenCtx<W> {
-                assert_eq!(sign, 1.0);
-                make_ctx(gen)
-            }
-            fn generator(ctx: &GenCtx<W>) -> &BasisString<W> {
-                &ctx.gen
-            }
-            fn anticommutes(ctx: &GenCtx<W>, t: &BasisString<W>) -> bool {
-                chi_r(ctx, t).0 != 0
-            }
-            fn fold_generator(ctx: &GenCtx<W>) -> &BasisString<W> {
-                &ctx.gen
-            }
-            fn product(ctx: &GenCtx<W>, t: &BasisString<W>) -> (BasisString<W>, Complex64) {
-                <Self as Basis<W>>::branch(ctx, t, 1)
-            }
-            fn weight(t: &BasisString<W>, n_units: usize) -> u32 {
-                digits(t, n_units).iter().filter(|&&(x, z)| x != 0 || z != 0).count() as u32
-            }
-            fn trace(t: &BasisString<W>, n_units: usize, diag: &[u64]) -> f64 {
-                let d = digits(t, n_units);
-                if d.iter().any(|&(x, _)| x != 0) {
-                    return 0.0;
-                }
-                let b = diag.first().copied().unwrap_or(0);
-                let e: u32 = d.iter().enumerate().map(|(u, &(_, z))| z * ((b >> u) & 1) as u32).sum();
-                ipow(e).re
-            }
-            fn character(ctx: &GenCtx<W>, t: &BasisString<W>) -> u32 {
-                chi_r(ctx, t).0
-            }
-            fn linear_fold(ctx: &GenCtx<W>) -> Option<LinearFold<W>> {
-                if !$fold {
-                    return None;
-                }
-                // chi = zg.xt - zt.xg (mod 4). Each bit gets a weight in 0..3.
-                let mut masks = [BasisString::<W>::zero(); 3];
-                for (u, &(xg, zg)) in ctx.g.iter().enumerate() {
-                    let w = [zg % 4, (2 * zg) % 4, (4 - xg % 4) % 4, (4 - (2 * xg) % 4) % 4];
-                    for (k, &wk) in w.iter().enumerate() {
-                        if wk != 0 {
-                            masks[wk as usize - 1].set(4 * u + [0, 1, 2, 3][k]);
-                        }
-                    }
-                }
-                Some(LinearFold { modulus: 4, masks, use_parity: false })
-            }
-            fn branch(ctx: &GenCtx<W>, t: &BasisString<W>, k: usize) -> (BasisString<W>, Complex64) {
-                let td = digits(t, ctx.g.len());
-                let (_, r) = chi_r(ctx, t);
-                let key: Digits = td
-                    .iter()
-                    .zip(&ctx.g)
-                    .map(|(t, g)| ((t.0 + k as u32 * g.0) % 4, (t.1 + k as u32 * g.1) % 4))
-                    .collect();
-                (key_of::<W>(&key), ipow(k as u32 * r))
-            }
-            fn branch_table(ctx: &GenCtx<W>, theta: f64) -> Vec<Complex64> {
-                z4_table(theta, ctx.q)
-            }
-        }
-    };
+fn branch<const W: usize>(
+    ctx: &GenCtx<W>,
+    t: &BasisString<W>,
+    k: usize,
+) -> (BasisString<W>, Complex64) {
+    let td = digits(t, ctx.g.len());
+    let (_, r) = chi_r(ctx, t);
+    let key: Digits = td
+        .iter()
+        .zip(&ctx.g)
+        .map(|(t, g)| ((t.0 + k as u32 * g.0) % 4, (t.1 + k as u32 * g.1) % 4))
+        .collect();
+    (key_of::<W>(&key), ipow(k as u32 * r))
 }
-impl_z4!(Z4, true);
-impl_z4!(Z4NoFold, false);
+impl<const W: usize> Basis<W> for Z4 {
+    const BITS_PER_UNIT: usize = 4;
+    const KIND: BasisKind = BasisKind::Custom;
+    type GenContext = GenCtx<W>;
+    type Rotation = NoRotation<GenCtx<W>>;
+    fn prepare_action(generator: &BasisString<W>, _: usize, theta: f64, _: usize) -> GenCtx<W> {
+        let mut context = make_ctx(generator);
+        context.table = z4_table(theta, context.q);
+        context
+    }
+    fn generator(context: &GenCtx<W>) -> &BasisString<W> {
+        &context.gen
+    }
+    fn action(
+        context: &GenCtx<W>,
+        term: &BasisString<W>,
+        mut emit: impl FnMut(BasisString<W>, Complex64),
+    ) {
+        let chi = chi_r(context, term).0 as usize;
+        if chi == 0 {
+            emit(*term, Complex64::new(1.0, 0.0));
+            return;
+        }
+        for k in 0..4 {
+            let (key, phase) = if k == 0 {
+                (*term, Complex64::new(1.0, 0.0))
+            } else {
+                branch(context, term, k)
+            };
+            emit(key, context.table[chi * 4 + k] * phase);
+        }
+    }
+    fn weight(t: &BasisString<W>, n_units: usize) -> u32 {
+        digits(t, n_units)
+            .iter()
+            .filter(|&&(x, z)| x != 0 || z != 0)
+            .count() as u32
+    }
+    fn trace(t: &BasisString<W>, n_units: usize, diag: &[u64]) -> f64 {
+        let d = digits(t, n_units);
+        if d.iter().any(|&(x, _)| x != 0) {
+            return 0.0;
+        }
+        let b = diag.first().copied().unwrap_or(0);
+        let e: u32 = d
+            .iter()
+            .enumerate()
+            .map(|(u, &(_, z))| z * ((b >> u) & 1) as u32)
+            .sum();
+        ipow(e).re
+    }
+}
 
 // ------------------------------------------------------------ random + dense
 
@@ -200,7 +204,9 @@ impl Rng {
         self.next() % n
     }
     fn digits(&mut self, n: usize) -> Digits {
-        (0..n).map(|_| (self.below(4) as u32, self.below(4) as u32)).collect()
+        (0..n)
+            .map(|_| (self.below(4) as u32, self.below(4) as u32))
+            .collect()
     }
 }
 
@@ -251,7 +257,15 @@ fn dense_weyl(d: &Digits) -> Mat {
 
 fn expm_i(h: &Mat, scale: f64) -> Mat {
     // exp(-i scale h) by Taylor series. ||scale h|| is small in the tests.
-    let mut term: Mat = (0..DIM * DIM).map(|k| if k / DIM == k % DIM { Complex64::new(1.0, 0.0) } else { Complex64::new(0.0, 0.0) }).collect();
+    let mut term: Mat = (0..DIM * DIM)
+        .map(|k| {
+            if k / DIM == k % DIM {
+                Complex64::new(1.0, 0.0)
+            } else {
+                Complex64::new(0.0, 0.0)
+            }
+        })
+        .collect();
     let mut sum = term.clone();
     let a: Mat = h.iter().map(|v| v * Complex64::new(0.0, -scale)).collect();
     for n in 1..60 {
@@ -277,7 +291,10 @@ fn flat(d: &Digits) -> Vec<u32> {
 }
 
 fn max_diff(a: &Mat, b: &Mat) -> f64 {
-    a.iter().zip(b).map(|(x, y)| (x - y).norm()).fold(0.0, f64::max)
+    a.iter()
+        .zip(b)
+        .map(|(x, y)| (x - y).norm())
+        .fold(0.0, f64::max)
 }
 
 fn nonzero_gen(rng: &mut Rng) -> Digits {
@@ -305,15 +322,19 @@ fn the_branch_rule_matches_dense_evolution_for_one_rotation() {
 
         let ctx = make_ctx::<1>(&key_of::<1>(&g));
         let tk = key_of::<1>(&t);
-        let chi = <Z4 as Basis<1>>::character(&ctx, &tk) as usize;
-        let table = <Z4 as Basis<1>>::branch_table(&ctx, theta);
+        let chi = chi_r(&ctx, &tk).0 as usize;
+        let table = z4_table(theta, ctx.q);
         let mut rhs: HashMap<Vec<u32>, Complex64> = HashMap::new();
         for k in 0..4usize {
             let f = table[chi * 4 + k];
             if f.norm_sqr() == 0.0 {
                 continue;
             }
-            let (child, ph) = if k == 0 { (tk, Complex64::new(1.0, 0.0)) } else { <Z4 as Basis<1>>::branch(&ctx, &tk, k) };
+            let (child, ph) = if k == 0 {
+                (tk, Complex64::new(1.0, 0.0))
+            } else {
+                branch(&ctx, &tk, k)
+            };
             *rhs.entry(flat(&digits(&child, N_UNITS))).or_default() += f * ph;
         }
         assert!(max_diff(&lhs, &dense_of(&rhs)) < 1e-10, "g={g:?} t={t:?}");
@@ -349,6 +370,7 @@ fn key_of_words(w: &[u64]) -> BasisString<1> {
 fn gates(rng: &mut Rng, n: usize) -> Vec<RunGate<Complex64>> {
     (0..n)
         .map(|i| RunGate {
+            generator_phase: num_complex::Complex64::new(1.0, 0.0),
             qiskit_gate_idx: Some(i),
             generator: key_of::<1>(&nonzero_gen(rng)).words().to_vec(),
             angle: 0.2 + 0.1 * rng.below(8) as f64,
@@ -363,9 +385,11 @@ fn run<A: Basis<1>>(
     partitions: usize,
     cutoff: &EmitCutoff,
     noise: Option<&ResolvedNoise>,
-) -> propaq_core::run::RunOutput<Complex64> {
-    let obs: Vec<(Vec<u64>, Complex64)> =
-        obs.iter().map(|(w, c)| (w.clone(), Complex64::new(*c, 0.0))).collect();
+) -> propaq_core::engine::run::RunOutput<Complex64> {
+    let obs: Vec<(Vec<u64>, Complex64)> = obs
+        .iter()
+        .map(|(w, c)| (w.clone(), Complex64::new(*c, 0.0)))
+        .collect();
     run_at_width::<A, Complex64, 1, u8>(&RunInputs {
         observable: &obs,
         layers,
@@ -392,7 +416,10 @@ fn the_run_loop_matches_dense_evolution() {
 
         let mut start: HashMap<Vec<u32>, Complex64> = HashMap::new();
         for (w, c) in &obs {
-            start.insert(flat(&digits(&key_of_words(w), N_UNITS)), Complex64::new(*c, 0.0));
+            start.insert(
+                flat(&digits(&key_of_words(w), N_UNITS)),
+                Complex64::new(*c, 0.0),
+            );
         }
         let mut dense = dense_of(&start);
         for gate in layers.iter().flatten() {
@@ -403,27 +430,13 @@ fn the_run_loop_matches_dense_evolution() {
             dense = matmul(&matmul(&dagger(&u), &dense), &u);
         }
         let got = dense_of(&terms_to_map(out.terms.unwrap()));
-        assert!(max_diff(&dense, &got) < 1e-9, "partitions = {partitions}: {}", max_diff(&dense, &got));
+        assert!(
+            max_diff(&dense, &got) < 1e-9,
+            "partitions = {partitions}: {}",
+            max_diff(&dense, &got)
+        );
         assert_eq!(out.result.n_terms.len(), 6);
         assert_eq!(out.gates.len(), 6);
-    }
-}
-
-#[test]
-fn the_column_fold_and_the_row_scan_agree() {
-    let mut rng = Rng(23);
-    for partitions in [1usize, 2] {
-        let obs = random_terms(&mut rng, 8);
-        let layers = vec![gates(&mut rng, 4), gates(&mut rng, 4)];
-        let cutoff = EmitCutoff { min_coeff: Some(1e-4), ..EmitCutoff::none() };
-        let with_fold = run::<Z4>(&obs, &layers, partitions, &cutoff, None);
-        let without = run::<Z4NoFold>(&obs, &layers, partitions, &cutoff, None);
-        let (a, b) = (terms_to_map(with_fold.terms.unwrap()), terms_to_map(without.terms.unwrap()));
-        assert_eq!(a.len(), b.len());
-        for (k, v) in &a {
-            assert!((v - b[k]).norm() < 1e-12);
-        }
-        assert_eq!(with_fold.result.n_terms, without.result.n_terms);
     }
 }
 
@@ -434,11 +447,18 @@ fn weight_noise_and_a_weight_cutoff_match_a_dictionary_reference() {
     let layers = vec![gates(&mut rng, 3), gates(&mut rng, 3)];
     let table = vec![1.0, 0.9, 0.7];
     let noise = ResolvedNoise::WeightTable(table.clone());
-    let cutoff = EmitCutoff { max_weight: Some(1), ..EmitCutoff::none() };
+    let cutoff = EmitCutoff {
+        max_weight: Some(1),
+        ..EmitCutoff::none()
+    };
     let out = run::<Z4>(&obs, &layers, 2, &cutoff, Some(&noise));
 
     // Reference: the same rules on a plain map.
-    let weight = |k: &Vec<u32>| (0..N_UNITS).filter(|&u| k[2 * u] != 0 || k[2 * u + 1] != 0).count();
+    let weight = |k: &Vec<u32>| {
+        (0..N_UNITS)
+            .filter(|&u| k[2 * u] != 0 || k[2 * u + 1] != 0)
+            .count()
+    };
     let mut map: HashMap<Vec<u32>, Complex64> = HashMap::new();
     for (w, c) in &obs {
         let k = flat(&digits(&key_of_words(w), N_UNITS));
@@ -468,7 +488,7 @@ fn weight_noise_and_a_weight_cutoff_match_a_dictionary_reference() {
                     if f.norm_sqr() == 0.0 {
                         continue;
                     }
-                    let (child, ph) = <Z4 as Basis<1>>::branch(&ctx, &t, kk);
+                    let (child, ph) = branch(&ctx, &t, kk);
                     let ck = flat(&digits(&child, N_UNITS));
                     if weight(&ck) > 1 {
                         continue;
@@ -501,7 +521,11 @@ fn random_fold(rng: &mut Rng, modulus: u32, use_parity: bool) -> LinearFold<1> {
             m.set(rng.below(64) as usize);
         }
     }
-    LinearFold { modulus, masks, use_parity }
+    LinearFold {
+        modulus,
+        masks,
+        use_parity,
+    }
 }
 
 #[test]
@@ -521,10 +545,16 @@ fn eval_fold_matches_the_per_row_form() {
         let mut index = InvertedIndex::new(64);
         index.sync_to(&store);
         if n_rows == 5000 {
-            assert!(index.dense_column_count() > 0, "the dense tier must be exercised");
+            assert!(
+                index.dense_column_count() > 0,
+                "the dense tier must be exercised"
+            );
         }
         if n_rows == 700 {
-            assert!(index.dense_column_count() > 0 && index.dense_column_count() < 64, "the sparse tier must be exercised");
+            assert!(
+                index.dense_column_count() > 0 && index.dense_column_count() < 64,
+                "the sparse tier must be exercised"
+            );
         }
         for (modulus, parity) in [(2u32, false), (2, true), (4, false)] {
             for _ in 0..30 {
@@ -534,7 +564,11 @@ fn eval_fold_matches_the_per_row_form() {
                 for r in 0..n_rows {
                     let want = fold.eval(&store.row(r));
                     let got = ((lo[r >> 6] >> (r & 63)) & 1) as u32
-                        + if hi.is_empty() { 0 } else { 2 * ((hi[r >> 6] >> (r & 63)) & 1) as u32 };
+                        + if hi.is_empty() {
+                            0
+                        } else {
+                            2 * ((hi[r >> 6] >> (r & 63)) & 1) as u32
+                        };
                     assert_eq!(got, want, "row {r}, M = {modulus}, parity = {parity}");
                 }
             }
@@ -545,6 +579,10 @@ fn eval_fold_matches_the_per_row_form() {
 #[test]
 fn eval_fold_declines_an_unsupported_modulus() {
     let index = InvertedIndex::new(64);
-    let fold = LinearFold::<1> { modulus: 3, masks: [BasisString::zero(); 3], use_parity: false };
+    let fold = LinearFold::<1> {
+        modulus: 3,
+        masks: [BasisString::zero(); 3],
+        use_parity: false,
+    };
     assert!(!index.eval_fold(&fold, &mut Vec::new(), &mut Vec::new()));
 }

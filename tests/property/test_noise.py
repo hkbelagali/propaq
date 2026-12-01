@@ -14,7 +14,8 @@ and rebuilds the matrix. The reference does not use propaq's weight code.
 
 import numpy as np
 import pytest
-from hypothesis import given, strategies as st
+from hypothesis import given
+from hypothesis import strategies as st
 
 from .dense import BASES, assemble
 from .helpers import (
@@ -68,6 +69,8 @@ def test_noise_without_gates_damps_once_per_layer(name):
     weight = b.support(w, n)
     prop = make_propagator(name, n_threads=1, noise=UniformNoiseModel(damping=gamma))
     # A rotation by angle 0 is the identity channel, so only the damping acts.
-    out = prop.propagate(make_termsum(name, n, {w: 1.0}), make_circuit(name, n, [[(b.label_words(1, n), 0.0)]]))
+    out = prop.propagate(
+        make_termsum(name, n, {w: 1.0}), make_circuit(name, n, [[(b.label_words(1, n), 0.0)]])
+    )
     got = termsum_to_dict(name, n, out)
     assert got[w] == pytest.approx(np.exp(-gamma * weight))

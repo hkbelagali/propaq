@@ -5,10 +5,10 @@ import math
 import pytest
 
 from propaq.circuits import MajoranaCircuit
-from propaq.circuits.majorana.rotation import MajoranaRotation
+from propaq.circuits.majorana.rotations import MajoranaRotation
 from propaq.datatypes import MajoranaMonomial, MajoranaTermSum
 from propaq.noise import UniformNoiseModel
-from propaq.propagators.majorana import MajoranaPropagator
+from propaq.propagators.native import MajoranaPropagator
 from propaq.truncation import TruncationPolicy
 
 N = 8  # n_modes for all tests

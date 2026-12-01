@@ -31,3 +31,6 @@ results/
 # Playground files
 scratch.py
 
+
+# Rust sources staged by local package builds
+/propaq/rust_sources/

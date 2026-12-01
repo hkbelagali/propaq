@@ -188,7 +188,7 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
                 if not cutoff.admits(child.weight, child_coeff):
                     continue
                 out[child] = out.get(child, 0j) + child_coeff
-        return out
+        return {term: coeff for term, coeff in out.items() if coeff != 0}
 
     def apply_noise(
         self, terms: dict[TermT, complex], layer_index: int, n_layers: int
@@ -250,21 +250,23 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
                 "factor_term, or damping_factor"
             )
 
-        cfg = self._cutoff
+        cfg = self._cutoff.at_size(len(terms))
         if cfg.weight_cutoff is None and cfg.coeff_cutoff is None:
-            return terms
-        return {t: c for t, c in terms.items() if cfg.admits(t.weight, c)}
+            return {term: coeff for term, coeff in terms.items() if coeff != 0}
+        return {t: c for t, c in terms.items() if c != 0 and cfg.admits(t.weight, c)}
 
     def _run(
         self, observable: AbstractTermSum[TermT], circuit: CircuitLike
     ) -> tuple[dict[TermT, complex], list[int]]:
         """Back-propagate ``circuit``, returning the raw term map and per-gate live counts."""
-        cutoff = self._cutoff
         terms: dict[TermT, complex] = {}
         for term, coeff in observable.items():
             value = complex(coeff)
-            if cutoff.admits(term.weight, value):
+            if value != 0:
                 terms[term] = terms.get(term, 0j) + value
+        terms = {term: coeff for term, coeff in terms.items() if coeff != 0}
+        cutoff = self._cutoff.at_size(len(terms))
+        terms = {term: coeff for term, coeff in terms.items() if cutoff.admits(term.weight, coeff)}
 
         layers = self.layers_of(circuit)
         n_layers = len(layers)

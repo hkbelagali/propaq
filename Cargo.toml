@@ -1,12 +1,11 @@
 [workspace]
 members = [
     "crates/core",
-    "crates/majorana",
-    "crates/pauli",
     "crates/surrogate",
     "crates/hybrid",
+    "crates/python",
     "crates/ext",
-    "crates/traced",
+    "crates/bases",
 ]
 resolver = "2"
 

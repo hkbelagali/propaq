@@ -1,0 +1,9 @@
+[package]
+name = "propaq-bases"
+version = "0.1.1"
+edition = "2021"
+description = "Operator algebras generated from the public Python basis API."
+
+[dependencies]
+propaq-core = { path = "../core" }
+num-complex = "0.4"

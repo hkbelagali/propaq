@@ -60,22 +60,10 @@ impl<const W: usize> BasisString<W> {
         &self.words
     }
 
-    /// Number of storage words, known at compile time.
-    #[inline]
-    pub const fn num_words() -> usize {
-        W
-    }
-
     /// Number of addressable bit positions, known at compile time.
     #[inline]
     pub const fn num_bits() -> usize {
         W * WORD_BITS
-    }
-
-    /// The smallest `W` that can hold `n_units` units at two bits each.
-    #[inline]
-    pub const fn words_for(n_units: usize) -> usize {
-        (2 * n_units).div_ceil(WORD_BITS)
     }
 
     /// True if bit `pos` is set.

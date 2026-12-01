@@ -50,7 +50,6 @@ def _trace_value(res, order):
 
 def check_pair(basis, n_units, g, t, character, product) -> None:
     """Check character and product for one pair of words."""
-    n_words = basis.n_words(n_units)
     w_char = np.exp(2j * np.pi / basis.char_modulus)
     mg, mt = basis.matrix(g, n_units), basis.matrix(t, n_units)
     where = f"{basis.name} n={n_units} g={g} t={t}"
@@ -58,7 +57,7 @@ def check_pair(basis, n_units, g, t, character, product) -> None:
     assert 0 <= chi < basis.char_modulus, f"character out of range: {chi}; {where}"
     assert np.allclose(mg @ mt, w_char**chi * (mt @ mg)), f"character wrong: {chi}; {where}"
     out, e = _call(product, g, t, n_units=n_units)
-    out = _words(out, n_words)
+    out = _words(out, basis.n_words(n_units))
     want = np.exp(2j * np.pi * int(e) / basis.phase_order) * basis.matrix(out, n_units)
     assert np.allclose(mg @ mt, want), f"product wrong: out={out} e={e}; {where}"
 
@@ -94,7 +93,6 @@ def check_basis_conformance(
     if isinstance(basis, str):
         basis = BASES[basis]
     rng = np.random.default_rng(seed)
-    n_words = basis.n_words(n_units)
     n_labels = basis.n_labels(n_units)
     if n_labels * n_labels <= n_pairs:
         pairs = [(a, b) for a in range(n_labels) for b in range(n_labels)]
@@ -134,12 +132,17 @@ def native_callables(name: str, n_units: int) -> dict:
 
         def to_words_(p):
             x, z = int(p.x), int(p.z)
-            v = sum((((x >> q) & 1) << (2 * q)) | (((z >> q) & 1) << (2 * q + 1)) for q in range(n_units))
+            v = sum(
+                (((x >> q) & 1) << (2 * q)) | (((z >> q) & 1) << (2 * q + 1))
+                for q in range(n_units)
+            )
             return to_words(v, max(1, -(-2 * n_units // 64)))
 
         return {
             "character": lambda g, t: int(not to_obj(g).commutes_with(to_obj(t))),
-            "product": lambda g, t: (lambda ph, p: (to_words_(p), e_of(ph)))(*(to_obj(g) @ to_obj(t))),
+            "product": lambda g, t: (lambda ph, p: (to_words_(p), e_of(ph)))(
+                *(to_obj(g) @ to_obj(t))
+            ),
             "weight": lambda t: to_obj(t).weight,
             "trace": lambda t, diag: to_obj(t).trace_with_diag_state(diag),
         }
@@ -153,7 +156,9 @@ def native_callables(name: str, n_units: int) -> dict:
 
         return {
             "character": lambda g, t: int(not to_obj(g).commutes_with(to_obj(t))),
-            "product": lambda g, t: (lambda ph, m: (to_words_(m), e_of(ph)))(*(to_obj(g) @ to_obj(t))),
+            "product": lambda g, t: (lambda ph, m: (to_words_(m), e_of(ph)))(
+                *(to_obj(g) @ to_obj(t))
+            ),
             "weight": lambda t: to_obj(t).weight,
             "trace": lambda t, diag: to_obj(t).trace_with_diag_state(diag),
         }

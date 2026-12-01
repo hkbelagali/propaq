@@ -9,9 +9,9 @@
 //! The engine evaluates this form for all stored terms at once from the
 //! bit columns of the inverted index. M = 2 covers the +-1 class (Pauli,
 //! Majorana, Clifford frames). M = 4 covers Z_4 Weyl-Heisenberg qudits.
-//! See docs/architecture/tracer.md.
+//! See docs/architecture/compiler.md.
 
-use crate::strings::BasisString;
+use crate::algebra::strings::BasisString;
 
 /// `chi(g, t) mod modulus` as weighted sums of bit columns.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -29,7 +29,11 @@ pub struct LinearFold<const W: usize> {
 impl<const W: usize> LinearFold<W> {
     /// A Z_2 fold from one mask, as used by the Pauli and Majorana bases.
     pub fn z2(mask: BasisString<W>, use_parity: bool) -> Self {
-        Self { modulus: 2, masks: [mask, BasisString::zero(), BasisString::zero()], use_parity }
+        Self {
+            modulus: 2,
+            masks: [mask, BasisString::zero(), BasisString::zero()],
+            use_parity,
+        }
     }
 
     /// Evaluate the form on one term (reference path; the engine uses columns).
@@ -42,10 +46,5 @@ impl<const W: usize> LinearFold<W> {
             acc += t.count() as u32 & 1;
         }
         acc % self.modulus
-    }
-
-    /// Number of bit columns the engine must read.
-    pub fn n_columns(&self) -> usize {
-        self.masks.iter().map(|m| m.count()).sum::<usize>() + usize::from(self.use_parity)
     }
 }

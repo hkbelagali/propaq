@@ -1,21 +1,21 @@
 """Term file format v2: round trips, cross-implementation loads, legacy files, errors."""
 
 import gzip
-import shutil
-import struct
 
 import pytest
+from io_helpers import DATA, MAGIC, pauli_words, read_header, strip, write_v2
+from legacy_terms import MAJORANA_SETS, PAULI_SETS
 
 from propaq import (
+    Majorana,
     MajoranaMonomial,
     MajoranaTermSum,
+    Pauli,
     PauliString,
     PauliTermSum,
 )
 from propaq._rust_core import MajoranaTermStreamer, PauliTermStreamer
-
-from io_helpers import DATA, HEAD, MAGIC, pauli_words, read_header, strip, write_v2
-from legacy_terms import MAJORANA_SETS, PAULI_SETS
+from propaq.propagators._backend import from_backend
 
 # --------------------------------------------------------------- helpers
 
@@ -47,7 +47,7 @@ def majorana_expected(n_modes, terms):
     return sorted(out)
 
 
-def traced_pairs(ts):
+def compiled_pairs(ts):
     return sorted((tuple(strip(t.words)), c) for t, c in ts.items())
 
 
@@ -64,8 +64,8 @@ def native_majorana_pairs(ts):
     return sorted(out)
 
 
-def traced_sum(mod, pairs, n_units):
-    ts = mod.TermSum()
+def compiled_sum(mod, pairs, n_units):
+    ts = mod.TermSum(dtype="float64")
     for words, c in pairs:
         ts.add(mod.Term(list(words), n_units), c)
     return ts
@@ -73,6 +73,26 @@ def traced_sum(mod, pairs, n_units):
 
 PAULI_CASES = [(name, n, terms) for name, (n, terms) in PAULI_SETS.items()]
 MAJORANA_CASES = [(name, m, terms) for name, (m, terms) in MAJORANA_SETS.items()]
+
+
+@pytest.mark.parametrize(
+    "basis, reader, key", [(Pauli, PauliTermSum, 2), (Majorana, MajoranaTermSum, 3)]
+)
+def test_public_builtin_saves_preserve_real_storage_and_complex_promotion(
+    tmp_path, basis, reader, key
+):
+    term = basis(key, n_units=2)
+    path = str(tmp_path / "public.gz")
+    (0.5 * term).save(path)
+    assert read_header(path)["ctype"] == 0
+    assert len(reader.from_file(path)) == 1
+    assert basis.load_terms(path).terms == {term: 0.5}
+    (1j * term).save(path)
+    assert read_header(path)["ctype"] == 1
+    assert basis.load_terms(path).terms == {term: 1j}
+    with pytest.raises(ValueError, match="complex"):
+        reader.from_file(path)
+
 
 # --------------------------------------------------------------- v2 writers
 
@@ -130,58 +150,60 @@ def test_streamers_read_v2(tmp_path):
     assert len(list(MajoranaTermStreamer.from_file(mpath))) == len(mterms)
 
 
-# ------------------------------------------------------ traced round trips
+# ------------------------------------------------------ compiled round trips
 
 
 @pytest.mark.parametrize("name,n,terms", PAULI_CASES)
-def test_traced_pauli_round_trip_and_builtin_id(tmp_path, traced, name, n, terms):
-    mod = traced["pauli"]
+def test_compiled_pauli_round_trip_and_builtin_id(tmp_path, compiled, name, n, terms):
+    mod = compiled["pauli"]
     path = str(tmp_path / "t.gz")
-    traced_sum(mod, pauli_expected(n, terms), n).save(path)
+    compiled_sum(mod, pauli_expected(n, terms), n).save(path)
     h = read_header(path)
-    # A traced copy of the built-in Pauli program carries the built-in id.
+    # A compiled copy of the built-in Pauli program carries the built-in id.
     assert (h["kind"], h["hash"], h["bits"], h["n_units"]) == (0, b"\0" * 16, 2, n)
-    assert traced_pairs(mod.TermSum.from_file(path)) == pauli_expected(n, terms)
-    assert [c for _, c in mod.TermStreamer.from_file(path)] == [c for _, c in mod.TermSum.from_file(path).items()] or True
-    assert sorted(tuple(strip(t.words)) for t, _ in mod.TermStreamer.from_file(path)) == [w for w, _ in pauli_expected(n, terms)]
+    assert compiled_pairs(mod.TermSum.from_file(path)) == pauli_expected(n, terms)
+    assert dict(mod.TermStreamer.from_file(path)) == dict(mod.TermSum.from_file(path).items())
+    assert sorted(tuple(strip(t.words)) for t, _ in mod.TermStreamer.from_file(path)) == [
+        w for w, _ in pauli_expected(n, terms)
+    ]
 
 
 @pytest.mark.parametrize("name,n_modes,terms", MAJORANA_CASES)
-def test_traced_majorana_round_trip(tmp_path, traced, name, n_modes, terms):
-    mod = traced["majorana"]
+def test_compiled_majorana_round_trip(tmp_path, compiled, name, n_modes, terms):
+    mod = compiled["majorana"]
     path = str(tmp_path / "t.gz")
-    traced_sum(mod, majorana_expected(n_modes, terms), n_modes // 2).save(path)
+    compiled_sum(mod, majorana_expected(n_modes, terms), n_modes // 2).save(path)
     h = read_header(path)
     assert (h["kind"], h["hash"], h["bits"], h["n_units"]) == (1, b"\0" * 16, 2, n_modes // 2)
-    assert traced_pairs(mod.TermSum.from_file(path)) == majorana_expected(n_modes, terms)
+    assert compiled_pairs(mod.TermSum.from_file(path)) == majorana_expected(n_modes, terms)
 
 
-# ---------------------------------------------- native <-> traced (cross)
+# ---------------------------------------------- native <-> compiled (cross)
 
 
 @pytest.mark.parametrize("name,n,terms", PAULI_CASES)
-def test_pauli_native_to_traced_and_back(tmp_path, traced, name, n, terms):
-    mod = traced["pauli"]
+def test_pauli_native_to_compiled_and_back(tmp_path, compiled, name, n, terms):
+    mod = compiled["pauli"]
     a, b = str(tmp_path / "a.gz"), str(tmp_path / "b.gz")
     native_pauli_sum(n, terms).save(a)
-    assert traced_pairs(mod.TermSum.from_file(a)) == pauli_expected(n, terms)
-    mod.TermSum.from_file(a).save(b)
+    assert compiled_pairs(mod.TermSum.from_file(a)) == pauli_expected(n, terms)
+    from_backend(mod.TermSum.from_file(a), Pauli, n).save(b)
     assert native_pauli_pairs(PauliTermSum.from_file(b)) == pauli_expected(n, terms)
     # The streamers cross too.
     ts = mod.TermSum()
     ts.merge_from_file(mod.TermStreamer.from_file(a))
-    assert traced_pairs(ts) == pauli_expected(n, terms)
+    assert compiled_pairs(ts) == pauli_expected(n, terms)
 
 
 @pytest.mark.parametrize("name,n_modes,terms", MAJORANA_CASES)
-def test_majorana_native_to_traced_and_back(tmp_path, traced, name, n_modes, terms):
-    mod = traced["majorana"]
+def test_majorana_native_to_compiled_and_back(tmp_path, compiled, name, n_modes, terms):
+    mod = compiled["majorana"]
     a, b = str(tmp_path / "a.gz"), str(tmp_path / "b.gz")
     native_majorana_sum(n_modes, terms).save(a)
     loaded = mod.TermSum.from_file(a)
-    assert traced_pairs(loaded) == majorana_expected(n_modes, terms)
+    assert compiled_pairs(loaded) == majorana_expected(n_modes, terms)
     assert all(t.n_units == n_modes // 2 for t, _ in loaded.items())
-    loaded.save(b)
+    from_backend(loaded, Majorana, n_modes // 2).save(b)
     assert native_majorana_pairs(MajoranaTermSum.from_file(b)) == majorana_expected(n_modes, terms)
 
 
@@ -189,21 +211,25 @@ def test_majorana_native_to_traced_and_back(tmp_path, traced, name, n_modes, ter
 
 
 @pytest.mark.parametrize("name,n,terms", PAULI_CASES)
-def test_legacy_pauli_fixture_reads_everywhere(traced, name, n, terms):
+def test_legacy_pauli_fixture_reads_everywhere(compiled, name, n, terms):
     path = str(DATA / f"legacy_pauli_{name}.bin.gz")
     with gzip.open(path, "rb") as f:
         assert f.read(8) != MAGIC  # a real legacy file
     assert native_pauli_pairs(PauliTermSum.from_file(path)) == pauli_expected(n, terms)
-    assert traced_pairs(traced["pauli"].TermSum.from_file(path)) == pauli_expected(n, terms)
+    assert compiled_pairs(compiled["pauli"].TermSum.from_file(path)) == pauli_expected(n, terms)
     streamed = {(t.x, t.z, t.n_qubits): c for t, c in PauliTermStreamer.from_file(path)}
     assert streamed == {(x, z, n): c for x, z, c in terms}
 
 
 @pytest.mark.parametrize("name,n_modes,terms", MAJORANA_CASES)
-def test_legacy_majorana_fixture_reads_everywhere(traced, name, n_modes, terms):
+def test_legacy_majorana_fixture_reads_everywhere(compiled, name, n_modes, terms):
     path = str(DATA / f"legacy_majorana_{name}.bin.gz")
-    assert native_majorana_pairs(MajoranaTermSum.from_file(path)) == majorana_expected(n_modes, terms)
-    assert traced_pairs(traced["majorana"].TermSum.from_file(path)) == majorana_expected(n_modes, terms)
+    assert native_majorana_pairs(MajoranaTermSum.from_file(path)) == majorana_expected(
+        n_modes, terms
+    )
+    assert compiled_pairs(compiled["majorana"].TermSum.from_file(path)) == majorana_expected(
+        n_modes, terms
+    )
     assert len(list(MajoranaTermStreamer.from_file(path))) == len(terms)
 
 
@@ -215,9 +241,9 @@ def test_legacy_file_is_rewritten_as_v2(tmp_path):
     assert native_pauli_pairs(PauliTermSum.from_file(out)) == pauli_expected(n, terms)
 
 
-def test_legacy_file_is_refused_by_a_custom_basis(traced):
+def test_legacy_file_is_refused_by_a_custom_basis(compiled):
     with pytest.raises(ValueError, match="legacy"):
-        traced["z4"].TermSum.from_file(str(DATA / "legacy_pauli_4q.bin.gz"))
+        compiled["z4"].TermSum.from_file(str(DATA / "legacy_pauli_4q.bin.gz"))
 
 
 def test_legacy_pauli_file_is_refused_as_majorana():
@@ -229,8 +255,8 @@ def test_legacy_pauli_file_is_refused_as_majorana():
 # --------------------------------------------------- complex coefficients
 
 
-def test_complex_z4_round_trip_header_and_stream(tmp_path, traced):
-    mod = traced["z4"]
+def test_complex_z4_round_trip_header_and_stream(tmp_path, compiled):
+    mod = compiled["z4"]
     t1, t2 = mod.Term([0x1], 2), mod.Term([0x30], 2)
     ts = mod.TermSum()
     ts.add(t1, 1 + 2j)
@@ -239,7 +265,7 @@ def test_complex_z4_round_trip_header_and_stream(tmp_path, traced):
     ts.save(path)
     h = read_header(path)
     assert (h["kind"], h["bits"], h["ctype"], h["n_units"]) == (2, 4, 1, 2)
-    assert h["hash"].decode() == mod.ir.hash16()
+    assert h["hash"].decode() == mod.ir.digest[:16]
     back = mod.TermSum.from_file(path)
     assert dict(back.items()) == {t1: 1 + 2j, t2: -0.5j}
     streamed = dict(mod.TermStreamer.from_file(path))
@@ -251,10 +277,12 @@ def test_complex_z4_round_trip_header_and_stream(tmp_path, traced):
     assert merged[t1] == 2 + 2j
 
 
-def test_real_file_loads_into_complex_module(tmp_path, traced):
-    mod = traced["z4"]
+def test_real_file_loads_into_complex_module(tmp_path, compiled):
+    mod = compiled["z4"]
     path = str(tmp_path / "r.gz")
-    write_v2(path, kind=2, bits=4, n_units=2, ir_hash=mod.ir.hash16().encode(), terms=[([0x1], 0.25)])
+    write_v2(
+        path, kind=2, bits=4, n_units=2, ir_hash=mod.ir.digest[:16].encode(), terms=[([0x1], 0.25)]
+    )
     ts = mod.TermSum.from_file(path)
     assert ts[mod.Term([0x1], 2)] == 0.25
 
@@ -283,18 +311,18 @@ def test_kind_mismatch_is_named(tmp_path):
         MajoranaTermStreamer.from_file(path)
 
 
-def test_pauli_file_is_refused_by_z4(tmp_path, traced):
+def test_pauli_file_is_refused_by_z4(tmp_path, compiled):
     path = str(tmp_path / "p.gz")
     native_pauli_sum(*[PAULI_SETS["4q"][0], PAULI_SETS["4q"][1]]).save(path)
     with pytest.raises(ValueError, match="custom"):
-        traced["z4"].TermSum.from_file(path)
+        compiled["z4"].TermSum.from_file(path)
 
 
-def test_ir_hash_mismatch(tmp_path, traced):
+def test_ir_hash_mismatch(tmp_path, compiled):
     path = str(tmp_path / "h.gz")
     write_v2(path, kind=2, bits=4, n_units=2, ir_hash=b"0123456789abcdef", terms=[([1], 1.0)])
     with pytest.raises(ValueError, match="IR hash"):
-        traced["z4"].TermSum.from_file(path)
+        compiled["z4"].TermSum.from_file(path)
 
 
 def test_bits_per_unit_mismatch(tmp_path):

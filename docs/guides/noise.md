@@ -1,7 +1,7 @@
 # Noise models
 
-A noise model damps term coefficients as the observable propagates. It can be used to 
-model noisy devices, or drive coefficients to zero to make a simulation tractable.
+A noise model damps coefficients or mixes basis terms as the observable propagates.
+It can model noisy devices or reduce the number of terms in a simulation.
 
 ```python
 from propaq.noise import UniformNoiseModel
@@ -23,6 +23,19 @@ depolarizing-style model: a term of weight \(w\) is scaled by
 \]
 
 with \(\gamma\) the `damping` rate.
+
+## Compiled basis actions
+
+The instance-based `Propagator` accepts `BasisNoise(strength)` when its basis
+defines `noise(self, strength)`. That method returns the channel's Heisenberg
+action as an expansion, using the same compiled operations as `conjugate`.
+It can produce several terms, including identity contributions from non-unital
+channels such as amplitude damping.
+
+The backend applies it once per layer before the layer's gates, merges its
+outputs, and applies truncation. No Python callback runs per term. See the
+[custom basis guide](custom-basis.md#policies-and-files) for an amplitude-damping
+example and the layer convention.
 
 ## Python-defined models
 

@@ -103,7 +103,7 @@ class GateNoiseModel:
 class Logger:
     r"""
     Structured event logger for propagator runs, writing JSON Lines to a file.
-    
+
     Arguments:
         filename: Path to write the JSON Lines event log.
         log_every: Emit a gate-event record every N gate applications (default 1).
@@ -115,12 +115,12 @@ class Logger:
     def __new__(cls, filename: builtins.str, log_every: builtins.int = 1) -> Logger:
         r"""
         Configure verbose logging for a propagator run.
-        
+
         Events are written as JSON Lines to *filename*. Each gate application
         and truncation step produces one record.
-        
+
         *filename* is overwritten (truncated), not appended to.
-        
+
         Arguments:
             filename: Path to write the JSON Lines event log. Overwritten if it already exists.
             log_every: Emit a gate-event record every N gate applications (default 1).
@@ -130,10 +130,10 @@ class Logger:
 class MajoranaMonomial:
     r"""
     A Majorana monomial, a product of Majorana operators encoded as a mode bitmask.
-    
+
     Bit 2k is set if \(\gamma_{2k}\) (even mode) is active on site k.
     Bit 2k+1 is set if \(\gamma_{2k+1}\) (odd mode) is active on site k.
-    
+
     Arguments:
         modes: Integer bitmask encoding occupied Majorana modes.
         n_modes: Total number of Majorana modes (must be even, equal to 2 * n_qubits).
@@ -167,7 +167,7 @@ class MajoranaMonomial:
     def __new__(cls, modes: typing.Any, n_modes: builtins.int, is_number_preserving: builtins.bool = True) -> MajoranaMonomial:
         r"""
         Construct a Majorana monomial from a mode bitmask.
-        
+
         Arguments:
             modes: Integer bitmask where bit 2k (2k+1) is set if Majorana mode gamma_{2k} (gamma_{2k+1}) is active.
             n_modes: Total number of Majorana modes (must be even).
@@ -200,16 +200,16 @@ class MajoranaMonomial:
     def __matmul__(self, other: MajoranaMonomial) -> tuple[builtins.complex, MajoranaMonomial]:
         r"""
         Multiply two Majorana monomials, returning (phase, product).
-        
+
         The phase factor accounts for the anticommutation relations of Majorana operators.
         """
     def trace_with_diag_state(self, diag_state: typing.Any) -> builtins.float:
         r"""
         Compute \(\langle \psi |M| \psi \rangle\) for this Majorana monomial M.
-        
+
         Returns 0.0 if M has any unpaired modes.
         For paired modes, returns the product of \((2n_k - 1)\) values for each occupied pair.
-        
+
         Arguments:
             diag_state: Computational basis state as a bitstring integer.
         Returns:
@@ -226,7 +226,7 @@ class MajoranaMonomial:
 class MajoranaPropagator:
     r"""
     Back-propagates Majorana observables through quantum circuits in the Heisenberg picture.
-    
+
     Arguments:
         noise: Optional noise model (UniformNoiseModel, GateNoiseModel, or custom).
         truncation: A list of truncators
@@ -240,7 +240,10 @@ class MajoranaPropagator:
         progress_every: Gates between progress bar ticks. Defaults to 1.
     """
     @property
-    def noise(self) -> typing.Optional[typing.Any]: ...
+    def noise(self) -> typing.Optional[typing.Any]:
+        r"""
+        The noise model used during propagation, if any.
+        """
     @property
     def truncators(self) -> builtins.list[typing.Any]:
         r"""
@@ -248,28 +251,27 @@ class MajoranaPropagator:
         """
     def __new__(cls, noise: typing.Optional[typing.Any] = None, truncation: typing.Optional[typing.Any] = None, n_threads: typing.Optional[builtins.int] = None, logger: typing.Optional[typing.Any] = None, pin_threads: builtins.bool = True, progress_bar: builtins.bool = False, progress_every: builtins.int = 1) -> MajoranaPropagator:
         r"""
-        Initialize the Majorana propagator. See the class docstring for arguments.
+        Initialize the propagator. See the class docstring for arguments.
         """
     def propagate(self, observable: MajoranaTermSum, circuit: typing.Any, filename: typing.Optional[builtins.str] = None) -> MajoranaTermSum:
         r"""
         Back-propagate *circuit* through *observable*, returning the evolved term sum.
-        
+
         Arguments:
-            observable: The Majorana observable to back-propagate.
-            circuit: A MajoranaCircuit whose rotations are applied in reverse.
             filename: If given, save the final terms to a gzip-compressed binary file at this path.
         """
     def expectation_value(self, observable: MajoranaTermSum, circuit: typing.Any, initial_state: typing.Optional[typing.Any] = None, filename: typing.Optional[builtins.str] = None) -> PropagationResult:
         r"""
         Compute the expectation value of *observable* in the state prepared by *circuit*.
-        
+
         Arguments:
-            observable: The Majorana observable.
-            circuit: A MajoranaCircuit applied to the reference state.
             initial_state: Fock state as a bitstring integer.
             filename: If given, save the final terms to a gzip-compressed binary file at this path.
         """
-    def set_noise(self, noise: typing.Optional[typing.Any] = None) -> None: ...
+    def set_noise(self, noise: typing.Optional[typing.Any] = None) -> None:
+        r"""
+        Set the noise model for this propagator.
+        """
     def set_truncation(self, truncation: typing.Optional[typing.Any] = None) -> None:
         r"""
         Replace the truncation pipeline (accepts the same forms as the
@@ -278,29 +280,45 @@ class MajoranaPropagator:
 
 @typing.final
 class MajoranaSurrogateModel:
-    r"""
-    Compiled surrogate model for Majorana observables.
-    """
     @property
-    def n_params(self) -> builtins.int: ...
+    def n_params(self) -> builtins.int:
+        r"""
+        Number of parameter indices used by this model.
+        """
     @property
-    def n_terms(self) -> builtins.int: ...
+    def n_terms(self) -> builtins.int:
+        r"""
+        Number of compiled terms.
+        """
     @property
     def n_monomials(self) -> builtins.int: ...
-    def evaluate(self, params: typing.Sequence[builtins.float]) -> builtins.float:
-        r"""
-        Evaluate the expectation value. `params[i]` is the angle (radians) for parameter `i`.
-        """
+    def evaluate(self, params: typing.Sequence[builtins.float]) -> builtins.float: ...
     def evaluate_batch(self, param_sets: typing.Sequence[typing.Sequence[builtins.float]]) -> builtins.list[builtins.float]: ...
-    def save(self, path: builtins.str) -> None: ...
+    def save(self, path: builtins.str) -> None:
+        r"""
+        Save to a gzip-compressed binary file.
+        """
     @staticmethod
-    def load(path: builtins.str) -> MajoranaSurrogateModel: ...
+    def load(path: builtins.str) -> MajoranaSurrogateModel:
+        r"""
+        Load a model from a file produced by `save`.
+        """
     def __repr__(self) -> builtins.str: ...
 
 @typing.final
 class MajoranaSurrogatePropagator:
     r"""
-    Back-propagates Majorana observables symbolically.
+    Back-propagates observables of a traced basis symbolically, producing a compiled
+    model that can be re-evaluated for any parameter assignment.
+
+    A basis with more than 2 branches per rotation raises ValueError in `build`.
+
+    Arguments:
+        truncation: A truncator from this module, a list of them, or None.
+        n_threads: Number of worker threads. Defaults to the system thread count.
+        logger: Optional Logger for verbose JSON Lines event logging.
+        progress_bar: Draw a tqdm bar over the build's gate loop.
+        progress_every: Gates between progress bar ticks. Defaults to 1.
     """
     @property
     def truncators(self) -> builtins.list[typing.Any]:
@@ -308,30 +326,41 @@ class MajoranaSurrogatePropagator:
         The active truncation pipeline as a list of truncator objects.
         """
     def __new__(cls, truncation: typing.Optional[typing.Any] = None, n_threads: typing.Optional[builtins.int] = None, logger: typing.Optional[typing.Any] = None, progress_bar: builtins.bool = False, progress_every: builtins.int = 1) -> MajoranaSurrogatePropagator: ...
-    def build(self, observable: MajoranaTermSum, circuit: typing.Any, initial_state: typing.Optional[typing.Any] = None) -> MajoranaSurrogateModel: ...
+    def build(self, observable: MajoranaTermSum, circuit: typing.Any, initial_state: typing.Optional[typing.Any] = None) -> MajoranaSurrogateModel:
+        r"""
+        Compile the observable back-propagated through the circuit into a SurrogateModel.
+
+        Arguments:
+            observable: The observable to back-propagate (real coefficients).
+            circuit: A circuit with `layers` and `n_params`. Each rotation has a
+                `generator` term, a `param_index` or an `angle`, and `qiskit_gate_idx`.
+            initial_state: Computational basis reference state as a bitstring integer.
+        """
     def set_truncation(self, truncation: typing.Optional[typing.Any] = None) -> None:
         r"""
-        Replace the truncation pipeline (accepts the same forms as the
-        constructor's `truncation`).
+        Replace the truncation pipeline.
         """
 
 @typing.final
 class MajoranaTermStreamer:
+    r"""
+    Lazy loading of terms from a term file.
+    """
     @staticmethod
     def from_file(path: builtins.str) -> MajoranaTermStreamer:
         r"""
         Open a gzip-compressed binary file for lazy streaming.
-        
+
         Arguments:
-            path: Path to a file written by `MajoranaTermSum.save()`.
+            path: Path to a file written by `TermSum.save()`.
         """
     def __iter__(self) -> MajoranaTermStreamer: ...
-    def __next__(self) -> typing.Optional[tuple[MajoranaMonomial, builtins.float]]: ...
+    def __next__(self) -> typing.Optional[tuple[MajoranaMonomial, builtins.float  |  complex]]: ...
 
 class MajoranaTermSum:
     r"""
     A mutable, weighted sum of Majorana monomials with real coefficients.
-    
+
     Arguments:
         terms: Optional initial mapping of MajoranaMonomial to real coefficient.
         dtype: Coefficient precision, "float64" (default) or "float32".
@@ -342,18 +371,20 @@ class MajoranaTermSum:
         Coefficient precision: "float64" or "float32".
         """
     @property
+    def n_units(self) -> builtins.int: ...
+    @property
     def sparse_key_bytes(self) -> builtins.int:
         r"""
         Bytes of resident sparse key storage held by this term sum.
-        
+
         Keys only: coefficients and merge metadata are excluded.
         """
     def __new__(cls, terms: typing.Optional[dict] = None, dtype: typing.Optional[builtins.str] = None) -> MajoranaTermSum:
         r"""
-        Initialize a Majorana term sum.
-        
+        Initialize a term sum.
+
         Arguments:
-            terms: Optional initial mapping of MajoranaMonomial to real coefficient.
+            terms: Optional initial mapping of term to real coefficient.
             dtype: Coefficient precision, "float64" (default) or "float32".
         """
     def add(self, term: MajoranaMonomial, coeff: builtins.float) -> None:
@@ -371,11 +402,9 @@ class MajoranaTermSum:
     def merge_from_file(self, streamer: MajoranaTermStreamer) -> None:
         r"""
         Stream terms from a file and merge them into this sum one at a time,
-        accumulating coefficients for monomials already present. The file is
         always f64; values are cast down if this sum is float32.
-        
+
         Arguments:
-            streamer: A MajoranaTermStreamer opened with MajoranaTermStreamer.from_file().
         """
     def truncate(self, policy: typing.Any) -> None:
         r"""
@@ -389,10 +418,7 @@ class MajoranaTermSum:
         r"""
         Return the sum of |coefficient|^2 over all terms.
         """
-    def items(self) -> builtins.list[tuple[MajoranaMonomial, builtins.float]]:
-        r"""
-        Return all (monomial, coefficient) pairs.
-        """
+    def items(self) -> builtins.list[tuple[MajoranaMonomial, builtins.float]]: ...
     def __len__(self) -> builtins.int: ...
     def __setitem__(self, term: MajoranaMonomial, coeff: builtins.float) -> None: ...
     def __getitem__(self, term: MajoranaMonomial) -> builtins.float: ...
@@ -403,17 +429,16 @@ class MajoranaTermSum:
     @staticmethod
     def from_file(path: builtins.str) -> MajoranaTermSum:
         r"""
-        Load a MajoranaTermSum from a gzip-compressed binary file saved by `propagate` or
-        `expectation_value`. Always loads as float64 (the file format's precision).
-        
+        `expectation_value`. A real file loads as float64. A complex file needs a complex module.
+
         Arguments:
             path: Path to the file written by the `filename` parameter.
         """
     def save(self, path: builtins.str) -> None:
         r"""
-        Save this term sum to a gzip-compressed binary file. Coefficients are
-        always widened to f64 on disk regardless of in-memory precision.
-        
+        Save this term sum to a gzip-compressed binary file. Real coefficients
+        are written as f64 and complex ones as complex128 (term file format v2).
+
         Arguments:
             path: Destination file path.
         """
@@ -422,7 +447,7 @@ class NativeNoiseModel:
     r"""
     Noise model backed by a dynamically loaded native (C/Rust/AOT-Julia)
     plugin.
-    
+
     Arguments:
         path: Filesystem path to the plugin shared library (.so/.dylib/.dll).
         config: Optional JSON string passed once to the plugin's
@@ -443,10 +468,10 @@ class NativeNoiseModel:
     def factor_term(self, basis_kind: builtins.int, words: typing.Sequence[builtins.int], n_units: builtins.int, weight: builtins.int, layer_index: builtins.int = 0, n_layers: builtins.int = 0) -> builtins.float:
         r"""
         Delegate to the plugin's `propaq_noise_factor`.
-        
+
         Exposed so a plugin can be exercised from Python without running a
         circuit; propagation calls the same entry point directly from the pool.
-        
+
         Arguments:
             basis_kind: 0 for Pauli, 1 for Majorana.
             words: The term's raw basis-string words, two bits per unit. Ignored
@@ -462,7 +487,7 @@ class NativeTruncator:
     r"""
     Truncation policy backed by a dynamically loaded native (C/Rust/AOT-Julia)
     plugin.
-    
+
     Arguments:
         path: Filesystem path to the plugin shared library (.so/.dylib/.dll).
         config: Optional JSON string passed once to the plugin's
@@ -483,10 +508,10 @@ class NativeTruncator:
     def keep_term(self, basis_kind: builtins.int, words: typing.Sequence[builtins.int], n_units: builtins.int, weight: builtins.int, coeff_magnitude: builtins.float, layer_index: builtins.int = 0, n_layers: builtins.int = 0) -> builtins.bool:
         r"""
         Delegate to the plugin's `propaq_truncator_keep`.
-        
+
         Exposed so a plugin can be exercised from Python without running a
         circuit; propagation calls the same entry point directly from the pool.
-        
+
         Arguments:
             basis_kind: 0 for Pauli, 1 for Majorana.
             words: The term's raw basis-string words, two bits per unit. Ignored
@@ -503,7 +528,7 @@ class NativeTruncator:
 class PauliPropagator:
     r"""
     Back-propagates Pauli observables through quantum circuits in the Heisenberg picture.
-    
+
     Arguments:
         noise: Optional noise model (UniformNoiseModel, GateNoiseModel, or custom).
         truncation: A list of truncators (WeightTruncator, CoefficientTruncator, TermBudget), a single such
@@ -527,24 +552,20 @@ class PauliPropagator:
         """
     def __new__(cls, noise: typing.Optional[typing.Any] = None, truncation: typing.Optional[typing.Any] = None, n_threads: typing.Optional[builtins.int] = None, logger: typing.Optional[typing.Any] = None, pin_threads: builtins.bool = True, progress_bar: builtins.bool = False, progress_every: builtins.int = 1) -> PauliPropagator:
         r"""
-        Initialize the Pauli propagator. See the class docstring for arguments.
+        Initialize the propagator. See the class docstring for arguments.
         """
     def propagate(self, observable: PauliTermSum, circuit: typing.Any, filename: typing.Optional[builtins.str] = None) -> PauliTermSum:
         r"""
         Back-propagate *circuit* through *observable*, returning the evolved term sum.
-        
+
         Arguments:
-            observable: The Pauli observable to back-propagate.
-            circuit: A PauliCircuit whose rotations are applied in reverse.
             filename: If given, save the final terms to a gzip-compressed binary file at this path.
         """
     def expectation_value(self, observable: PauliTermSum, circuit: typing.Any, initial_state: typing.Optional[typing.Any] = None, filename: typing.Optional[builtins.str] = None) -> PropagationResult:
         r"""
         Compute the expectation value of *observable* in the state prepared by *circuit*.
-        
+
         Arguments:
-            observable: The Pauli observable.
-            circuit: A PauliCircuit applied to the reference state.
             initial_state: Computational basis reference state as a bitstring integer.
             filename: If given, save the final terms to a gzip-compressed binary file at this path.
         """
@@ -562,11 +583,11 @@ class PauliPropagator:
 class PauliString:
     r"""
     An n-qubit Pauli operator encoded as two integer bitmasks.
-    
+
     `x` and `z` together encode the single-qubit Pauli on each qubit:
-    
+
     00 -> I, 01 -> X, 10 -> Z, 11 -> Y
-    
+
     Arguments:
         x: Integer bitmask where bit k is set if qubit k has an X or Y component.
         z: Integer bitmask where bit k is set if qubit k has a Z or Y component.
@@ -595,7 +616,7 @@ class PauliString:
     def __new__(cls, x: typing.Any, z: typing.Any, n_qubits: builtins.int) -> PauliString:
         r"""
         Construct a Pauli monomial from X and Z bitmasks.
-        
+
         Arguments:
             x: Integer bitmask where bit k is set if qubit k has an X or Y component.
             z: Integer bitmask where bit k is set if qubit k has a Z or Y component.
@@ -604,30 +625,30 @@ class PauliString:
     def commutes_with(self, other: PauliString) -> builtins.bool:
         r"""
         Return True if this Pauli string commutes with *other*.
-        
+
         Two Pauli strings commute iff the number of positions where they
         anticommute is even.
-        
+
         Arguments:
             other: Another PauliString to check commutation with.
-        
+
         Returns:
            True if self and other commute, False otherwise.
         """
     def __matmul__(self, other: PauliString) -> tuple[builtins.complex, PauliString]:
         r"""
         Multiply two Pauli strings, returning (phase, product).
-        
+
         The phase factor is in {1, i, -1, -i}. Phase and monomial are returned
         separately so that equal monomials (modulo phase) hash identically.
         """
     def trace_with_diag_state(self, diag_state: typing.Any) -> builtins.float:
         r"""
         Compute \(\langle \psi | P | \psi \rangle\) for this Pauli string P.
-        
+
         Returns 0.0 if P has any X or Y components (off-diagonal).
         For Z-only P, returns \((-1)^{\text{popcount}(z \text{ AND } \psi)}\).
-        
+
         Arguments:
             diag_state: Computational basis state as a bitstring integer.
         Returns:
@@ -643,9 +664,6 @@ class PauliString:
 
 @typing.final
 class PauliSurrogateModel:
-    r"""
-    Compiled surrogate model for Pauli observables.
-    """
     @property
     def n_params(self) -> builtins.int:
         r"""
@@ -674,14 +692,13 @@ class PauliSurrogateModel:
 @typing.final
 class PauliSurrogatePropagator:
     r"""
-    Back-propagates Pauli observables symbolically, producing a compiled model
-    that can be re-evaluated for any parameter assignment.
-    
+    Back-propagates observables of a traced basis symbolically, producing a compiled
+    model that can be re-evaluated for any parameter assignment.
+
+    A basis with more than 2 branches per rotation raises ValueError in `build`.
+
     Arguments:
-        truncation: A list of truncator objects
-            (FrequencyTruncator, CoefficientTruncator, WeightTruncator,
-            TermBudget) applied at each flush, a single such truncator, a
-            legacy FrequencyTruncationPolicy (decomposed automatically), or None.
+        truncation: A truncator from this module, a list of them, or None.
         n_threads: Number of worker threads. Defaults to the system thread count.
         logger: Optional Logger for verbose JSON Lines event logging.
         progress_bar: Draw a tqdm bar over the build's gate loop.
@@ -696,35 +713,38 @@ class PauliSurrogatePropagator:
     def build(self, observable: PauliTermSum, circuit: typing.Any, initial_state: typing.Optional[typing.Any] = None) -> PauliSurrogateModel:
         r"""
         Compile the observable back-propagated through the circuit into a SurrogateModel.
-        
+
         Arguments:
-            observable: The Pauli observable to back-propagate.
-            circuit: A SurrogatePauliCircuit.
-            initial_state: Fock state as a bitstring integer (default 0).
+            observable: The observable to back-propagate (real coefficients).
+            circuit: A circuit with `layers` and `n_params`. Each rotation has a
+                `generator` term, a `param_index` or an `angle`, and `qiskit_gate_idx`.
+            initial_state: Computational basis reference state as a bitstring integer.
         """
     def set_truncation(self, truncation: typing.Optional[typing.Any] = None) -> None:
         r"""
-        Replace the truncation pipeline (accepts the same forms as the
-        constructor's `truncation`).
+        Replace the truncation pipeline.
         """
 
 @typing.final
 class PauliTermStreamer:
+    r"""
+    Lazy loading of terms from a term file.
+    """
     @staticmethod
     def from_file(path: builtins.str) -> PauliTermStreamer:
         r"""
         Open a gzip-compressed binary file for lazy streaming.
-        
+
         Arguments:
-            path: Path to a file written by `PauliTermSum.save()`.
+            path: Path to a file written by `TermSum.save()`.
         """
     def __iter__(self) -> PauliTermStreamer: ...
-    def __next__(self) -> typing.Optional[tuple[PauliString, builtins.float]]: ...
+    def __next__(self) -> typing.Optional[tuple[PauliString, builtins.float  |  complex]]: ...
 
 class PauliTermSum:
     r"""
     A mutable, weighted sum of Pauli strings with real coefficients.
-    
+
     Arguments:
         terms: Optional initial mapping of PauliString to real coefficient.
         dtype: Coefficient precision, "float64" (default) or "float32".
@@ -735,18 +755,20 @@ class PauliTermSum:
         Coefficient precision: "float64" or "float32".
         """
     @property
+    def n_units(self) -> builtins.int: ...
+    @property
     def sparse_key_bytes(self) -> builtins.int:
         r"""
         Bytes of resident sparse key storage held by this term sum.
-        
+
         Keys only: coefficients and merge metadata are excluded.
         """
     def __new__(cls, terms: typing.Optional[dict] = None, dtype: typing.Optional[builtins.str] = None) -> PauliTermSum:
         r"""
-        Initialize a Pauli term sum.
-        
+        Initialize a term sum.
+
         Arguments:
-            terms: Optional initial mapping of PauliString to real coefficient.
+            terms: Optional initial mapping of term to real coefficient.
             dtype: Coefficient precision, "float64" (default) or "float32".
         """
     def add(self, term: PauliString, coeff: builtins.float) -> None:
@@ -764,13 +786,14 @@ class PauliTermSum:
     def merge_from_file(self, streamer: PauliTermStreamer) -> None:
         r"""
         Stream terms from a file and merge them into this sum one at a time,
-        accumulating coefficients for strings already present. The file is
         always f64; values are cast down if this sum is float32.
-        
+
         Arguments:
-            streamer: A PauliTermStreamer opened with PauliTermStreamer.from_file().
         """
-    def truncate(self, policy: typing.Any) -> None: ...
+    def truncate(self, policy: typing.Any) -> None:
+        r"""
+        Deduplicate and remove terms according to *policy*.
+        """
     def apply_damping(self, noise: typing.Any, active_modes: builtins.int) -> None:
         r"""
         Apply noise damping to every coefficient.
@@ -779,10 +802,7 @@ class PauliTermSum:
         r"""
         Return the sum of |coefficient|^2 over all terms.
         """
-    def items(self) -> builtins.list[tuple[PauliString, builtins.float]]:
-        r"""
-        Return all (monomial, coefficient) pairs.
-        """
+    def items(self) -> builtins.list[tuple[PauliString, builtins.float]]: ...
     def __len__(self) -> builtins.int: ...
     def __setitem__(self, term: PauliString, coeff: builtins.float) -> None: ...
     def __getitem__(self, term: PauliString) -> builtins.float: ...
@@ -793,17 +813,16 @@ class PauliTermSum:
     @staticmethod
     def from_file(path: builtins.str) -> PauliTermSum:
         r"""
-        Load a PauliTermSum from a gzip-compressed binary file saved by `propagate` or
-        `expectation_value`. Always loads as float64 (the file format's precision).
-        
+        `expectation_value`. A real file loads as float64. A complex file needs a complex module.
+
         Arguments:
             path: Path to the file written by the `filename` parameter.
         """
     def save(self, path: builtins.str) -> None:
         r"""
-        Save this term sum to a gzip-compressed binary file. Coefficients are
-        always widened to f64 on disk regardless of in-memory precision.
-        
+        Save this term sum to a gzip-compressed binary file. Real coefficients
+        are written as f64 and complex ones as complex128 (term file format v2).
+
         Arguments:
             path: Destination file path.
         """
@@ -850,7 +869,7 @@ class TermBudget:
 class TruncationPolicy:
     r"""
     Controls when and how terms are discarded during propagation.
-    
+
     Arguments:
         weight_cutoff: Discard terms with Pauli weight strictly greater than this value.
             None disables weight-based truncation.
@@ -872,7 +891,7 @@ class TruncationPolicy:
     def __new__(cls, weight_cutoff: typing.Optional[builtins.int] = None, coeff_cutoff: builtins.float = 0.0, min_terms: typing.Optional[builtins.int] = None) -> TruncationPolicy:
         r"""
         Initialize the truncation policy.
-        
+
         Arguments:
             weight_cutoff: Discard terms with Pauli weight strictly greater than this value.
             coeff_cutoff: Discard terms with |coefficient| strictly less than this value.
@@ -886,7 +905,7 @@ class TruncationPolicy:
 class UniformNoiseModel:
     r"""
     Exponential damping noise: each term of weight w is scaled by \(\exp(-\gamma w)\), where \(w\) is the term's Pauli weight.
-    
+
     Arguments:
         damping: Damping rate \(\gamma\).
     """
@@ -897,14 +916,14 @@ class UniformNoiseModel:
     def __new__(cls, damping: builtins.float) -> UniformNoiseModel:
         r"""
         Initialize the uniform noise model.
-        
+
         Arguments:
             damping: Per-weight damping rate \(\gamma\). Each term is multiplied by \(\exp(-\gamma w)\).
         """
     def damping_factor(self, term_weight: builtins.int, active_modes: builtins.int) -> builtins.float:
         r"""
         Return \(\exp(-\gamma w)\): the multiplicative factor applied to a term's coefficient.
-        
+
         Arguments:
             term_weight: Pauli weight of the term.
             active_modes: Unused for uniform noise; present for API compatibility.
@@ -912,7 +931,7 @@ class UniformNoiseModel:
     def apply_noise(self, term_sum: typing.Any) -> None:
         r"""
         Apply uniform damping to all terms in *term_sum* in-place.
-        
+
         Arguments:
             term_sum: A MajoranaTermSum or PauliTermSum to damp in-place.
         """
@@ -921,7 +940,7 @@ class WeightTruncator:
     r"""
     Drop whole Pauli/Majorana terms whose operator weight exceeds `weight`.
     Applies to both propagators.
-    
+
     A term with weight `w` is exponentially unlikely in `w` to
     contribute to the final state, which is why this is a useful
     truncation criterion for larger circuits!
@@ -933,25 +952,35 @@ class WeightTruncator:
     def __new__(cls, weight: typing.Optional[builtins.int] = None) -> WeightTruncator: ...
     def __repr__(self) -> builtins.str: ...
 
-def hybrid_expectation_raw(words: numpy.typing.NDArray[numpy.uint64], coeffs: numpy.typing.NDArray[numpy.complex128], bits_per_unit: builtins.int, local_dim: builtins.int, local_table: numpy.typing.NDArray[numpy.complex128], mps_arrays: typing.Sequence[numpy.typing.NDArray[numpy.complex128]]) -> builtins.complex:
-    r"""
-    Computes the complex value of an observable of any basis, given as raw
-    words, against an MPS. `local_table` holds one `local_dim x local_dim`
-    matrix for each unit label (flat, row-major); label 0 is the identity.
-    """
-
 def hybrid_expectation(observable: PauliTermSum, mps_arrays: typing.Sequence[numpy.typing.NDArray[numpy.complex128]]) -> builtins.float:
     r"""
     Computes \(\sum_i c_i \langle\Psi|P_i|\Psi\rangle\) over every term in `observable`,
     given \(|\Psi\rangle\) as a list of MPS site tensors (each rank-3, shape
     `(bond_left, 2, bond_right)`, with dummy size-1 bonds at the open
     boundaries
-    
+
     Arguments:
         observable: A Heisenberg-propagated `PauliTermSum` (e.g. the result
             of `PauliPropagator.propagate(observable, circuit1)`).
         mps_arrays: \(|\Psi\rangle\)'s site tensors in left-to-right qubit order,
             complex128, rank-3, contiguous.
+    """
+
+def hybrid_expectation_raw(words: numpy.typing.NDArray[numpy.uint64], coeffs: numpy.typing.NDArray[numpy.complex128], bits_per_unit: builtins.int, local_dim: builtins.int, local_table: numpy.typing.NDArray[numpy.complex128], mps_arrays: typing.Sequence[numpy.typing.NDArray[numpy.complex128]]) -> builtins.complex:
+    r"""
+    Computes \(\langle\Psi|\Theta|\Psi\rangle / \langle\Psi|\Psi\rangle\) for
+    an observable of any basis, given as raw words, and returns the complex
+    value. The basis supplies one matrix for each unit label (`local_table`).
+
+    Arguments:
+        words: Term keys, `uint64` array of shape `(n_terms, stride)`. Unit `u`
+            owns the bits `u * bits_per_unit` to `(u + 1) * bits_per_unit - 1`.
+        coeffs: Complex coefficients, one per term.
+        bits_per_unit: Bits of one unit label. Divides 64 and is at most 8.
+        local_dim: Physical dimension of one unit.
+        local_table: Flat complex array of shape `(2 ** bits_per_unit * local_dim ** 2,)`;
+            matrix `[label][sigma * local_dim + sigma_p]`. Label 0 is the identity.
+        mps_arrays: Site tensors `(bond_left, local_dim, bond_right)`, complex128.
     """
 
 def rust_available() -> builtins.bool: ...

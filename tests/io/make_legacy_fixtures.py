@@ -12,6 +12,7 @@ Do not run this with a newer propaq: it would write v2 files.
 from pathlib import Path
 
 from legacy_terms import MAJORANA_SETS, PAULI_SETS
+
 from propaq import MajoranaMonomial, MajoranaTermSum, PauliString, PauliTermSum
 
 DATA = Path(__file__).parent / "data"

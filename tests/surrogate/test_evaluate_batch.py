@@ -15,7 +15,7 @@ from propaq import (
     VariationalSurrogateModel,
 )
 from propaq.circuits.pauli import PauliCircuit
-from propaq.circuits.pauli.rotation import PauliRotation
+from propaq.circuits.pauli.rotations import PauliRotation
 from propaq.datatypes.abstract import BitMask
 
 N = 4  # n_qubits for all tests

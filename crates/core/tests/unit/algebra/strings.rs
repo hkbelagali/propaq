@@ -9,16 +9,6 @@ fn zero_is_empty() {
 }
 
 #[test]
-fn words_for_rounds_up_to_two_bits_per_unit() {
-    assert_eq!(BasisString::<1>::words_for(0), 0);
-    assert_eq!(BasisString::<1>::words_for(1), 1);
-    assert_eq!(BasisString::<1>::words_for(32), 1);
-    assert_eq!(BasisString::<1>::words_for(33), 2);
-    assert_eq!(BasisString::<1>::words_for(36), 2);
-    assert_eq!(BasisString::<1>::words_for(64), 2);
-}
-
-#[test]
 fn set_test_clear_round_trip() {
     let mut m = BasisString::<2>::zero();
     for p in [0usize, 1, 63, 64, 127] {

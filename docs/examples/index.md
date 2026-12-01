@@ -9,6 +9,12 @@ Run `pip install "propaq[examples]"` to get everything the notebooks need (`cirq
 
 Start at the top, the notebooks build on each other!
 
+From a source checkout, run `python scripts/run_examples.py` to execute all
+notebooks and Python examples serially under the memory guard. Pass individual
+paths to select examples. Logs and executed notebooks are saved in `target/examples`.
+The runner uses one CPU and one Cargo job to keep memory use predictable.
+Plugin notebooks additionally require their C, Rust, or Julia toolchains.
+
 <div class="grid cards" markdown>
 
 -   __[1. Getting started](usage/01_getting_started.ipynb)__
@@ -22,7 +28,7 @@ Start at the top, the notebooks build on each other!
 
     ---
 
-    The same unitary cluster Jastrow (UCJ) ansatz for $\text{H}_2$ propagated in the Pauli and Majorana bases.
+    The same unitary cluster Jastrow (UCJ) ansatz propagated in the Pauli and Majorana bases.
 
 -   __[3. Truncation pipelines](usage/03_truncation_pipelines.ipynb)__
 
@@ -84,8 +90,8 @@ Start at the top, the notebooks build on each other!
 
     ---
 
-    Implement the qudit Weyl–Heisenberg basis from scratch against propaq's
-    abstract interfaces, and check it against exact dense simulation, a
+    Define the qudit Weyl–Heisenberg basis with ordinary Python methods, compile
+    its IR to native kernels, and check it against exact dense simulation, a
     closed-form solution, and propaq's own Pauli propagator.
 
 </div>

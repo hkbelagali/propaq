@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from propaq._rust_core import hybrid_expectation, hybrid_expectation_raw
+from propaq.basis import Basis, Expansion
 from propaq.datatypes import MajoranaTermSum, PauliTermSum
 from propaq.datatypes.majorana.termsum import is_majorana_term_sum
 from propaq.datatypes.pauli.termsum import is_pauli_term_sum
@@ -105,7 +106,9 @@ def _generic_expectation(terms, basis, mps_arrays) -> complex:
     """
     local_dim, flat = basis.local_table()
     if local_dim == 0:
-        raise ValueError("this basis has no local matrices; set local_dim and local_matrix in its BasisSpec")
+        raise ValueError(
+            "this basis has no local matrices; set local_dim and local_matrix in its Basis subclass"
+        )
     flat = np.asarray(flat, dtype=np.float64)
     table = np.ascontiguousarray(flat[0::2] + 1j * flat[1::2], dtype=np.complex128)
     n_labels = table.size // (local_dim * local_dim)
@@ -116,7 +119,9 @@ def _generic_expectation(terms, basis, mps_arrays) -> complex:
     n_sites = len(mps_arrays)
     for a in mps_arrays:
         if a.shape[1] != local_dim:
-            raise ValueError(f"MPS physical dimension {a.shape[1]} does not match the basis local dimension {local_dim}")
+            raise ValueError(
+                f"MPS physical dimension {a.shape[1]} does not match the basis local dimension {local_dim}"
+            )
     # A term must not act on units beyond the MPS.
     used = n_sites * bits
     if words.size and stride * 64 > used:
@@ -131,8 +136,39 @@ def _generic_expectation(terms, basis, mps_arrays) -> complex:
     return complex(hybrid_expectation_raw(words, coeffs, bits, local_dim, table, mps_arrays))
 
 
+def _expansion_expectation(observable, mps_arrays):
+    expansion = Expansion(observable)
+    basis = expansion.basis
+    n_sites = len(mps_arrays)
+    if basis is None or expansion.n_units != n_sites:
+        raise ValueError("the observable and MPS must have the same system size")
+    dim = getattr(basis, "local_dim", None)
+    matrix = getattr(basis, "local_matrix", None)
+    if not isinstance(dim, int) or dim < 1 or not callable(matrix):
+        raise ValueError("hybrid contraction requires local_dim and local_matrix on the basis")
+    bits = getattr(basis, "tensor_bits_per_site", basis.bits_per_unit())
+    if bits not in (1, 2, 4, 8):
+        raise ValueError("hybrid contraction requires 1, 2, 4, or 8 bits per tensor label")
+    table = np.asarray([matrix(label) for label in range(1 << bits)], dtype=np.complex128)
+    if table.shape != (1 << bits, dim, dim) or not np.array_equal(table[0], np.eye(dim)):
+        raise ValueError("local matrices must match local_dim and label zero must be identity")
+    packed = np.zeros((len(expansion), (n_sites * bits + 63) // 64), dtype=np.uint64)
+    coefficients = np.empty(len(expansion), dtype=np.complex128)
+    for row, (term, coeff) in enumerate(expansion.items()):
+        labels, phase = term.tensor_product()
+        if len(labels) != n_sites:
+            raise ValueError("tensor_product must return one label per site")
+        for site, label in enumerate(labels):
+            if not isinstance(label, int) or not 0 <= label < len(table):
+                raise ValueError("tensor_product returned an invalid local matrix label")
+            word, shift = divmod(site * bits, 64)
+            packed[row, word] |= np.uint64(label << shift)
+        coefficients[row] = coeff * phase
+    return hybrid_expectation_raw(packed, coefficients, bits, dim, table.ravel(), mps_arrays)
+
+
 def hybrid_expectation_value(
-    propagated_observable: AbstractTermSum,
+    propagated_observable: AbstractTermSum | Basis | Expansion,
     circuit2: QuantumCircuit | MatrixProductState,
     initial_state: int = 0,
     *,
@@ -150,7 +186,7 @@ def hybrid_expectation_value(
         initial_state: Computational basis reference state as a bitstring
             integer (bit q = qubit q), matching `AbstractPropagator.expectation_value`'s
             convention. Only used when *circuit2* is a `QuantumCircuit`.
-        basis: A module made by `propaq.tracer.load_basis` for a basis with
+        basis: A module made by `Basis.compile()` for a basis with
             local matrices. Pass it when *propagated_observable* is a term sum of that
             module. The MPS then needs one physical index of dimension
             `local_dim` for each unit, so *circuit2* must be an MPS. Leave it
@@ -161,6 +197,14 @@ def hybrid_expectation_value(
         a non-Hermitian observable the imaginary part is dropped; use
         `_generic_expectation` for the complex value.
     """
+    if isinstance(propagated_observable, Basis | Expansion):
+        if basis is not None:
+            raise ValueError("the observable already specifies its basis")
+        mps = circuit2 if _is_mps(circuit2) else _build_mps(circuit2, initial_state)
+        value = _expansion_expectation(propagated_observable, _normalize_mps_arrays(mps))
+        if abs(value.imag) > 1e-9 * max(1.0, abs(value.real)):
+            raise ValueError("hybrid_expectation_value requires a real expectation")
+        return float(value.real)
     if basis is not None:
         if not _is_mps(circuit2):
             raise TypeError("a generic basis needs an MPS for the Schrodinger half")

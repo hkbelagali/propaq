@@ -3,7 +3,7 @@
 //! individual term's key are implemented as a plugin ABI.
 //!
 
-use crate::basis::BasisKind;
+use crate::algebra::basis::BasisKind;
 
 /// What a plugin reads, and therefore how the engine may evaluate it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

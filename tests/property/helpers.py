@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import numpy as np
+from hypothesis import HealthCheck, settings
+from hypothesis import strategies as st
 
-from .dense import BASES, assemble, expand, from_words, heisenberg, expectation, to_words
+from .dense import BASES, assemble, expectation, from_words, heisenberg, to_words
 
 
 def to_pauli_string(words, n):
@@ -37,10 +39,14 @@ def make_circuit(name, n, layers):
     if name == "pauli":
         from propaq.circuits import PauliCircuit, PauliRotation
 
-        return PauliCircuit([[PauliRotation(to_pauli_string(w, n), th) for w, th in layer] for layer in layers])
+        return PauliCircuit(
+            [[PauliRotation(to_pauli_string(w, n), th) for w, th in layer] for layer in layers]
+        )
     from propaq.circuits import MajoranaCircuit, MajoranaRotation
 
-    return MajoranaCircuit([[MajoranaRotation(to_monomial(w, n), th) for w, th in layer] for layer in layers], 2 * n)
+    return MajoranaCircuit(
+        [[MajoranaRotation(to_monomial(w, n), th) for w, th in layer] for layer in layers], 2 * n
+    )
 
 
 def make_termsum(name, n, terms):
@@ -82,7 +88,6 @@ def dense_run(name, n, terms, layers, diag=0, gamma=0.0):
 # ---------------------------------------------------------------------------
 # Hypothesis strategies and settings
 # ---------------------------------------------------------------------------
-from hypothesis import HealthCheck, settings, strategies as st  # noqa: E402
 
 
 def fixed(max_examples: int):

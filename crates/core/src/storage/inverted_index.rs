@@ -23,8 +23,8 @@
 //! See the License for the specific language governing permissions and
 //! limitations under the License.
 
-use crate::fold::LinearFold;
-use crate::operator_index::{OperatorIndex, Pos, TermIndex};
+use crate::algebra::fold::LinearFold;
+use crate::storage::operator_index::{OperatorIndex, Pos, TermIndex};
 
 /// A column is promoted to dense once at least this fraction of rows touch it.
 const PROMOTE_DENSITY_INV: usize = 64;

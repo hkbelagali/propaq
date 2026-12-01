@@ -6,12 +6,13 @@
 //!
 
 use num_complex::Complex64;
-use pyo3::prelude::*;
 
 ///
 /// `Default` must be the additive identity (zero).
 ///
 pub trait CoeffRepr: Clone + Send + Sync + Default + 'static {
+    const SUPPORTS_COMPLEX: bool = false;
+    const SYMBOLIC_ACTION: bool = false;
     /// Gate parameter type: `f64` (angle) for numerical mode,
     /// `u32` (parameter index) for surrogate mode.
     type GateParam: Clone + Send + Sync;
@@ -20,6 +21,11 @@ pub trait CoeffRepr: Clone + Send + Sync + Default + 'static {
     #[inline]
     fn zero() -> Self {
         Default::default()
+    }
+
+    #[inline]
+    fn is_nonzero(&self) -> bool {
+        self.magnitude() > 0.0
     }
 
     /// Convert a real coefficient into this internal representation.
@@ -34,7 +40,7 @@ pub trait CoeffRepr: Clone + Send + Sync + Default + 'static {
     /// Apply a non-commuting rotation.
     ///
     /// Modifies `self` in-place for the cos branch and returns a new value for
-    /// the sin branch. `phase` is the product phase from `AbstractTerm::matmul_internal`.
+    /// the sin branch. `phase` is the product phase from `Basis::product`.
     fn apply_rotation(&mut self, param: &Self::GateParam, phase: Complex64) -> Self;
 
     /// `(sin(theta), cos(theta))` for this gate. This avoids recomputing
@@ -67,14 +73,6 @@ pub trait CoeffRepr: Clone + Send + Sync + Default + 'static {
     fn scale_real(&mut self, factor: f64);
 
     #[inline]
-    fn size_hint(&self) -> u128 {
-        1
-    }
-
-    #[inline]
-    fn prefetch_read(&self) {}
-
-    #[inline]
     fn passes_coeff_cutoff(&self, _cutoff: f64) -> bool {
         true
     }
@@ -89,6 +87,10 @@ pub trait CoeffRepr: Clone + Send + Sync + Default + 'static {
     #[inline]
     fn to_f64(&self) -> f64 {
         self.magnitude()
+    }
+
+    fn complex_value(&self) -> Complex64 {
+        Complex64::new(self.to_f64(), 0.0)
     }
 
     /// Whether or not we can use the Clifford fast path.
@@ -108,21 +110,25 @@ pub trait CoeffRepr: Clone + Send + Sync + Default + 'static {
     }
 
     /// The rotation angle as a real number, when the parameter is one.
-    /// Bases with `BRANCHES > 2` read it to build their branch table.
+    /// General actions read it to prepare a gate.
     #[inline]
     fn real_angle(_param: &Self::GateParam) -> Option<f64> {
         None
     }
 
-    /// `self * z`. Only complex representations support it. The m-branch
-    /// emission (`BRANCHES > 2`) needs it.
+    /// `self * z`. Real representations require a real factor.
     #[inline]
     fn scaled_complex(&self, _z: Complex64) -> Self {
         unimplemented!("this coefficient type cannot hold complex values")
     }
 
-    /// Extract the gate parameter from a Python rotation object.
-    fn extract_gate_param(obj: &Bound<'_, PyAny>) -> PyResult<Self::GateParam>;
+    fn symbolic_angle(_param: &Self::GateParam) -> crate::algebra::scalar::Scalar {
+        unreachable!("this coefficient type has no symbolic angle")
+    }
+
+    fn scaled_symbolic(&self, _factor: crate::algebra::scalar::Scalar) -> Self {
+        unreachable!("this coefficient type has no symbolic factors")
+    }
 }
 
 /// Implementation for the numerical coefficient representation.
@@ -132,6 +138,12 @@ impl CoeffRepr for f64 {
     #[inline]
     fn from_real(c: f64) -> Self {
         c
+    }
+
+    #[inline]
+    fn scaled_complex(&self, z: Complex64) -> Self {
+        assert_eq!(z.im, 0.0, "a real coefficient requires a real factor");
+        *self * z.re
     }
 
     #[inline]
@@ -186,10 +198,6 @@ impl CoeffRepr for f64 {
         *self *= factor;
     }
 
-    fn extract_gate_param(obj: &Bound<'_, PyAny>) -> PyResult<f64> {
-        obj.getattr("angle")?.extract()
-    }
-
     #[inline]
     fn real_angle(angle: &f64) -> Option<f64> {
         Some(*angle)
@@ -232,8 +240,19 @@ impl CoeffRepr for f32 {
     type GateParam = f64;
 
     #[inline]
+    fn real_angle(angle: &f64) -> Option<f64> {
+        Some(*angle)
+    }
+
+    #[inline]
     fn from_real(c: f64) -> Self {
         c as f32
+    }
+
+    #[inline]
+    fn scaled_complex(&self, z: Complex64) -> Self {
+        assert_eq!(z.im, 0.0, "a real coefficient requires a real factor");
+        (*self as f64 * z.re) as f32
     }
 
     #[inline]
@@ -291,10 +310,6 @@ impl CoeffRepr for f32 {
         *self *= factor as f32;
     }
 
-    fn extract_gate_param(obj: &Bound<'_, PyAny>) -> PyResult<f64> {
-        obj.getattr("angle")?.extract()
-    }
-
     #[inline]
     fn passes_coeff_cutoff(&self, cutoff: f64) -> bool {
         (*self as f64).abs() >= cutoff
@@ -330,11 +345,21 @@ impl CoeffRepr for f32 {
 /// Complex coefficient, for bases with complex phases or more than two branches.
 /// For a +-1 basis it rotates exactly like `f64`, with a complex value.
 impl CoeffRepr for Complex64 {
+    const SUPPORTS_COMPLEX: bool = true;
     type GateParam = f64;
 
     #[inline]
     fn from_real(c: f64) -> Self {
         Complex64::new(c, 0.0)
+    }
+
+    #[inline]
+    fn is_nonzero(&self) -> bool {
+        if self.re.is_nan() || self.im.is_nan() {
+            self.norm() > 0.0
+        } else {
+            self.re != 0.0 || self.im != 0.0
+        }
     }
 
     #[inline]
@@ -344,7 +369,17 @@ impl CoeffRepr for Complex64 {
 
     #[inline]
     fn apply_rotation(&mut self, angle: &f64, phase: Complex64) -> Self {
-        let (sin_t, cos_t) = angle.sin_cos();
+        self.apply_rotation_with(angle, None, phase)
+    }
+
+    #[inline]
+    fn apply_rotation_with(
+        &mut self,
+        angle: &f64,
+        factors: Option<(f64, f64)>,
+        phase: Complex64,
+    ) -> Self {
+        let (sin_t, cos_t) = factors.unwrap_or_else(|| angle.sin_cos());
         let sin_branch = *self * (sin_t * -phase.im);
         *self *= cos_t;
         sin_branch
@@ -365,10 +400,6 @@ impl CoeffRepr for Complex64 {
         *self *= factor;
     }
 
-    fn extract_gate_param(obj: &Bound<'_, PyAny>) -> PyResult<f64> {
-        obj.getattr("angle")?.extract()
-    }
-
     #[inline]
     fn passes_coeff_cutoff(&self, cutoff: f64) -> bool {
         self.norm() >= cutoff
@@ -385,9 +416,29 @@ impl CoeffRepr for Complex64 {
         self.re
     }
 
+    fn complex_value(&self) -> Complex64 {
+        *self
+    }
+
     #[inline]
     fn real_angle(angle: &f64) -> Option<f64> {
         Some(*angle)
+    }
+
+    #[inline]
+    fn is_clifford_param(angle: &f64, eps: f64) -> bool {
+        angle.cos().abs() < eps
+    }
+
+    #[inline]
+    fn phase_only_scale(angle: &f64, eps: f64) -> Option<f64> {
+        let (sin, cos) = angle.sin_cos();
+        (sin.abs() < eps).then_some(cos)
+    }
+
+    #[inline]
+    fn clifford_branch_sign(angle: &f64, phase: Complex64) -> Option<f64> {
+        Some(angle.sin() * -phase.im)
     }
 
     #[inline]
@@ -395,3 +446,7 @@ impl CoeffRepr for Complex64 {
         *self * z
     }
 }
+
+#[cfg(test)]
+#[path = "../../tests/unit/algebra/coeff.rs"]
+mod tests;

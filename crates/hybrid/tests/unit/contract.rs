@@ -1,7 +1,7 @@
 use super::*;
 use crate::mps::build_environments;
-use crate::mps::{Mps, MpsTensor};
 use crate::mps::tests::{dense_statevector, random_mps};
+use crate::mps::{Mps, MpsTensor};
 
 #[derive(Clone, Copy, Debug)]
 enum PauliOp {
@@ -191,8 +191,17 @@ fn raw_sum_matches_term_by_term_dense_with_a_qudit_table() {
         for s in 0..3 {
             for sp in 0..3 {
                 data.push(match k {
-                    0 => if s == sp { c(1.0, 0.0) } else { ZERO },
-                    _ => c((s + 2 * sp + k) as f64 * 0.1, (s as f64 - sp as f64) * 0.05 * k as f64),
+                    0 => {
+                        if s == sp {
+                            c(1.0, 0.0)
+                        } else {
+                            ZERO
+                        }
+                    }
+                    _ => c(
+                        (s + 2 * sp + k) as f64 * 0.1,
+                        (s as f64 - sp as f64) * 0.05 * k as f64,
+                    ),
                 });
             }
         }
@@ -205,7 +214,10 @@ fn raw_sum_matches_term_by_term_dense_with_a_qudit_table() {
                 seed ^= seed << 13;
                 seed ^= seed >> 7;
                 seed ^= seed << 17;
-                c((seed >> 40) as f64 / 1e7 - 0.8, ((seed >> 20) & 0xFFFFF) as f64 / 1e6 - 0.5)
+                c(
+                    (seed >> 40) as f64 / 1e7 - 0.8,
+                    ((seed >> 20) & 0xFFFFF) as f64 / 1e6 - 0.5,
+                )
             })
             .collect();
         MpsTensor::new(d, l, 3, r)

@@ -5,10 +5,11 @@ from typing import TYPE_CHECKING
 from qiskit import QuantumCircuit
 from qiskit.converters import circuit_to_dag
 
-from ...datatypes.pauli.pauli import PauliString
-from .._gates import PAULI, gate_terms
+from propaq.circuits.adapters.gates import PAULI, gate_terms
+from propaq.circuits.pauli.rotations import PauliRotation
+from propaq.datatypes.pauli import PauliString
+
 from .._utils import compound_gate_reversed as _compound_gate_reversed
-from .rotation import PauliRotation
 
 if TYPE_CHECKING:
     import cirq
@@ -72,7 +73,7 @@ class PauliCircuit:
 
         Gates in the native rotation basis (xx_plus_yy, p, rz, rx, ry, cp, x, swap) are
         converted directly. Any other gate is decomposed via Qiskit's transpiler into
-        that basis first (see `propaq.circuits._gates`), which works for arbitrary
+        that basis first (see `propaq.circuits.adapters.gates`), which works for arbitrary
         unitary gates, including multi-qubit `UnitaryGate`s, at the cost of a
         `UserWarning` and however many rotations the decomposition produces.
 
@@ -129,7 +130,7 @@ class PauliCircuit:
         Gates in the native rotation basis (ZPowGate, XPowGate, YPowGate, CZPowGate,
         SWAP, PhasedISwapPowGate) are converted directly. Any other gate is
         decomposed via Cirq's own decomposition protocol into that basis first (see
-        `propaq.circuits._cirq_gates`), which works for arbitrary unitary gates.
+        `propaq.circuits.adapters.cirq`), which works for arbitrary unitary gates.
 
         Requires the optional `cirq` dependency: `pip install propaq[cirq]`.
 
@@ -147,7 +148,7 @@ class PauliCircuit:
                 "Cirq support requires the optional 'cirq' extra: pip install propaq[cirq]"
             ) from exc
 
-        from .._cirq_gates import cirq_gate_terms
+        from propaq.circuits.adapters.cirq import cirq_gate_terms
 
         qubits = sorted(circuit.all_qubits())
         qmap = {q: i for i, q in enumerate(qubits)}

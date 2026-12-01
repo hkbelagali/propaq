@@ -23,8 +23,7 @@ from propaq import (
     WeightTruncator,
 )
 from propaq.circuits.pauli import PauliCircuit
-from propaq.circuits.pauli.rotation import PauliRotation
-from propaq.circuits.pauli.surrogate_rotation import SurrogateRotation
+from propaq.circuits.pauli.rotations import PauliRotation, SurrogateRotation
 from propaq.datatypes.abstract import BitMask
 
 N = 4  # n_qubits for all tests

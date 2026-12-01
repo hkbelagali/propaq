@@ -23,7 +23,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       - name: Install ASV and build tools
-        run: pip install asv virtualenv "maturin>=1.7,<2"
+        run: pip install asv virtualenv "maturin>=1.12.1,<2"
 
       - name: Register ASV machine info
         run: asv machine --yes

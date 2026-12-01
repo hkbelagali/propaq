@@ -54,6 +54,9 @@ class ToyPauliPropagator(AbstractPropagator[PauliString, PauliRotation]):
             yield term, coeff
             return
         sin_t, cos_t = math.sin(rotation.angle), math.cos(rotation.angle)
+        if abs(sin_t) < 1e-9:
+            yield term, coeff * cos_t
+            return
         phase, child = generator @ term
         yield term, coeff * cos_t
         yield child, coeff * sin_t * (-phase.imag)
@@ -131,6 +134,18 @@ def test_matches_with_term_budget(seed):
         truncation=[WeightTruncator(weight=2), TermBudget(min_terms=8)],
         strict_counts=True,
     )
+
+
+@pytest.mark.parametrize("damping", [None, 0.2])
+def test_initial_and_noise_cutoffs_respect_the_live_term_floor(damping):
+    observable = PauliTermSum.from_sparse_pauli_op(_OBSERVABLE)
+    propagator = ToyPauliPropagator(
+        noise=None if damping is None else UniformNoiseModel(damping),
+        truncation=[WeightTruncator(weight=2), TermBudget(min_terms=2)],
+    )
+    result = propagator.expectation_value(observable, PauliCircuit([[]]))
+    expected = 1 if damping is None else math.exp(-4 * damping)
+    assert result.expectation_value == pytest.approx(expected)
 
 
 @pytest.mark.parametrize("seed", range(5))

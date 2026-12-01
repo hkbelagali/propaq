@@ -66,7 +66,9 @@ def fermionic_circuit(n: int, layers: int, seed: int) -> QuantumCircuit:
     qc = QuantumCircuit(n)
     for _ in range(layers):
         for q in range(0, n - 1, 2):
-            qc.append(XXPlusYYGate(float(rng.uniform(0, np.pi)), float(rng.uniform(0, np.pi))), [q, q + 1])
+            qc.append(
+                XXPlusYYGate(float(rng.uniform(0, np.pi)), float(rng.uniform(0, np.pi))), [q, q + 1]
+            )
         for q in range(1, n - 1, 2):
             qc.append(XXPlusYYGate(float(rng.uniform(0, np.pi)), 0.0), [q, q + 1])
         for q in range(n):
@@ -86,10 +88,16 @@ def label(n: int, ops: dict[int, str]) -> str:
 
 def run_case(kind, qc, op, noise, trunc, n_threads=1):
     if kind == "pauli":
-        prop = PauliPropagator(noise=noise, truncation=trunc, n_threads=n_threads, pin_threads=False)
-        res = prop.expectation_value(PauliTermSum.from_sparse_pauli_op(op), PauliCircuit.from_qiskit(qc), initial_state=0)
+        prop = PauliPropagator(
+            noise=noise, truncation=trunc, n_threads=n_threads, pin_threads=False
+        )
+        res = prop.expectation_value(
+            PauliTermSum.from_sparse_pauli_op(op), PauliCircuit.from_qiskit(qc), initial_state=0
+        )
     else:
-        prop = MajoranaPropagator(noise=noise, truncation=trunc, n_threads=n_threads, pin_threads=False)
+        prop = MajoranaPropagator(
+            noise=noise, truncation=trunc, n_threads=n_threads, pin_threads=False
+        )
         mc = MajoranaCircuit.from_qiskit(qc, n_modes=2 * qc.num_qubits)
         res = prop.expectation_value(MajoranaTermSum.from_sparse_pauli_op(op), mc, initial_state=0)
     return {
@@ -110,20 +118,51 @@ def cases():
                 ("w6_c1e-6", TruncationPolicy(weight_cutoff=6, coeff_cutoff=1e-6)),
                 ("c1e-4", TruncationPolicy(coeff_cutoff=1e-4)),
             ]:
-                out.append((f"pauli_random_n{n}_l{layers}_{noise_label}_{tr_label}", "pauli", qc, op, noise, tr))
+                out.append(
+                    (
+                        f"pauli_random_n{n}_l{layers}_{noise_label}_{tr_label}",
+                        "pauli",
+                        qc,
+                        op,
+                        noise,
+                        tr,
+                    )
+                )
     qc = ising_trotter(4, 4, 5)
     op = SparsePauliOp.from_list([(label(16, {5: "Z"}), 1.0)])
-    out.append(("pauli_ising4x4_s5_c1e-6", "pauli", qc, op, None, TruncationPolicy(coeff_cutoff=1e-6)))
-    out.append(("pauli_ising4x4_s5_noise_w8", "pauli", qc, op, UniformNoiseModel(damping=0.02), TruncationPolicy(weight_cutoff=8)))
+    out.append(
+        ("pauli_ising4x4_s5_c1e-6", "pauli", qc, op, None, TruncationPolicy(coeff_cutoff=1e-6))
+    )
+    out.append(
+        (
+            "pauli_ising4x4_s5_noise_w8",
+            "pauli",
+            qc,
+            op,
+            UniformNoiseModel(damping=0.02),
+            TruncationPolicy(weight_cutoff=8),
+        )
+    )
     for seed, (n, layers) in enumerate([(6, 4), (8, 6)]):
         qc = fermionic_circuit(n, layers, 10 + seed)
-        op = SparsePauliOp.from_list([(label(n, {q: "Z"}), 1.0) for q in range(n)] + [(label(n, {0: "X", 1: "X"}), 0.25)])
+        op = SparsePauliOp.from_list(
+            [(label(n, {q: "Z"}), 1.0) for q in range(n)] + [(label(n, {0: "X", 1: "X"}), 0.25)]
+        )
         for noise_label, noise in noises:
             for tr_label, tr in [
                 ("w8_c1e-6", TruncationPolicy(weight_cutoff=8, coeff_cutoff=1e-6)),
                 ("c1e-5", TruncationPolicy(coeff_cutoff=1e-5)),
             ]:
-                out.append((f"majorana_fermionic_n{n}_l{layers}_{noise_label}_{tr_label}", "majorana", qc, op, noise, tr))
+                out.append(
+                    (
+                        f"majorana_fermionic_n{n}_l{layers}_{noise_label}_{tr_label}",
+                        "majorana",
+                        qc,
+                        op,
+                        noise,
+                        tr,
+                    )
+                )
     return out
 
 
@@ -135,7 +174,9 @@ if __name__ == "__main__":
     for name, kind, qc, op, noise, tr in cases():
         data["cases"][name] = run_case(kind, qc, op, noise, tr)
         r = data["cases"][name]
-        print(f"{name}: ev={r['expectation_value']:.12g} final_terms={r['n_terms'][-1] if r['n_terms'] else None}")
+        print(
+            f"{name}: ev={r['expectation_value']:.12g} final_terms={r['n_terms'][-1] if r['n_terms'] else None}"
+        )
     with open(path, "w") as f:
         json.dump(data, f, indent=1)
     print("wrote", path, len(data["cases"]), "cases")

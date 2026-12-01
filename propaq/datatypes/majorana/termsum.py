@@ -9,9 +9,9 @@ from qiskit.circuit import Instruction
 from qiskit.quantum_info import SparsePauliOp
 
 from propaq._rust_core import MajoranaTermSum as _RustMajoranaTermSum
+from propaq.datatypes.majorana import MajoranaMonomial
 
 from ..abstract import BitMask
-from .majorana import MajoranaMonomial
 
 T = TypeVar("T")
 
@@ -330,7 +330,7 @@ class MajoranaTermSum(_RustMajoranaTermSum, Generic[T]):
         Arguments:
             instr: The instruction representing the gate, if any (unused; SWAP
                 carries no gate parameters). `None` when called from a non-Qiskit
-                frontend, e.g. propaq.circuits._cirq_gates.
+                frontend, e.g. propaq.circuits.adapters.cirq.
             q_indices: The indices of the qubits the gate acts on.
             n_modes: The total number of Majorana modes in the system.
 

@@ -1,27 +1,29 @@
 //!
 //! Surrogate build on the core run loop.
 //!
-//! The loop is `propaq_core::run`. This file adds a hook for it. The hook
+//! The loop is `propaq_core::engine::run`. This file adds a hook for it. The hook
 //! truncates the symbolic coefficients after each gate. It compiles them
 //! after the last gate. The build works for any basis `A: Basis<W>` with
 //! `BRANCHES == 2`.
 //!
 use std::sync::Mutex;
 
-use pyo3::prelude::*;
+use propaq_core::error::{Error, Result};
 
-use propaq_core::basis::Basis;
-use propaq_core::operator_index::Pos;
-use propaq_core::partitioned_termsum::{PartitionedTermSum, PhaseStats};
-use propaq_core::progress::Progress;
-use propaq_core::run::{hooked_runner_for, BasisAll, GateCtx, GateHook, RunGate, RunInputs};
-use propaq_core::strings::BasisString;
-use propaq_core::termsum::EmitCutoff;
-use propaq_core::truncators::ResolvedConfig;
+use propaq_core::algebra::basis::Basis;
+use propaq_core::algebra::strings::BasisString;
+use propaq_core::engine::distributed::{PartitionedTermSum, PhaseStats};
+use propaq_core::engine::partition::EmitCutoff;
+use propaq_core::engine::progress::Progress;
+use propaq_core::engine::run::{
+    hooked_runner_for, BasisAll, GateCtx, GateHook, RunGate, RunInputs,
+};
+use propaq_core::policy::truncation::ResolvedConfig;
+use propaq_core::storage::operator_index::Pos;
 use propaq_core::CoeffRepr;
 
 use crate::model::{SurrogateModel, SurrogateTerm};
-use crate::symcoeff::{simplify_sharded, CompiledCoeff, GateParam, SymbolicCoeff};
+use crate::symcoeff::{simplify_sharded, CompiledCoeff, SymbolicCoeff};
 
 /// Shards per worker for the coefficient passes.
 const SHARD_OVERSUBSCRIPTION: usize = 1;
@@ -220,30 +222,26 @@ impl GateHook<SymbolicCoeff> for SurrogateHook<'_> {
         self.state.lock().expect("surrogate hook state").compiled = Some(compiled);
     }
 
-    fn tick(&self, progress: &Progress, advance: usize, n_terms: usize) {
+    fn tick(&self, progress: &dyn Progress, advance: usize, n_terms: usize) {
         let monomials = self.state.lock().expect("surrogate hook state").monomials;
         progress.tick_surrogate(advance, n_terms, monomials);
     }
 }
 
 /// The result of one surrogate build.
-pub struct BuildOutput {
-    pub model: SurrogateModel,
+pub struct BuildOutput<M = SurrogateModel> {
+    pub model: M,
     pub gates: Vec<GateRecord>,
     pub merges: Vec<MergeRecord>,
     pub phases: PhaseStats,
 }
 
 /// Why a basis cannot build a surrogate, if it cannot.
-pub fn check_supported<A: Basis<1>>() -> PyResult<()> {
-    if <A as Basis<1>>::BRANCHES > 2 {
-        return Err(pyo3::exceptions::PyValueError::new_err(format!(
-            "propaq: surrogate propagation supports bases with 2 branches per rotation; \
-             this basis has {}. A symbolic coefficient holds real sums of cos and sin factors. \
-             A basis with more branches needs complex trigonometric polynomials with \
-             several frequencies, and the basis would have to give that table symbolically.",
-            <A as Basis<1>>::BRANCHES
-        )));
+pub fn check_supported<A: Basis<1>>() -> Result<()> {
+    if <A as Basis<1>>::HAS_ACTION {
+        return Err(Error::Value(
+            "symbolic propagation requires a compiled rotation specialization".into(),
+        ));
     }
     Ok(())
 }
@@ -261,8 +259,8 @@ pub fn build<A: BasisAll>(
     cfg: &ResolvedConfig,
     initial_state: &[u64],
     n_params: usize,
-    progress: Option<&Progress>,
-) -> PyResult<Option<BuildOutput>> {
+    progress: Option<&dyn Progress>,
+) -> Result<Option<BuildOutput>> {
     check_supported::<A>()?;
     let Some(run) = hooked_runner_for::<A, SymbolicCoeff, SurrogateHook<'_>>(bits) else {
         return Ok(None);
@@ -302,9 +300,4 @@ pub fn build<A: BasisAll>(
         merges,
         phases: out.phases,
     }))
-}
-
-/// A gate parameter, read from a Python rotation object.
-pub fn extract_param(rot: &Bound<'_, PyAny>) -> PyResult<GateParam> {
-    <SymbolicCoeff as CoeffRepr>::extract_gate_param(rot)
 }

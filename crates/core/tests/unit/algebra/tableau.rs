@@ -6,23 +6,38 @@ const N_UNITS: usize = 8;
 struct TestPauli;
 
 impl Basis<W> for TestPauli {
-    const KIND: crate::basis::BasisKind = crate::basis::BasisKind::Pauli;
+    const BITS_PER_UNIT: usize = 2;
+    const KIND: crate::algebra::basis::BasisKind = crate::algebra::basis::BasisKind::Pauli;
 
     type GenContext = (BasisString<W>, BasisString<W>, f64);
+    type Rotation = Self;
 
-    fn make_signed_gen_context(gen: &BasisString<W>, sign: f64) -> Self::GenContext {
-        (*gen, gen.pair_swap(), sign)
-    }
     fn generator(ctx: &Self::GenContext) -> &BasisString<W> {
         &ctx.0
     }
-    fn anticommutes(ctx: &Self::GenContext, mono: &BasisString<W>) -> bool {
+
+    fn weight(mono: &BasisString<W>, _n_units: usize) -> u32 {
+        mono.support() as u32
+    }
+    fn trace(_mono: &BasisString<W>, _n_units: usize, _diag_state: &[u64]) -> f64 {
+        0.0
+    }
+}
+impl RotationKernel<W> for TestPauli {
+    type Context = (BasisString<W>, BasisString<W>, f64);
+
+    fn make_signed_gen_context(gen: &BasisString<W>, sign: f64) -> Self::Context {
+        (*gen, gen.pair_swap(), sign)
+    }
+
+    fn anticommutes(ctx: &Self::Context, mono: &BasisString<W>) -> bool {
         mono.parity_and(&ctx.1)
     }
-    fn fold_generator(ctx: &Self::GenContext) -> &BasisString<W> {
+    fn fold_generator(ctx: &Self::Context) -> &BasisString<W> {
         &ctx.1
     }
-    fn product(ctx: &Self::GenContext, mono: &BasisString<W>) -> (BasisString<W>, Complex64) {
+
+    fn product(ctx: &Self::Context, mono: &BasisString<W>) -> (BasisString<W>, Complex64) {
         let out = *mono ^ ctx.0;
         let y = |m: &BasisString<W>| -> i32 {
             let mut n = 0u32;
@@ -47,12 +62,6 @@ impl Basis<W> for TestPauli {
             _ => Complex64::new(0.0, -1.0),
         };
         (out, phase * ctx.2)
-    }
-    fn weight(mono: &BasisString<W>, _n_units: usize) -> u32 {
-        mono.support() as u32
-    }
-    fn trace(_mono: &BasisString<W>, _n_units: usize, _diag_state: &[u64]) -> f64 {
-        0.0
     }
 }
 

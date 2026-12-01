@@ -2,7 +2,8 @@
 
 import numpy as np
 import pytest
-from hypothesis import given, strategies as st
+from hypothesis import given
+from hypothesis import strategies as st
 
 from .conformance import (
     check_basis_conformance,
@@ -27,7 +28,9 @@ def test_exhaustive_small(name, max_n):
     """Every pair of words, for the smallest sizes."""
     for n in (1, 2) if name != "z4_qudit" else (1,):
         basis = BASES[name]
-        counts = check_basis_conformance(basis, n, n_pairs=basis.n_labels(n) ** 2, **callables(name, n))
+        counts = check_basis_conformance(
+            basis, n, n_pairs=basis.n_labels(n) ** 2, **callables(name, n)
+        )
         assert counts["product"] == basis.n_labels(n) ** 2
 
 

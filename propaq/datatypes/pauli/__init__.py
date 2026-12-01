@@ -1,9 +1,5 @@
-"""Pauli datatypes: the monomial and the term sum that collects them."""
+"""Native pauli terms and term sums."""
 
-from .pauli import PauliString as PauliString
+from propaq._rust_core import PauliString as PauliString
+
 from .termsum import PauliTermSum as PauliTermSum
-
-__all__ = [
-    "PauliString",
-    "PauliTermSum",
-]

@@ -4,8 +4,6 @@ import gzip
 import struct
 from pathlib import Path
 
-import pytest
-
 DATA = Path(__file__).parent / "data"
 MAGIC = b"PQTERMS\0"
 HEAD = struct.Struct("<II16sIQIIQ")  # version, kind, hash, bits, n_units, wpk, ctype, n_terms
@@ -16,10 +14,21 @@ def read_header(path):
     with gzip.open(path, "rb") as f:
         assert f.read(8) == MAGIC
         v, kind, h, bits, n_units, wpk, ctype, n_terms = HEAD.unpack(f.read(HEAD.size))
-    return dict(version=v, kind=kind, hash=h, bits=bits, n_units=n_units, wpk=wpk, ctype=ctype, n_terms=n_terms)
+    return dict(
+        version=v,
+        kind=kind,
+        hash=h,
+        bits=bits,
+        n_units=n_units,
+        wpk=wpk,
+        ctype=ctype,
+        n_terms=n_terms,
+    )
 
 
-def write_v2(path, *, kind, bits, n_units, terms, ir_hash=b"\0" * 16, complex_=False, version=2, wpk=None):
+def write_v2(
+    path, *, kind, bits, n_units, terms, ir_hash=b"\0" * 16, complex_=False, version=2, wpk=None
+):
     """Write a v2 file by hand. `terms` is a list of (words, coeff)."""
     if wpk is None:
         wpk = max(1, -(-n_units * bits // 64))
@@ -50,5 +59,3 @@ def strip(words):
     while len(w) > 1 and w[-1] == 0:
         w.pop()
     return w
-
-

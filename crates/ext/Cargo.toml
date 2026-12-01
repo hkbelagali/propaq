@@ -12,10 +12,6 @@ default = []
 extension-module = ["pyo3/extension-module"]
 
 [dependencies]
-propaq-core = { path = "../core" }
-propaq-majorana = { path = "../majorana" }
-propaq-pauli = { path = "../pauli" }
-propaq-surrogate = { path = "../surrogate" }
-propaq-hybrid = { path = "../hybrid" }
+propaq-python = { path = "../python" }
 pyo3 = { version = "0.27", features = ["num-complex"] }
 pyo3-stub-gen = "0.23"

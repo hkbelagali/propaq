@@ -11,12 +11,12 @@ import sys
 import pytest
 
 from propaq.circuits import PauliCircuit
-from propaq.circuits.pauli.rotation import PauliRotation
+from propaq.circuits.pauli.rotations import PauliRotation
 from propaq.datatypes import PauliString, PauliTermSum
 from propaq.datatypes.abstract import BitMask
 from propaq.noise import UniformNoiseModel
 from propaq.noise.native import NativeNoiseModel
-from propaq.propagators.pauli import PauliPropagator
+from propaq.propagators.native import PauliPropagator
 from propaq.truncation import NativeTruncator
 
 N = 4  # qubits in every circuit below
@@ -31,6 +31,43 @@ pytestmark = pytest.mark.skipif(
     shutil.which("cc") is None or sys.platform == "win32",
     reason="needs a C compiler to build the example plugins",
 )
+
+
+def test_plugins_on_compiled_action_basis(build_plugin):
+    from propaq import Circuit, Pauli, Propagator, Rotation
+
+    noise = NativeNoiseModel(build_plugin("noise/uniform_noise.c"), config='{"damping": 0.13}')
+    truncation = NativeTruncator(
+        build_plugin("truncation/weight_truncator.c"), config='{"max_weight": 1}'
+    )
+    observable = Pauli(2, n_units=2) + Pauli(10, n_units=2)
+    circuit = Circuit([Rotation(Pauli(0, n_units=2), 0)])
+    propagator = Propagator(
+        basis=Pauli, noise=noise, truncation=truncation, n_threads=1, pin_threads=False
+    )
+    assert propagator.propagate(observable, circuit).terms == {
+        Pauli(2, n_units=2): pytest.approx(math.exp(-0.13))
+    }
+
+
+def test_plugins_on_custom_qudit_actions_and_surrogates(build_plugin):
+    from propaq import Circuit, Propagator, SurrogatePropagator
+    from tests.basis_examples import Weyl
+
+    noise = NativeNoiseModel(build_plugin("noise/uniform_noise.c"), config='{"damping": 0.13}')
+    truncation = NativeTruncator(
+        build_plugin("truncation/weight_truncator.c"), config='{"max_weight": 1}'
+    )
+    single, pair = Weyl(4, n_units=2), Weyl(68, n_units=2)
+    circuit = Circuit([[]])
+    propagator = Propagator(
+        basis=Weyl, noise=noise, truncation=truncation, n_threads=1, pin_threads=False
+    )
+    assert propagator.propagate(single + pair, circuit).terms == {
+        single: pytest.approx(math.exp(-0.13))
+    }
+    builder = SurrogatePropagator(basis=Weyl, noise=noise, n_threads=1)
+    assert builder.build(single, circuit).evaluate([]) == pytest.approx(math.exp(-0.13))
 
 
 @pytest.fixture(scope="module")

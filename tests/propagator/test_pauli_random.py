@@ -14,7 +14,7 @@ from qiskit.quantum_info import SparsePauliOp, Statevector
 
 from propaq.circuits import PauliCircuit
 from propaq.datatypes import PauliTermSum
-from propaq.propagators.pauli import PauliPropagator
+from propaq.propagators.native import PauliPropagator
 from propaq.truncation import TruncationPolicy
 
 GATES = [

@@ -4,11 +4,11 @@ import numpy as np
 import pytest
 
 from propaq.circuits import MajoranaCircuit
-from propaq.circuits.majorana.rotation import MajoranaRotation
+from propaq.circuits.majorana.rotations import MajoranaRotation
 from propaq.datatypes import MajoranaMonomial, MajoranaTermSum
 from propaq.extrapolators import ZeroNoiseExtrapolator, ZNEResult
 from propaq.noise import GateNoiseModel, UniformNoiseModel
-from propaq.propagators.majorana import MajoranaPropagator
+from propaq.propagators.native import MajoranaPropagator
 
 N = 8
 

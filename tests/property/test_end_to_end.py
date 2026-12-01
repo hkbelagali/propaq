@@ -7,7 +7,8 @@ the full propagated operator.
 
 import numpy as np
 import pytest
-from hypothesis import given, strategies as st
+from hypothesis import given
+from hypothesis import strategies as st
 
 from .dense import BASES, assemble
 from .helpers import (
@@ -53,5 +54,7 @@ def test_identity_circuit_keeps_observable(name):
     b = BASES[name]
     terms = {b.label_words(5, n): 0.5, b.label_words(17, n): -1.25}
     prop = make_propagator(name, n_threads=1)
-    out = prop.propagate(make_termsum(name, n, terms), make_circuit(name, n, [[(b.label_words(3, n), 0.0)]]))
+    out = prop.propagate(
+        make_termsum(name, n, terms), make_circuit(name, n, [[(b.label_words(3, n), 0.0)]])
+    )
     assert termsum_to_dict(name, n, out) == pytest.approx(terms)

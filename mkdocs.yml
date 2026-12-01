@@ -191,6 +191,7 @@ nav:
       - Hybrid simulation: guides/hybrid.md
       - Logging and profiling: guides/logging.md
       - Native plugins: guides/plugins.md
+      - Define a basis: guides/custom-basis.md
   - Examples:
       - examples/index.md
       - Usage:

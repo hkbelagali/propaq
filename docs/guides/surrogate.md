@@ -6,6 +6,15 @@ The surrogate propagators propagate once, symbolically,
 producing a compiled model whose evaluation for any parameter assignment is a
 cheap calculation.
 
+The instance-based API uses `Parameter`, `Circuit`, and `SurrogatePropagator`
+with the same Pauli or Majorana definition as numerical propagation. See
+[symbolic circuits](custom-basis.md#symbolic-circuits) for that interface and
+framework bindings. The native wrappers below use the same compiled algebra.
+Compatible real two-branch XOR rotations use the specialized tape. Other
+custom actions, including Dirac and qudit Weyl actions, use the general complex
+scalar tape when their operator structure is independent of angle values.
+See [Notebook 11](../examples/usage/11_custom_basis_qudit_weyl.ipynb) for a full example.
+
 This is the right tool for variational workloads, parameter sweeps, and anything
 where the same circuit topology is evaluated many times.
 

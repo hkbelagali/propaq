@@ -13,7 +13,7 @@ pytest.importorskip("quimb")
 from propaq.circuits import PauliCircuit  # noqa: E402
 from propaq.datatypes import PauliTermSum  # noqa: E402
 from propaq.hybrid import hybrid_expectation_value  # noqa: E402
-from propaq.propagators.pauli import PauliPropagator  # noqa: E402
+from propaq.propagators.native import PauliPropagator  # noqa: E402
 
 GATES = [
     (lambda: RXGate(np.random.uniform(0, 2 * np.pi)), 1),

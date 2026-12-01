@@ -316,12 +316,6 @@ dependencies = [
 
 [[package]]
 name = "hashbrown"
-version = "0.15.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9229cfe53dfd69f0609a49f65461bd93001ea1ef889cd5529dd176593f5338a1"
-
-[[package]]
-name = "hashbrown"
 version = "0.17.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
@@ -369,7 +363,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d466e9454f08e4a911e14806c24e16fba1b4c121d1ea474396f396069cf949d9"
 dependencies = [
  "equivalent",
- "hashbrown 0.17.1",
+ "hashbrown",
 ]
 
 [[package]]
@@ -737,13 +731,17 @@ dependencies = [
 name = "propaq"
 version = "0.1.8"
 dependencies = [
- "propaq-core",
- "propaq-hybrid",
- "propaq-majorana",
- "propaq-pauli",
- "propaq-surrogate",
+ "propaq-python",
  "pyo3",
  "pyo3-stub-gen",
+]
+
+[[package]]
+name = "propaq-bases"
+version = "0.1.1"
+dependencies = [
+ "num-complex",
+ "propaq-core",
 ]
 
 [[package]]
@@ -751,12 +749,8 @@ name = "propaq-core"
 version = "0.1.1"
 dependencies = [
  "flate2",
- "hashbrown 0.15.5",
  "libc",
- "libloading",
  "num-complex",
- "pyo3",
- "pyo3-stub-gen",
  "rayon",
  "rustc-hash 2.1.2",
  "smallvec",
@@ -768,64 +762,38 @@ version = "0.1.1"
 dependencies = [
  "ndarray",
  "num-complex",
+ "propaq-core",
+ "rayon",
+]
+
+[[package]]
+name = "propaq-python"
+version = "0.1.1"
+dependencies = [
+ "criterion",
+ "libloading",
+ "num-complex",
  "numpy",
+ "propaq-bases",
  "propaq-core",
- "propaq-pauli",
- "pyo3",
- "pyo3-stub-gen",
- "rayon",
-]
-
-[[package]]
-name = "propaq-majorana"
-version = "0.1.1"
-dependencies = [
- "criterion",
- "num-complex",
- "propaq-core",
- "propaq-traced",
+ "propaq-hybrid",
+ "propaq-surrogate",
  "pyo3",
  "pyo3-stub-gen",
  "rayon",
  "rustc-hash 2.1.2",
-]
-
-[[package]]
-name = "propaq-pauli"
-version = "0.1.1"
-dependencies = [
- "criterion",
- "num-complex",
- "propaq-core",
- "propaq-traced",
- "pyo3",
- "pyo3-stub-gen",
- "rayon",
- "rustc-hash 2.1.2",
+ "smallvec",
 ]
 
 [[package]]
 name = "propaq-surrogate"
 version = "0.1.1"
 dependencies = [
- "criterion",
  "flate2",
  "num-complex",
  "propaq-core",
- "propaq-majorana",
- "propaq-pauli",
- "pyo3",
- "pyo3-stub-gen",
  "rayon",
  "rustc-hash 2.1.2",
-]
-
-[[package]]
-name = "propaq-traced"
-version = "0.1.1"
-dependencies = [
- "num-complex",
- "propaq-core",
 ]
 
 [[package]]

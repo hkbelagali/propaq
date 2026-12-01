@@ -1,5 +1,5 @@
 [build-system]
-requires = ["maturin>=1.7,<2"]
+requires = ["maturin>=1.12.1,<2"]
 build-backend = "maturin"
 
 [project]
@@ -47,9 +47,10 @@ Documentation = "https://hkbelagali.github.io/propaq"
 [project.optional-dependencies]
 dev = [
     "pytest~=8.0.2",
+    "hypothesis>=6",
     "ruff~=0.9.4",
     "mypy~=1.14.1",
-    "maturin>=1.7,<2",
+    "maturin>=1.12.1,<2",
     "coverage~=7.14.0",
     "pre-commit~=4.0",
 ]
@@ -93,6 +94,7 @@ python-source = "."
 module-name = "propaq._rust_core"
 manifest-path = "crates/ext/Cargo.toml"
 features = ["extension-module"]
+include = [{ path = "rust_sources/**/*", from = "out-dir", to = "propaq/" }]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -132,12 +134,10 @@ disable_error_code = ["override"]
 
 [[tool.mypy.overrides]]
 module = [
-    "propaq.datatypes.pauli.pauli",
     "propaq.datatypes.pauli.termsum",
     "propaq.datatypes.majorana.termsum",
     "propaq.circuits.pauli.circuit",
     "propaq.circuits.majorana.circuit",
-    "propaq.circuits.majorana._ffsim_gates",
 ]
 ignore_errors = true
 

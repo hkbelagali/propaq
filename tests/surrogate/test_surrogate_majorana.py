@@ -17,8 +17,7 @@ from propaq import (
     SurrogateMajoranaCircuit,
 )
 from propaq.circuits.majorana import MajoranaCircuit
-from propaq.circuits.majorana.rotation import MajoranaRotation
-from propaq.circuits.majorana.surrogate_rotation import SurrogateMajoranaRotation
+from propaq.circuits.majorana.rotations import MajoranaRotation, SurrogateMajoranaRotation
 
 N_MODES = 4  # 4 Majorana modes = 2 qubits
 

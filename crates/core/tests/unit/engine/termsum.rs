@@ -1,31 +1,21 @@
 use super::*;
-use crate::strings::BasisString;
+use crate::algebra::strings::BasisString;
 
 const W: usize = 1;
 
 struct TestAlgebra;
 
 impl Basis<W> for TestAlgebra {
-    const KIND: crate::basis::BasisKind = crate::basis::BasisKind::Pauli;
+    const BITS_PER_UNIT: usize = 2;
+    const KIND: crate::algebra::basis::BasisKind = crate::algebra::basis::BasisKind::Pauli;
 
     type GenContext = BasisString<W>;
+    type Rotation = Self;
 
-    fn make_signed_gen_context(gen: &BasisString<W>, sign: f64) -> Self::GenContext {
-        assert_eq!(sign, 1.0, "the test algebra carries no generator sign");
-        *gen
-    }
     fn generator(ctx: &Self::GenContext) -> &BasisString<W> {
         ctx
     }
-    fn anticommutes(ctx: &Self::GenContext, mono: &BasisString<W>) -> bool {
-        mono.parity_and(ctx)
-    }
-    fn fold_generator(ctx: &Self::GenContext) -> &BasisString<W> {
-        ctx
-    }
-    fn product(ctx: &Self::GenContext, mono: &BasisString<W>) -> (BasisString<W>, Complex64) {
-        (*mono ^ *ctx, Complex64::new(0.0, 1.0))
-    }
+
     fn weight(mono: &BasisString<W>, _n_units: usize) -> u32 {
         mono.count() as u32
     }
@@ -36,6 +26,25 @@ impl Basis<W> for TestAlgebra {
         } else {
             -1.0
         }
+    }
+}
+impl RotationKernel<W> for TestAlgebra {
+    type Context = BasisString<W>;
+
+    fn make_signed_gen_context(gen: &BasisString<W>, sign: f64) -> Self::Context {
+        assert_eq!(sign, 1.0, "the test algebra carries no generator sign");
+        *gen
+    }
+
+    fn anticommutes(ctx: &Self::Context, mono: &BasisString<W>) -> bool {
+        mono.parity_and(ctx)
+    }
+    fn fold_generator(ctx: &Self::Context) -> &BasisString<W> {
+        ctx
+    }
+
+    fn product(ctx: &Self::Context, mono: &BasisString<W>) -> (BasisString<W>, Complex64) {
+        (*mono ^ *ctx, Complex64::new(0.0, 1.0))
     }
 }
 
@@ -359,8 +368,8 @@ struct QubitLocalNoise {
     factor: f64,
 }
 
-impl crate::term_kernel::NoiseKernel for QubitLocalNoise {
-    fn factor(&self, term: crate::term_kernel::TermView<'_>) -> f64 {
+impl crate::policy::term_kernel::NoiseKernel for QubitLocalNoise {
+    fn factor(&self, term: crate::policy::term_kernel::TermView<'_>) -> f64 {
         let touched = term.words[self.unit / 64] >> (self.unit % 64) & 1 != 0;
         if touched {
             self.factor
@@ -374,8 +383,8 @@ struct WeightOnlyNoise {
     damping: f64,
 }
 
-impl crate::term_kernel::NoiseKernel for WeightOnlyNoise {
-    fn factor(&self, term: crate::term_kernel::TermView<'_>) -> f64 {
+impl crate::policy::term_kernel::NoiseKernel for WeightOnlyNoise {
+    fn factor(&self, term: crate::policy::term_kernel::TermView<'_>) -> f64 {
         (-self.damping * term.weight as f64).exp()
     }
 }
@@ -384,8 +393,8 @@ struct SupportOnly {
     allowed: u64,
 }
 
-impl crate::term_kernel::TruncationKernel for SupportOnly {
-    fn keep(&self, term: crate::term_kernel::TermView<'_>, _coeff_magnitude: f64) -> bool {
+impl crate::policy::term_kernel::TruncationKernel for SupportOnly {
+    fn keep(&self, term: crate::policy::term_kernel::TermView<'_>, _coeff_magnitude: f64) -> bool {
         term.words[0] & !self.allowed == 0
     }
 }
@@ -401,7 +410,7 @@ fn scale_by_key_damps_only_the_terms_touching_the_chosen_unit() {
             unit: 0,
             factor: 0.25,
         },
-        crate::term_kernel::LayerContext::default(),
+        crate::policy::term_kernel::LayerContext::default(),
     );
     let v = values(&op);
     assert_eq!(v[&0b01], 0.25);
@@ -423,14 +432,14 @@ fn a_weight_only_kernel_matches_the_table_pass_bit_for_bit() {
     by_table.scale_by_weight::<TestAlgebra>(|w| (-damping * w as f64).exp());
     by_kernel.scale_by_key::<TestAlgebra>(
         &WeightOnlyNoise { damping },
-        crate::term_kernel::LayerContext::default(),
+        crate::policy::term_kernel::LayerContext::default(),
     );
     assert_eq!(values(&by_table), values(&by_kernel));
 }
 
 #[test]
 fn scale_by_key_spans_more_than_one_batch_chunk() {
-    let n = crate::term_kernel::KERNEL_BATCH + 37;
+    let n = crate::policy::term_kernel::KERNEL_BATCH + 37;
     let mut op = Op::new(32);
     for i in 0..n {
         op.add(&BasisString::<W>::from_words([i as u64 + 1]), 1.0)
@@ -441,7 +450,7 @@ fn scale_by_key_spans_more_than_one_batch_chunk() {
             unit: 0,
             factor: 0.5,
         },
-        crate::term_kernel::LayerContext::default(),
+        crate::policy::term_kernel::LayerContext::default(),
     );
     for i in 0..n {
         let expected = if (i as u64 + 1) & 1 != 0 { 0.5 } else { 1.0 };
@@ -478,7 +487,10 @@ fn reclaim_by_kernel_agrees_with_the_per_term_predicate() {
         op.add(&key, 1.0).unwrap();
     }
     let dropped = op
-        .reclaim_by_kernel::<TestAlgebra>(&kernel, crate::term_kernel::LayerContext::default())
+        .reclaim_by_kernel::<TestAlgebra>(
+            &kernel,
+            crate::policy::term_kernel::LayerContext::default(),
+        )
         .unwrap();
     assert_eq!(dropped, 1, "only {{1}} leaves the mask");
     let v = values(&op);

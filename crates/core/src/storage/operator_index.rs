@@ -23,9 +23,8 @@
 //! See the License for the specific language governing permissions and
 //! limitations under the License.
 
-use std::collections::HashMap;
-
-use crate::strings::BasisString;
+use crate::algebra::strings::BasisString;
+use crate::storage::overflow::OverflowRows;
 
 /// A position index into a basis string, narrowed to the smallest type that can
 /// address every bit of the instantiated width.
@@ -131,7 +130,7 @@ pub struct OperatorIndex<P: Pos, const W: usize> {
     len: usize,
     inline_width: usize,
     stride: usize,
-    overflow: HashMap<usize, BasisString<W>>,
+    overflow: OverflowRows<W>,
     slots: Vec<Slot>,
     mask: usize,
     count: usize,
@@ -150,7 +149,7 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
             len: 0,
             inline_width,
             stride: 1 + inline_width,
-            overflow: HashMap::new(),
+            overflow: OverflowRows::new(),
             slots: vec![Slot::default(); MIN_SLOTS],
             mask: MIN_SLOTS - 1,
             count: 0,
@@ -160,11 +159,6 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
     /// Creates a store with the default inline capacity.
     pub fn with_default_width() -> Self {
         Self::new(DEFAULT_INLINE_POSITIONS)
-    }
-
-    /// Inline capacity implied by a structural cutoff on unit support.
-    pub fn inline_width_for_support_cutoff(cutoff: usize) -> usize {
-        (2 * cutoff).clamp(1, MAX_INLINE_POSITIONS)
     }
 
     /// Number of stored rows.
@@ -185,7 +179,7 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
         self.inline_width
     }
 
-    /// Number of rows whose positions spilled to the overflow map.
+    /// Number of rows whose positions spilled to overflow storage.
     #[inline]
     pub fn overflow_len(&self) -> usize {
         self.overflow.len()
@@ -214,11 +208,11 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
         if c > self.inline_width {
             self.rows[base] = P::from_bit(0);
             self.mark_overflow(base);
-            self.overflow.insert(i, *mono);
+            self.overflow.insert(i, *mono, self.len);
             return;
         }
         if !self.overflow.is_empty() {
-            self.overflow.remove(&i);
+            self.overflow.remove(i, self.len);
         }
         self.rows[base] = P::from_bit(c);
         for (slot, pos) in mono.positions().enumerate() {
@@ -239,7 +233,7 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
         self.rows[base] = P::MAX;
     }
 
-    /// True if row `i`'s positions live in the overflow map.
+    /// True if row `i`'s positions live in overflow storage.
     #[inline]
     fn is_overflow(&self, i: usize) -> bool {
         self.rows[i * self.stride] == P::MAX
@@ -249,7 +243,7 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
     pub fn row(&self, i: usize) -> BasisString<W> {
         debug_assert!(i < self.len, "row index out of range");
         if self.is_overflow(i) {
-            return self.overflow[&i];
+            return *self.overflow.key(i);
         }
         let base = i * self.stride;
         let c = self.rows[base].to_bit();
@@ -264,7 +258,7 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
     #[inline]
     pub fn popcount(&self, i: usize) -> usize {
         if self.is_overflow(i) {
-            return self.overflow[&i].count();
+            return self.overflow.key(i).count();
         }
         self.rows[i * self.stride].to_bit()
     }
@@ -272,7 +266,7 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
     /// Calls `f` with each ascending set-bit position of row `i`.
     pub fn for_each_position(&self, i: usize, mut f: impl FnMut(usize)) {
         if self.is_overflow(i) {
-            for p in self.overflow[&i].positions() {
+            for p in self.overflow.key(i).positions() {
                 f(p);
             }
             return;
@@ -287,7 +281,7 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
     /// Compares row `i` against `key` without reconstructing the row.
     fn row_eq(&self, i: usize, key: &BasisString<W>) -> bool {
         if self.is_overflow(i) {
-            return &self.overflow[&i] == key;
+            return self.overflow.key(i) == key;
         }
         let base = i * self.stride;
         let c = self.rows[base].to_bit();
@@ -453,11 +447,9 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
         Ok(())
     }
 
-    /// Bytes of resident row storage, including the overflow map.
+    /// Bytes of resident row storage, including overflow keys.
     pub fn memory_bytes(&self) -> usize {
-        self.rows.capacity() * std::mem::size_of::<P>()
-            + self.overflow.len()
-                * (std::mem::size_of::<BasisString<W>>() + std::mem::size_of::<usize>() + 24)
+        self.rows.capacity() * std::mem::size_of::<P>() + self.overflow.memory_bytes()
     }
 
     /// Bytes held by the index table.

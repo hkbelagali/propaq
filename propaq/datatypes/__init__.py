@@ -6,9 +6,9 @@ from .._rust_core import PauliTermStreamer as PauliTermStreamer
 from .._rust_core import PauliTermSum as _RustPauliTermSum
 from .abstract import AbstractTerm, AbstractTermSum
 from .dict_termsum import DictTermSum as DictTermSum
-from .majorana.majorana import MajoranaMonomial as MajoranaMonomial
+from .majorana import MajoranaMonomial as MajoranaMonomial
 from .majorana.termsum import MajoranaTermSum as MajoranaTermSum
-from .pauli.pauli import PauliString as PauliString
+from .pauli import PauliString as PauliString
 from .pauli.termsum import PauliTermSum as PauliTermSum
 
 AbstractTermSum.register(_RustMajoranaTermSum)

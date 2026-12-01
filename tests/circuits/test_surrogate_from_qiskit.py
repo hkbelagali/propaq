@@ -224,7 +224,7 @@ class TestFromQiskitAgreesWithConcrete:
             _from_qiskit(kind, qc)
 
     def test_previously_unsupported_gate_now_decomposes(self, kind):
-        from propaq.circuits._gates import _decompose_cache
+        from propaq.circuits.adapters.gates import _decompose_cache
 
         _decompose_cache.clear()
 

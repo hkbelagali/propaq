@@ -2,7 +2,7 @@
 
 Each reference builds the matrix of one basis element from raw words.
 Raw words are a tuple of Python ints. Each int holds 64 bits.
-The layouts follow docs/architecture/tracer.md section 4.
+The layouts and phase conventions are specified below.
 
 Conventions (all checked against the propaq v0.1.8 wheel):
 
@@ -159,7 +159,9 @@ class Z4Dense(DenseBasis):
         xs, zs = self.digits(words, n_units)
         sx = np.roll(np.eye(4), 1, axis=0).astype(complex)
         sz = np.diag([(1j) ** j for j in range(4)])
-        ops = [np.linalg.matrix_power(sx, x) @ np.linalg.matrix_power(sz, z) for x, z in zip(xs, zs)]
+        ops = [
+            np.linalg.matrix_power(sx, x) @ np.linalg.matrix_power(sz, z) for x, z in zip(xs, zs)
+        ]
         return kron_little_endian(ops)
 
 

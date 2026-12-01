@@ -14,8 +14,7 @@
 use std::sync::Arc;
 
 use num_complex::Complex64;
-use propaq_core::coeff::CoeffRepr;
-use pyo3::prelude::*;
+use propaq_core::algebra::coeff::CoeffRepr;
 use rayon::prelude::*;
 
 /// One node of a coefficient's history.
@@ -774,12 +773,19 @@ impl CoeffRepr for SymbolicCoeff {
         SymbolicCoeff::from_scalar(c)
     }
 
+    fn is_nonzero(&self) -> bool {
+        self.0.as_ref().is_some_and(|node| node.upper_scale > 0.0)
+    }
+
     #[inline]
     fn add_assign(&mut self, other: Self) {
         self.0 = match (self.0.take(), other.0) {
             (None, b) => b,
             (a, None) => a,
-            (Some(a), Some(b)) => Some(Node::add(a, b)),
+            (Some(a), Some(b)) => match (&a.kind, &b.kind) {
+                (NodeKind::Scalar(x), NodeKind::Scalar(y)) if x + y == 0.0 => None,
+                _ => Some(Node::add(a, b)),
+            },
         };
     }
 
@@ -820,20 +826,6 @@ impl CoeffRepr for SymbolicCoeff {
             GateParam::Symbolic { .. } => None,
             GateParam::Numeric { angle } => Some(angle.sin() * (-phase.im)),
         }
-    }
-
-    #[inline]
-    fn size_hint(&self) -> u128 {
-        self.monomial_count()
-    }
-
-    fn extract_gate_param(obj: &Bound<'_, PyAny>) -> PyResult<GateParam> {
-        let param_index: Option<u32> = obj.getattr("param_index")?.extract()?;
-        if let Some(param) = param_index {
-            return Ok(GateParam::Symbolic { param });
-        }
-        let angle: f64 = obj.getattr("angle")?.extract()?;
-        Ok(GateParam::Numeric { angle })
     }
 }
 

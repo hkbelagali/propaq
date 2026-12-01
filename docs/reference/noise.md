@@ -7,6 +7,7 @@ See the [noise guide](../guides/noise.md).
 ::: propaq.noise
     options:
       members:
+        - BasisNoise
         - UniformNoiseModel
         - GateNoiseModel
         - NativeNoiseModel

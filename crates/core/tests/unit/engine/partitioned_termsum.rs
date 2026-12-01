@@ -1,5 +1,5 @@
 use super::*;
-use crate::termsum::EmitCutoff;
+use crate::engine::partition::EmitCutoff;
 use num_complex::Complex64;
 
 const W: usize = 1;
@@ -8,27 +8,16 @@ const W: usize = 1;
 struct TestAlgebra;
 
 impl Basis<W> for TestAlgebra {
-    const KIND: crate::basis::BasisKind = crate::basis::BasisKind::Pauli;
+    const BITS_PER_UNIT: usize = 2;
+    const KIND: crate::algebra::basis::BasisKind = crate::algebra::basis::BasisKind::Pauli;
 
     type GenContext = BasisString<W>;
+    type Rotation = Self;
 
-    fn make_signed_gen_context(gen: &BasisString<W>, sign: f64) -> Self::GenContext {
-        assert_eq!(sign, 1.0, "the test algebra carries no generator sign");
-        *gen
-    }
     fn generator(ctx: &Self::GenContext) -> &BasisString<W> {
         ctx
     }
-    fn anticommutes(ctx: &Self::GenContext, mono: &BasisString<W>) -> bool {
-        mono.parity_and(ctx)
-    }
 
-    fn fold_generator(ctx: &Self::GenContext) -> &BasisString<W> {
-        ctx
-    }
-    fn product(ctx: &Self::GenContext, mono: &BasisString<W>) -> (BasisString<W>, Complex64) {
-        (*mono ^ *ctx, Complex64::new(0.0, 1.0))
-    }
     fn weight(mono: &BasisString<W>, _n_units: usize) -> u32 {
         mono.count() as u32
     }
@@ -39,6 +28,25 @@ impl Basis<W> for TestAlgebra {
         } else {
             -1.0
         }
+    }
+}
+impl RotationKernel<W> for TestAlgebra {
+    type Context = BasisString<W>;
+
+    fn make_signed_gen_context(gen: &BasisString<W>, sign: f64) -> Self::Context {
+        assert_eq!(sign, 1.0, "the test algebra carries no generator sign");
+        *gen
+    }
+
+    fn anticommutes(ctx: &Self::Context, mono: &BasisString<W>) -> bool {
+        mono.parity_and(ctx)
+    }
+    fn fold_generator(ctx: &Self::Context) -> &BasisString<W> {
+        ctx
+    }
+
+    fn product(ctx: &Self::Context, mono: &BasisString<W>) -> (BasisString<W>, Complex64) {
+        (*mono ^ *ctx, Complex64::new(0.0, 1.0))
     }
 }
 
@@ -331,8 +339,8 @@ struct QubitLocalNoise {
     factor: f64,
 }
 
-impl crate::term_kernel::NoiseKernel for QubitLocalNoise {
-    fn factor(&self, term: crate::term_kernel::TermView<'_>) -> f64 {
+impl crate::policy::term_kernel::NoiseKernel for QubitLocalNoise {
+    fn factor(&self, term: crate::policy::term_kernel::TermView<'_>) -> f64 {
         if term.words[self.unit / 64] >> (self.unit % 64) & 1 != 0 {
             self.factor
         } else {
@@ -345,20 +353,20 @@ struct SupportOnly {
     allowed: u64,
 }
 
-impl crate::term_kernel::TruncationKernel for SupportOnly {
-    fn keep(&self, term: crate::term_kernel::TermView<'_>, _coeff_magnitude: f64) -> bool {
+impl crate::policy::term_kernel::TruncationKernel for SupportOnly {
+    fn keep(&self, term: crate::policy::term_kernel::TermView<'_>, _coeff_magnitude: f64) -> bool {
         term.words[0] & !self.allowed == 0
     }
 
     fn keep_batch(
         &self,
-        _basis_kind: crate::basis::BasisKind,
+        _basis_kind: crate::algebra::basis::BasisKind,
         words: &[u64],
         stride: usize,
         weights: &[u32],
         _n_units: usize,
         _coeff_magnitudes: &[f64],
-        _layer: crate::term_kernel::LayerContext,
+        _layer: crate::policy::term_kernel::LayerContext,
         out: &mut [u8],
     ) -> bool {
         for i in 0..weights.len() {
@@ -382,7 +390,7 @@ fn scale_by_key_gives_the_same_answer_at_every_partition_count() {
                 unit: 3,
                 factor: 0.125,
             },
-            crate::term_kernel::LayerContext::default(),
+            crate::policy::term_kernel::LayerContext::default(),
         );
         let got = values(part.iter::<TestAlgebra>().map(|(k, sign, c)| (k, sign * c)));
         match baseline {
@@ -405,8 +413,9 @@ fn scale_by_key_matches_the_single_partition_operator() {
         unit: 0,
         factor: 0.25,
     };
-    single.scale_by_key::<TestAlgebra>(&kernel, crate::term_kernel::LayerContext::default());
-    part.scale_by_key::<TestAlgebra>(&kernel, crate::term_kernel::LayerContext::default());
+    single
+        .scale_by_key::<TestAlgebra>(&kernel, crate::policy::term_kernel::LayerContext::default());
+    part.scale_by_key::<TestAlgebra>(&kernel, crate::policy::term_kernel::LayerContext::default());
     assert_eq!(
         values(part.iter::<TestAlgebra>().map(|(k, sign, c)| (k, sign * c))),
         values(single.iter().map(|(k, c)| (k, *c))),

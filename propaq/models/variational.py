@@ -4,8 +4,9 @@ from collections.abc import Mapping, Sequence
 
 from qiskit.circuit import Parameter
 
+from propaq.circuits.adapters.qiskit_symbolic import ParamSource
+
 from .._rust_core import MajoranaSurrogateModel, PauliSurrogateModel
-from ..circuits._qiskit_symbolic import ParamSource
 
 
 class VariationalSurrogateModel:

@@ -7,25 +7,180 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
-- Tracer/IR: a basis is a traced Python program over a fixed-length bitmask.
-  One generic Rust engine runs it. `build_basis`, `load_basis`, `TracedBasis`
-  (labels, rotations, circuits, Qiskit/Cirq lowering, noise and truncation
-  settings as plain data), `noise_key` and `keep` programs.
-- `build_basis(spec, surrogate=True)`: surrogate models for any two-branch
-  traced basis (`GateHook` on the core run loop).
+- A guarded, serial runner for example scripts and notebook cells, saving logs
+  and executed notebooks under `target/examples`.
+- Fixed complex generator phases on rotations, enabling Dirac G-plus and G-minus
+  actions in numerical and symbolic propagation through one compiled algebra.
+- Surrogate noise channels, including expansion-valued basis noise and empty layers,
+  sharing numerical layer order and truncation semantics.
+- Direct framework lowering to public circuits, with optional basis-defined
+  `lower_qiskit_gate` and `lower_cirq_gate` adapters.
+- A particle-sector Hubbard validation example with complex hopping and an
+  independent fixed-particle matrix reference.
+- Complex expansion-valued surrogate actions on the shared backend, with a
+  compiled scalar tape, frequency grading, expression sharing, complex readout,
+  and validated model persistence. Symbolic angles cannot determine keys or control flow.
+- `PROPAQ_BUILD_MEMORY_MIB` configures the standalone JIT build guard; the
+  Weyl notebook requests a 1500 MiB budget.
+- Scalar class constants and independent `n_state_bits` layouts for custom
+  bases, including packed multi-bit qudit reference states.
+- Noise and truncation setters on the generic propagator, supporting the
+  existing noise and cutoff extrapolators.
+- Instance-based surrogate builds with `Parameter` angles, numerical circuit
+  binding, and symbolic Qiskit/Cirq lowering through the public basis API.
+- A checked real two-branch rotation specialization derived from `conjugate`,
+  with an explicit `clifford_frame` capability for binary Hermitian XOR bases.
+  The public tableau option falls back to general actions when noise or
+  truncation is configured.
+- `BasisNoise(strength)` runs an optional compiled `noise(self, strength)` method
+  once per layer. Noise actions can mix basis terms through the shared routing,
+  merging, truncation, logging, and persistence mechanisms.
+- Adaptive overflow storage uses direct row-indexed keys for mostly-overflowed
+  operators and returns to sparse storage when their overflow share falls.
+- Affine index masks are derived directly when the IR has a supported transpose,
+  with the proven per-bit probe retained as a fallback.
+- Alternating projection counts and tests fuse with compatible bitwise operations,
+  avoiding packed temporary masks in actions, weights, and overlaps.
+- Guarded action benchmarks compare independent native and compiled builds
+  across key widths, circuit sizes, and worker counts, validating expectations
+  and live term counts before reporting timings.
+- Generic actions support float64, float32, and complex128 coefficient storage.
+  Pauli and Majorana default to float64 and promote complex observables;
+  real storage rejects imaginary inputs and action coefficients.
+- Compiled actions cache generator and angle values per gate, with shape and
+  integer-bound checks before hoisting. Proven affine unchanged predicates use
+  the backend's inverted index and skip their guard in selected term kernels.
+- Word-level mask slicing and interleaving, with portable and BMI2 paths.
+- Instance-method algebra compiler: typed control-flow IR, streaming emission
+  lowering, and cached Rust kernels for `product`, `adjoint`, `weight`,
+  `overlap`, and `conjugate`, with optional `keep` and `noise_key` methods.
+- `propaq.bits.BitMask` preserves logical width and supports cross-word shifts,
+  slices, parity scans, interleaving, and submask iteration. Sized masks infer
+  `n_units`; integer masks require it as a keyword-only argument.
+- `propaq.bases.Pauli`, `Majorana`, and `Dirac` use the instance-method API.
+  Dirac includes canonical expansion-valued multiplication and interacting
+  gate actions from arXiv:2611.32902.
+- `Circuit`, `Rotation`, `Expansion`, and a basis-independent `Propagator`
+  connect the new API to backend storage, routing, noise damping, truncation,
+  logging, term persistence, and streaming.
+- Compiled actions can emit arbitrary expansions through the shared Rust
+  engine without requiring commutation characters or Clifford frames.
+- Hybrid MPS contraction accepts instance-based observables. Bases supply
+  local matrices and can customize tensor labels and phases for fermionic
+  strings.
+- Cirq circuit lowering and native noise and truncation plugins are available
+  through the instance-based propagation API.
+- Linux/WSL memory guards for compiler builds and development commands,
+  with aggregate RSS monitoring and bounded Cargo parallelism.
+- Hypothesis in the development extra so the existing property tests run
+  after installing development dependencies.
 - `hybrid_expectation_value(..., basis=module)`: hybrid MPS contraction for any
   basis with per-unit local matrices (`LocalTable`).
 - Term file format v2: versioned header, basis id, complex coefficients.
   Legacy files are still read.
-- The wheel ships the `propaq-core` and `propaq-surrogate` sources
-  (`propaq/_vendor`), so user bases need only cargo.
+- The wheel ships Rust sources for compiling user bases with Cargo.
 
 ### Changed
+- Plugin notebooks isolate build outputs, respect Cargo target directories, and
+  stage Julia AOT builds with bounded compilation settings.
+- Notebook comparisons now assert persistence, streaming, batch evaluation,
+  representation agreement, and dense-reference results. Tutorial workloads use
+  smaller worker pools and a bounded molecular comparison.
+- Organized Python circuits, backend conversion, and propagators into their
+  owning packages; grouped framework adapters, compiler passes, and code generation.
+- Consolidated native propagator exports, term exports, and rotation definitions,
+  removing the redundant wrapper modules and updating examples and imports.
+- Reorganized the Rust workspace into `core`, `bases`, `surrogate`, `hybrid`,
+  `python`, and `ext`, separating PyO3 bindings from pure Rust algorithms.
+- Built-in numerical runners compile in the pure Rust algebra crate, reducing
+  the native binding compilation unit without adding dispatch per term.
+- Consolidated native and JIT streamers, surrogate bindings, circuit lowering,
+  execution configuration, expansion operations, and phase-event logging.
+- Replaced flattened core exports with algebra, engine, storage, policy, and IO
+  namespaces; JIT builds cache and package the shared Python boundary crate.
+- Separated optional binary rotation and Clifford capabilities from general
+  basis actions, retaining static dispatch and independent Weyl references.
+- Python fallback propagation uses live-term floors for initial and noise
+  cutoffs and removes zero coefficients after merging.
+- Saving public expansions follows the basis coefficient dtype and promotes
+  complex observables, matching numerical propagation storage choices.
+- Native stub generation includes only exported classes, excluding JIT-only
+  surrogate types that otherwise produce duplicate declarations.
+- Built-in term-file identities normalize registered IR hashes for both native
+  and compiled declarations, preserving native/JIT file interchange.
+- Numerical and symbolic JIT builds retain Pauli and Majorana basis identities
+  when invoking key-aware Python and native policies.
+- Reduced the default JIT memory budget to 1500 MiB and its virtual-memory
+  ceiling to 4 GiB at that budget, retaining stricter inherited limits.
+- Renamed the generated algebra crate to `propaq-bases`, removing the historical
+  tracer crate name from native wrappers and wheel source packaging.
+- General expansion accumulation promotes to indexed merging for larger expansions;
+  final symbolic readout compilation shares scalar subexpressions automatically.
+- Noise-only and native-plugin updates respect standard cutoff policies, including
+  live-term floors after merging duplicate initial terms.
+- Checkouts select canonical workspace crates before staged wheel sources.
+- Initial observable truncation respects the live-term floor. Storage sizing
+  uses the declared key layout and proven weight bounds, retaining adaptive
+  overflow storage for general algebras.
+- Rewrote the Weyl notebook around the instance-based IR and JIT backend,
+  with dense checks and demonstrations of shared propagation features.
+- Complex coefficient rotations reuse cached trigonometric factors and support
+  Clifford deferral alongside float32 and float64 storage.
+- Native Pauli and Majorana wrappers and surrogate propagators now use Rust
+  generated from `propaq.bases` by `propaq.compiler.regen`, sharing their algebra
+  definitions with the instance-based JIT API.
+- Numerical, symbolic, and tableau compilation variants share term-file
+  identities; built-in identities recognize the new IR hashes.
+- Cached gate masks with proven widths store their words and reconstruct their
+  metadata from the gate layout, allowing redundant width checks to disappear.
+- Pauli and Majorana actions emit real rotation signs from the integer exponent
+  shared with their product methods. Majorana generator prefix parity is cached
+  per gate.
+- Action row and emission callbacks inline into the backend scan, removing
+  per-term call boundaries and allowing gate values to remain outside the loop.
+- Mask primitives and scalar algebra helpers inline at their call sites so
+  constant shifts and projections specialize to word operations.
+- Streaming emission forwards unscaled coefficients without multiplying by one.
+- JIT builds target the host CPU unless compiler flags are supplied. Library
+  cache stamps include compiler flags, release profiles, host CPU, and Python ABI.
+- Source discovery, library loading, and build caching belong to the instance-method compiler.
+- Lossless action cleanup checks zero coefficients without computing a norm.
+- Wheels bundle Rust sources directly from the workspace at build time.
+  Removed the checked-in `propaq/_vendor` mirror and its sync script.
+- Nested compiler builds share the outer memory guard's process group and
+  budget.
+- Compiled action propagation accumulates contributions to an existing source
+  key in place and keeps the index when every merged term survives.
+- The top-level `Basis` now represents an immutable operator term with ordinary
+  instance methods.
+- Compiled-action expectations combine complex overlaps with complex coefficients
+  before returning a real result; non-negligible imaginary results raise an error.
+- `NOTICE` lists the current monoprop-derived source files.
+- Dead code removed. `TermBasis` in `propaq-core` now holds storage only
+  (word planes, stride, weight of a row). The algebra methods that only tests
+  used are gone (`commutes`, `product`, `trace`, `local_word`, `*_at_word`,
+  `*_sparse`), as are `AbstractTerm::{commutes_with, matmul_internal,
+  trace_with_diag_state}` and the unused `hashbrown` dependency.
+- `PauliString.commutes_with`, `@` and `trace_with_diag_state` (and the
+  `MajoranaMonomial` twins) call the traced programs. Results are unchanged.
+- Native storage codecs live in `propaq_python::builtin`; compiled algebra types
+  live in `propaq_bases::pauli::Pauli` and `propaq_bases::majorana::Majorana`.
 - `PauliPropagator` and `MajoranaPropagator` run the traced programs. The
   hand-written `PauliAlgebra` and `MajoranaAlgebra` are removed. The Python API
   is the same.
 - The surrogate run loop is the core run loop (`crates/surrogate/src/engine.rs`
   is removed).
+
+### Removed
+- Mixed `propaq.runtime` and top-level surrogate implementation modules; public
+  circuits and propagators now live in their respective packages.
+- Separate Pauli/Majorana binding crates, unused layout converters and absorption
+  wrappers, obsolete sparse-row mutation machinery, and character-table propagation.
+- Unused storage constructors that assumed two key bits per unit or two key
+  positions per unit of weight. Storage uses declared layouts and proven bounds.
+- Prototype `propaq.tracer` DSL, its surrogate adapter, and its separate Rust Z4
+  implementation. Custom bases use the instance-method compiler; file, wheel,
+  dense algebra, propagation, surrogate, and hybrid checks exercise that API.
 
 ## [0.1.5] - 2026-09-08
 

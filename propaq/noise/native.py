@@ -20,7 +20,9 @@ class NativeNoiseModel(_RustNativeNoiseModel):
     example plugins.
     """
 
-    pass
+    def __init__(self, path: str, config: str | None = None) -> None:
+        """Record the plugin configuration for compiled basis modules."""
+        self._plugin_spec = (path, config)
 
 
 NoiseModel.register(NativeNoiseModel)

@@ -13,9 +13,9 @@
 
 use num_complex::Complex64;
 
-use crate::basis::Basis;
-use crate::coeff::CoeffRepr;
-use crate::strings::BasisString;
+use crate::algebra::basis::{Basis, RotationKernel};
+use crate::algebra::coeff::CoeffRepr;
+use crate::algebra::strings::BasisString;
 
 /// Where one Pauli generator maps, and with what sign.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -121,11 +121,17 @@ impl<const W: usize> CliffordTableau<W> {
 
             let mut generator = BasisString::<W>::zero();
             generator.set(p);
-            let (next_source, phase) = A::product(&A::make_gen_context(&generator), &source);
+            let (next_source, phase) = A::Rotation::product(
+                &A::Rotation::make_sized_gen_context(&generator, 1.0, rows.len() / 2),
+                &source,
+            );
             source = next_source;
             source_phase *= phase;
 
-            let (next_image, phase) = A::product(&A::make_gen_context(&row.image), &image);
+            let (next_image, phase) = A::Rotation::product(
+                &A::Rotation::make_sized_gen_context(&row.image, 1.0, rows.len() / 2),
+                &image,
+            );
             image = next_image;
             image_phase *= phase * row.sign;
         }
@@ -190,16 +196,16 @@ impl<const W: usize> CliffordTableau<W> {
         if !C::is_clifford_param(param, eps) {
             return None;
         }
-        let ctx = A::make_gen_context(gen);
+        let ctx = A::Rotation::make_sized_gen_context(gen, 1.0, n_units);
         let mut tableau = CliffordTableau::<W>::new(n_units);
         for p in 0..tableau.readout.len().min(BasisString::<W>::num_bits()) {
             let mut generator = BasisString::<W>::zero();
             generator.set(p);
             // A commuting generator is untouched by a rotation about `gen`.
-            if !A::anticommutes(&ctx, &generator) {
+            if !A::Rotation::anticommutes(&ctx, &generator) {
                 continue;
             }
-            let (image, phase) = A::product(&ctx, &generator);
+            let (image, phase) = A::Rotation::action_product(&ctx, &generator);
             let sign = C::clifford_branch_sign(param, phase)?;
             tableau.readout[p] = Row { image, sign };
             tableau.generator[p] = Row { image, sign: -sign };
