@@ -52,3 +52,35 @@ def truncation_spec(value, module):
 def logger_spec(value, module):
     """Create a module-local logger from its public configuration."""
     return None if value is None else module.Logger(value.filename, value.log_every)
+
+
+def public_truncators(value):
+    """Normalize a public policy into its constituent truncators."""
+    from propaq.truncation import (
+        CoefficientTruncator,
+        FrequencyTruncator,
+        TermBudget,
+        WeightTruncator,
+    )
+
+    if value is None:
+        return []
+    if isinstance(value, list | tuple):
+        return list(value)
+    name = type(value).__name__
+    if name in {"TruncationPolicy", "FrequencyTruncationPolicy"}:
+        fields = {"weight": value.weight_cutoff, "min_terms": value.min_terms}
+        if name == "FrequencyTruncationPolicy":
+            fields["frequency"] = value.max_frequency
+        else:
+            fields["coefficient"] = value.coeff_cutoff
+        value = fields
+    if isinstance(value, dict):
+        classes = {
+            "weight": WeightTruncator,
+            "coefficient": CoefficientTruncator,
+            "frequency": FrequencyTruncator,
+            "min_terms": TermBudget,
+        }
+        return [cls(value[key]) for key, cls in classes.items() if value.get(key) is not None]
+    return [value]

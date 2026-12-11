@@ -1,6 +1,6 @@
 # Installation
 
-propaq requires **Python 3.10 or newer**.
+propaq requires **Python 3.11 or newer**.
 
 ## From PyPI
 
@@ -9,7 +9,7 @@ pip install propaq
 ```
 
 Pre-built wheels are published for Linux x86-64, macOS and Windows, for CPython
-3.10, 3.11 and 3.12. A Rust toolchain is not required for this install.
+3.11 and 3.12. A Rust toolchain is not required for this install.
 
 ## Optional extras
 

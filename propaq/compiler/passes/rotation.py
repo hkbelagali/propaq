@@ -1,166 +1,190 @@
-"""Recognize real two-branch rotations in the operator IR."""
+"""Recognize real two-branch rotations in verified xDSL algebra."""
 
 from dataclasses import dataclass
 
-from propaq.compiler.ir import Expr, Function, Kind, Statement
-from propaq.compiler.passes.analysis import _expand, _GateFacts, _variables
+from xdsl.dialects.func import FuncOp
+from xdsl.ir import Block
+
+from propaq.compiler.dialects import (
+    EXPANSION,
+    INT,
+    REAL,
+    emit_value,
+    functions,
+    literal,
+    make_function,
+    make_return,
+    make_value,
+    opcode,
+    operands,
+)
+from propaq.compiler.passes.analysis import _expand, _GateFacts, _same, _variables
 
 
 @dataclass(frozen=True)
 class Rotation:
-    """The unchanged predicate and real sign of the sine branch."""
+    """Proven unchanged predicate and real sine-branch sign as SSA functions."""
 
-    guard: Function
-    sign: Function
-
-
-def _plain(node):
-    while node.op == "cast":
-        node = node.args[0]
-    return node
+    guard: FuncOp
+    sign: FuncOp
 
 
-def _term(node):
-    return node.args[0] if node.op == "promote" else None
+def _plain(value):
+    while opcode(value) == "cast":
+        value = operands(value)[0]
+    return value
 
 
-def _scaled(node):
+def _term(value):
+    return operands(value)[0] if opcode(value) == "promote" else None
+
+
+def _scaled(value):
     factors = []
-    while node.op == "mul" and node.kind == Kind.EXPANSION:
-        factors.append(_plain(node.args[0]))
-        node = node.args[1]
-    return factors, _term(node)
+    while opcode(value) == "mul" and value.type == EXPANSION:
+        factors.append(_plain(operands(value)[0]))
+        value = operands(value)[1]
+    return factors, _term(value)
 
 
-def _xor_term(node, source, other):
-    if node is None or node.op != "with_bits" or node.args[0] != source:
+def _xor_term(value, source, other):
+    if value is None or opcode(value) != "with_bits" or operands(value)[0] != source:
         return False
-    bits = node.args[1]
-    expected = {Expr(Kind.BITS, "bits", (source,)), Expr(Kind.BITS, "bits", (other,))}
-    return bits.op == "xor" and set(bits.args) == expected
-
-
-def _sign(node):
-    node = _plain(node)
-    if node.op == "neg":
-        return _sign(node.args[0])
-    if node.op == "constant":
-        return node.kind in {Kind.INT, Kind.REAL} and node.value in {-1, 1}
-    if node.op != "sub" or node.args[0] != Expr(Kind.INT, "constant", value=1):
+    bits = operands(value)[1]
+    if opcode(bits) != "xor":
         return False
-    multiplied = node.args[1]
-    if multiplied.op != "mul" or multiplied.args[0] != Expr(Kind.INT, "constant", value=2):
+    left, right = operands(bits)
+    return opcode(left) == opcode(right) == "bits" and {operands(left)[0], operands(right)[0]} == {
+        source,
+        other,
+    }
+
+
+def _constant(value, number):
+    return opcode(value) == "constant" and literal(value) == number
+
+
+def _sign(value):
+    value = _plain(value)
+    if opcode(value) == "neg":
+        return _sign(operands(value)[0])
+    if opcode(value) == "constant":
+        return value.type in {INT, REAL} and literal(value) in {-1, 1}
+    if opcode(value) != "sub" or not _constant(operands(value)[0], 1):
         return False
-    bit = multiplied.args[1]
-    return bit.op == "and" and any(a == Expr(Kind.INT, "constant", value=1) for a in bit.args)
+    multiplied = operands(value)[1]
+    if opcode(multiplied) != "mul" or not _constant(operands(multiplied)[0], 2):
+        return False
+    bit = operands(multiplied)[1]
+    return opcode(bit) == "and" and any(_constant(arg, 1) for arg in operands(bit))
 
 
-def _real(node):
-    node = _plain(node)
-    if node.kind in {Kind.REAL, Kind.INT}:
+def _real(value):
+    value = _plain(value)
+    if value.type in {REAL, INT}:
         return True
-    if node.op == "constant":
-        return node.value[1] == 0
-    if node.op == "pow":
-        return node.args[0] in (
-            Expr(Kind.INT, "constant", value=-1),
-            Expr(Kind.INT, "neg", (Expr(Kind.INT, "constant", value=1),)),
-        )
-    return node.op in {"add", "sub", "mul", "neg"} and all(_real(a) for a in node.args)
+    if opcode(value) == "constant":
+        return literal(value)[1] == 0
+    if opcode(value) == "pow":
+        root = operands(value)[0]
+        return _constant(root, -1) or opcode(root) == "neg" and _constant(operands(root)[0], 1)
+    return opcode(value) in {"add", "sub", "mul", "neg"} and all(
+        _real(arg) for arg in operands(value)
+    )
+
+
+def _return(function):
+    block = function.body.block
+    if any(op.regions for op in block.ops):
+        raise ValueError("not a straight-line return")
+    returns = [op for op in block.ops if op.name == "propaq.return"]
+    if len(returns) != 1:
+        raise ValueError("missing return")
+    return returns[0].operands[0]
+
+
+def _function(name, arguments, value):
+    block = Block(arg_types=[arg.type for arg in arguments])
+    result = _expand(value, {}, dict(zip(arguments, block.args)))
+    emit_value(block, result)
+    block.add_op(make_return([result]))
+    return make_function(
+        name,
+        [arg.name_hint for arg in arguments],
+        [arg.type for arg in arguments],
+        value.type,
+        block,
+    )
 
 
 def analyze_rotation(algebra):
-    """Return a specialization only when its emitted action has the required form."""
-    functions = {fn.name: fn for fn in algebra.functions}
-    action = functions["conjugate"]
-    if len(action.arguments) != 3:
+    """Select a rotation kernel only for the proven Hermitian binary XOR form."""
+    definitions = {fn.sym_name.data: fn for fn in functions(algebra)}
+    action = definitions["conjugate"]
+    if len(action.body.block.args) != 3 or action.attributes.get("propaq.mutated_arguments"):
         return None
-    source, generator, angle = (
-        Expr(kind, "variable", value=name) for name, kind in action.arguments
-    )
+    source, generator, angle = action.body.block.args
     facts = _GateFacts(algebra, action)
     try:
-        first = action.body[0]
+        controls = [op for op in action.body.block.ops if op.regions or op.name == "propaq.return"]
         if (
-            first.op != "if"
-            or first.otherwise
-            or len(first.body) != 1
-            or first.body[0].op != "return"
-            or _term(first.body[0].value) != source
+            len(controls) != 2
+            or controls[0].name != "propaq.if"
+            or controls[-1].name != "propaq.return"
         ):
             return None
-        guard = facts.inline(first.value)
-        if angle.value in _variables(guard) or not facts.total(guard):
+        branch = controls[0]
+        yes = [op for op in branch.regions[0].block.ops if op.name == "propaq.return"]
+        if len(yes) != 1 or _term(yes[0].operands[0]) != source:
             return None
-        env = {}
-        for statement in action.body[1:-1]:
-            if statement.op != "assign" or statement.value[0] in dict(action.arguments):
-                return None
-            name, value = statement.value
-            value = facts.inline(_expand(value, functions, env))
-            if not facts.total(value):
-                return None
-            env[name] = value
-        returned = action.body[-1]
-        if returned.op != "return":
+        if any(op.name != "propaq.yield" for op in branch.regions[1].block.ops):
             return None
-        value = facts.inline(_expand(returned.value, functions, env))
-        if value.op != "add":
+        guard = facts.inline(branch.operands[0])
+        if angle in _variables(guard) or not facts.total(guard):
             return None
-        cosine, retained = _scaled(value.args[0])
-        sine, child = _scaled(value.args[1])
-        if retained != source or cosine != [Expr(Kind.REAL, "cos", (angle,))]:
+        value = facts.inline(_expand(controls[-1].operands[0], definitions))
+        if opcode(value) != "add":
+            return None
+        cosine, retained = _scaled(operands(value)[0])
+        sine, child = _scaled(operands(value)[1])
+        if (
+            retained != source
+            or len(cosine) != 1
+            or not _same(cosine[0], make_value("cos", REAL, (angle,)))
+        ):
             return None
         if not _xor_term(child, source, generator) or len(sine) != 1:
             return None
         coefficient = _plain(sine[0])
-        if coefficient.op == "sin":
-            sign, trig = Expr(Kind.INT, "constant", value=1), coefficient
-        elif coefficient.op == "mul":
-            sign, trig = (_plain(arg) for arg in coefficient.args)
-            if sign.op == "sin":
+        if opcode(coefficient) == "sin":
+            sign, trig = make_value("constant", INT, value=1), coefficient
+        elif opcode(coefficient) == "mul":
+            sign, trig = map(_plain, operands(coefficient))
+            if opcode(sign) == "sin":
                 sign, trig = trig, sign
         else:
             return None
-        if trig != Expr(Kind.REAL, "sin", (angle,)) or not _sign(sign):
+        if not _same(trig, make_value("sin", REAL, (angle,))) or not _sign(sign):
             return None
-        if angle.value in _variables(sign) or not facts.total(sign):
+        if angle in _variables(sign) or not facts.total(sign):
             return None
-
-        product = functions["product"]
-        if len(product.body) != 1 or product.body[0].op != "return":
-            return None
-        factors, term = _scaled(_expand(product.body[0].value, functions))
-        a, b = (Expr(k, "variable", value=n) for n, k in product.arguments)
+        product = definitions["product"]
+        factors, term = _scaled(_expand(_return(product), definitions))
+        a, b = product.body.block.args
         if len(factors) != 1 or not _xor_term(term, a, b):
             return None
         phase = factors[0]
-        if phase.op != "pow" or phase.args[0] != Expr(Kind.COMPLEX, "constant", value=(0.0, 1.0)):
+        if opcode(phase) != "pow" or not _constant(operands(phase)[0], (0.0, 1.0)):
             return None
-        adjoint = functions["adjoint"]
-        if (
-            len(adjoint.body) != 1
-            or adjoint.body[0].op != "return"
-            or _term(adjoint.body[0].value)
-            != Expr(Kind.TERM, "variable", value=adjoint.arguments[0][0])
-        ):
+        adjoint = definitions["adjoint"]
+        if _term(_return(adjoint)) != adjoint.body.block.args[0]:
             return None
-        overlap = functions["overlap"]
-
-        def real_returns(body):
-            return all(
-                (s.op != "return" or _real(_expand(s.value, functions)))
-                and real_returns(s.body)
-                and real_returns(s.otherwise)
-                for s in body
-            )
-
-        if not real_returns(overlap.body):
-            return None
+        for op in definitions["overlap"].walk():
+            if op.name == "propaq.return" and not _real(_expand(op.operands[0], definitions)):
+                return None
     except (KeyError, ValueError):
         return None
-    arguments = action.arguments[:2]
     return Rotation(
-        Function("rotation_unchanged", arguments, Kind.BOOL, (Statement("return", guard),)),
-        Function("rotation_sign", arguments, sign.kind, (Statement("return", sign),)),
+        _function("rotation_unchanged", (source, generator), guard),
+        _function("rotation_sign", (source, generator), sign),
     )

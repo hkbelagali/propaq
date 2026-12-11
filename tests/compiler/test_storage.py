@@ -78,5 +78,34 @@ def test_real_storage_rejects_imaginary_input_and_mutation():
 @pytest.mark.parametrize("words, units", [([1 << 63], 1), ([1], 0), ([0], 2049)])
 def test_raw_terms_reject_bits_outside_their_system(words, units):
     module = Pauli.compile()
-    with pytest.raises(ValueError, match="unit count|capacity"):
+    with pytest.raises(ValueError, match="unit count|capacity|basis width"):
         module.TermSum({module.Term(words, units): 1})
+
+
+def test_runtime_term_sum_checks_width_on_insert_and_lookup():
+    module = Pauli.compile()
+    values = module.TermSum()
+    values.add(module.Term([1], 1), 1)
+    assert values.n_units == 1
+
+    with pytest.raises(ValueError, match="basis width"):
+        values.add(module.Term([1 << 63], 1), 1)
+    with pytest.raises(ValueError, match="basis width"):
+        _ = values[module.Term([0, 1], 1)]
+
+
+class NegativeWeight(Pauli):
+    def weight(self):
+        return self.bits.count() - 2
+
+
+class OverflowWeight(Pauli):
+    def weight(self):
+        return 4294967296
+
+
+@pytest.mark.parametrize("basis", [NegativeWeight, OverflowWeight])
+def test_compiled_weights_do_not_wrap_into_the_native_range(basis):
+    prop = Propagator(basis=basis, truncation={"weight": 1}, n_threads=1, pin_threads=False)
+    with pytest.raises(RuntimeError, match="compiled.*query"):
+        prop.propagate(basis(1, n_units=1), Circuit([]))

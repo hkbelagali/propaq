@@ -8,6 +8,7 @@ use propaq_core::algebra::traits::AbstractTerm;
 use propaq_core::engine::partition::EmitCutoff;
 pub use propaq_core::engine::run::*;
 use pyo3::prelude::*;
+use std::sync::Arc;
 
 pub fn extract_generator_phase(rotation: &Bound<'_, PyAny>) -> PyResult<num_complex::Complex64> {
     let phase = if rotation.hasattr("generator_phase")? {
@@ -45,6 +46,7 @@ pub fn run_circuit<B: BasisCodec, C: ParameterCodec>(
     log_gates: bool,
     progress_bar: bool,
     progress_every: usize,
+    batch_kernel: Option<Arc<propaq_core::engine::partition::BatchKernel>>,
 ) -> PyResult<Option<RunOutput<C>>>
 where
     B::Term: AbstractTerm,
@@ -52,7 +54,8 @@ where
     let Some(run) = C::runner::<B>(n_units * bits_per_unit) else {
         return Ok(None);
     };
-    let cutoff = EmitCutoff::from(cfg);
+    let mut cutoff = EmitCutoff::from(cfg);
+    cutoff.batch_kernel = batch_kernel;
     let partitions = n_threads.unwrap_or_else(rayon::current_num_threads).max(1);
     let noise = if <B::Alg as Basis<1>>::HAS_ACTION {
         resolve_action_noise(noise, n_units, <B::Alg as Basis<1>>::KIND)?

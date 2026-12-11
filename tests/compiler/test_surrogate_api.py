@@ -47,7 +47,7 @@ def test_capabilities_are_structural_and_reset_on_overrides():
     assert analyze_rotation(SizedSign.ir()) and analyze_rotation(Dirac.ir()) is None
     with pytest.raises(BasisCompileError, match="clifford_frame requires"):
         InvalidFrame.ir()
-    from propaq.compiler.codegen.symbolic import validate_symbolic
+    from propaq.compiler.passes.symbolic import validate_symbolic
 
     validate_symbolic(Dirac.ir())
     validate_symbolic(Changed.ir())
@@ -82,8 +82,10 @@ def test_symbolic_models_reuse_parameters_fixed_gates_and_files(basis, tmp_path)
     model.save(path)
     restored = build.module.SurrogateModel.load(path)
     assert restored.evaluate_batch(parameters) == pytest.approx(expected, abs=2e-12)
-    with pytest.raises(ValueError, match="real observable"):
-        build.build(1j * term(2), circuit)
+    complex_model = build.build(1j * observable, circuit, initial_state=1)
+    assert complex_model.evaluate_complex_batch(parameters) == pytest.approx(
+        [1j * value for value in expected], abs=2e-12
+    )
     with pytest.raises(ValueError, match="bind symbolic"):
         numerical.propagate(observable, circuit)
 

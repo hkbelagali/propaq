@@ -15,6 +15,7 @@ from propaq import (
     PauliTermSum,
 )
 from propaq._rust_core import MajoranaTermStreamer, PauliTermStreamer
+from propaq.compiler.dialects import stable_digest
 from propaq.propagators._backend import from_backend
 
 # --------------------------------------------------------------- helpers
@@ -265,7 +266,7 @@ def test_complex_z4_round_trip_header_and_stream(tmp_path, compiled):
     ts.save(path)
     h = read_header(path)
     assert (h["kind"], h["bits"], h["ctype"], h["n_units"]) == (2, 4, 1, 2)
-    assert h["hash"].decode() == mod.ir.digest[:16]
+    assert h["hash"].decode() == stable_digest(mod.ir)[:16]
     back = mod.TermSum.from_file(path)
     assert dict(back.items()) == {t1: 1 + 2j, t2: -0.5j}
     streamed = dict(mod.TermStreamer.from_file(path))
@@ -281,7 +282,12 @@ def test_real_file_loads_into_complex_module(tmp_path, compiled):
     mod = compiled["z4"]
     path = str(tmp_path / "r.gz")
     write_v2(
-        path, kind=2, bits=4, n_units=2, ir_hash=mod.ir.digest[:16].encode(), terms=[([0x1], 0.25)]
+        path,
+        kind=2,
+        bits=4,
+        n_units=2,
+        ir_hash=stable_digest(mod.ir)[:16].encode(),
+        terms=[([0x1], 0.25)],
     )
     ts = mod.TermSum.from_file(path)
     assert ts[mod.Term([0x1], 2)] == 0.25

@@ -1,29 +1,24 @@
-"""
-Generate golden regression data from a reference build of propaq.
+"""Capture numerical golden data from an independent compiler build.
 
-Run with the reference build installed (v0.1.8 for the tracer refactor):
-    python tests/golden/generate_golden.py tests/golden/baseline_v0.1.8.json
-
-Each case fixes the circuit, observable, noise, truncation and thread count.
-The JSON keeps the expectation value, the per-layer term counts and the
-number of terms below the cutoff. test_golden.py compares a new build
-against this file.
+Run this script with the previous Rust-generated compiler environment to update
+baseline_rust_codegen.json. The native v0.1.8 data remains an archival fixture.
 """
 
 from __future__ import annotations
 
+import argparse
+import hashlib
 import json
-import sys
+from pathlib import Path
 
 import numpy as np
 from qiskit import QuantumCircuit
 from qiskit.circuit.library import RZZGate, XXPlusYYGate
 from qiskit.quantum_info import SparsePauliOp
 
-from propaq.circuits import MajoranaCircuit, PauliCircuit
+from propaq import BitMask, Circuit, Expansion, Majorana, Pauli, Propagator
 from propaq.datatypes import MajoranaTermSum, PauliTermSum
 from propaq.noise import UniformNoiseModel
-from propaq.propagators import MajoranaPropagator, PauliPropagator
 from propaq.truncation import TruncationPolicy
 
 
@@ -87,19 +82,28 @@ def label(n: int, ops: dict[int, str]) -> str:
 
 
 def run_case(kind, qc, op, noise, trunc, n_threads=1):
-    if kind == "pauli":
-        prop = PauliPropagator(
-            noise=noise, truncation=trunc, n_threads=n_threads, pin_threads=False
-        )
-        res = prop.expectation_value(
-            PauliTermSum.from_sparse_pauli_op(op), PauliCircuit.from_qiskit(qc), initial_state=0
-        )
-    else:
-        prop = MajoranaPropagator(
-            noise=noise, truncation=trunc, n_threads=n_threads, pin_threads=False
-        )
-        mc = MajoranaCircuit.from_qiskit(qc, n_modes=2 * qc.num_qubits)
-        res = prop.expectation_value(MajoranaTermSum.from_sparse_pauli_op(op), mc, initial_state=0)
+    basis = Pauli if kind == "pauli" else Majorana
+    n = qc.num_qubits
+    native = (PauliTermSum if kind == "pauli" else MajoranaTermSum).from_sparse_pauli_op(op)
+    values = {}
+    for term, coefficient in native.items():
+        if basis is Pauli:
+            bits = BitMask(int(term.x), n_bits=n).interleave(BitMask(int(term.z), n_bits=n))
+            key = basis(bits)
+        else:
+            key = basis(int(term.modes), n_units=n)
+        values[key] = coefficient
+    observable = Expansion(values, basis=basis, n_units=n)
+    circuit = Circuit.from_qiskit(qc, basis=basis)
+    prop = Propagator(
+        basis=basis,
+        dtype="float64",
+        noise=noise,
+        truncation=trunc,
+        n_threads=n_threads,
+        pin_threads=False,
+    )
+    res = prop.expectation_value(observable, circuit, initial_state=0)
     return {
         "expectation_value": float(res.expectation_value),
         "n_terms": [int(x) for x in res.n_terms],
@@ -169,9 +173,30 @@ def cases():
 if __name__ == "__main__":
     import propaq
 
-    path = sys.argv[1]
-    data = {"propaq_version": propaq.__version__, "cases": {}}
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("path", type=Path)
+    parser.add_argument("--full", action="store_true", help="include the 27-million-term case")
+    args = parser.parse_args()
+    path = args.path
+    modules = {"pauli": Pauli.compile(), "majorana": Majorana.compile()}
+    reference = not hasattr(modules["pauli"], "program")
+    data = {
+        "propaq_version": propaq.__version__,
+        "compiler": "rust-generated" if reference else "llvm",
+        "dtype": "float64",
+        "library_hashes": {
+            name: hashlib.sha256(Path(module.__file__).read_bytes()).hexdigest()
+            for name, module in modules.items()
+        }
+        if reference
+        else {},
+        "cases": {},
+    }
+    data["excluded_cases"] = []
     for name, kind, qc, op, noise, tr in cases():
+        if name == "pauli_ising4x4_s5_noise_w8" and not args.full:
+            data["excluded_cases"].append(name)
+            continue
         data["cases"][name] = run_case(kind, qc, op, noise, tr)
         r = data["cases"][name]
         print(

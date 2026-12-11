@@ -15,6 +15,7 @@ use num_complex::Complex64;
 
 use crate::algebra::basis::{Basis, RotationKernel};
 use crate::algebra::coeff::CoeffRepr;
+use crate::algebra::compiled::{CompiledBasis, RuntimeScalar};
 use crate::algebra::strings::BasisString;
 
 /// Where one Pauli generator maps, and with what sign.
@@ -36,9 +37,76 @@ pub struct CliffordTableau<const W: usize> {
 }
 
 impl<const W: usize> CliffordTableau<W> {
+    pub fn for_compiled_rotation(
+        basis: &CompiledBasis,
+        generator: &BasisString<W>,
+        angle: f64,
+        phase: Complex64,
+        eps: f64,
+    ) -> crate::error::Result<Option<Self>> {
+        let quarters = angle / std::f64::consts::FRAC_PI_2;
+        if !quarters.is_finite() || (quarters - quarters.round()).abs() > eps {
+            return Ok(None);
+        }
+        let count = basis.n_units() * basis.bits_per_unit();
+        let mut keys = Vec::with_capacity(count * W);
+        for position in 0..count {
+            let mut key = BasisString::<W>::zero();
+            key.set(position);
+            keys.extend_from_slice(key.words());
+        }
+        let mut images = Vec::with_capacity(2);
+        for theta in [angle, -angle] {
+            let output = basis
+                .invoke_action(
+                    &keys,
+                    count,
+                    generator.words(),
+                    RuntimeScalar::Numeric(Complex64::new(theta, 0.0)),
+                    phase,
+                    0,
+                    false,
+                )
+                .map_err(|message| crate::error::Error::Runtime(message.into()))?;
+            let mut rows = vec![None; count];
+            for branch in output {
+                let Some(factor) = branch.term.factor.numeric_value() else {
+                    return Ok(None);
+                };
+                if factor.norm() < eps {
+                    continue;
+                }
+                if branch.row >= count
+                    || rows[branch.row].is_some()
+                    || factor.im.abs() > eps
+                    || (factor.re.abs() - 1.0).abs() > eps
+                {
+                    return Ok(None);
+                }
+                let words: [u64; W] = branch.term.key.try_into().map_err(|_| {
+                    crate::error::Error::Value("tableau action returned the wrong key width".into())
+                })?;
+                rows[branch.row] = Some(Row {
+                    image: BasisString::from_words(words),
+                    sign: if factor.re >= 0.0 { 1.0 } else { -1.0 },
+                });
+            }
+            let Some(rows) = rows.into_iter().collect::<Option<Vec<_>>>() else {
+                return Ok(None);
+            };
+            images.push(rows);
+        }
+        let inverse = images.pop().expect("inverse tableau was evaluated");
+        let forward = images.pop().expect("forward tableau was evaluated");
+        Self::from_rows(forward, inverse).map(Some)
+    }
     /// The tableau that conjugates nothing.
     pub fn new(n_units: usize) -> Self {
-        let rows: Vec<Row<W>> = (0..2 * n_units)
+        Self::with_bits(2 * n_units)
+    }
+
+    pub fn with_bits(n_bits: usize) -> Self {
+        let rows: Vec<Row<W>> = (0..n_bits)
             .map(|p| {
                 let mut image = BasisString::<W>::zero();
                 if p < BasisString::<W>::num_bits() {
@@ -107,6 +175,23 @@ impl<const W: usize> CliffordTableau<W> {
 
     /// Folds the rows selected by `mono` together.
     fn apply_rows<A: Basis<W>>(rows: &[Row<W>], mono: &BasisString<W>) -> (BasisString<W>, f64) {
+        Self::apply_rows_with(rows, mono, &|left, right| {
+            Ok(A::Rotation::product(
+                &A::Rotation::make_sized_gen_context(left, 1.0, rows.len() / 2),
+                right,
+            ))
+        })
+        .expect("a declared Clifford basis must preserve Hermitian signs")
+    }
+
+    fn apply_rows_with(
+        rows: &[Row<W>],
+        mono: &BasisString<W>,
+        product: &impl Fn(
+            &BasisString<W>,
+            &BasisString<W>,
+        ) -> crate::error::Result<(BasisString<W>, Complex64)>,
+    ) -> crate::error::Result<(BasisString<W>, f64)> {
         let one = Complex64::new(1.0, 0.0);
         let mut source = BasisString::<W>::zero();
         let mut source_phase = one;
@@ -121,31 +206,101 @@ impl<const W: usize> CliffordTableau<W> {
 
             let mut generator = BasisString::<W>::zero();
             generator.set(p);
-            let (next_source, phase) = A::Rotation::product(
-                &A::Rotation::make_sized_gen_context(&generator, 1.0, rows.len() / 2),
-                &source,
-            );
+            let (next_source, phase) = product(&generator, &source)?;
             source = next_source;
             source_phase *= phase;
 
-            let (next_image, phase) = A::Rotation::product(
-                &A::Rotation::make_sized_gen_context(&row.image, 1.0, rows.len() / 2),
-                &image,
-            );
+            let (next_image, phase) = product(&row.image, &image)?;
             image = next_image;
             image_phase *= phase * row.sign;
         }
 
-        debug_assert_eq!(
-            source, *mono,
-            "the generator product must rebuild the source key"
-        );
+        if source != *mono || source_phase.norm() < 1e-12 {
+            return Err(crate::error::Error::Value(
+                "basis product cannot reconstruct a tableau key".into(),
+            ));
+        }
         let ratio = image_phase / source_phase;
-        debug_assert!(
-            ratio.im.abs() < 1e-9,
-            "conjugating a Hermitian Pauli must give a real sign, got {ratio}"
-        );
-        (image, if ratio.re >= 0.0 { 1.0 } else { -1.0 })
+        if ratio.im.abs() > 1e-9 || (ratio.re.abs() - 1.0).abs() > 1e-9 {
+            return Err(crate::error::Error::Value(
+                "tableau conjugation must preserve real unit signs".into(),
+            ));
+        }
+        Ok((image, if ratio.re >= 0.0 { 1.0 } else { -1.0 }))
+    }
+
+    pub fn conjugate_with(
+        &self,
+        mono: &BasisString<W>,
+        inverse: bool,
+        product: &impl Fn(
+            &BasisString<W>,
+            &BasisString<W>,
+        ) -> crate::error::Result<(BasisString<W>, Complex64)>,
+    ) -> crate::error::Result<(BasisString<W>, f64)> {
+        if self.identity {
+            return Ok((*mono, 1.0));
+        }
+        Self::apply_rows_with(
+            if inverse {
+                &self.generator
+            } else {
+                &self.readout
+            },
+            mono,
+            product,
+        )
+    }
+
+    pub fn compose_with(
+        &mut self,
+        next: &Self,
+        product: &impl Fn(
+            &BasisString<W>,
+            &BasisString<W>,
+        ) -> crate::error::Result<(BasisString<W>, Complex64)>,
+    ) -> crate::error::Result<()> {
+        let readout = self
+            .readout
+            .iter()
+            .map(|row| {
+                let (image, sign) = Self::apply_rows_with(&next.readout, &row.image, product)?;
+                Ok(Row {
+                    image,
+                    sign: sign * row.sign,
+                })
+            })
+            .collect::<crate::error::Result<Vec<_>>>()?;
+        let generator = next
+            .generator
+            .iter()
+            .map(|row| {
+                let (image, sign) = Self::apply_rows_with(&self.generator, &row.image, product)?;
+                Ok(Row {
+                    image,
+                    sign: sign * row.sign,
+                })
+            })
+            .collect::<crate::error::Result<Vec<_>>>()?;
+        self.readout = readout;
+        self.generator = generator;
+        self.refresh_identity();
+        Ok(())
+    }
+
+    pub fn from_rows(readout: Vec<Row<W>>, generator: Vec<Row<W>>) -> crate::error::Result<Self> {
+        if readout.len() != generator.len() || readout.len() > W * 64 {
+            return Err(crate::error::Error::Value(
+                "tableau rows have incompatible widths".into(),
+            ));
+        }
+        let mut tableau = Self {
+            readout,
+            generator,
+            identity: false,
+        };
+        tableau.refresh_identity();
+        Ok(tableau)
     }
 
     /// Composes `next` after this tableau, both expressed as conjugations.
@@ -226,6 +381,46 @@ impl<const W: usize> CliffordTableau<W> {
             }
             r.image.support() != origin.support()
         })
+    }
+}
+
+impl CompiledBasis {
+    pub fn tableau_product<const W: usize>(
+        &self,
+        left: &BasisString<W>,
+        right: &BasisString<W>,
+    ) -> crate::error::Result<(BasisString<W>, Complex64)> {
+        let mut output = self
+            .invoke_action(
+                left.words(),
+                1,
+                right.words(),
+                RuntimeScalar::Numeric(Complex64::new(0.0, 0.0)),
+                Complex64::new(1.0, 0.0),
+                2,
+                false,
+            )
+            .map_err(|message| crate::error::Error::Runtime(message.into()))?;
+        output.retain(|branch| {
+            branch
+                .term
+                .factor
+                .numeric_value()
+                .is_some_and(|value| value.norm() > 1e-12)
+        });
+        if output.len() != 1 {
+            return Err(crate::error::Error::Value(
+                "tableau deferral requires single-term basis products".into(),
+            ));
+        }
+        let branch = output.pop().expect("one tableau product");
+        let factor = branch.term.factor.numeric_value().ok_or_else(|| {
+            crate::error::Error::Value("tableau products must have numeric phases".into())
+        })?;
+        let words: [u64; W] = branch.term.key.try_into().map_err(|_| {
+            crate::error::Error::Value("tableau product returned the wrong key width".into())
+        })?;
+        Ok((BasisString::from_words(words), factor))
     }
 }
 

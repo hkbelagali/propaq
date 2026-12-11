@@ -6,7 +6,7 @@ import pytest
 
 from propaq import Circuit, Pauli, Propagator, Rotation
 from propaq.compiler import BasisCompileError
-from propaq.compiler.codegen.rust import _emit_kernel
+from propaq.compiler.dialects import functions
 from propaq.compiler.passes.analysis import hoist_gate_values
 from propaq.math import cos
 
@@ -36,10 +36,13 @@ class ShadowedLoop(Pauli):
 )
 def test_argument_mutation_disables_speculation(basis, argument):
     algebra = basis.ir()
-    action = next(function for function in algebra.functions if function.name == "conjugate")
+    action = next(
+        function for function in functions(algebra) if function.sym_name.data == "conjugate"
+    )
     kernel, values = hoist_gate_values(action, algebra=algebra)
     assert not values
-    assert f"mut v_{argument}:" in _emit_kernel(kernel)
+    assert argument in [arg.name_hint for arg in kernel.body.block.args]
+    kernel.verify()
 
 
 def test_mutable_angles_are_reset_for_each_source():

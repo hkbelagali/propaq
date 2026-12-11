@@ -11,7 +11,7 @@ license = { file = "LICENSE" }
 authors = [
     { name = "Hrishikesh Belagali", email = "belagal1@msu.edu" }
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 keywords = [
     "quantum computing",
     "quantum simulation",
@@ -24,7 +24,6 @@ classifiers = [
     "Intended Audience :: Science/Research",
     "License :: OSI Approved :: Apache Software License",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Rust",
@@ -32,6 +31,8 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
+    "xdsl==0.79.0",
+    "llvmlite~=0.48.0",
     "numpy>=1.24",
     "qiskit~=2.4.1",
     "scipy>=1.10",
@@ -94,14 +95,13 @@ python-source = "."
 module-name = "propaq._rust_core"
 manifest-path = "crates/ext/Cargo.toml"
 features = ["extension-module"]
-include = [{ path = "rust_sources/**/*", from = "out-dir", to = "propaq/" }]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
 exclude = ["benchmarks/", "examples/", "docs/", "propaq/_rust_core/__init__.pyi"]
 
 [tool.ruff.format]

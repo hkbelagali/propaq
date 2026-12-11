@@ -275,7 +275,7 @@ impl TruncationPolicy {
 }
 
 /// Reads plain-data truncation settings. The keys follow the truncator
-/// classes: `weight`, `coefficient`, `min_terms`. The names of
+/// classes: `frequency`, `weight`, `coefficient`, `min_terms`. The names of
 /// `TruncationPolicy` (`weight_cutoff`, `coeff_cutoff`) also work.
 /// A value of `None` leaves that cutoff off.
 fn truncators_from_dict(dict: &Bound<'_, pyo3::types::PyDict>) -> PyResult<Vec<Truncator>> {
@@ -286,6 +286,9 @@ fn truncators_from_dict(dict: &Bound<'_, pyo3::types::PyDict>) -> PyResult<Vec<T
             continue;
         }
         match name.as_str() {
+            "frequency" | "max_frequency" => ops.push(Truncator::Frequency(FrequencyTruncator {
+                frequency: Some(v.extract()?),
+            })),
             "weight" | "weight_cutoff" => ops.push(Truncator::Weight(WeightTruncator {
                 weight: Some(v.extract()?),
             })),
@@ -299,8 +302,8 @@ fn truncators_from_dict(dict: &Bound<'_, pyo3::types::PyDict>) -> PyResult<Vec<T
             })),
             _ => {
                 return Err(pyo3::exceptions::PyValueError::new_err(format!(
-                    "unknown truncation setting {name:?}; use weight, coefficient or min_terms"
-                )))
+                    "unknown truncation setting {name:?}; use frequency, weight, coefficient or min_terms"
+                )));
             }
         }
     }
@@ -309,10 +312,7 @@ fn truncators_from_dict(dict: &Bound<'_, pyo3::types::PyDict>) -> PyResult<Vec<T
 
 /// Resolve the flexible `truncation` constructor argument into a truncator list.
 ///
-/// Recognizes: a list of truncators, a single truncator, a legacy
-/// `TruncationPolicy` (decomposed), and `None`. Surrogate-specific
-/// forms (`FrequencyTruncationPolicy`) are handled by the surrogate crate before
-/// delegating here.
+/// Recognizes lists and single truncators, legacy policies, and `None`.
 pub fn resolve_truncation(truncation: Option<&Bound<'_, PyAny>>) -> PyResult<Vec<Truncator>> {
     let Some(obj) = truncation else {
         return Ok(Vec::new());
@@ -321,6 +321,10 @@ pub fn resolve_truncation(truncation: Option<&Bound<'_, PyAny>>) -> PyResult<Vec
         return truncators_from_dict(dict);
     }
     if let Ok(legacy) = obj.extract::<PyRef<TruncationPolicy>>() {
+        return Ok(legacy.decompose());
+    }
+    #[cfg(feature = "surrogate")]
+    if let Ok(legacy) = obj.extract::<PyRef<crate::surrogate::FrequencyTruncationPolicy>>() {
         return Ok(legacy.decompose());
     }
     if let Ok(ops) = obj.extract::<Vec<Truncator>>() {

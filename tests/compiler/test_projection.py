@@ -5,7 +5,7 @@ import random
 import pytest
 
 from propaq import Basis, Circuit, Expansion, Pauli, Propagator, Rotation
-from propaq.compiler.codegen.rust import _emit_function, _emit_kernel
+from propaq.compiler.dialects import functions
 from propaq.compiler.passes.analysis import hoist_gate_values, optimize_function
 
 
@@ -37,8 +37,8 @@ class OddWidth(Basis):
 
 def kernel(basis):
     algebra = basis.ir()
-    function = next(fn for fn in algebra.functions if fn.name == "conjugate")
-    return _emit_kernel(hoist_gate_values(function, algebra=algebra)[0])
+    function = next(fn for fn in functions(algebra) if fn.sym_name.data == "conjugate")
+    return str(hoist_gate_values(function, algebra=algebra)[0])
 
 
 def test_projection_fusion_requires_compatible_even_widths():
@@ -49,7 +49,7 @@ def test_projection_fusion_requires_compatible_even_widths():
 def test_observable_queries_reduce_selected_lanes_directly():
     algebra = Pauli.ir()
     code = {
-        fn.name: _emit_function(optimize_function(fn, algebra=algebra)) for fn in algebra.functions
+        fn.sym_name.data: str(optimize_function(fn, algebra=algebra)) for fn in functions(algebra)
     }
     assert "count_stride" in code["weight"]
     assert "any_stride" in code["overlap"]

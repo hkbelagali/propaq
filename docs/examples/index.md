@@ -14,6 +14,9 @@ notebooks and Python examples serially under the memory guard. Pass individual
 paths to select examples. Logs and executed notebooks are saved in `target/examples`.
 The runner uses one CPU and one Cargo job to keep memory use predictable.
 Plugin notebooks additionally require their C, Rust, or Julia toolchains.
+Julia AOT image generation exceeded the default 1500 MiB guard during validation;
+that notebook remains unverified within this budget. Run cold AOT builds with a
+memory guard sized for an adequately provisioned build node.
 
 <div class="grid cards" markdown>
 

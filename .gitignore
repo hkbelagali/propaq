@@ -1,8 +1,8 @@
-# Virtual environment 
+# Virtual environment
 venv/
 
-# Build files 
-target/ 
+# Build files
+target/
 /**/.mypy_cache/
 *.so
 /**/__pycache__/
@@ -30,7 +30,3 @@ results/
 
 # Playground files
 scratch.py
-
-
-# Rust sources staged by local package builds
-/propaq/rust_sources/

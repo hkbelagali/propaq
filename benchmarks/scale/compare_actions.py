@@ -18,6 +18,25 @@ def main():
     parser.add_argument("--baseline-source", type=Path)
     parser.add_argument("--baseline-ref", help="revision of the installed baseline")
     parser.add_argument("--candidate-source", type=Path)
+    parser.add_argument(
+        "--baseline-implementation",
+        choices=("rotation", "specialized", "action"),
+        default="specialized",
+        help="implementation measured from the baseline checkout (default: specialized)",
+    )
+    parser.add_argument(
+        "--candidate-implementation",
+        choices=("rotation", "specialized", "action"),
+        default="action",
+        help="implementation measured from the candidate checkout (default: action)",
+    )
+    parser.add_argument(
+        "--basis",
+        nargs="+",
+        choices=("pauli", "majorana"),
+        default=("pauli", "majorana"),
+        help="basis cases to include",
+    )
     parser.add_argument("--units", nargs="+", type=int, default=[10, 65])
     parser.add_argument("--gates", nargs="+", type=int, default=[22, 28])
     parser.add_argument("--threads", nargs="+", type=int, default=[1, 4])
@@ -34,11 +53,21 @@ def main():
     artifacts = args.out.parent / (args.out.name + "-runs")
     artifacts.mkdir(exist_ok=True)
     builds = (
-        ("baseline", args.baseline_python.absolute(), args.baseline_source, "specialized"),
-        ("candidate", args.candidate_python.absolute(), args.candidate_source, "action"),
+        (
+            "baseline",
+            args.baseline_python.absolute(),
+            args.baseline_source,
+            args.baseline_implementation,
+        ),
+        (
+            "candidate",
+            args.candidate_python.absolute(),
+            args.candidate_source,
+            args.candidate_implementation,
+        ),
     )
     reports = []
-    for basis in ("pauli", "majorana"):
+    for basis in args.basis:
         for units in args.units:
             for gates in args.gates:
                 for threads in args.threads:
@@ -97,7 +126,9 @@ def main():
                                 "--out",
                                 str(output.absolute()),
                             ]
-                            if implementation == "action" and args.clifford_frame:
+                            if implementation == "rotation" or (
+                                implementation == "action" and args.clifford_frame
+                            ):
                                 command.append("--clifford-frame")
                             print("START", name, flush=True)
                             result = subprocess.run(
@@ -131,12 +162,16 @@ def main():
                                     "action_library",
                                     "core",
                                     "build_settings",
+                                    "affinity",
+                                    "release",
+                                    "python_version",
                                 )
                                 if key in report
                             }
                             identities[label].update(
                                 python=str(python),
                                 source=str(source.absolute()) if source is not None else None,
+                                implementation=implementation,
                             )
                             if label == "baseline":
                                 identities[label]["revision"] = args.baseline_ref
@@ -147,6 +182,11 @@ def main():
                         "gates": gates,
                         "threads": threads,
                         "affinity": affinity,
+                        "release": "cargo --release",
+                        "implementations": {
+                            "baseline": args.baseline_implementation,
+                            "candidate": args.candidate_implementation,
+                        },
                         "peak_terms": expected["peak_terms"],
                         "seconds": times,
                         "ratio": times["candidate"] / times["baseline"],
@@ -158,7 +198,7 @@ def main():
                     args.out.with_suffix(".json").write_text(json.dumps(reports, indent=2) + "\n")
                     print(case, f"ratio {report['ratio']:.3f}", flush=True)
     lines = [
-        "| Basis | Units | Gates | Threads | Peak terms | Native ms | Action ms | Ratio |",
+        "| Basis | Units | Gates | Threads | Peak terms | Baseline ms | Candidate ms | Ratio |",
         "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for report in reports:

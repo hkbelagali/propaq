@@ -43,19 +43,30 @@ def from_backend(terms, basis, n_units):
 
 def lower_circuit(circuit, basis, module, n_units, *, symbolic=False):
     """Convert public rotations to the compiled module's circuit protocol."""
+    from propaq.compiler.dialects import function_args, function_name, functions
+
+    action = next(fn for fn in functions(module.algebra) if function_name(fn) == "conjugate")
+    accepts_phase = len(function_args(action)) == 4
     layers = []
     for layer in circuit.layers:
         values = []
         for r in layer:
             if type(r.generator) is not basis or r.generator.n_units != n_units:
                 raise ValueError("circuit and observable must share a basis and system size")
+            if complex(r.generator_phase) != 1 and not accepts_phase:
+                raise ValueError(
+                    "this basis does not accept generator_phase; define a fourth conjugate argument"
+                )
             parameter = isinstance(r.angle, Parameter)
             if parameter and not symbolic:
                 raise ValueError("bind symbolic angles before numerical propagation")
+            angle = None if parameter else float(r.angle)
+            if angle is not None and not isfinite(angle):
+                raise ValueError("gate actions require finite numeric angles")
             values.append(
                 SimpleNamespace(
                     generator=module.Term(words(r.generator), n_units),
-                    angle=None if parameter else float(r.angle),
+                    angle=angle,
                     param_index=r.angle.index if parameter else None,
                     generator_phase=r.generator_phase,
                     qiskit_gate_idx=r.qiskit_gate_idx,

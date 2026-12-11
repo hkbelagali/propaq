@@ -1,13 +1,12 @@
-"""An installed wheel builds a user basis with only cargo, from outside the repo.
+"""An installed wheel compiles a user basis without a source toolchain.
 
 Set `PROPAQ_TEST_WHEEL` to a wheel file. The test makes a fresh venv, installs
 the wheel, and runs a script from an empty directory. The script builds the
-Z4 basis from the packaged core (with and without surrogate classes) and round-trips a complex term file.
+Z4 basis through LLVM and round-trips a complex term file.
 Without the variable the test skips.
 """
 
 import os
-import shutil
 import site
 import subprocess
 import sys
@@ -27,17 +26,16 @@ SCRIPT = textwrap.dedent(
     from weyl_basis import Weyl
 
     assert os.environ["EXPECT_VENV"] in propaq.__file__, propaq.__file__
-    src = build.source_dir()
     bundle = Path(propaq.__file__).parent / "rust_sources"
-    assert src == bundle, (src, bundle)
+    assert not bundle.exists(), bundle
+    os.environ["PATH"] = ""
     assert Path.cwd().resolve() not in Path(propaq.__file__).resolve().parents
     mod = Weyl.compile()
     t = mod.Term([0x1], 2)
-    ts = mod.TermSum()
+    ts = mod.TermSum(n_units=2)
     ts.add(t, 1 + 2j)
     ts.save("z.gz")
     assert mod.TermSum.from_file("z.gz")[t] == 1 + 2j
-    # The surrogate crate is packaged too.
     smod = Weyl.compile(surrogate=True)
     assert hasattr(smod, "SurrogatePropagator") and hasattr(smod, "SurrogateModel")
     from math import cos
@@ -93,7 +91,7 @@ SCRIPT = textwrap.dedent(
     assert abs(model.evaluate([0.7]) - cos(0.7)) < 1e-12
     framed = Propagator(basis=Pauli, clifford_frame=True, n_threads=1, pin_threads=False)
     assert abs(framed.expectation_value(Pauli(2, n_units=1), symbolic.bind([0.7])).expectation_value - cos(0.7)) < 1e-12
-    print("OK", build.core_path(src), build.surrogate_path(src))
+    print("OK LLVM", build.build_settings()["llvm"])
     """
 )
 
@@ -106,10 +104,8 @@ SCRIPT = (
 )
 
 
-@pytest.mark.skipif(
-    not WHEEL or shutil.which("cargo") is None, reason="needs PROPAQ_TEST_WHEEL and cargo"
-)
-def test_wheel_builds_user_basis_with_packaged_core(tmp_path):
+@pytest.mark.skipif(not WHEEL, reason="needs PROPAQ_TEST_WHEEL")
+def test_wheel_compiles_user_basis_without_rust_sources(tmp_path):
     venv = tmp_path / "venv"
     subprocess.run([sys.executable, "-m", "venv", "--system-site-packages", str(venv)], check=True)
     py = venv / "bin" / "python"
@@ -132,4 +128,4 @@ def test_wheel_builds_user_basis_with_packaged_core(tmp_path):
         [str(py), "-P", "-c", SCRIPT], cwd=work, env=env, capture_output=True, text=True
     )
     assert r.returncode == 0, r.stderr[-3000:]
-    assert "OK" in r.stdout and "rust_sources" in r.stdout and "surrogate" in r.stdout
+    assert "OK LLVM" in r.stdout

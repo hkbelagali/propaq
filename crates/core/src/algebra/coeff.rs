@@ -252,7 +252,7 @@ impl CoeffRepr for f32 {
     #[inline]
     fn scaled_complex(&self, z: Complex64) -> Self {
         assert_eq!(z.im, 0.0, "a real coefficient requires a real factor");
-        (*self as f64 * z.re) as f32
+        *self * z.re as f32
     }
 
     #[inline]

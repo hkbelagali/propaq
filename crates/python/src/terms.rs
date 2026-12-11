@@ -586,7 +586,7 @@ where
             _ => {
                 return Err(PyValueError::new_err(format!(
                     "cannot merge {type_name}s with different dtypes"
-                )))
+                )));
             }
         }
         Ok(())

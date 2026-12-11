@@ -49,12 +49,12 @@ pub fn validate_parameters<
             propaq_surrogate::GateParam::Symbolic { param } if param as usize >= n_params => {
                 return Err(pyo3::exceptions::PyValueError::new_err(
                     "parameter index exceeds circuit.n_params",
-                ))
+                ));
             }
             propaq_surrogate::GateParam::Numeric { angle } if !angle.is_finite() => {
                 return Err(pyo3::exceptions::PyValueError::new_err(
                     "fixed angles must be finite",
-                ))
+                ));
             }
             _ => {}
         }

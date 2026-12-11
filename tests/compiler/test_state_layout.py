@@ -4,7 +4,8 @@ import math
 
 import pytest
 
-from propaq import Circuit, Parameter, Pauli, Rotation, SurrogatePropagator
+from propaq import Circuit, Parameter, Pauli, Propagator, Rotation, SurrogatePropagator
+from propaq.compiler.dialects import functions, literal
 
 
 class GroupedPauli(Pauli):
@@ -29,8 +30,10 @@ def test_state_layout_is_checked_and_captured_in_ir():
     assert Pauli.state_bits_per_unit() == 1
     assert GroupedPauli.state_bits_per_unit() == 2
     assert GroupedPauli.bits_per_unit() == 4
-    metadata = next(fn for fn in GroupedPauli.ir().functions if fn.name == "__state_bits_per_unit")
-    assert metadata.body[0].value.value == 2
+    metadata = next(
+        fn for fn in functions(GroupedPauli.ir()) if fn.sym_name.data == "__state_bits_per_unit"
+    )
+    assert literal(metadata.body.block.last_op.operands[0]) == 2
     with pytest.raises(ValueError, match="uniform width"):
         InvalidStateWidth.ir()
 
@@ -44,3 +47,19 @@ def test_rotation_specialization_preserves_reference_state_width():
         assert model.evaluate([angle]) == pytest.approx(-math.cos(angle))
     with pytest.raises(ValueError, match="fit"):
         builder.build(z, circuit, initial_state=4)
+
+
+class StateNamedMask(Pauli):
+    def upper_weight(self, state):
+        return state[self.n_units :].count()
+
+    def weight(self):
+        return self.upper_weight(self.bits)
+
+
+def test_helper_mask_width_does_not_depend_on_its_parameter_name():
+    observable = StateNamedMask(1 << 7, n_units=4)
+    prop = Propagator(
+        basis=StateNamedMask, truncation={"weight": 0}, n_threads=1, pin_threads=False
+    )
+    assert prop.propagate(observable, Circuit([])).terms == {}

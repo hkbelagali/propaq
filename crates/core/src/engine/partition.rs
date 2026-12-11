@@ -32,6 +32,9 @@ use num_complex::Complex64;
 
 use crate::algebra::basis::{Basis, RotationKernel};
 use crate::algebra::coeff::CoeffRepr;
+use crate::algebra::compiled::{
+    CompiledBasis, FixedActionFn, RuntimeArena, RuntimeScalar, RuntimeTermWithRow, ACTION_ROTATION,
+};
 use crate::algebra::strings::BasisString;
 use crate::policy::term_kernel::{
     LayerContext, NoiseKernel, TermView, TruncationKernel, KERNEL_BATCH,
@@ -60,6 +63,128 @@ pub struct EmitCutoff {
     /// Apply the basis `keep` program. `lossless()` clears it, so the
     /// `min_terms` floor suppresses it like any other lossy cutoff.
     pub use_keep: bool,
+    /// Optional fixed-capacity batch action kernel.
+    pub batch_kernel: Option<Arc<BatchKernel>>,
+    /// Per-run dynamic basis programs.
+    pub runtime_basis: Option<Arc<CompiledBasis>>,
+    /// Shared failure status for compiled queries.
+    pub runtime_query_failed: Arc<std::sync::atomic::AtomicBool>,
+}
+
+/// Validated metadata for an external batched action.
+///
+/// The runtime configuration separately retains the JIT owner for at least
+/// as long as this metadata can be used.
+pub struct BatchKernel {
+    address: usize,
+    words: usize,
+    n_units: usize,
+    max_branches: usize,
+    batch_size: usize,
+}
+
+#[derive(Default)]
+struct BatchScratch {
+    keys: Vec<u64>,
+    out_keys: Vec<u64>,
+    factors: Vec<f64>,
+    counts: Vec<u32>,
+}
+
+impl BatchKernel {
+    pub(crate) fn from_compiled(
+        action: FixedActionFn,
+        words: usize,
+        n_units: usize,
+        max_branches: usize,
+        batch_size: usize,
+    ) -> Self {
+        Self {
+            address: action as *const () as usize,
+            words,
+            n_units,
+            max_branches,
+            batch_size,
+        }
+    }
+
+    /// Creates metadata for an external batch kernel.
+    ///
+    /// # Safety
+    ///
+    /// `address` must identify a live function with the ABI used by
+    /// [`Self::call`]. Its implementation must obey the stated input/output
+    /// layouts and the supplied metadata. The caller must retain the JIT
+    /// executable allocation for as long as this value may be used.
+    pub unsafe fn new(
+        address: usize,
+        words: usize,
+        n_units: usize,
+        max_branches: usize,
+        batch_size: usize,
+    ) -> Self {
+        Self {
+            address,
+            words,
+            n_units,
+            max_branches,
+            batch_size,
+        }
+    }
+
+    pub fn words(&self) -> usize {
+        self.words
+    }
+
+    pub fn n_units(&self) -> usize {
+        self.n_units
+    }
+
+    /// Calls the validated C ABI.
+    ///
+    /// # Safety
+    ///
+    /// `address` must identify a live function with the declared ABI. The
+    /// input pointers must reference `rows * words` readable words and one
+    /// readable generator of `words` words. The output pointers must reference
+    /// `rows * max_branches * words` writable key words,
+    /// `rows * max_branches * 2` writable factors, and `rows` writable counts.
+    /// The JIT allocation must remain live for the duration of the call.
+    #[allow(clippy::too_many_arguments)]
+    pub unsafe fn call(
+        &self,
+        keys: *const u64,
+        rows: usize,
+        generator: *const u64,
+        angle: f64,
+        out_keys: *mut u64,
+        out_factors: *mut f64,
+        out_counts: *mut u32,
+    ) -> i32 {
+        type Kernel = unsafe extern "C" fn(
+            *const u64,
+            usize,
+            *const u64,
+            f64,
+            *mut u64,
+            *mut f64,
+            *mut u32,
+        ) -> i32;
+        // SAFETY: construction requires the caller to establish the pointer's
+        // ABI and lifetime; this call receives correctly sized scratch buffers.
+        unsafe {
+            let function: Kernel = std::mem::transmute(self.address);
+            function(
+                keys,
+                rows,
+                generator,
+                angle,
+                out_keys,
+                out_factors,
+                out_counts,
+            )
+        }
+    }
 }
 
 impl EmitCutoff {
@@ -67,6 +192,9 @@ impl EmitCutoff {
         EmitCutoff {
             min_terms: self.min_terms,
             layer: self.layer,
+            batch_kernel: self.batch_kernel.clone(),
+            runtime_basis: self.runtime_basis.clone(),
+            runtime_query_failed: self.runtime_query_failed.clone(),
             ..Default::default()
         }
     }
@@ -101,6 +229,9 @@ impl From<&ResolvedConfig> for EmitCutoff {
             min_terms: cfg.min_terms,
             layer: LayerContext::default(),
             use_keep: true,
+            batch_kernel: None,
+            runtime_basis: None,
+            runtime_query_failed: Arc::default(),
         }
     }
 }
@@ -123,11 +254,43 @@ impl EmitCutoff {
         key: &BasisString<W>,
         n_units: usize,
     ) -> bool {
-        if A::HAS_KEEP && self.use_keep && A::keep(key, n_units) == 0 {
-            return false;
+        let runtime = self.runtime_basis.as_ref();
+        let has_keep = runtime.map_or(A::HAS_KEEP, |basis| {
+            basis.has_flag(crate::algebra::compiled::FLAG_HAS_KEEP)
+        });
+        if has_keep && self.use_keep {
+            let kept = if let Some(basis) = runtime {
+                basis
+                    .integer_query_batch(key.words(), 1, false)
+                    .map(|value| value[0])
+                    .unwrap_or_else(|_| {
+                        self.runtime_query_failed
+                            .store(true, std::sync::atomic::Ordering::Relaxed);
+                        0
+                    })
+            } else {
+                A::keep(key, n_units)
+            };
+            if kept == 0 {
+                return false;
+            }
         }
         match self.max_weight {
-            Some(w) => A::weight(key, n_units) <= w,
+            Some(w) => {
+                let weight = if let Some(basis) = runtime {
+                    basis
+                        .weight_batch(key.words(), 1)
+                        .map(|value| value[0])
+                        .unwrap_or_else(|_| {
+                            self.runtime_query_failed
+                                .store(true, std::sync::atomic::Ordering::Relaxed);
+                            u32::MAX
+                        })
+                } else {
+                    A::weight(key, n_units)
+                };
+                weight <= w
+            }
             None => true,
         }
     }
@@ -145,10 +308,25 @@ impl EmitCutoff {
         if let Some(kernel) = &self.term {
             return kernel.keep(
                 TermView {
-                    basis_kind: A::KIND,
+                    basis_kind: self
+                        .runtime_basis
+                        .as_ref()
+                        .map_or(A::KIND, |basis| basis.kind()),
                     words: key.words(),
                     n_units,
-                    weight: A::weight(key, n_units),
+                    weight: self.runtime_basis.as_ref().map_or_else(
+                        || A::weight(key, n_units),
+                        |basis| {
+                            basis.weight_batch(key.words(), 1).map_or_else(
+                                |_| {
+                                    self.runtime_query_failed
+                                        .store(true, std::sync::atomic::Ordering::Relaxed);
+                                    u32::MAX
+                                },
+                                |value| value[0],
+                            )
+                        },
+                    ),
                     layer: self.layer,
                 },
                 coeff.magnitude(),
@@ -209,6 +387,7 @@ impl EmitPrecheck {
 pub enum PropagationError {
     Capacity(TermIndexCeilingReached),
     NonRealFactor,
+    BatchKernelFailure,
 }
 
 impl From<TermIndexCeilingReached> for PropagationError {
@@ -225,6 +404,9 @@ impl std::fmt::Display for PropagationError {
                 f,
                 "complex propagation coefficients require complex128 storage"
             ),
+            Self::BatchKernelFailure => {
+                write!(f, "batched action kernel failed or returned invalid output")
+            }
         }
     }
 }
@@ -268,6 +450,13 @@ pub struct TermSum<C: CoeffRepr, P: Pos, const W: usize> {
     discarded_coeff_max: f64,
     n_units: usize,
     action_failed: bool,
+    batch_failed: bool,
+    batch_scratch: BatchScratch,
+    runtime_basis: Option<Arc<CompiledBasis>>,
+    runtime_arena: RuntimeArena,
+    runtime_output: Vec<RuntimeTermWithRow>,
+    /// Shared failure status for compiled queries.
+    pub runtime_query_failed: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
@@ -293,6 +482,12 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             discarded_coeff_max: 0.0,
             n_units,
             action_failed: false,
+            batch_failed: false,
+            batch_scratch: BatchScratch::default(),
+            runtime_basis: None,
+            runtime_arena: RuntimeArena::empty(W, 0),
+            runtime_output: Vec::new(),
+            runtime_query_failed: Arc::default(),
         }
     }
 
@@ -318,7 +513,22 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             discarded_coeff_max: 0.0,
             n_units,
             action_failed: false,
+            batch_failed: false,
+            batch_scratch: BatchScratch::default(),
+            runtime_basis: None,
+            runtime_arena: RuntimeArena::empty(W, 0),
+            runtime_output: Vec::new(),
+            runtime_query_failed: Arc::default(),
         }
+    }
+
+    pub(crate) fn set_runtime_basis(
+        &mut self,
+        basis: Option<Arc<CompiledBasis>>,
+        query_failed: Arc<std::sync::atomic::AtomicBool>,
+    ) {
+        self.runtime_basis = basis;
+        self.runtime_query_failed = query_failed;
     }
 
     /// Number of live terms.
@@ -351,10 +561,38 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         self.store.overflow_len()
     }
 
+    fn runtime_weights<A: Basis<W>>(&self, keys: &[u64], rows: usize) -> Vec<u32> {
+        if let Some(basis) = &self.runtime_basis {
+            match basis.weight_batch(keys, rows) {
+                Ok(weights) => weights,
+                Err(_) => {
+                    self.runtime_query_failed
+                        .store(true, std::sync::atomic::Ordering::Relaxed);
+                    vec![u32::MAX; rows]
+                }
+            }
+        } else {
+            (0..rows)
+                .map(|row| {
+                    let start = row * W;
+                    let key = BasisString::from_words(
+                        keys[start..start + W].try_into().expect("fixed key width"),
+                    );
+                    A::weight(&key, self.n_units)
+                })
+                .collect()
+        }
+    }
+
     /// Scales every coefficient by `factor(weight)`.
     pub fn scale_by_weight<A: Basis<W>>(&mut self, factor: impl Fn(u32) -> f64) {
-        for i in 0..self.store.len() {
-            let w = A::weight(&self.store.row(i), self.n_units);
+        let n = self.store.len();
+        let mut keys = Vec::with_capacity(n * W);
+        for i in 0..n {
+            keys.extend_from_slice(self.store.row(i).words());
+        }
+        let weights = self.runtime_weights::<A>(&keys, n);
+        for (i, w) in weights.into_iter().enumerate() {
             self.coeffs[i].scale_real(factor(w));
         }
     }
@@ -363,8 +601,13 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         &mut self,
         mut factor: impl FnMut(u32) -> Result<f64, E>,
     ) -> Result<(), E> {
-        for i in 0..self.store.len() {
-            let w = A::weight(&self.store.row(i), self.n_units);
+        let n = self.store.len();
+        let mut keys = Vec::with_capacity(n * W);
+        for i in 0..n {
+            keys.extend_from_slice(self.store.row(i).words());
+        }
+        let weights = self.runtime_weights::<A>(&keys, n);
+        for (i, w) in weights.into_iter().enumerate() {
             self.coeffs[i].scale_real(factor(w)?);
         }
         Ok(())
@@ -386,10 +629,14 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             for j in 0..len {
                 let key = self.store.row(start + j);
                 words[j * W..(j + 1) * W].copy_from_slice(key.words());
-                weights[j] = A::weight(&key, self.n_units);
             }
+            weights[..len].copy_from_slice(&self.runtime_weights::<A>(&words[..len * W], len));
+            let basis_kind = self
+                .runtime_basis
+                .as_ref()
+                .map_or(A::KIND, |basis| basis.kind());
             kernel.factor_batch(
-                A::KIND,
+                basis_kind,
                 &words[..len * W],
                 W,
                 &weights[..len],
@@ -409,9 +656,14 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         &mut self,
         mut factor: impl FnMut(&BasisString<W>, u32) -> Result<f64, E>,
     ) -> Result<(), E> {
-        for i in 0..self.store.len() {
+        let n = self.store.len();
+        let mut words = Vec::with_capacity(n * W);
+        for i in 0..n {
+            words.extend_from_slice(self.store.row(i).words());
+        }
+        let weights = self.runtime_weights::<A>(&words, n);
+        for (i, w) in weights.into_iter().enumerate() {
             let key = self.store.row(i);
-            let w = A::weight(&key, self.n_units);
             self.coeffs[i].scale_real(factor(&key, w)?);
         }
         Ok(())
@@ -440,11 +692,15 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             for j in 0..len {
                 let key = self.store.row(start + j);
                 words[j * W..(j + 1) * W].copy_from_slice(key.words());
-                weights[j] = A::weight(&key, n_units);
                 magnitudes[j] = self.coeffs[start + j].magnitude();
             }
+            weights[..len].copy_from_slice(&self.runtime_weights::<A>(&words[..len * W], len));
+            let basis_kind = self
+                .runtime_basis
+                .as_ref()
+                .map_or(A::KIND, |basis| basis.kind());
             let batched = kernel.keep_batch(
-                A::KIND,
+                basis_kind,
                 &words[..len * W],
                 W,
                 &weights[..len],
@@ -459,7 +715,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                 for j in 0..len {
                     flags.push(kernel.keep(
                         TermView {
-                            basis_kind: A::KIND,
+                            basis_kind,
                             words: &words[j * W..(j + 1) * W],
                             n_units,
                             weight: weights[j],
@@ -528,6 +784,159 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         self.pending_vals.clear();
         self.claimed_rows.clear();
         Ok(before - self.store.len())
+    }
+
+    pub(crate) fn reclaim_with_cutoff<A: Basis<W>>(
+        &mut self,
+        cutoff: &EmitCutoff,
+    ) -> Result<usize, TermIndexCeilingReached> {
+        self.reclaim_with_cutoff_impl::<A>(cutoff, false)
+    }
+
+    fn reclaim_with_cutoff_impl<A: Basis<W>>(
+        &mut self,
+        cutoff: &EmitCutoff,
+        record_stats: bool,
+    ) -> Result<usize, TermIndexCeilingReached> {
+        let Some(basis) = cutoff.runtime_basis.as_ref() else {
+            let mut declined = 0;
+            let mut l1 = 0.0;
+            let mut maximum = 0.0f64;
+            let n_units = self.n_units;
+            let removed = self.reclaim(|key, coeff| {
+                let keep = cutoff.admits_initial::<A, C, W>(key, coeff, n_units);
+                if record_stats && !keep && coeff.magnitude() > 0.0 {
+                    declined += 1;
+                    l1 += coeff.magnitude();
+                    maximum = maximum.max(coeff.magnitude());
+                }
+                keep
+            })?;
+            if record_stats {
+                self.declined += declined;
+                self.discarded_coeff_l1 += l1;
+                self.discarded_coeff_max = maximum;
+            }
+            return Ok(removed);
+        };
+        let n = self.store.len();
+        if n == 0 {
+            return Ok(0);
+        }
+        let active_keep =
+            cutoff.use_keep && basis.has_flag(crate::algebra::compiled::FLAG_HAS_KEEP);
+        if cutoff.max_weight.is_none() && cutoff.term.is_none() && !active_keep {
+            if self.coeffs[..n]
+                .iter()
+                .all(|coeff| coeff.is_nonzero() && cutoff.admits_coeff(coeff))
+            {
+                return Ok(0);
+            }
+            let mut declined = 0;
+            let mut l1 = 0.0;
+            let mut maximum = 0.0f64;
+            let removed = self.reclaim(|_, coeff| {
+                let keep = coeff.is_nonzero() && cutoff.admits_coeff(coeff);
+                if record_stats && !keep && coeff.magnitude() > 0.0 {
+                    declined += 1;
+                    l1 += coeff.magnitude();
+                    maximum = maximum.max(coeff.magnitude());
+                }
+                keep
+            })?;
+            if record_stats {
+                self.declined += declined;
+                self.discarded_coeff_l1 += l1;
+                self.discarded_coeff_max = maximum;
+            }
+            return Ok(removed);
+        }
+        let mut keys = Vec::with_capacity(n * W);
+        for row in 0..n {
+            keys.extend_from_slice(self.store.row(row).words());
+        }
+        let need_weight = cutoff.max_weight.is_some() || cutoff.term.is_some();
+        let weights = if need_weight {
+            match basis.weight_batch(&keys, n) {
+                Ok(weights) => weights,
+                Err(_) => {
+                    cutoff
+                        .runtime_query_failed
+                        .store(true, std::sync::atomic::Ordering::Relaxed);
+                    vec![u32::MAX; n]
+                }
+            }
+        } else {
+            vec![0; n]
+        };
+        let keeps = if cutoff.use_keep && basis.has_flag(crate::algebra::compiled::FLAG_HAS_KEEP) {
+            match basis.integer_query_batch(&keys, n, false) {
+                Ok(keeps) => keeps,
+                Err(_) => {
+                    cutoff
+                        .runtime_query_failed
+                        .store(true, std::sync::atomic::Ordering::Relaxed);
+                    vec![0; n]
+                }
+            }
+        } else {
+            vec![1; n]
+        };
+        let mut native_decisions = vec![1u8; n];
+        if let Some(kernel) = &cutoff.term {
+            let magnitudes: Vec<_> = self.coeffs[..n].iter().map(C::magnitude).collect();
+            let batched = kernel.keep_batch(
+                basis.kind(),
+                &keys,
+                W,
+                &weights,
+                self.n_units,
+                &magnitudes,
+                cutoff.layer,
+                &mut native_decisions,
+            );
+            if !batched {
+                for row in 0..n {
+                    native_decisions[row] = u8::from(kernel.keep(
+                        TermView {
+                            basis_kind: basis.kind(),
+                            words: &keys[row * W..(row + 1) * W],
+                            n_units: self.n_units,
+                            weight: weights[row],
+                            layer: cutoff.layer,
+                        },
+                        magnitudes[row],
+                    ));
+                }
+            }
+        }
+        let mut row = 0usize;
+        let mut declined = 0;
+        let mut l1 = 0.0;
+        let mut maximum = 0.0f64;
+        let removed = self.reclaim(|_, coeff| {
+            let index = row;
+            row += 1;
+            let keep = coeff.is_nonzero()
+                && keeps[index] != 0
+                && cutoff
+                    .max_weight
+                    .is_none_or(|maximum| weights[index] <= maximum)
+                && native_decisions[index] != 0
+                && cutoff.admits_coeff(coeff);
+            if record_stats && !keep && coeff.magnitude() > 0.0 {
+                declined += 1;
+                l1 += coeff.magnitude();
+                maximum = maximum.max(coeff.magnitude());
+            }
+            keep
+        })?;
+        if record_stats {
+            self.declined += declined;
+            self.discarded_coeff_l1 += l1;
+            self.discarded_coeff_max = maximum;
+        }
+        Ok(removed)
     }
 
     pub fn len(&self) -> usize {
@@ -601,11 +1010,26 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         outbox: &mut [Vec<Routed<C, W>>],
     ) {
         if A::HAS_ACTION {
-            self.scan_action_into::<A>(ctx, Some(param), n_partitions, outbox);
+            let runtime_angle = if C::SYMBOLIC_ACTION {
+                Some(RuntimeScalar::Symbolic(C::symbolic_angle(param)))
+            } else {
+                C::real_angle(param).map(|angle| RuntimeScalar::Numeric(Complex64::new(angle, 0.0)))
+            };
+            self.scan_action_into::<A>(
+                ctx,
+                Some(param),
+                cutoff,
+                runtime_angle,
+                Complex64::new(1.0, 0.0),
+                ACTION_ROTATION,
+                n_partitions,
+                outbox,
+            );
             return;
         }
         self.reset_pending();
         self.action_failed = false;
+        self.batch_failed = false;
         let factors = C::rotation_factors(param);
         let precheck = EmitPrecheck::for_gate(factors, cutoff);
         self.pending_needs_phase = precheck.is_some();
@@ -658,15 +1082,21 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         self.scan_rows = rows;
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn scan_action_into<A: Basis<W>>(
         &mut self,
         ctx: &A::GenContext,
         param: Option<&C::GateParam>,
+        cutoff: &EmitCutoff,
+        runtime_angle: Option<RuntimeScalar>,
+        phase: Complex64,
+        action_kind: u32,
         n_partitions: usize,
         outbox: &mut [Vec<Routed<C, W>>],
     ) {
         self.reset_pending();
         self.action_failed = false;
+        self.batch_failed = false;
         self.discarded_coeff_max = 0.0;
         let mut bitmap = std::mem::take(&mut self.scan_bitmap);
         let mut hi = std::mem::take(&mut self.scan_hi);
@@ -677,11 +1107,87 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         } else {
             None
         };
+        let runtime_fold = if angle.is_none()
+            && action_kind == ACTION_ROTATION
+            && cutoff.runtime_basis.as_ref().is_some_and(|basis| {
+                self.store.len()
+                    >= basis
+                        .bits_per_unit()
+                        .saturating_mul(self.n_units)
+                        .saturating_mul(2)
+            }) {
+            match cutoff
+                .runtime_basis
+                .as_ref()
+                .expect("runtime fold has a descriptor")
+                .action_fold(A::generator(ctx))
+            {
+                Ok(fold) => fold,
+                Err(_) => {
+                    self.batch_failed = true;
+                    self.scan_bitmap = bitmap;
+                    self.scan_hi = hi;
+                    return;
+                }
+            }
+        } else {
+            None
+        };
+        let fold = runtime_fold.as_ref().or_else(|| A::action_fold(ctx));
         let folded = angle.is_none()
-            && A::action_fold(ctx).is_some_and(|fold| {
+            && action_kind == ACTION_ROTATION
+            && fold.is_some_and(|fold| {
                 self.inverted.sync_to(&self.store);
                 self.inverted.eval_fold(fold, &mut bitmap, &mut hi)
             });
+        if let Some(kernel) = cutoff.batch_kernel.as_ref() {
+            let generator = A::generator(ctx);
+            let theta = runtime_angle
+                .as_ref()
+                .and_then(RuntimeScalar::numeric_value)
+                .map(|angle| angle.re)
+                .or_else(|| param.and_then(C::real_angle))
+                .expect("batch action requires a numeric angle");
+            let mut rows = std::mem::take(&mut self.scan_rows);
+            rows.clear();
+            if folded {
+                for_each_set_bit(&bitmap, |i| rows.push(i));
+            } else {
+                rows.extend(0..self.store.len());
+            }
+            self.apply_batch_rows(kernel, &rows, generator, theta, n_partitions, outbox);
+            self.scan_rows = rows;
+            self.scan_bitmap = bitmap;
+            self.scan_hi = hi;
+            return;
+        }
+        if let Some(runtime) = cutoff.runtime_basis.as_ref() {
+            let mut rows = std::mem::take(&mut self.scan_rows);
+            rows.clear();
+            if folded {
+                for_each_set_bit(&bitmap, |i| rows.push(i));
+            } else {
+                rows.extend(0..self.store.len());
+            }
+            if let Some(angle) = runtime_angle {
+                self.apply_runtime_rows(
+                    runtime,
+                    &rows,
+                    A::generator(ctx),
+                    angle,
+                    phase,
+                    action_kind,
+                    n_partitions,
+                    outbox,
+                );
+            } else {
+                self.batch_failed = true;
+            }
+            self.scan_rows = rows;
+            self.scan_bitmap = bitmap;
+            self.scan_hi = hi;
+            return;
+        }
         if folded {
             debug_assert!(hi.is_empty());
             for_each_set_bit(&bitmap, {
@@ -695,6 +1201,291 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         }
         self.scan_bitmap = bitmap;
         self.scan_hi = hi;
+    }
+
+    pub(crate) fn batch_failed(&self) -> bool {
+        self.batch_failed
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn apply_runtime_rows(
+        &mut self,
+        basis: &CompiledBasis,
+        rows: &[usize],
+        generator: &BasisString<W>,
+        angle: RuntimeScalar,
+        phase: Complex64,
+        action_kind: u32,
+        n_partitions: usize,
+        outbox: &mut [Vec<Routed<C, W>>],
+    ) {
+        if rows.is_empty() {
+            return;
+        }
+        let numeric_angle = angle.numeric_value().map(|value| value.re);
+        let phase_only_rotation = action_kind == ACTION_ROTATION
+            && phase == Complex64::new(1.0, 0.0)
+            && basis.has_flag(crate::algebra::compiled::FLAG_BINARY_ROTATION)
+            && matches!(&angle, RuntimeScalar::Numeric(value) if value.im == 0.0 && value.re.sin().abs() < PHASE_ONLY_EPS);
+        let fixed_eligible = action_kind == ACTION_ROTATION
+            && !C::SYMBOLIC_ACTION
+            && phase == Complex64::new(1.0, 0.0)
+            && basis.fixed_action.is_some();
+        if fixed_eligible {
+            let Some(theta) = numeric_angle else {
+                self.batch_failed = true;
+                return;
+            };
+            let kernel = BatchKernel::from_compiled(
+                basis.fixed_action.expect("checked fixed action"),
+                basis.word_count(),
+                basis.n_units(),
+                basis.max_fixed_branches,
+                256,
+            );
+            self.apply_batch_rows(&kernel, rows, generator, theta, n_partitions, outbox);
+            return;
+        }
+        let mut keys = std::mem::take(&mut self.batch_scratch.keys);
+        keys.clear();
+        for &i in rows {
+            keys.extend_from_slice(self.store.row(i).words());
+        }
+        if basis
+            .invoke_action_into(
+                &mut self.runtime_arena,
+                &keys,
+                rows.len(),
+                generator.words(),
+                angle,
+                phase,
+                action_kind,
+                C::SYMBOLIC_ACTION,
+            )
+            .is_err()
+        {
+            self.batch_failed = true;
+            self.batch_scratch.keys = keys;
+            return;
+        }
+        self.runtime_arena
+            .drain_emitted_into(&mut self.runtime_output);
+        let branches = &self.runtime_output;
+        let canonical_keys = if basis.canonical.is_some() && !branches.is_empty() {
+            let mut keys = Vec::with_capacity(branches.len().saturating_mul(W));
+            for branch in branches {
+                if branch.term.key.len() != W {
+                    self.batch_failed = true;
+                    self.batch_scratch.keys = keys;
+                    return;
+                }
+                keys.extend_from_slice(&branch.term.key);
+            }
+            match basis.canonical_batch(&keys, branches.len()) {
+                Ok(keys) => Some(keys),
+                Err(_) => {
+                    self.batch_failed = true;
+                    self.batch_scratch.keys = keys;
+                    return;
+                }
+            }
+        } else {
+            None
+        };
+        let mut previous_row = 0usize;
+        let mut first = true;
+        for branch in branches {
+            if branch.row >= rows.len()
+                || branch.term.key.len() != W
+                || (!first && branch.row < previous_row)
+            {
+                self.batch_failed = true;
+                self.batch_scratch.keys = keys;
+                return;
+            }
+            first = false;
+            previous_row = branch.row;
+            match &branch.term.factor {
+                RuntimeScalar::Numeric(value)
+                    if value.re.is_nan()
+                        || value.im.is_nan()
+                        || (!C::SUPPORTS_COMPLEX && value.im != 0.0) =>
+                {
+                    if !C::SUPPORTS_COMPLEX && value.im != 0.0 {
+                        self.action_failed = true;
+                    } else {
+                        self.batch_failed = true;
+                    }
+                    self.batch_scratch.keys = keys;
+                    return;
+                }
+                RuntimeScalar::Symbolic(_) if !C::SYMBOLIC_ACTION => {
+                    self.batch_failed = true;
+                    self.batch_scratch.keys = keys;
+                    return;
+                }
+                _ => {}
+            }
+        }
+
+        let mut branch_index = 0usize;
+        for (local_row, &i) in rows.iter().enumerate() {
+            let key_start = local_row * W;
+            let key = BasisString::from_words(
+                keys[key_start..key_start + W]
+                    .try_into()
+                    .expect("fixed runtime key width"),
+            );
+            let source = std::mem::take(&mut self.coeffs[i]);
+            let mut retained = C::zero();
+            while branch_index < branches.len() && branches[branch_index].row == local_row {
+                let term = &branches[branch_index].term;
+                let child_words = canonical_keys.as_ref().map_or(term.key.as_slice(), |keys| {
+                    &keys[branch_index * W..(branch_index + 1) * W]
+                });
+                let child = BasisString::from_words(
+                    child_words.try_into().expect("fixed runtime key width"),
+                );
+                if phase_only_rotation && child != key {
+                    branch_index += 1;
+                    continue;
+                }
+                let coeff = match &term.factor {
+                    RuntimeScalar::Numeric(factor) => source.scaled_complex(*factor),
+                    RuntimeScalar::Symbolic(factor) => source.scaled_symbolic(factor.clone()),
+                };
+                if term.factor.numeric_value() == Some(Complex64::new(0.0, 0.0)) {
+                    branch_index += 1;
+                    continue;
+                }
+                if child == key {
+                    retained.add_assign(coeff);
+                } else {
+                    let hash = OperatorIndex::<P, W>::hash_of(&child);
+                    self.emitted += 1;
+                    outbox[partition_from_hash(hash, n_partitions)].push(Routed {
+                        key: child,
+                        hash,
+                        coeff,
+                    });
+                }
+                branch_index += 1;
+            }
+            self.coeffs[i] = retained;
+            self.visited += 1;
+        }
+        self.batch_scratch.keys = keys;
+    }
+
+    fn apply_batch_rows(
+        &mut self,
+        kernel: &BatchKernel,
+        rows: &[usize],
+        generator: &BasisString<W>,
+        angle: f64,
+        n_partitions: usize,
+        outbox: &mut [Vec<Routed<C, W>>],
+    ) {
+        if kernel.words != W
+            || kernel.n_units != self.n_units
+            || kernel.batch_size == 0
+            || kernel.max_branches == 0
+            || !angle.is_finite()
+        {
+            self.batch_failed = true;
+            return;
+        }
+        let chunk_size = kernel.batch_size.clamp(1, 1024);
+        let branches = kernel.max_branches;
+        let phase_only_rotation = self.runtime_basis.as_ref().is_some_and(|basis| {
+            basis.has_flag(crate::algebra::compiled::FLAG_BINARY_ROTATION)
+                && angle.sin().abs() < PHASE_ONLY_EPS
+        });
+        let mut scratch = std::mem::take(&mut self.batch_scratch);
+        for chunk in rows.chunks(chunk_size) {
+            let n = chunk.len();
+            scratch.keys.clear();
+            for &i in chunk {
+                scratch.keys.extend_from_slice(self.store.row(i).words());
+            }
+            scratch.out_keys.resize(n * branches * W, 0);
+            scratch.factors.resize(n * branches * 2, 0.0);
+            scratch.counts.resize(n, 0);
+            scratch.counts.fill(0);
+            let status = unsafe {
+                kernel.call(
+                    scratch.keys.as_ptr(),
+                    n,
+                    generator.words().as_ptr(),
+                    angle,
+                    scratch.out_keys.as_mut_ptr(),
+                    scratch.factors.as_mut_ptr(),
+                    scratch.counts.as_mut_ptr(),
+                )
+            };
+            if status != 0
+                || scratch
+                    .counts
+                    .iter()
+                    .any(|&count| count as usize > branches)
+                || scratch.counts.iter().enumerate().any(|(row, &count)| {
+                    (0..count as usize).any(|branch| {
+                        let factor = (row * branches + branch) * 2;
+                        scratch.factors[factor].is_nan() || scratch.factors[factor + 1].is_nan()
+                    })
+                })
+            {
+                self.batch_failed = true;
+                self.batch_scratch = scratch;
+                return;
+            }
+            for (row, &i) in chunk.iter().enumerate() {
+                let start_key = row * W;
+                let key = BasisString::from_words(
+                    scratch.keys[start_key..start_key + W]
+                        .try_into()
+                        .expect("fixed key width"),
+                );
+                let source = std::mem::take(&mut self.coeffs[i]);
+                let mut retained = C::zero();
+                for branch in 0..scratch.counts[row] as usize {
+                    let slot = row * branches + branch;
+                    let re = scratch.factors[slot * 2];
+                    let im = scratch.factors[slot * 2 + 1];
+                    if re == 0.0 && im == 0.0 {
+                        continue;
+                    }
+                    if !C::SUPPORTS_COMPLEX && im != 0.0 {
+                        self.action_failed = true;
+                        continue;
+                    }
+                    let start = slot * W;
+                    let child = BasisString::from_words(
+                        scratch.out_keys[start..start + W]
+                            .try_into()
+                            .expect("fixed key width"),
+                    );
+                    if phase_only_rotation && child != key {
+                        continue;
+                    }
+                    let coeff = source.scaled_complex(Complex64::new(re, im));
+                    if child == key {
+                        retained.add_assign(coeff);
+                    } else {
+                        let hash = OperatorIndex::<P, W>::hash_of(&child);
+                        self.emitted += 1;
+                        outbox[partition_from_hash(hash, n_partitions)].push(Routed {
+                            key: child,
+                            hash,
+                            coeff,
+                        });
+                    }
+                }
+                self.coeffs[i] = retained;
+                self.visited += 1;
+            }
+        }
+        self.batch_scratch = scratch;
     }
 
     #[inline(always)]
@@ -985,6 +1776,9 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         if self.action_failed {
             return Err(PropagationError::NonRealFactor);
         }
+        if self.batch_failed {
+            return Err(PropagationError::BatchKernelFailure);
+        }
         let mut added = 0usize;
         for msg in std::mem::take(&mut outbox[0]) {
             if self.absorb_routed(&msg)? {
@@ -1003,6 +1797,16 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
 
     /// Expectation value against a computational basis state.
     pub fn expectation<A: Basis<W>>(&self, diag_state: &[u64]) -> f64 {
+        if self.runtime_basis.is_some() {
+            return match self.runtime_expectation_complex(diag_state) {
+                Ok(value) => value.re,
+                Err(_) => {
+                    self.runtime_query_failed
+                        .store(true, std::sync::atomic::Ordering::Relaxed);
+                    f64::NAN
+                }
+            };
+        }
         (0..self.store.len())
             .map(|i| {
                 self.coeffs[i].to_f64() * A::trace(&self.store.row(i), self.n_units, diag_state)
@@ -1011,6 +1815,16 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
     }
 
     pub fn expectation_complex<A: Basis<W>>(&self, state: &[u64]) -> Complex64 {
+        if self.runtime_basis.is_some() {
+            return match self.runtime_expectation_complex(state) {
+                Ok(value) => value,
+                Err(_) => {
+                    self.runtime_query_failed
+                        .store(true, std::sync::atomic::Ordering::Relaxed);
+                    Complex64::new(f64::NAN, f64::NAN)
+                }
+            };
+        }
         (0..self.store.len())
             .map(|i| {
                 self.coeffs[i].complex_value() * A::overlap(&self.store.row(i), self.n_units, state)
@@ -1018,20 +1832,67 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             .sum()
     }
 
+    pub(crate) fn runtime_expectation_complex(
+        &self,
+        state: &[u64],
+    ) -> Result<Complex64, &'static str> {
+        let Some(basis) = &self.runtime_basis else {
+            return Err("runtime basis descriptor is missing");
+        };
+        let len = self.store.len();
+        let mut keys = Vec::with_capacity(len * W);
+        for i in 0..len {
+            keys.extend_from_slice(self.store.row(i).words());
+        }
+        let overlaps = basis.overlap_batch(&keys, len, state)?;
+        Ok(overlaps
+            .iter()
+            .enumerate()
+            .map(|(i, overlap)| self.coeffs[i].complex_value() * overlap)
+            .sum())
+    }
+
+    pub fn runtime_overlaps(&self, state: &[u64]) -> Result<Vec<Complex64>, &'static str> {
+        let Some(basis) = &self.runtime_basis else {
+            return Err("runtime basis descriptor is missing");
+        };
+        let len = self.store.len();
+        let mut keys = Vec::with_capacity(len * W);
+        for i in 0..len {
+            keys.extend_from_slice(self.store.row(i).words());
+        }
+        basis.overlap_batch(&keys, len, state)
+    }
+
+    pub fn mark_runtime_query_failed(&self) {
+        self.runtime_query_failed
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    pub fn has_runtime_basis(&self) -> bool {
+        self.runtime_basis.is_some()
+    }
+
     pub fn reclaim_action<A: Basis<W>>(
         &mut self,
         cutoff: &EmitCutoff,
     ) -> Result<usize, TermIndexCeilingReached> {
+        let has_keep = cutoff.runtime_basis.as_ref().map_or(A::HAS_KEEP, |basis| {
+            basis.has_flag(crate::algebra::compiled::FLAG_HAS_KEEP)
+        });
         let lossless = cutoff.max_weight.is_none()
             && cutoff.min_coeff.is_none()
             && cutoff.term.is_none()
-            && !(A::HAS_KEEP && cutoff.use_keep);
+            && !(has_keep && cutoff.use_keep);
         if lossless {
             if self.coeffs.iter().all(C::is_nonzero) {
                 return Ok(0);
             }
             self.discarded_coeff_max = 0.0;
             return self.reclaim(|_, coeff| coeff.is_nonzero());
+        }
+        if cutoff.runtime_basis.is_some() {
+            return self.reclaim_with_cutoff_impl::<A>(cutoff, true);
         }
         let n = self.n_units;
         let mut declined = 0;

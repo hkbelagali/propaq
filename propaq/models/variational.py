@@ -1,12 +1,14 @@
 """Evaluate a compiled surrogate model directly against Qiskit Parameter values."""
 
 from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING
 
 from qiskit.circuit import Parameter
 
 from propaq.circuits.adapters.qiskit_symbolic import ParamSource
 
-from .._rust_core import MajoranaSurrogateModel, PauliSurrogateModel
+if TYPE_CHECKING:
+    from . import MajoranaSurrogateModel, PauliSurrogateModel
 
 
 class VariationalSurrogateModel:

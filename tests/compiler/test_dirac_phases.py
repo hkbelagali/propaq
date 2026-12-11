@@ -80,7 +80,7 @@ def test_generator_phase_validation():
     with pytest.raises(ValueError, match="finite"):
         Rotation(Pauli(1, n_units=1), 0.3, generator_phase=complex(float("nan")))
     prop = Propagator(basis=Pauli, n_threads=1, pin_threads=False)
-    with pytest.raises(RuntimeError, match="generator_phase"):
+    with pytest.raises(ValueError, match="generator_phase"):
         prop.propagate(
             Pauli(2, n_units=1), Circuit([Rotation(Pauli(1, n_units=1), 0.2, generator_phase=1j)])
         )

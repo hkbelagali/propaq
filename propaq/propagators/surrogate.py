@@ -20,6 +20,10 @@ class SurrogatePropagator:
             raise TypeError("generic must be a boolean")
         self.basis = basis
         self.noise = noise
+        self._truncation = truncation
+        self._logger = logger
+        self._generic = generic
+        self._options = dict(options)
         self.module = basis.compile(surrogate=True, generic=generic or noise is not None)
         self.generic = getattr(self.module, "general_surrogate", False)
         if self.generic:
@@ -28,6 +32,35 @@ class SurrogatePropagator:
             truncation=truncation_spec(truncation, self.module),
             logger=logger_spec(logger, self.module),
             **options,
+        )
+
+    @property
+    def truncators(self):
+        """The public truncation specifications used by this builder."""
+        from propaq.propagators._policies import public_truncators
+
+        return public_truncators(self._truncation)
+
+    def set_truncation(self, truncation=None):
+        """Replace build policies while retaining the basis and run settings."""
+        self.__init__(
+            basis=self.basis,
+            truncation=truncation,
+            logger=self._logger,
+            generic=self._generic,
+            noise=self.noise,
+            **self._options,
+        )
+
+    def set_noise(self, noise=None):
+        """Replace the noise specification used for symbolic builds."""
+        self.__init__(
+            basis=self.basis,
+            truncation=self._truncation,
+            logger=self._logger,
+            generic=self._generic,
+            noise=noise,
+            **self._options,
         )
 
     def build(self, observable, circuit, *, initial_state=0):

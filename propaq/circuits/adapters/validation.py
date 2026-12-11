@@ -89,8 +89,8 @@ def _compare_against_ground_truth(
     for local_label in _nontrivial_pauli_labels(n):
         full_label = _embed_label(local_label, q_indices, n_qubits_total)
         obs = rep.termsum_cls.from_sparse_pauli_op(SparsePauliOp(full_label))
-        ts_registered = propagator.propagate(obs, circuit_registered)  # type: ignore[arg-type]
-        ts_ground_truth = propagator.propagate(obs, circuit_ground_truth)  # type: ignore[arg-type]
+        ts_registered = propagator.propagate(obs, circuit_registered)
+        ts_ground_truth = propagator.propagate(obs, circuit_ground_truth)
 
         coeffs_registered = dict(ts_registered.items())
         coeffs_ground_truth = dict(ts_ground_truth.items())

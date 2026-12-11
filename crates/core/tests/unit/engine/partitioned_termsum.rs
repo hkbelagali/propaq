@@ -1,6 +1,8 @@
 use super::*;
 use crate::engine::partition::EmitCutoff;
 use num_complex::Complex64;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 const W: usize = 1;
 
@@ -50,6 +52,116 @@ impl RotationKernel<W> for TestAlgebra {
     }
 }
 
+struct BatchAlgebra;
+
+impl Basis<W> for BatchAlgebra {
+    const BITS_PER_UNIT: usize = 2;
+    const KIND: crate::algebra::basis::BasisKind = crate::algebra::basis::BasisKind::Pauli;
+    const HAS_ACTION: bool = true;
+    const HAS_NOISE_ACTION: bool = true;
+    type GenContext = BasisString<W>;
+    type Rotation = TestAlgebra;
+
+    fn generator(ctx: &Self::GenContext) -> &BasisString<W> {
+        ctx
+    }
+    fn weight(mono: &BasisString<W>, n_units: usize) -> u32 {
+        TestAlgebra::weight(mono, n_units)
+    }
+    fn trace(mono: &BasisString<W>, n_units: usize, state: &[u64]) -> f64 {
+        TestAlgebra::trace(mono, n_units, state)
+    }
+    fn action(
+        _ctx: &Self::GenContext,
+        _term: &BasisString<W>,
+        _emit: impl FnMut(BasisString<W>, Complex64),
+    ) {
+        panic!("the test action must use its batch kernel")
+    }
+    fn noise_action(
+        _ctx: &Self::GenContext,
+        term: &BasisString<W>,
+        mut emit: impl FnMut(BasisString<W>, Complex64),
+    ) {
+        emit(*term, Complex64::new(0.5, 0.0));
+    }
+}
+
+static BATCH_CALLS: AtomicUsize = AtomicUsize::new(0);
+static BATCH_TEST_LOCK: Mutex<()> = Mutex::new(());
+
+unsafe extern "C" fn fake_batch(
+    keys: *const u64,
+    rows: usize,
+    generator: *const u64,
+    _angle: f64,
+    out_keys: *mut u64,
+    out_factors: *mut f64,
+    out_counts: *mut u32,
+) -> i32 {
+    BATCH_CALLS.fetch_add(1, Ordering::Relaxed);
+    for row in 0..rows {
+        // SAFETY: test buffers follow the ABI's documented row/branch layout.
+        unsafe {
+            let key = *keys.add(row);
+            let gen = *generator;
+            let base = row * 2;
+            *out_keys.add(base) = key;
+            *out_keys.add(base + 1) = key ^ gen;
+            *out_factors.add(base * 2) = 0.5;
+            *out_factors.add(base * 2 + 1) = 0.0;
+            *out_factors.add((base + 1) * 2) = 0.25;
+            *out_factors.add((base + 1) * 2 + 1) = 0.0;
+            *out_counts.add(row) = 2;
+        }
+    }
+    0
+}
+
+unsafe extern "C" fn failed_batch(
+    _keys: *const u64,
+    _rows: usize,
+    _generator: *const u64,
+    _angle: f64,
+    _out_keys: *mut u64,
+    _out_factors: *mut f64,
+    _out_counts: *mut u32,
+) -> i32 {
+    BATCH_CALLS.fetch_add(1, Ordering::Relaxed);
+    7
+}
+
+unsafe extern "C" fn overflowing_batch(
+    _keys: *const u64,
+    rows: usize,
+    _generator: *const u64,
+    _angle: f64,
+    _out_keys: *mut u64,
+    _out_factors: *mut f64,
+    out_counts: *mut u32,
+) -> i32 {
+    BATCH_CALLS.fetch_add(1, Ordering::Relaxed);
+    // SAFETY: the caller provides one count slot per row.
+    unsafe {
+        for row in 0..rows {
+            *out_counts.add(row) = 3;
+        }
+    }
+    0
+}
+
+fn batch_cutoff(address: usize, words: usize, n_units: usize, batch_size: usize) -> EmitCutoff {
+    // SAFETY: the test pointers below refer to functions implementing the
+    // batch ABI, and remain live for the duration of each test.
+    let kernel = unsafe {
+        crate::engine::partition::BatchKernel::new(address, words, n_units, 2, batch_size)
+    };
+    EmitCutoff {
+        batch_kernel: Some(Arc::new(kernel)),
+        ..EmitCutoff::default()
+    }
+}
+
 type Part = PartitionedTermSum<f64, u16, W>;
 type Single = TermSum<f64, u16, W>;
 
@@ -61,6 +173,108 @@ fn values<I: Iterator<Item = (BasisString<W>, f64)>>(it: I) -> std::collections:
     it.filter(|(_, c)| *c != 0.0)
         .map(|(k, c)| (k.words()[0], c))
         .collect()
+}
+
+#[test]
+fn batch_action_routes_children_and_retains_identity_across_chunks() {
+    let _guard = BATCH_TEST_LOCK.lock().unwrap();
+    let mut op = Part::new(8, 1);
+    op.add(&mono(&[0]), 2.0).unwrap();
+    op.add(&mono(&[2]), 4.0).unwrap();
+    BATCH_CALLS.store(0, Ordering::Relaxed);
+    let cutoff = batch_cutoff(fake_batch as *const () as usize, W, 8, 1);
+
+    op.apply_rotation::<BatchAlgebra>(&mono(&[5]), &0.3, &cutoff)
+        .unwrap();
+
+    let got = values(
+        op.iter::<BatchAlgebra>()
+            .map(|(key, sign, coeff)| (key, sign * coeff)),
+    );
+    assert_eq!(BATCH_CALLS.load(Ordering::Relaxed), 2);
+    assert_eq!(got.len(), 4);
+    assert_eq!(got[&mono(&[0]).words()[0]], 1.0);
+    assert_eq!(got[&mono(&[2]).words()[0]], 2.0);
+    assert_eq!(got[&mono(&[0, 5]).words()[0]], 0.5);
+    assert_eq!(got[&mono(&[2, 5]).words()[0]], 1.0);
+}
+
+#[test]
+fn batch_status_and_branch_overflow_fail_before_consuming_that_chunk() {
+    let _guard = BATCH_TEST_LOCK.lock().unwrap();
+    for address in [
+        failed_batch as *const () as usize,
+        overflowing_batch as *const () as usize,
+    ] {
+        let mut op = Part::new(8, 1);
+        op.add(&mono(&[0]), 2.0).unwrap();
+        op.add(&mono(&[2]), 4.0).unwrap();
+        BATCH_CALLS.store(0, Ordering::Relaxed);
+        let cutoff = batch_cutoff(address, W, 8, 1);
+        assert!(matches!(
+            op.apply_rotation::<BatchAlgebra>(&mono(&[5]), &0.3, &cutoff),
+            Err(crate::engine::partition::PropagationError::BatchKernelFailure)
+        ));
+        assert_eq!(BATCH_CALLS.load(Ordering::Relaxed), 1);
+        let got = values(
+            op.iter::<BatchAlgebra>()
+                .map(|(key, sign, coeff)| (key, sign * coeff)),
+        );
+        assert_eq!(got, std::collections::HashMap::from([(1, 2.0), (4, 4.0)]));
+    }
+}
+
+#[test]
+fn batch_metadata_mismatch_is_rejected_before_calling_the_pointer() {
+    let _guard = BATCH_TEST_LOCK.lock().unwrap();
+    for (words, n_units) in [(2, 8), (W, 9)] {
+        let mut op = Part::new(8, 1);
+        op.add(&mono(&[0]), 2.0).unwrap();
+        BATCH_CALLS.store(0, Ordering::Relaxed);
+        let cutoff = batch_cutoff(fake_batch as *const () as usize, words, n_units, 1);
+        assert!(matches!(
+            op.apply_rotation::<BatchAlgebra>(&mono(&[5]), &0.3, &cutoff),
+            Err(crate::engine::partition::PropagationError::BatchKernelFailure)
+        ));
+        assert_eq!(BATCH_CALLS.load(Ordering::Relaxed), 0);
+        assert_eq!(
+            values(
+                op.iter::<BatchAlgebra>()
+                    .map(|(key, sign, coeff)| (key, sign * coeff)),
+            ),
+            std::collections::HashMap::from([(1, 2.0)])
+        );
+    }
+}
+
+#[test]
+fn lossless_cutoff_preserves_the_batch_kernel() {
+    let cutoff = batch_cutoff(fake_batch as *const () as usize, W, 8, 1);
+    let lossless = cutoff.lossless();
+    assert!(Arc::ptr_eq(
+        cutoff.batch_kernel.as_ref().unwrap(),
+        lossless.batch_kernel.as_ref().unwrap()
+    ));
+}
+
+#[test]
+fn basis_noise_does_not_call_the_gate_batch_kernel() {
+    let _guard = BATCH_TEST_LOCK.lock().unwrap();
+    let mut op = Part::new(8, 1);
+    op.add(&mono(&[0]), 2.0).unwrap();
+    BATCH_CALLS.store(0, Ordering::Relaxed);
+    let cutoff = batch_cutoff(fake_batch as *const () as usize, W, 8, 1);
+
+    op.apply_noise_action::<BatchAlgebra>(0.2, &cutoff).unwrap();
+
+    assert_eq!(BATCH_CALLS.load(Ordering::Relaxed), 0);
+    assert_eq!(
+        values(
+            op.iter::<BatchAlgebra>()
+                .map(|(key, sign, coeff)| (key, sign * coeff)),
+        ),
+        std::collections::HashMap::from([(1, 1.0)])
+    );
 }
 
 struct Rng(u64);

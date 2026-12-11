@@ -1,12 +1,13 @@
 //! General complex action surrogates on the shared propagation engine.
 
 use std::io::{Read, Write};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use flate2::{read::GzDecoder, write::GzEncoder, Compression};
 use num_complex::Complex64;
 use propaq_core::algebra::basis::Basis;
 use propaq_core::algebra::coeff::CoeffRepr;
+use propaq_core::algebra::compiled::{CompiledBasis, RuntimeBasis};
 use propaq_core::algebra::scalar::{Instruction, Program, Scalar};
 use propaq_core::engine::distributed::PartitionedTermSum;
 use propaq_core::engine::partition::EmitCutoff;
@@ -69,6 +70,7 @@ struct State {
     terms: Vec<Scalar>,
     gates: Vec<GateRecord>,
     merges: Vec<MergeRecord>,
+    monomials: u128,
 }
 
 fn count_monomials<P: Pos, const W: usize>(op: &mut PartitionedTermSum<Coefficient, P, W>) -> u128 {
@@ -110,16 +112,22 @@ impl Hook<'_> {
             });
         }
         if lossy {
-            let n = op.n_units();
-            op.retain::<A>(|key, c| {
-                !c.0.is_zero()
-                    && cfg.weight.is_none_or(|w| A::weight(key, n) <= w)
-                    && cfg.coefficient.is_none_or(|cutoff| c.0.bound() >= cutoff)
-            })
-            .expect("retaining action rows");
+            if op.has_runtime_basis() {
+                op.reclaim_runtime_bounds::<A>(cfg.weight, cfg.coefficient)
+                    .expect("retaining runtime action rows");
+            } else {
+                let n = op.n_units();
+                op.retain::<A>(|key, c| {
+                    !c.0.is_zero()
+                        && cfg.weight.is_none_or(|w| A::weight(key, n) <= w)
+                        && cfg.coefficient.is_none_or(|cutoff| c.0.bound() >= cutoff)
+                })
+                .expect("retaining action rows");
+            }
         }
         let monomials = count_monomials(op);
         let mut state = self.state.lock().expect("general surrogate state");
+        state.monomials = monomials;
         if trigger == "emit" {
             state.gates.push(GateRecord {
                 gate_idx: ctx.gate_idx,
@@ -149,6 +157,14 @@ impl Hook<'_> {
 
 impl GateHook<Coefficient> for Hook<'_> {
     const MANAGES_TRUNCATION: bool = true;
+    fn tick(&self, progress: &dyn Progress, advance: usize, n_terms: usize) {
+        let monomials = self
+            .state
+            .lock()
+            .expect("general surrogate state")
+            .monomials;
+        progress.tick_surrogate(advance, n_terms, monomials);
+    }
     fn after_gate<A, P, const W: usize>(
         &self,
         op: &mut PartitionedTermSum<Coefficient, P, W>,
@@ -176,12 +192,28 @@ impl GateHook<Coefficient> for Hook<'_> {
     {
         let shards = op.map_partitions(|partition, _frame| {
             let mut values = Vec::new();
-            partition.for_each_term_mut(|key, c| {
-                let overlap = A::overlap(&key, n, self.initial_state);
-                if overlap != Complex64::new(0.0, 0.0) && !c.0.is_zero() {
-                    values.push(Scalar::constant(overlap) * c.0.clone());
+            if partition.has_runtime_basis() {
+                match partition.runtime_overlaps(self.initial_state) {
+                    Ok(overlaps) => {
+                        let mut i = 0;
+                        partition.for_each_term_mut(|_, c| {
+                            let overlap = overlaps[i];
+                            i += 1;
+                            if overlap != Complex64::new(0.0, 0.0) && !c.0.is_zero() {
+                                values.push(Scalar::constant(overlap) * c.0.clone());
+                            }
+                        });
+                    }
+                    Err(_) => partition.mark_runtime_query_failed(),
                 }
-            });
+            } else {
+                partition.for_each_term_mut(|key, c| {
+                    let overlap = A::overlap(&key, n, self.initial_state);
+                    if overlap != Complex64::new(0.0, 0.0) && !c.0.is_zero() {
+                        values.push(Scalar::constant(overlap) * c.0.clone());
+                    }
+                });
+            }
             values
         });
         self.state.lock().expect("general surrogate state").terms =
@@ -383,6 +415,64 @@ pub fn build<A: propaq_core::engine::run::BasisAll>(
     noise: Option<&propaq_core::policy::noise_resolver::ResolvedNoise>,
     progress: Option<&dyn Progress>,
 ) -> Result<Option<crate::build::BuildOutput<ActionModel>>> {
+    build_impl::<A>(
+        observable,
+        layers,
+        n_units,
+        bits,
+        partitions,
+        cfg,
+        initial_state,
+        n_params,
+        noise,
+        progress,
+        None,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn build_runtime(
+    observable: &[(Vec<u64>, Complex64)],
+    layers: &[Vec<RunGate<Coefficient>>],
+    n_units: usize,
+    bits: usize,
+    partitions: usize,
+    cfg: &ResolvedConfig,
+    initial_state: &[u64],
+    n_params: usize,
+    noise: Option<&propaq_core::policy::noise_resolver::ResolvedNoise>,
+    progress: Option<&dyn Progress>,
+    compiled_basis: Arc<CompiledBasis>,
+) -> Result<Option<crate::build::BuildOutput<ActionModel>>> {
+    build_impl::<RuntimeBasis>(
+        observable,
+        layers,
+        n_units,
+        bits,
+        partitions,
+        cfg,
+        initial_state,
+        n_params,
+        noise,
+        progress,
+        Some(compiled_basis),
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn build_impl<A: propaq_core::engine::run::BasisAll>(
+    observable: &[(Vec<u64>, Complex64)],
+    layers: &[Vec<RunGate<Coefficient>>],
+    n_units: usize,
+    bits: usize,
+    partitions: usize,
+    cfg: &ResolvedConfig,
+    initial_state: &[u64],
+    n_params: usize,
+    noise: Option<&propaq_core::policy::noise_resolver::ResolvedNoise>,
+    progress: Option<&dyn Progress>,
+    compiled_basis: Option<Arc<CompiledBasis>>,
+) -> Result<Option<crate::build::BuildOutput<ActionModel>>> {
     let Some(run) = hooked_runner_for::<A, Coefficient, Hook<'_>>(bits) else {
         return Ok(None);
     };
@@ -395,7 +485,8 @@ pub fn build<A: propaq_core::engine::run::BasisAll>(
         initial_state,
         state: Mutex::new(State::default()),
     };
-    let cutoff = EmitCutoff::from(cfg);
+    let mut cutoff = EmitCutoff::from(cfg);
+    cutoff.runtime_basis = compiled_basis;
     let output = run(
         &RunInputs {
             observable: &terms,

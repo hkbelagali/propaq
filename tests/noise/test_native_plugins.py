@@ -217,6 +217,21 @@ def test_declaring_nothing_is_handed_a_null_key(build_probe):
     assert lib.probe_saw_words() - before == 0
 
 
+def test_compiled_qudit_weight_proof_tabulates_weight_only_noise(build_probe):
+    from propaq import Circuit, Expansion, Propagator
+    from tests.basis_examples import Weyl
+
+    path, lib = build_probe(0)
+    model = NativeNoiseModel(path)
+    terms = Expansion({Weyl(value, n_units=2): 1.0 for value in range(34)})
+    propagator = Propagator(basis=Weyl, noise=model, n_threads=1, pin_threads=False)
+    before = lib.probe_calls()
+
+    propagator.propagate(terms, Circuit([[]]))
+
+    assert lib.probe_calls() - before == 3
+
+
 def test_declaring_layer_retabulates_once_per_layer(build_probe):
     """Still tabulated -- but rebuilt at each layer boundary, not once per term."""
     path, lib = build_probe(DEPENDS_LAYER)
@@ -255,31 +270,20 @@ def _terms_after_clifford(noise) -> int:
     return len(coefficients(PauliPropagator(noise=noise).propagate(obs, clifford_circuit())))
 
 
-def test_a_key_dependency_costs_clifford_deferral(build_probe):
-    """
-    Deferral leaves stored keys pre-conjugation, so a key-reading model forces
-    the Clifford to branch instead -- which leaves the source row behind
-    carrying cos(pi/2) (~6e-17).
-    """
-    weight_only, _ = build_probe(0)
-    key_aware, _ = build_probe(DEPENDS_KEY)
-    assert _terms_after_clifford(NativeNoiseModel(weight_only)) == 1
-    assert _terms_after_clifford(NativeNoiseModel(key_aware)) == 2
+@pytest.mark.parametrize("depends", [0, DEPENDS_KEY, DEPENDS_LAYER])
+def test_noise_policies_use_physical_keys_without_deferral(build_probe, depends):
+    path, _ = build_probe(depends)
+    assert _terms_after_clifford(NativeNoiseModel(path)) == 2
 
 
-def test_a_layer_dependency_does_not_cost_clifford_deferral(build_probe):
-    """This is the point of splitting the axes: depth-dependence stays cheap."""
-    layered, _ = build_probe(DEPENDS_LAYER)
-    assert _terms_after_clifford(NativeNoiseModel(layered)) == 1
-
-
-def test_a_weight_only_truncator_keeps_deferral(build_plugin):
+def test_native_truncation_uses_physical_keys_without_deferral(build_plugin):
     truncator = NativeTruncator(
         build_plugin("truncation/weight_truncator.c"), config='{"max_weight": 4}'
     )
     obs = PauliTermSum({ps(0, 0b0001): 1.0})
     evolved = coefficients(PauliPropagator(truncation=truncator).propagate(obs, clifford_circuit()))
-    assert len(evolved) == 1
+    assert len(evolved) == 2
+    assert evolved[(1, 1)] == pytest.approx(1.0)
 
 
 def test_uniform_plugin_matches_the_builtin_model_term_for_term(build_plugin):

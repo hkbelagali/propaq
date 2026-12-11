@@ -19,7 +19,7 @@ from propaq import (
     WeightTruncator,
 )
 from propaq.compiler import BasisCompileError
-from propaq.compiler.codegen.symbolic import validate_symbolic
+from propaq.compiler.passes.symbolic import validate_symbolic
 
 
 class Conditional(Pauli):

@@ -513,7 +513,7 @@ class TestCircuitConstruction:
         sc = SurrogatePauliCircuit.from_pauli_circuit(circ, param_indices=[0])
         model = PauliSurrogatePropagator().build(obs, sc, initial_state=0)
         r = repr(model)
-        assert "PauliSurrogateModel" in r
+        assert "SurrogateModel" in r
         assert "n_terms" in r
 
 

@@ -141,7 +141,7 @@ print(result.expectation_value)
 
 </div>
 
-Requires Python 3.10 or newer. Pre-built wheels are published for Linux x86-64,
+Requires Python 3.11 or newer. Pre-built wheels are published for Linux x86-64,
 macOS and Windows. See [Installation](getting-started/installation.md) for more 
 information.
 

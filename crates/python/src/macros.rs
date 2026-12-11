@@ -1,5 +1,4 @@
-/// Defines the Python classes of one basis: a propagator, a term sum and a
-/// term streamer. All logic is in core. The caller needs `pyo3` and
+/// Defines the Python term-sum class of one basis. The caller needs `pyo3` and
 /// `pyo3-stub-gen` as dependencies.
 ///
 /// ```ignore
@@ -7,12 +6,9 @@
 ///     codec: MyCodec,           // implements BasisCodec
 ///     term: MyTerm,             // the Python term class (== MyCodec::Term)
 ///     coeff: f64,               // Python coefficient type: f64, or `Cx` for complex sums
-///     propagator: MyPropagator,
 ///     termsum: MyTermSum,
 ///     streamer: MyTermStreamer,
 ///     streamer_repr: "MyTermStreamer",
-///     state_doc: "Reference state as a bitstring integer.",
-///     propagator_docs: { /// Class doc lines. },
 ///     termsum_docs: { /// Class doc lines. },
 /// }
 /// ```
@@ -22,144 +18,16 @@ macro_rules! define_basis_classes {
         codec: $B:ty,
         term: $T:ty,
         coeff: $K:ty,
-        propagator: $P:ident,
         termsum: $S:ident,
         streamer: $St:ident,
         streamer_repr: $sr:literal,
-        state_doc: $state:literal,
-        obs_doc: $obs:literal,
-        circuit_doc: $circ:literal,
         add_doc: $adddoc:literal,
         item_doc: $item:literal,
         sum_doc: $sumname:literal,
         file_item_doc: $fitem:literal,
         streamer_doc: $stname:literal,
-        propagator_docs: { $(#[$pdoc:meta])* },
         termsum_docs: { $(#[$sdoc:meta])* } $(,)?
     ) => {
-        $(#[$pdoc])*
-        #[::pyo3_stub_gen::derive::gen_stub_pyclass]
-        #[::pyo3::pyclass(module = "propaq._rust_core")]
-        pub struct $P {
-            inner: $crate::run_config::RunConfig,
-        }
-
-        #[::pyo3_stub_gen::derive::gen_stub_pymethods]
-        #[::pyo3::pymethods]
-        impl $P {
-            /// Initialize the propagator. See the class docstring for arguments.
-            #[new]
-            #[pyo3(signature = (noise=None, truncation=None, n_threads=None, logger=None, pin_threads=true, progress_bar=false, progress_every=1))]
-            fn new(
-                noise: Option<::pyo3::Py<::pyo3::PyAny>>,
-                truncation: Option<::pyo3::Bound<'_, ::pyo3::PyAny>>,
-                n_threads: Option<usize>,
-                logger: Option<::pyo3::Py<::pyo3::PyAny>>,
-                pin_threads: bool,
-                progress_bar: bool,
-                progress_every: usize,
-            ) -> ::pyo3::PyResult<Self> {
-                let truncators = $crate::truncators::resolve_truncation(truncation.as_ref())?;
-                $crate::truncators::reject_surrogate_only(&truncators)?;
-                Ok($P {
-                    inner: $crate::run_config::RunConfig::new(
-                        noise,
-                        truncators,
-                        n_threads,
-                        logger,
-                        pin_threads,
-                        progress_bar,
-                        progress_every,
-                    )?,
-                })
-            }
-
-            /// Back-propagate *circuit* through *observable*, returning the evolved term sum.
-            ///
-            /// Arguments:
-            #[doc = concat!("    observable: The ", $obs, " to back-propagate.")]
-            #[doc = concat!("    circuit: A ", $circ, " whose rotations are applied in reverse.")]
-            ///     filename: If given, save the final terms to a gzip-compressed binary file at this path.
-            #[pyo3(signature = (observable, circuit, filename=None))]
-            fn propagate(
-                &mut self,
-                py: ::pyo3::Python<'_>,
-                observable: &$S,
-                circuit: &::pyo3::Bound<'_, ::pyo3::PyAny>,
-                filename: Option<String>,
-            ) -> ::pyo3::PyResult<$S> {
-                $crate::propagation::propagate::<$B>(
-                    &self.inner,
-                    py,
-                    &observable.core,
-                    circuit,
-                    filename,
-                )
-                .map(|core| $S { core })
-            }
-
-            /// Compute the expectation value of *observable* in the state prepared by *circuit*.
-            ///
-            /// Arguments:
-            #[doc = concat!("    observable: The ", $obs, ".")]
-            #[doc = concat!("    circuit: A ", $circ, " applied to the reference state.")]
-            #[doc = $state]
-            ///     filename: If given, save the final terms to a gzip-compressed binary file at this path.
-            #[pyo3(signature = (observable, circuit, initial_state=None, filename=None))]
-            fn expectation_value(
-                &mut self,
-                py: ::pyo3::Python<'_>,
-                observable: &$S,
-                circuit: &::pyo3::Bound<'_, ::pyo3::PyAny>,
-                initial_state: Option<&::pyo3::Bound<'_, ::pyo3::PyAny>>,
-                filename: Option<String>,
-            ) -> ::pyo3::PyResult<$crate::results::PropagationResult> {
-                let initial_state = match initial_state {
-                    Some(v) => $crate::helpers::pyint_to_bitset(v, <$B as $crate::codec::BasisCodec>::state_bits(observable.core.n_units()))?,
-                    None => ::propaq_core::algebra::bitset::Bitset::zero(),
-                };
-                $crate::propagation::expectation_value::<$B>(
-                    &self.inner,
-                    py,
-                    &observable.core,
-                    circuit,
-                    initial_state,
-                    filename,
-                )
-            }
-
-            /// The noise model used during propagation, if any.
-            #[getter]
-            fn noise(&self, py: ::pyo3::Python<'_>) -> Option<::pyo3::Py<::pyo3::PyAny>> {
-                self.inner.noise.as_ref().map(|n| n.clone_ref(py))
-            }
-
-            /// Set the noise model for this propagator.
-            #[pyo3(signature = (noise=None))]
-            fn set_noise(&mut self, noise: Option<::pyo3::Py<::pyo3::PyAny>>) {
-                self.inner.noise = noise;
-            }
-
-            /// The active truncation pipeline as a list of truncator objects.
-            #[getter]
-            fn truncators(&self, py: ::pyo3::Python<'_>) -> ::pyo3::PyResult<Vec<::pyo3::Py<::pyo3::PyAny>>> {
-                self.inner.truncators.iter().map(|t| t.to_object(py)).collect()
-            }
-
-            /// Replace the truncation pipeline (accepts the same forms as the
-            /// constructor's `truncation`).
-            #[pyo3(signature = (truncation=None))]
-            fn set_truncation(
-                &mut self,
-                truncation: Option<::pyo3::Bound<'_, ::pyo3::PyAny>>,
-            ) -> ::pyo3::PyResult<()> {
-                let truncators = $crate::truncators::resolve_truncation(truncation.as_ref())?;
-                $crate::truncators::reject_surrogate_only(&truncators)?;
-                self.inner.truncators = truncators;
-                Ok(())
-            }
-        }
-
         $(#[$sdoc])*
         #[::pyo3_stub_gen::derive::gen_stub_pyclass]
         #[::pyo3::pyclass(subclass, module = "propaq._rust_core")]
@@ -355,7 +223,7 @@ macro_rules! define_basis_streamer {
     };
 }
 
-/// Defines the propagator, term sum and term streamer of one basis.
+/// Defines the term sum and term streamer of one basis.
 /// A crate that keeps its own streamer type calls `define_basis_classes!`
 /// instead and passes that type as `streamer:`.
 #[macro_export]
@@ -364,19 +232,14 @@ macro_rules! define_basis_module {
         codec: $B:ty,
         term: $T:ty,
         coeff: $K:ty,
-        propagator: $P:ident,
         termsum: $S:ident,
         streamer: $St:ident,
         streamer_repr: $sr:literal,
-        state_doc: $state:literal,
-        obs_doc: $obs:literal,
-        circuit_doc: $circ:literal,
         add_doc: $adddoc:literal,
         item_doc: $item:literal,
         sum_doc: $sumname:literal,
         file_item_doc: $fitem:literal,
         streamer_doc: $stname:literal,
-        propagator_docs: { $(#[$pdoc:meta])* },
         termsum_docs: { $(#[$sdoc:meta])* } $(,)?
     ) => {
         $crate::define_basis_streamer!($B, $T, $St);
@@ -384,19 +247,14 @@ macro_rules! define_basis_module {
             codec: $B,
             term: $T,
             coeff: $K,
-            propagator: $P,
             termsum: $S,
             streamer: $St,
             streamer_repr: $sr,
-            state_doc: $state,
-            obs_doc: $obs,
-            circuit_doc: $circ,
             add_doc: $adddoc,
             item_doc: $item,
             sum_doc: $sumname,
             file_item_doc: $fitem,
             streamer_doc: $stname,
-            propagator_docs: { $(#[$pdoc])* },
             termsum_docs: { $(#[$sdoc])* },
         }
     };

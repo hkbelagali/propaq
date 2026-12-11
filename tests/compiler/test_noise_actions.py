@@ -202,7 +202,7 @@ def test_raw_noise_settings_are_validated(settings):
 
 def test_backend_rejects_a_noise_action_without_a_program():
     prop = Propagator(basis=Pauli, noise={"action": 0.2}, n_threads=1, pin_threads=False)
-    with pytest.raises(RuntimeError, match="no compiled noise method"):
+    with pytest.raises(RuntimeError, match="compiled basis has no noise action"):
         prop.propagate(Pauli(2, n_units=1), Circuit([[]]))
 
 

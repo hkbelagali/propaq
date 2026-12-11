@@ -58,6 +58,123 @@ fn values(op: &Op) -> std::collections::HashMap<u64, f64> {
     op.iter().map(|(k, c)| (k.words()[0], *c)).collect()
 }
 
+unsafe extern "C" fn emit_child_action(
+    keys: *const u64,
+    rows: usize,
+    _generator: *const u64,
+    _angle: u64,
+    _phase_re: f64,
+    _phase_im: f64,
+    _kind: u32,
+    api: *const crate::algebra::compiled::RuntimeApi,
+    context: *mut std::ffi::c_void,
+) -> i32 {
+    let api = unsafe { &*api };
+    for row in 0..rows {
+        let child = unsafe { *keys.add(row) + 1 };
+        let factor = unsafe { (api.scalar_constant)(context, 1.0, 0.0) };
+        let expansion = unsafe { (api.expansion_single)(context, &child, factor) };
+        if unsafe { (api.emit_expansion)(context, row, expansion) } != 0 {
+            return -1;
+        }
+    }
+    0
+}
+
+unsafe extern "C" fn canonical_child(
+    keys: *const u64,
+    rows: usize,
+    _n_units: usize,
+    _api: *const crate::algebra::compiled::RuntimeApi,
+    _context: *mut std::ffi::c_void,
+    output: *mut u64,
+) -> i32 {
+    for row in 0..rows {
+        unsafe { *output.add(row) = *keys.add(row) + 1 };
+    }
+    0
+}
+
+unsafe extern "C" fn canonical_failure(
+    _keys: *const u64,
+    _rows: usize,
+    _n_units: usize,
+    _api: *const crate::algebra::compiled::RuntimeApi,
+    _context: *mut std::ffi::c_void,
+    _output: *mut u64,
+) -> i32 {
+    -1
+}
+
+fn runtime_basis(canonical: usize) -> std::sync::Arc<crate::algebra::compiled::CompiledBasis> {
+    use crate::algebra::basis::BasisKind;
+    use crate::algebra::compiled::{CompiledBasis, CompiledBasisSpec, FLAG_HAS_ACTION};
+
+    let spec = CompiledBasisSpec {
+        basis_name: "test".into(),
+        file_identity: "test".into(),
+        source_hash: [0; 32],
+        kind: BasisKind::Custom,
+        n_units: 1,
+        bits_per_unit: 1,
+        state_bits_per_unit: 1,
+        word_count: W,
+        max_positions_per_weight: None,
+        flags: FLAG_HAS_ACTION,
+        dynamic_action: Some(emit_child_action as usize),
+        symbolic_action: None,
+        fixed_action: None,
+        max_fixed_branches: 0,
+        weight: None,
+        overlap: None,
+        canonical: Some(canonical),
+        keep: None,
+        noise_key: None,
+        fold: None,
+    };
+    // SAFETY: the callbacks above use the declared runtime ABI.
+    Arc::new(unsafe { CompiledBasis::new(spec) })
+}
+
+fn run_runtime_child(canonical: usize) -> (Op, Vec<Routed<f64, W>>) {
+    let mut op = Op::new(1);
+    op.add(&mono(&[0]), 1.0).unwrap();
+    op.set_runtime_basis(
+        Some(runtime_basis(canonical)),
+        Arc::new(std::sync::atomic::AtomicBool::new(false)),
+    );
+    let basis = op.runtime_basis.clone().unwrap();
+    let rows = [0];
+    let mut outbox = vec![Vec::new()];
+    op.apply_runtime_rows(
+        &basis,
+        &rows,
+        &mono(&[]),
+        crate::algebra::compiled::RuntimeScalar::Numeric(Complex64::new(0.0, 0.0)),
+        Complex64::new(1.0, 0.0),
+        crate::algebra::compiled::ACTION_ROTATION,
+        1,
+        &mut outbox,
+    );
+    (op, outbox.pop().unwrap())
+}
+
+#[test]
+fn runtime_action_canonicalizes_emitted_children_before_routing() {
+    let (op, routed) = run_runtime_child(canonical_child as usize);
+    assert_eq!(op.coeff(0), &0.0);
+    assert_eq!(routed.len(), 1);
+    assert_eq!(routed[0].key.words()[0], 0b11);
+}
+
+#[test]
+fn runtime_canonical_query_failure_leaves_source_coefficients_unchanged() {
+    let (op, routed) = run_runtime_child(canonical_failure as usize);
+    assert_eq!(op.coeff(0), &1.0);
+    assert!(routed.is_empty());
+    assert!(op.batch_failed());
+}
+
 #[test]
 fn add_folds_a_duplicate_key_instead_of_appending() {
     let mut op = Op::new(8);

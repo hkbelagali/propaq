@@ -1,0 +1,868 @@
+//! Python bindings for the universal, runtime-described basis engine.
+
+use num_complex::Complex64;
+use propaq_core::algebra::basis::BasisKind;
+use propaq_core::algebra::bitset::Bitset;
+use propaq_core::algebra::compiled::{CompiledBasis as CoreCompiledBasis, RuntimeBasis};
+use propaq_core::engine::partition::EmitCutoff;
+use propaq_core::engine::run::{runner_for, RunGate, RunInputs};
+use propaq_core::io::terms::{BasisId, TermFileHeader};
+use pyo3::exceptions::{PyTypeError, PyValueError};
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyList, PyTuple};
+use std::sync::Arc;
+
+use crate::codec::StoreCoeff;
+use crate::compiled::CompiledBasis;
+use crate::progress::Progress;
+use crate::run_config::RunConfig;
+use crate::term_io::{FileCoeff, TermFileReader, TermFileWriter};
+use crate::truncators::{reject_surrogate_only, resolve_config, resolve_truncation};
+
+const MAX_RUNTIME_BITS: usize = 4096;
+
+fn runtime_width(n_units: usize, bits_per_unit: usize) -> PyResult<usize> {
+    if n_units == 0 {
+        return Err(PyValueError::new_err(
+            "unit count must be positive for populated term sums",
+        ));
+    }
+    n_units
+        .checked_mul(bits_per_unit)
+        .filter(|bits| *bits <= MAX_RUNTIME_BITS)
+        .ok_or_else(|| {
+            PyValueError::new_err(format!(
+                "unit count exceeds the basis width capacity of {MAX_RUNTIME_BITS} bits"
+            ))
+        })
+}
+
+fn normalize_runtime_key(
+    words: &[u64],
+    n_units: usize,
+    bits_per_unit: usize,
+) -> PyResult<Vec<u64>> {
+    let n_bits = runtime_width(n_units, bits_per_unit)?;
+    let n_words = n_bits.div_ceil(64).max(1);
+    if words.len() > n_words {
+        return Err(PyValueError::new_err("term exceeds the basis width"));
+    }
+    let mut normalized = vec![0; n_words];
+    normalized[..words.len()].copy_from_slice(words);
+    if !n_bits.is_multiple_of(64) && normalized[n_bits / 64] >> (n_bits % 64) != 0 {
+        return Err(PyValueError::new_err("term exceeds the basis width"));
+    }
+    Ok(normalized)
+}
+
+/// Rust-owned raw terms and coefficients for a compiled basis.
+#[pyo3_stub_gen::derive::gen_stub_pyclass]
+#[pyclass(module = "propaq._rust_core")]
+pub struct RuntimeTermSum {
+    pub(crate) terms: Vec<(Vec<u64>, Complex64)>,
+    n_units: usize,
+    bits_per_unit: usize,
+    dtype: String,
+    file_identity: String,
+    source_hash: String,
+    kind: String,
+}
+
+#[pyo3_stub_gen::derive::gen_stub_pymethods]
+#[pymethods]
+impl RuntimeTermSum {
+    #[new]
+    #[pyo3(signature = (terms=None, *, n_units=None, bits_per_unit, dtype="complex128", file_identity="custom", source_hash="0000000000000000000000000000000000000000000000000000000000000000", kind="Custom"))]
+    #[allow(clippy::too_many_arguments)]
+    fn new(
+        terms: Option<&Bound<'_, PyAny>>,
+        n_units: Option<usize>,
+        bits_per_unit: usize,
+        dtype: &str,
+        file_identity: &str,
+        source_hash: &str,
+        kind: &str,
+    ) -> PyResult<Self> {
+        let mut out = Self::empty(
+            n_units.unwrap_or(0),
+            bits_per_unit,
+            dtype,
+            file_identity,
+            source_hash,
+            kind,
+        )?;
+        if let Some(terms) = terms {
+            let mapping = terms.cast::<PyDict>().map_err(|_| {
+                PyTypeError::new_err("terms must be a mapping from Term to coefficient")
+            })?;
+            for (key, value) in mapping.iter() {
+                let key = key.extract::<PyRef<crate::raw_basis::RawKey>>()?;
+                if out.n_units == 0 {
+                    out.n_units = key.n_units;
+                }
+                if key.n_units != out.n_units {
+                    return Err(PyValueError::new_err(
+                        "all terms must have the same n_units",
+                    ));
+                }
+                let words = normalize_runtime_key(&key.words, out.n_units, bits_per_unit)?;
+                let coefficient = value.extract::<Complex64>()?;
+                out.insert(words, coefficient)?;
+            }
+        }
+        Ok(out)
+    }
+
+    #[getter]
+    fn n_units(&self) -> usize {
+        self.n_units
+    }
+
+    #[getter]
+    fn dtype(&self) -> &str {
+        &self.dtype
+    }
+
+    fn __len__(&self) -> usize {
+        self.terms.len()
+    }
+
+    fn __getitem__(&self, term: PyRef<'_, crate::raw_basis::RawKey>) -> PyResult<Complex64> {
+        if self.n_units != 0 && term.n_units != self.n_units {
+            return Err(PyValueError::new_err(
+                "term n_units does not match term sum",
+            ));
+        }
+        let n_units = if self.n_units == 0 {
+            term.n_units
+        } else {
+            self.n_units
+        };
+        let words = normalize_runtime_key(&term.words, n_units, self.bits_per_unit)?;
+        self.terms
+            .iter()
+            .find(|(key, _)| *key == words)
+            .map(|(_, value)| *value)
+            .ok_or_else(|| pyo3::exceptions::PyKeyError::new_err("term is not present"))
+    }
+
+    fn __setitem__(
+        &mut self,
+        term: PyRef<'_, crate::raw_basis::RawKey>,
+        coefficient: Complex64,
+    ) -> PyResult<()> {
+        if self.n_units != 0 && term.n_units != self.n_units {
+            return Err(PyValueError::new_err(
+                "term n_units does not match term sum",
+            ));
+        }
+        let n_units = if self.n_units == 0 {
+            term.n_units
+        } else {
+            self.n_units
+        };
+        let words = normalize_runtime_key(&term.words, n_units, self.bits_per_unit)?;
+        self.n_units = n_units;
+        self.insert(words, coefficient)
+    }
+
+    fn add(
+        &mut self,
+        term: PyRef<'_, crate::raw_basis::RawKey>,
+        coefficient: Complex64,
+    ) -> PyResult<()> {
+        self.__setitem__(term, coefficient)
+    }
+
+    fn merge_from_file(&mut self, stream: &Bound<'_, PyAny>) -> PyResult<()> {
+        let iterator = stream.try_iter()?;
+        for row in iterator {
+            let row = row?;
+            let pair = row.cast::<PyTuple>()?;
+            let term = pair
+                .get_item(0)?
+                .extract::<PyRef<crate::raw_basis::RawKey>>()?;
+            let coefficient = pair.get_item(1)?.extract::<Complex64>()?;
+            self.__setitem__(term, coefficient)?;
+        }
+        Ok(())
+    }
+
+    fn items(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        let rows = PyList::empty(py);
+        for (words, coeff) in &self.terms {
+            let term = crate::raw_basis::RawKey::canonical(words.clone(), self.n_units);
+            rows.append((term, *coeff))?;
+        }
+        Ok(rows.into_any().unbind())
+    }
+
+    fn save(&self, path: &str) -> PyResult<()> {
+        let id = self.basis_id()?;
+        let n_bits = runtime_width(self.n_units, self.bits_per_unit)?;
+        let header = TermFileHeader {
+            id,
+            n_units: self.n_units as u64,
+            words_per_key: (n_bits.div_ceil(64).max(1)) as u32,
+            complex: self.dtype == "complex128",
+            n_terms: self.terms.len() as u64,
+            legacy: false,
+        };
+        let mut writer = TermFileWriter::create(path, &header)?;
+        for (words, coeff) in &self.terms {
+            let coefficient = if header.complex {
+                FileCoeff::Complex(*coeff)
+            } else {
+                FileCoeff::Real(coeff.re)
+            };
+            writer.write_term(&words[..header.words_per_key as usize], coefficient)?;
+        }
+        writer.finish()
+    }
+
+    #[staticmethod]
+    #[pyo3(signature = (path, *, bits_per_unit, file_identity, source_hash, kind))]
+    fn from_file(
+        path: &str,
+        bits_per_unit: usize,
+        file_identity: &str,
+        source_hash: &str,
+        kind: &str,
+    ) -> PyResult<Self> {
+        let mut identity = Self::empty(
+            1,
+            bits_per_unit,
+            "complex128",
+            file_identity,
+            source_hash,
+            kind,
+        )?;
+        let expected = identity.basis_id()?;
+        let mut reader = TermFileReader::open(path, &expected)?;
+        let n_units = reader.header.n_units as usize;
+        runtime_width(n_units, bits_per_unit)?;
+        identity.n_units = n_units;
+        identity.dtype = if reader.header.complex {
+            "complex128"
+        } else {
+            "float64"
+        }
+        .into();
+        while let Some((words, coeff)) = reader.next_term()? {
+            identity.terms.push((words, coeff.to_complex()));
+        }
+        Ok(identity)
+    }
+}
+
+/// Streaming reader for a basis-specific term file.
+#[pyo3_stub_gen::derive::gen_stub_pyclass]
+#[pyclass(module = "propaq._rust_core")]
+pub struct RuntimeTermStreamer {
+    reader: TermFileReader,
+}
+
+#[pyo3_stub_gen::derive::gen_stub_pymethods]
+#[pymethods]
+impl RuntimeTermStreamer {
+    #[staticmethod]
+    #[pyo3(signature = (path, *, bits_per_unit, file_identity, source_hash, kind))]
+    fn from_file(
+        path: &str,
+        bits_per_unit: usize,
+        file_identity: &str,
+        source_hash: &str,
+        kind: &str,
+    ) -> PyResult<Self> {
+        let id = runtime_file_id(bits_per_unit, source_hash, kind)?;
+        let reader = TermFileReader::open(path, &id)?;
+        runtime_width(reader.header.n_units as usize, bits_per_unit)?;
+        let _ = file_identity;
+        Ok(Self { reader })
+    }
+
+    fn __iter__(slf: PyRef<'_, Self>) -> PyRef<'_, Self> {
+        slf
+    }
+
+    fn __next__(
+        mut slf: PyRefMut<'_, Self>,
+    ) -> PyResult<Option<(crate::raw_basis::RawKey, Complex64)>> {
+        let Some((words, coefficient)) = slf.reader.next_term()? else {
+            return Ok(None);
+        };
+        let term = crate::raw_basis::RawKey::canonical(words, slf.reader.header.n_units as usize);
+        Ok(Some((term, coefficient.to_complex())))
+    }
+}
+
+fn runtime_file_id(bits_per_unit: usize, source_hash: &str, kind: &str) -> PyResult<BasisId> {
+    if bits_per_unit == 0 {
+        return Err(PyValueError::new_err("bits_per_unit must be positive"));
+    }
+    let mut id = BasisId::new(parse_kind(kind)?, bits_per_unit);
+    if source_hash.len() != 64 || !source_hash.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err(PyValueError::new_err(
+            "source_hash must be 64 hexadecimal characters",
+        ));
+    }
+    if &source_hash[..16] != "0000000000000000" {
+        id = id.with_hash(&source_hash[..16]);
+    }
+    Ok(id.normalized())
+}
+
+impl RuntimeTermSum {
+    fn empty(
+        n_units: usize,
+        bits_per_unit: usize,
+        dtype: &str,
+        file_identity: &str,
+        source_hash: &str,
+        kind: &str,
+    ) -> PyResult<Self> {
+        if bits_per_unit == 0 {
+            return Err(PyValueError::new_err("bits_per_unit must be positive"));
+        }
+        if n_units != 0 {
+            runtime_width(n_units, bits_per_unit)?;
+        }
+        if !matches!(dtype, "float64" | "float32" | "complex128") {
+            return Err(PyValueError::new_err(
+                "dtype must be float64, float32, or complex128",
+            ));
+        }
+        if source_hash.len() != 64 || !source_hash.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            return Err(PyValueError::new_err(
+                "source_hash must have 64 hexadecimal characters",
+            ));
+        }
+        Ok(Self {
+            terms: Vec::new(),
+            n_units,
+            bits_per_unit,
+            dtype: dtype.into(),
+            file_identity: file_identity.into(),
+            source_hash: source_hash.into(),
+            kind: kind.into(),
+        })
+    }
+
+    fn insert(&mut self, words: Vec<u64>, coeff: Complex64) -> PyResult<()> {
+        if self.dtype != "complex128" && coeff.im != 0.0 {
+            return Err(PyValueError::new_err(
+                "real coefficient storage cannot discard an imaginary component",
+            ));
+        }
+        let coeff = if self.dtype == "float32" {
+            Complex64::new(f64::from(coeff.re as f32), 0.0)
+        } else if self.dtype == "float64" {
+            Complex64::new(coeff.re, 0.0)
+        } else {
+            coeff
+        };
+        if let Some((_, value)) = self.terms.iter_mut().find(|(key, _)| *key == words) {
+            *value += coeff;
+        } else {
+            self.terms.push((words, coeff));
+        }
+        Ok(())
+    }
+
+    fn basis_id(&self) -> PyResult<BasisId> {
+        let kind = parse_kind(&self.kind)?;
+        let mut id = BasisId::new(kind, self.bits_per_unit);
+        let hash = self.source_hash.get(..16).unwrap_or("");
+        if hash != "0000000000000000" {
+            id = id.with_hash(hash);
+        }
+        Ok(id.normalized())
+    }
+}
+
+/// Universal propagator that binds a runtime descriptor for each system size.
+#[pyo3_stub_gen::derive::gen_stub_pyclass]
+#[pyclass(module = "propaq._rust_core")]
+pub struct RuntimePropagator {
+    inner: RunConfig,
+    compiled_basis: Option<Arc<CoreCompiledBasis>>,
+    compiled_owner: Option<Py<CompiledBasis>>,
+    symbolic: bool,
+    bounded_weight: bool,
+    last_result: Option<crate::results::PropagationResult>,
+}
+
+#[pyo3_stub_gen::derive::gen_stub_pymethods]
+#[pymethods]
+impl RuntimePropagator {
+    #[new]
+    #[pyo3(signature = (noise=None, truncation=None, n_threads=None, logger=None, pin_threads=true, progress_bar=false, progress_every=1, symbolic=false, bounded_weight=false))]
+    #[allow(clippy::too_many_arguments)]
+    fn new(
+        noise: Option<Py<PyAny>>,
+        truncation: Option<&Bound<'_, PyAny>>,
+        n_threads: Option<usize>,
+        logger: Option<Py<PyAny>>,
+        pin_threads: bool,
+        progress_bar: bool,
+        progress_every: usize,
+        symbolic: bool,
+        bounded_weight: bool,
+    ) -> PyResult<Self> {
+        let truncators = resolve_truncation(truncation)?;
+        if !symbolic {
+            reject_surrogate_only(&truncators)?;
+        }
+        Ok(Self {
+            inner: RunConfig::new(
+                noise,
+                truncators,
+                n_threads,
+                logger,
+                pin_threads,
+                progress_bar,
+                progress_every,
+            )?,
+            compiled_basis: None,
+            compiled_owner: None,
+            symbolic,
+            bounded_weight,
+            last_result: None,
+        })
+    }
+
+    fn _set_compiled_basis(&mut self, basis: Py<CompiledBasis>, py: Python<'_>) -> PyResult<()> {
+        let descriptor = basis.bind(py).borrow();
+        self.compiled_basis = Some(descriptor.core());
+        self.compiled_owner = Some(basis);
+        Ok(())
+    }
+
+    #[pyo3(signature = (address, words, n_units, max_branches, owner, batch_size=256))]
+    fn _set_batch_kernel(
+        &mut self,
+        address: usize,
+        words: usize,
+        n_units: usize,
+        max_branches: usize,
+        owner: Py<PyAny>,
+        batch_size: usize,
+    ) -> PyResult<()> {
+        self.inner
+            .set_batch_kernel(address, words, n_units, max_branches, owner, batch_size)
+    }
+
+    #[getter]
+    fn noise(&self, py: Python<'_>) -> Option<Py<PyAny>> {
+        self.inner.noise.as_ref().map(|value| value.clone_ref(py))
+    }
+
+    fn set_noise(&mut self, noise: Option<Py<PyAny>>) {
+        self.inner.noise = noise;
+    }
+
+    #[getter]
+    fn truncators(&self, py: Python<'_>) -> PyResult<Vec<Py<PyAny>>> {
+        self.inner
+            .truncators
+            .iter()
+            .map(|t| t.to_object(py))
+            .collect()
+    }
+
+    fn set_truncation(&mut self, truncation: Option<&Bound<'_, PyAny>>) -> PyResult<()> {
+        let truncators = resolve_truncation(truncation)?;
+        if !self.symbolic {
+            reject_surrogate_only(&truncators)?;
+        }
+        self.inner.truncators = truncators;
+        Ok(())
+    }
+
+    fn propagate(
+        &mut self,
+        py: Python<'_>,
+        terms: PyRef<'_, RuntimeTermSum>,
+        circuit: &Bound<'_, PyAny>,
+        filename: Option<String>,
+    ) -> PyResult<Py<RuntimeTermSum>> {
+        let result = self.run(py, &terms, circuit, None, false, true)?;
+        let (out, gates, phases) = result;
+        crate::propagation::write_gate_log(
+            self.inner.log_filename.as_deref(),
+            self.inner.log_every,
+            &resolve_config(&self.inner.truncators),
+            &gates,
+            &phases,
+        )?;
+        if let Some(path) = filename {
+            out.save(&path)?;
+        }
+        Py::new(py, out)
+    }
+
+    fn expectation_value(
+        &mut self,
+        py: Python<'_>,
+        terms: PyRef<'_, RuntimeTermSum>,
+        circuit: &Bound<'_, PyAny>,
+        initial_state: Option<&Bound<'_, PyAny>>,
+        filename: Option<String>,
+    ) -> PyResult<crate::results::PropagationResult> {
+        self.last_result = None;
+        if self.symbolic {
+            return Err(PyValueError::new_err(
+                "symbolic runtime expectation is not available through this entry point",
+            ));
+        }
+        let n_bits = terms.n_units
+            * self
+                .compiled_basis
+                .as_ref()
+                .map_or(terms.bits_per_unit, |basis| basis.state_bits_per_unit());
+        let state = match initial_state {
+            Some(value) => crate::helpers::pyint_to_bitset(value, n_bits)?,
+            None => Bitset::zero(),
+        };
+        let (out, gates, phases) =
+            self.run(py, &terms, circuit, Some(&state), true, filename.is_some())?;
+        crate::propagation::write_gate_log(
+            self.inner.log_filename.as_deref(),
+            self.inner.log_every,
+            &resolve_config(&self.inner.truncators),
+            &gates,
+            &phases,
+        )?;
+        if let Some(path) = filename {
+            out.save(&path)?;
+        }
+        // The run result is stored by run() for the expectation path.
+        self.last_result.take().ok_or_else(|| {
+            pyo3::exceptions::PyRuntimeError::new_err("expectation result was not produced")
+        })
+    }
+
+    #[cfg(feature = "surrogate")]
+    fn build(
+        &self,
+        py: Python<'_>,
+        terms: PyRef<'_, RuntimeTermSum>,
+        n_units: usize,
+        circuit: &Bound<'_, PyAny>,
+        initial_state: Option<&Bound<'_, PyAny>>,
+    ) -> PyResult<crate::surrogate::general::ActionModel> {
+        if !self.symbolic {
+            return Err(PyValueError::new_err(
+                "build requires a symbolic propagator",
+            ));
+        }
+        let descriptor = self.compiled_basis.as_ref().ok_or_else(|| {
+            PyValueError::new_err("compiled basis descriptor must be installed before a run")
+        })?;
+        if n_units != terms.n_units
+            || descriptor.n_units() != n_units
+            || descriptor.bits_per_unit() != terms.bits_per_unit
+        {
+            return Err(PyValueError::new_err(
+                "compiled basis descriptor does not match term width",
+            ));
+        }
+        let state_bits = runtime_width(n_units, descriptor.state_bits_per_unit())?;
+        let state = match initial_state {
+            Some(value) => crate::helpers::pyint_to_bitset(value, state_bits)?,
+            None => Bitset::zero(),
+        };
+        let layers = parse_symbolic_layers(py, circuit, n_units, terms.bits_per_unit)?;
+        let n_params: usize = circuit.getattr("n_params")?.extract()?;
+        crate::lowering::validate_parameters(&layers, n_params)?;
+        let observable = terms.terms.clone();
+        let cfg = resolve_config(&self.inner.truncators);
+        let noise_obj = self.inner.noise.as_ref().map(|n| n.bind(py));
+        let noise = if self.bounded_weight {
+            crate::noise_resolver::resolve_noise(noise_obj, n_units, descriptor.kind())?
+        } else {
+            crate::noise_resolver::resolve_action_noise(noise_obj, n_units, descriptor.kind())?
+        };
+        let progress = Progress::new(
+            py,
+            self.inner.progress_bar,
+            layers.iter().map(Vec::len).sum(),
+            self.inner.progress_every,
+        )?;
+        let basis = descriptor.clone();
+        let bits = runtime_width(n_units, terms.bits_per_unit)?;
+        let pool = Arc::clone(&self.inner.pool);
+        let partitions = pool.current_num_threads().max(1);
+        let output = py.detach(|| {
+            pool.install(|| {
+                propaq_surrogate::general::build_runtime(
+                    &observable,
+                    &layers,
+                    n_units,
+                    bits,
+                    partitions,
+                    &cfg,
+                    state.as_words(),
+                    n_params,
+                    noise.as_ref(),
+                    progress
+                        .as_ref()
+                        .map(|p| p as &dyn propaq_core::engine::progress::Progress),
+                    basis,
+                )
+            })
+        });
+        if let Some(progress) = progress.as_ref() {
+            progress.close();
+        }
+        let output = output
+            .map_err(crate::error::into_py)?
+            .ok_or_else(|| PyValueError::new_err("basis size exceeds the backend width"))?;
+        crate::surrogate::logging::write_merge_log(
+            self.inner.log_filename.as_deref(),
+            self.inner.log_every,
+            &output.gates,
+            &output.merges,
+            &output.phases,
+        )?;
+        Ok(crate::surrogate::general::ActionModel {
+            inner: output.model,
+        })
+    }
+}
+
+impl RuntimePropagator {
+    fn run(
+        &mut self,
+        py: Python<'_>,
+        terms: &RuntimeTermSum,
+        circuit: &Bound<'_, PyAny>,
+        state: Option<&Bitset>,
+        collect_counts: bool,
+        want_terms: bool,
+    ) -> PyResult<(
+        RuntimeTermSum,
+        Vec<propaq_core::engine::run::GateRecord>,
+        propaq_core::engine::distributed::PhaseStats,
+    )> {
+        let descriptor = self.compiled_basis.as_ref().ok_or_else(|| {
+            PyValueError::new_err("compiled basis descriptor must be installed before a run")
+        })?;
+        if descriptor.n_units() != terms.n_units
+            || descriptor.bits_per_unit() != terms.bits_per_unit
+        {
+            return Err(PyValueError::new_err(
+                "compiled basis descriptor does not match term width",
+            ));
+        }
+        if self.symbolic {
+            return Err(PyValueError::new_err(
+                "symbolic runtime propagation is not ready",
+            ));
+        }
+        match terms.dtype.as_str() {
+            "float64" => {
+                self.run_typed::<f64>(py, terms, circuit, state, collect_counts, want_terms)
+            }
+            "float32" => {
+                self.run_typed::<f32>(py, terms, circuit, state, collect_counts, want_terms)
+            }
+            "complex128" => {
+                self.run_typed::<Complex64>(py, terms, circuit, state, collect_counts, want_terms)
+            }
+            _ => unreachable!(),
+        }
+    }
+
+    fn run_typed<C>(
+        &mut self,
+        py: Python<'_>,
+        terms: &RuntimeTermSum,
+        circuit: &Bound<'_, PyAny>,
+        state: Option<&Bitset>,
+        collect_counts: bool,
+        want_terms: bool,
+    ) -> PyResult<(
+        RuntimeTermSum,
+        Vec<propaq_core::engine::run::GateRecord>,
+        propaq_core::engine::distributed::PhaseStats,
+    )>
+    where
+        C: StoreCoeff<GateParam = f64>,
+    {
+        let descriptor = self
+            .compiled_basis
+            .as_ref()
+            .expect("checked runtime descriptor");
+        let basis_kind = descriptor.kind();
+        let gates = parse_layers::<C>(py, circuit, terms.n_units, terms.bits_per_unit)?;
+        let observable: Vec<_> = terms
+            .terms
+            .iter()
+            .map(|(key, coeff)| (key.clone(), C::from_complex(*coeff)))
+            .collect();
+        let cfg = resolve_config(&self.inner.truncators);
+        let mut cutoff = EmitCutoff::from(&cfg);
+        cutoff.runtime_basis = Some(descriptor.clone());
+        cutoff.batch_kernel = self.inner.batch_kernel.clone();
+        let noise_obj = self.inner.noise.as_ref().map(|n| n.bind(py));
+        let noise = if self.bounded_weight {
+            crate::noise_resolver::resolve_noise(noise_obj, terms.n_units, basis_kind)?
+        } else {
+            crate::noise_resolver::resolve_action_noise(noise_obj, terms.n_units, basis_kind)?
+        };
+        let bits = runtime_width(terms.n_units, terms.bits_per_unit)?;
+        let runner = runner_for::<RuntimeBasis, C>(bits)
+            .ok_or_else(|| PyValueError::new_err("basis size exceeds the backend width"))?;
+        let total_gates = gates.iter().map(Vec::len).sum();
+        let progress = Progress::new(
+            py,
+            self.inner.progress_bar,
+            total_gates,
+            self.inner.progress_every,
+        )?;
+        let inputs = RunInputs {
+            observable: &observable,
+            layers: &gates,
+            n_units: terms.n_units,
+            partitions: self.inner.pool.current_num_threads().max(1),
+            cutoff: &cutoff,
+            noise: noise.as_ref(),
+            collect_counts,
+            diag_state: state.map(Bitset::as_words),
+            want_terms,
+            log_gates: self.inner.log_filename.is_some(),
+            progress: progress
+                .as_ref()
+                .map(|p| p as &dyn propaq_core::engine::progress::Progress),
+        };
+        let pool = Arc::clone(&self.inner.pool);
+        let output = py.detach(|| pool.install(|| runner(&inputs)));
+        if let Some(progress) = progress.as_ref() {
+            progress.close();
+        }
+        let output = output.map_err(crate::error::into_py)?;
+        if collect_counts {
+            self.last_result = Some(output.result.into());
+        }
+        let mut out = RuntimeTermSum::empty(
+            terms.n_units,
+            terms.bits_per_unit,
+            &terms.dtype,
+            &terms.file_identity,
+            &terms.source_hash,
+            &terms.kind,
+        )?;
+        if let Some(rows) = output.terms {
+            for (key, coeff) in rows {
+                out.insert(key, coeff.to_complex())?;
+            }
+        }
+        Ok((out, output.gates, output.phases))
+    }
+}
+
+fn parse_kind(name: &str) -> PyResult<BasisKind> {
+    match name {
+        "Pauli" => Ok(BasisKind::Pauli),
+        "Majorana" => Ok(BasisKind::Majorana),
+        "Custom" => Ok(BasisKind::Custom),
+        _ => Err(PyValueError::new_err("unknown compiled basis kind")),
+    }
+}
+
+fn parse_layers<C>(
+    py: Python<'_>,
+    circuit: &Bound<'_, PyAny>,
+    n_units: usize,
+    bits_per_unit: usize,
+) -> PyResult<Vec<Vec<RunGate<C>>>>
+where
+    C: StoreCoeff<GateParam = f64>,
+{
+    let layers: Vec<Vec<Py<PyAny>>> = circuit.getattr("layers")?.extract()?;
+    let mut out = Vec::with_capacity(layers.len());
+    for layer in layers.iter().rev() {
+        let mut gates = Vec::with_capacity(layer.len());
+        for object in layer.iter().rev() {
+            let gate = object.bind(py);
+            let term = gate.getattr("generator")?;
+            let term = term.extract::<PyRef<crate::raw_basis::RawKey>>()?;
+            if term.n_units != n_units {
+                return Err(PyValueError::new_err(
+                    "generator n_units does not match observable",
+                ));
+            }
+            let generator = normalize_runtime_key(&term.words, n_units, bits_per_unit)?;
+            let angle = gate.getattr("angle")?.extract::<f64>()?;
+            if !angle.is_finite() {
+                return Err(PyValueError::new_err("gate angle must be finite"));
+            }
+            let phase = crate::run::extract_generator_phase(gate)?;
+            let qiskit_gate_idx = gate
+                .getattr("qiskit_gate_idx")
+                .ok()
+                .and_then(|value| value.extract::<Option<usize>>().ok())
+                .flatten();
+            gates.push(RunGate {
+                generator,
+                generator_phase: phase,
+                angle,
+                qiskit_gate_idx,
+            });
+        }
+        out.push(gates);
+    }
+    Ok(out)
+}
+
+#[cfg(feature = "surrogate")]
+fn parse_symbolic_layers(
+    py: Python<'_>,
+    circuit: &Bound<'_, PyAny>,
+    n_units: usize,
+    bits_per_unit: usize,
+) -> PyResult<Vec<Vec<RunGate<propaq_surrogate::general::Coefficient>>>> {
+    use propaq_surrogate::GateParam;
+
+    let layers: Vec<Vec<Py<PyAny>>> = circuit.getattr("layers")?.extract()?;
+    let mut out = Vec::with_capacity(layers.len());
+    for layer in layers.iter().rev() {
+        let mut gates = Vec::with_capacity(layer.len());
+        for object in layer.iter().rev() {
+            let gate = object.bind(py);
+            let raw_term = gate.getattr("generator")?;
+            let term = raw_term.extract::<PyRef<crate::raw_basis::RawKey>>()?;
+            if term.n_units != n_units {
+                return Err(PyValueError::new_err(
+                    "generator n_units does not match observable",
+                ));
+            }
+            let generator = normalize_runtime_key(&term.words, n_units, bits_per_unit)?;
+            let param = gate.getattr("param_index")?.extract::<Option<u32>>()?;
+            let angle = match param {
+                Some(param) => GateParam::Symbolic { param },
+                None => {
+                    let angle = gate.getattr("angle")?.extract::<f64>()?;
+                    if !angle.is_finite() {
+                        return Err(PyValueError::new_err("fixed angles must be finite"));
+                    }
+                    GateParam::Numeric { angle }
+                }
+            };
+            let qiskit_gate_idx = gate
+                .getattr("qiskit_gate_idx")
+                .ok()
+                .and_then(|value| value.extract::<Option<usize>>().ok())
+                .flatten();
+            gates.push(RunGate {
+                generator,
+                generator_phase: crate::run::extract_generator_phase(gate)?,
+                angle,
+                qiskit_gate_idx,
+            });
+        }
+        out.push(gates);
+    }
+    Ok(out)
+}

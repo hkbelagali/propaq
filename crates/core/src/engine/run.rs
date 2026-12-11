@@ -171,6 +171,8 @@ impl<C: CoeffRepr> GateHook<C> for NoHook {
 /// Noise kernel of one layer: the factor of a term is the table entry of its `noise_key`.
 struct KeyedKernel<A, const W: usize> {
     table: KeyTable,
+    runtime_basis: Option<std::sync::Arc<crate::algebra::compiled::CompiledBasis>>,
+    runtime_query_failed: std::sync::Arc<std::sync::atomic::AtomicBool>,
     _basis: std::marker::PhantomData<fn() -> A>,
 }
 
@@ -182,7 +184,54 @@ impl<A: Basis<W>, const W: usize> NoiseKernel for KeyedKernel<A, W> {
     #[inline]
     fn factor(&self, term: TermView<'_>) -> f64 {
         let key = key_from_words::<W>(term.words);
-        self.table.get(A::noise_key(&key, term.n_units))
+        let noise_key = if let Some(basis) = &self.runtime_basis {
+            basis
+                .integer_query_batch(term.words, 1, true)
+                .map(|keys| keys[0])
+                .unwrap_or_else(|_| {
+                    self.runtime_query_failed
+                        .store(true, std::sync::atomic::Ordering::Relaxed);
+                    0
+                })
+        } else {
+            A::noise_key(&key, term.n_units)
+        };
+        self.table.get(noise_key)
+    }
+
+    fn factor_batch(
+        &self,
+        basis_kind: crate::algebra::basis::BasisKind,
+        words: &[u64],
+        stride: usize,
+        weights: &[u32],
+        n_units: usize,
+        layer: LayerContext,
+        out: &mut [f64],
+    ) {
+        if let Some(basis) = &self.runtime_basis {
+            match basis.integer_query_batch(words, out.len(), true) {
+                Ok(keys) => out
+                    .iter_mut()
+                    .zip(keys)
+                    .for_each(|(output, key)| *output = self.table.get(key)),
+                Err(_) => {
+                    self.runtime_query_failed
+                        .store(true, std::sync::atomic::Ordering::Relaxed);
+                    out.fill(0.0);
+                }
+            }
+        } else {
+            for i in 0..out.len() {
+                out[i] = self.factor(TermView {
+                    basis_kind,
+                    words: &words[i * stride..(i + 1) * stride],
+                    n_units,
+                    weight: weights[i],
+                    layer,
+                });
+            }
+        }
     }
 }
 
@@ -214,19 +263,70 @@ where
     } else {
         inp.cutoff.clone()
     };
-    if matches!(noise, Some(ResolvedNoise::BasisAction(_))) && !A::HAS_NOISE_ACTION {
+    if cutoff.runtime_basis.is_none()
+        && matches!(noise, Some(ResolvedNoise::BasisAction(_)))
+        && !A::HAS_NOISE_ACTION
+    {
         return Err(runtime_err("this basis has no compiled noise method"));
     }
-    if matches!(noise, Some(ResolvedNoise::KeyTable(_))) && !<A as Basis<W>>::HAS_NOISE_KEY {
+    if cutoff.runtime_basis.is_none()
+        && matches!(noise, Some(ResolvedNoise::KeyTable(_)))
+        && !<A as Basis<W>>::HAS_NOISE_KEY
+    {
         return Err(runtime_err(
             "this basis has no noise_key program, so a KeyedNoiseModel cannot apply",
         ));
     }
     let n_layers = inp.layers.len() as u32;
-    let key_bits = A::BITS_PER_UNIT.saturating_mul(n_units).min(W * 64);
+    if let Some(basis) = cutoff.runtime_basis.as_ref() {
+        if basis.n_units() != n_units
+            || basis.word_count() != W
+            || basis.bits_per_unit() == 0
+            || (C::SYMBOLIC_ACTION && basis.symbolic_action.is_none())
+            || (!C::SYMBOLIC_ACTION
+                && basis.dynamic_action.is_none()
+                && basis.fixed_action.is_none())
+        {
+            return Err(runtime_err(
+                "compiled basis descriptor does not match this run",
+            ));
+        }
+        if matches!(noise, Some(ResolvedNoise::BasisAction(_)))
+            && !basis.has_flag(crate::algebra::compiled::FLAG_HAS_NOISE_ACTION)
+        {
+            return Err(runtime_err("compiled basis has no noise action"));
+        }
+        if matches!(noise, Some(ResolvedNoise::KeyTable(_)))
+            && (!basis.has_flag(crate::algebra::compiled::FLAG_HAS_NOISE_KEY)
+                || basis.noise_key.is_none())
+        {
+            return Err(runtime_err("compiled basis has no noise_key query"));
+        }
+        if cutoff.use_keep
+            && basis.has_flag(crate::algebra::compiled::FLAG_HAS_KEEP)
+            && basis.keep.is_none()
+        {
+            return Err(runtime_err("compiled basis has no keep query"));
+        }
+        if cutoff.max_weight.is_some() && basis.weight.is_none() {
+            return Err(runtime_err("compiled basis has no weight query"));
+        }
+    }
+    let key_bits = cutoff
+        .runtime_basis
+        .as_ref()
+        .map_or_else(
+            || A::BITS_PER_UNIT.saturating_mul(n_units),
+            |basis| basis.bits_per_unit().saturating_mul(n_units),
+        )
+        .min(W * 64);
     let position_bound = if cutoff.min_terms.is_none() {
         cutoff.max_weight.and_then(|weight| {
-            A::MAX_POSITIONS_PER_WEIGHT
+            cutoff
+                .runtime_basis
+                .as_ref()
+                .and_then(|basis| basis.max_positions_per_weight())
+                .or(A::MAX_POSITIONS_PER_WEIGHT)
                 .map(|scale| scale.saturating_mul(weight as usize).min(key_bits))
         })
     } else {
@@ -238,21 +338,56 @@ where
     let adaptive_width = position_bound.is_none();
     let mut op: PartitionedTermSum<C, P, W> =
         PartitionedTermSum::with_inline_positions(n_units, inp.partitions, inline_positions);
+    op.set_runtime_basis(
+        cutoff.runtime_basis.clone(),
+        cutoff.runtime_query_failed.clone(),
+    );
 
     // Clifford frames only exist for the +-1 class.
-    if !<A as Basis<W>>::SUPPORTS_FRAME
-        || <A as Basis<W>>::HAS_ACTION
-        || <A as Basis<W>>::HAS_KEEP
+    let supports_frame = cutoff.runtime_basis.as_ref().map_or(
+        <A as Basis<W>>::SUPPORTS_FRAME
+            && !<A as Basis<W>>::HAS_ACTION
+            && !<A as Basis<W>>::HAS_KEEP,
+        |basis| {
+            basis.has_flag(crate::algebra::compiled::FLAG_SUPPORTS_FRAME)
+                && !basis.has_flag(crate::algebra::compiled::FLAG_HAS_KEEP)
+        },
+    );
+    if !supports_frame
         || cutoff.depends_on_key()
         || noise.is_some_and(ResolvedNoise::depends_on_key)
     {
         op.set_defer_cliffords(false);
     }
-    for (words, coeff) in inp.observable {
-        let (key, c) = (
-            A::canonical_key(&key_from_words::<W>(words), n_units),
-            coeff.clone(),
-        );
+    let runtime_canonical = if let Some(basis) = cutoff.runtime_basis.as_ref() {
+        let mut keys = Vec::with_capacity(inp.observable.len() * W);
+        for (words, _) in inp.observable {
+            keys.extend_from_slice(key_from_words::<W>(words).words());
+        }
+        if basis.canonical.is_some() {
+            Some(
+                basis
+                    .canonical_batch(&keys, inp.observable.len())
+                    .map_err(runtime_err)?,
+            )
+        } else {
+            Some(keys)
+        }
+    } else {
+        None
+    };
+    for (i, (words, coeff)) in inp.observable.iter().enumerate() {
+        let key = if let Some(canonical) = runtime_canonical.as_ref() {
+            let start = i * W;
+            BasisString::from_words(
+                canonical[start..start + W]
+                    .try_into()
+                    .expect("fixed runtime key width"),
+            )
+        } else {
+            A::canonical_key(&key_from_words::<W>(words), n_units)
+        };
+        let c = coeff.clone();
         if !c.is_nonzero() {
             continue;
         }
@@ -300,7 +435,10 @@ where
                 ResolvedNoise::LayeredWeightTable(kernel) => {
                     retabulate(
                         kernel.as_ref(),
-                        A::KIND,
+                        cutoff
+                            .runtime_basis
+                            .as_ref()
+                            .map_or(A::KIND, |basis| basis.kind()),
                         n_units,
                         cutoff.layer,
                         &mut layer_table,
@@ -315,6 +453,8 @@ where
                 ResolvedNoise::KeyTable(model) => {
                     let kernel = KeyedKernel::<A, W> {
                         table: model.table_for(layer_idx),
+                        runtime_basis: cutoff.runtime_basis.clone(),
+                        runtime_query_failed: cutoff.runtime_query_failed.clone(),
                         _basis: std::marker::PhantomData,
                     };
                     op.scale_by_key::<A>(&kernel, cutoff.layer);
@@ -344,10 +484,20 @@ where
             op.repack_if_overflowing(OVERFLOW_REPACK_THRESHOLD);
         }
         for gate in layer {
-            if gate.generator_phase != num_complex::Complex64::new(1.0, 0.0)
+            if cutoff.runtime_basis.is_none()
+                && gate.generator_phase != num_complex::Complex64::new(1.0, 0.0)
                 && !A::HAS_GENERATOR_PHASE
             {
                 return Err(runtime_err("this basis does not accept generator_phase"));
+            }
+            if let Some(basis) = cutoff.runtime_basis.as_ref() {
+                if gate.generator_phase != num_complex::Complex64::new(1.0, 0.0)
+                    && !basis.has_flag(crate::algebra::compiled::FLAG_HAS_GENERATOR_PHASE)
+                {
+                    return Err(runtime_err(
+                        "compiled basis does not accept generator_phase",
+                    ));
+                }
             }
             let gen: BasisString<W> = key_from_words::<W>(&gate.generator);
             let (before, declined_before, l1_before, t0) = if inp.log_gates {
@@ -429,6 +579,12 @@ where
         .map_or(num_complex::Complex64::new(0.0, 0.0), |f| {
             op.expectation_complex::<A>(f)
         });
+    if cutoff
+        .runtime_query_failed
+        .load(std::sync::atomic::Ordering::Relaxed)
+    {
+        return Err(Error::Runtime("compiled basis query failed".into()));
+    }
     if A::HAS_ACTION && value.im.abs() > 1e-9 * value.re.abs().max(1.0) {
         return Err(Error::Value(
             "expectation_value requires a real expectation; use propagate() for a complex observable".into(),

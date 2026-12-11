@@ -67,36 +67,16 @@ class Propagator:
     @property
     def truncators(self):
         """Public truncator specifications used by cutoff extrapolators."""
-        from propaq.truncation import CoefficientTruncator, TermBudget, WeightTruncator
+        from propaq.propagators._policies import public_truncators
 
-        value = self._truncation
-        if value is None:
-            return []
-        if isinstance(value, list | tuple):
-            return list(value)
-        if type(value).__name__ == "TruncationPolicy":
-            value = {
-                "weight": value.weight_cutoff,
-                "coefficient": value.coeff_cutoff,
-                "min_terms": value.min_terms,
-            }
-        if isinstance(value, dict):
-            classes = {
-                "weight": WeightTruncator,
-                "coefficient": CoefficientTruncator,
-                "min_terms": TermBudget,
-            }
-            return [
-                cls(value[name]) for name, cls in classes.items() if value.get(name) is not None
-            ]
-        return [value]
+        return public_truncators(self._truncation)
 
-    def _inputs(self, observable, circuit):
+    def _inputs(self, observable, circuit, *, dtype=None):
         observable = Expansion(observable)
         if observable.basis is not self.basis:
             raise ValueError("observable must belong to the propagator's basis")
         gates = lower_circuit(circuit, self.basis, self.module, observable.n_units)
-        dtype = storage_dtype(observable, self.dtype)
+        dtype = storage_dtype(observable, self.dtype or dtype)
         return (
             observable,
             to_backend(observable, self.module, dtype=dtype),

@@ -110,6 +110,7 @@ pub use propaq_core::policy::noise::{KeyTable, KeyedFactors};
 /// Arguments:
 ///     factors: Mapping from noise key (int) to a factor or a list of factors.
 ///     default: Factor for a key that is not in `factors`. Default 1.0.
+#[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(subclass, module = "propaq._rust_core")]
 #[derive(Clone)]
 pub struct KeyedNoiseModel {
@@ -131,6 +132,7 @@ fn factor_list(value: &Bound<'_, PyAny>) -> PyResult<Vec<f64>> {
     Ok(list)
 }
 
+#[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl KeyedNoiseModel {
     #[new]

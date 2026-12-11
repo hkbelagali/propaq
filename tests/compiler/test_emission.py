@@ -9,7 +9,7 @@ from propaq import Circuit, Pauli, Propagator, Rotation
 
 class Scaled(Pauli):
     def conjugate(self, generator, angle):
-        return angle * self
+        return (1e308 * angle) * self
 
 
 class Repeated(Pauli):
@@ -18,10 +18,10 @@ class Repeated(Pauli):
 
 
 @pytest.mark.parametrize("dtype", ["float32", "float64"])
-def test_real_infinite_factor_does_not_acquire_an_imaginary_component(dtype):
+def test_real_overflow_does_not_acquire_an_imaginary_component(dtype):
     prop = Propagator(basis=Scaled, dtype=dtype, n_threads=1, pin_threads=False)
     term = Scaled(2, n_units=1)
-    result = prop.propagate(term, Circuit([Rotation(Scaled(0, n_units=1), math.inf)]))
+    result = prop.propagate(term, Circuit([Rotation(Scaled(0, n_units=1), 2.0)]))
     assert result.terms[term].real == math.inf
     assert result.terms[term].imag == 0
 

@@ -1,35 +1,32 @@
-"""Lower algebra returns into streaming term emission."""
+"""Lower expansion returns into explicit streaming emission terminators."""
 
-from dataclasses import dataclass
+from xdsl.dialects.builtin import FunctionType, UnitAttr
+from xdsl.dialects.func import FuncOp
 
-from propaq.compiler.ir import Function, Kind, Statement
-
-
-@dataclass(frozen=True)
-class Kernel:
-    """A compiled algebra method with expansion returns lowered to emissions."""
-
-    name: str
-    arguments: tuple
-    body: tuple
+from propaq.compiler.dialects import EXPANSION, result_type
+from propaq.compiler.dialects.ops import EmitOp, ReturnOp
 
 
-def _lower_body(body):
-    result = []
-    for statement in body:
-        result.append(
-            Statement(
-                "emit_return" if statement.op == "return" else statement.op,
-                statement.value,
-                _lower_body(statement.body),
-                _lower_body(statement.otherwise),
-            )
-        )
-    return tuple(result)
-
-
-def lower(function: Function) -> Kernel:
-    """Replace expansion-valued returns with streaming output instructions."""
-    if function.result != Kind.EXPANSION:
+def lower(function: FuncOp) -> FuncOp:
+    """Return a cloned function with expansion returns changed to emit terminators."""
+    if result_type(function) != EXPANSION:
         raise TypeError("only expansion-valued functions lower to action kernels")
-    return Kernel(function.name, function.arguments, _lower_body(function.body))
+    lowered = function.clone()
+
+    def transform(block):
+        for op in tuple(block.ops):
+            if isinstance(op, ReturnOp):
+                replacement = EmitOp.create(operands=list(op.values), location=op.location)
+                block.insert_op_before(replacement, op)
+                block.erase_op(op)
+            for region in op.regions:
+                for child in region.blocks:
+                    transform(child)
+
+    transform(lowered.body.block)
+    lowered.properties["function_type"] = FunctionType.from_lists(
+        [arg.type for arg in lowered.args], []
+    )
+    lowered.attributes["propaq.kernel"] = UnitAttr()
+    lowered.verify()
+    return lowered

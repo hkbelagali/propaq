@@ -5,7 +5,6 @@ import random
 import pytest
 
 from propaq import Circuit, Expansion, Majorana, Pauli, Propagator, Rotation
-from propaq.compiler.codegen.rust import _expression, emit_rust
 from propaq.compiler.passes.analysis import unchanged_fold
 from propaq.compiler.passes.fold import linear_mask
 
@@ -28,16 +27,17 @@ class UnsupportedStride(Pauli):
 @pytest.mark.parametrize("basis", [Pauli, Majorana, PrefixFold, SlicePrefix])
 def test_linear_masks_do_not_probe_individual_bits(basis):
     algebra = basis.ir()
-    assert linear_mask(algebra, unchanged_fold(algebra), _expression) is not None
-    assert "for bit in 0.." not in emit_rust(algebra)
+    mask = linear_mask(algebra, unchanged_fold(algebra))
+    assert mask is not None
+    mask.verify()
+    assert not any(op.name == "propaq.loop" for op in mask.walk())
 
 
 def test_unsupported_transposes_retain_the_proven_probe_fallback():
     algebra = UnsupportedStride.ir()
     predicate = unchanged_fold(algebra)
     assert predicate is not None
-    assert linear_mask(algebra, predicate, _expression) is None
-    assert "for bit in 0.." in emit_rust(algebra)
+    assert linear_mask(algebra, predicate) is None
 
 
 @pytest.mark.parametrize("basis", [PrefixFold, SlicePrefix, UnsupportedStride])

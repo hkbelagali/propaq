@@ -25,6 +25,9 @@ pub struct RunConfig {
     pub progress_bar: bool,
     /// Gates between bar ticks.
     pub progress_every: usize,
+    /// Optional compiled LLVM action and its JIT lifetime owner.
+    pub batch_kernel: Option<Arc<propaq_core::engine::partition::BatchKernel>>,
+    pub batch_owner: Option<Py<PyAny>>,
 }
 
 impl RunConfig {
@@ -72,6 +75,46 @@ impl RunConfig {
             log_every,
             progress_bar,
             progress_every: progress_every.max(1),
+            batch_kernel: None,
+            batch_owner: None,
         })
+    }
+
+    pub fn set_batch_kernel(
+        &mut self,
+        address: usize,
+        words: usize,
+        n_units: usize,
+        max_branches: usize,
+        owner: Py<PyAny>,
+        batch_size: usize,
+    ) -> PyResult<()> {
+        if address == 0
+            || !address.is_multiple_of(std::mem::align_of::<usize>())
+            || !matches!(words, 1 | 2 | 4 | 8 | 16 | 32 | 64)
+            || n_units == 0
+            || max_branches == 0
+            || max_branches > 32
+            || batch_size == 0
+            || batch_size > 1_024
+        {
+            return Err(pyo3::exceptions::PyValueError::new_err(
+                "invalid LLVM batch kernel metadata",
+            ));
+        }
+        // SAFETY: the supported caller is LLVMPropagator, which supplies the
+        // address and ABI metadata from its CompiledBatch and retains that
+        // batch as `batch_owner` for the lifetime of this configuration.
+        self.batch_kernel = Some(Arc::new(unsafe {
+            propaq_core::engine::partition::BatchKernel::new(
+                address,
+                words,
+                n_units,
+                max_branches,
+                batch_size,
+            )
+        }));
+        self.batch_owner = Some(owner);
+        Ok(())
     }
 }

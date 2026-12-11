@@ -1,1 +1,1 @@
-"""Numerical and symbolic Rust code generation."""
+"""LLVM lowering for numerical and symbolic basis programs."""

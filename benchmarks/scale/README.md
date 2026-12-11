@@ -1,4 +1,14 @@
-# Scale benchmark
+# Scale benchmarks
+
+The current compiler uses LLVM for every propagator. For an independent compiler
+comparison, use `benchmarks/bench_llvm.py --baseline-python OLD_PYTHON` with a
+preserved previous compiler environment. Match release flags, affinity, and
+worker counts, and run under `scripts/memory_guard.py`.
+
+The older matrix below retains its implementation selector names for comparing
+historical checkouts. On the current checkout, `specialized` selects the named
+Python wrappers over LLVM; it does not select a native Rust propagation algebra.
+
 
     <venv>/bin/python benchmarks/scale/bench_compare.py BASELINE_VENV CANDIDATE_VENV [--out PREFIX]
 
@@ -54,3 +64,22 @@ Add `--clifford-frame` to either action benchmark to select the checked rotation
 adapter for the candidate. The default random angles measure its ordinary
 rotation path; they do not measure Clifford deferral speedups. Native wrappers
 and this adapter use algebra generated from the same Python IR definitions.
+
+To measure a compiler migration independently of the native/general-action
+choice, select matching implementations from two checkouts:
+
+    python benchmarks/scale/compare_actions.py OLD_PYTHON NEW_PYTHON --baseline-source OLD_CHECKOUT --candidate-source NEW_CHECKOUT --baseline-implementation action --candidate-implementation action --out /tmp/compiler-actions
+
+Use `rotation` for both implementation selectors to compare the compiled binary
+rotation paths for Pauli and Majorana. `specialized` selects the native wrappers.
+Compilation remains outside the measured region; match release flags and CPU
+settings for both installations.
+
+The checkout-only custom-basis worker measures Dirac or the existing Weyl test
+basis with bounded workloads and optional damping/truncation:
+
+    python scripts/memory_guard.py --limit-mib 1500 -- python benchmarks/scale/bench_custom_actions.py --basis dirac --noise 0.02 --weight-cutoff 2 --out /tmp/dirac-actions.json
+
+Use `--basis weyl` for the qudit basis. Each worker checks finite, repeatable
+expectations and term counts, and records samples and library/build identities.
+Compare independent baseline/candidate reports before interpreting timings.

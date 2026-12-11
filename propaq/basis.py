@@ -135,14 +135,14 @@ class Basis:
 
     @classmethod
     def compile(cls, *, surrogate=False, clifford_frame=False, generic=False):
-        """Compile and cache this basis's Rust kernels."""
+        """Compile and cache this basis's LLVM kernels."""
         from .compiler.build import build
 
         return build(cls, surrogate=surrogate, clifford_frame=clifford_frame, generic=generic)
 
     @classmethod
     def ir(cls):
-        """Return the typed algebra IR without compiling Rust."""
+        """Return a verified xDSL module without lowering to machine code."""
         from .compiler import compile_basis
 
         return compile_basis(cls)

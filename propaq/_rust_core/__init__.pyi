@@ -7,30 +7,32 @@ import numpy.typing
 import typing
 __all__ = [
     "CoefficientTruncator",
+    "CompiledBasis",
     "FrequencyTruncationPolicy",
     "FrequencyTruncator",
     "GateNoiseModel",
+    "KeyedNoiseModel",
     "Logger",
     "MajoranaMonomial",
-    "MajoranaPropagator",
-    "MajoranaSurrogateModel",
-    "MajoranaSurrogatePropagator",
     "MajoranaTermStreamer",
     "MajoranaTermSum",
     "NativeNoiseModel",
     "NativeTruncator",
-    "PauliPropagator",
     "PauliString",
-    "PauliSurrogateModel",
-    "PauliSurrogatePropagator",
     "PauliTermStreamer",
     "PauliTermSum",
     "PropagationResult",
+    "RuntimePropagator",
+    "RuntimeTermStreamer",
+    "RuntimeTermSum",
     "Simplify",
+    "SurrogateModel",
+    "Term",
     "TermBudget",
     "TruncationPolicy",
     "UniformNoiseModel",
     "WeightTruncator",
+    "compiled_runtime_abi",
     "hybrid_expectation",
     "hybrid_expectation_raw",
     "rust_available",
@@ -43,6 +45,30 @@ class CoefficientTruncator:
     def coefficient(self, value: typing.Optional[builtins.float]) -> None: ...
     def __new__(cls, coefficient: typing.Optional[builtins.float] = None) -> CoefficientTruncator: ...
     def __repr__(self) -> builtins.str: ...
+
+@typing.final
+class CompiledBasis:
+    r"""
+    Immutable descriptor for one compiled basis at one system size.
+
+    The Python owner keeps LLVM machine code alive for every Rust run that
+    retains this descriptor.
+    """
+    @property
+    def n_units(self) -> builtins.int: ...
+    @property
+    def bits_per_unit(self) -> builtins.int: ...
+    @property
+    def word_count(self) -> builtins.int: ...
+    @property
+    def state_bits_per_unit(self) -> builtins.int: ...
+    @property
+    def basis_name(self) -> builtins.str: ...
+    @property
+    def file_identity(self) -> builtins.str: ...
+    @property
+    def owner(self) -> typing.Any: ...
+    def __new__(cls, basis_name: builtins.str, file_identity: builtins.str, source_hash: builtins.str, kind: builtins.str, n_units: builtins.int, bits_per_unit: builtins.int, state_bits_per_unit: builtins.int, word_count: builtins.int, flags: builtins.int, addresses: dict, owner: typing.Any, max_fixed_branches: builtins.int = 0, max_positions_per_weight: typing.Optional[builtins.int] = None) -> CompiledBasis: ...
 
 @typing.final
 class FrequencyTruncationPolicy:
@@ -98,6 +124,34 @@ class GateNoiseModel:
         ignored here (`*args`/`**kwargs`)
         """
     def damping_factor(self, _term_weight: builtins.int, _active_modes: builtins.int) -> builtins.float: ...
+
+class KeyedNoiseModel:
+    r"""
+    Noise that scales each term by a factor chosen from the term's noise key.
+
+    A traced basis computes the key with its `noise_key` program. This model
+    maps each key to a damping factor. A key without an entry gets `default`.
+    A factor is a number, or a list with one number per layer. Layer 0 is the
+    first layer applied to the observable. A list shorter than the circuit
+    repeats its last entry.
+
+    Arguments:
+        factors: Mapping from noise key (int) to a factor or a list of factors.
+        default: Factor for a key that is not in `factors`. Default 1.0.
+    """
+    @property
+    def default(self) -> builtins.float: ...
+    @property
+    def factors(self) -> builtins.dict[builtins.int, builtins.list[builtins.float]]:
+        r"""
+        The factors as a dict: key to a list with one factor per layer entry.
+        """
+    def __new__(cls, factors: dict, default: builtins.float = 1.0) -> KeyedNoiseModel: ...
+    def factor(self, key: builtins.int, layer: builtins.int = 0) -> builtins.float:
+        r"""
+        The factor of `key` in layer `layer`.
+        """
+    def __repr__(self) -> builtins.str: ...
 
 @typing.final
 class Logger:
@@ -221,125 +275,6 @@ class MajoranaMonomial:
         """
     def __hash__(self) -> builtins.int: ...
     def __eq__(self, other: MajoranaMonomial) -> builtins.bool: ...
-
-@typing.final
-class MajoranaPropagator:
-    r"""
-    Back-propagates Majorana observables through quantum circuits in the Heisenberg picture.
-
-    Arguments:
-        noise: Optional noise model (UniformNoiseModel, GateNoiseModel, or custom).
-        truncation: A list of truncators
-            (WeightTruncator, CoefficientTruncator, TermBudget), a single such
-            truncator, a legacy TruncationPolicy (decomposed), or None. The
-            symbolic-only FrequencyTruncator is rejected.
-        n_threads: Number of worker threads. Defaults to the system thread count.
-        logger: Optional Logger for verbose JSON Lines event logging.
-        pin_threads: Bind each worker to its own CPU.
-        progress_bar: Draw a tqdm bar over the gate loop.
-        progress_every: Gates between progress bar ticks. Defaults to 1.
-    """
-    @property
-    def noise(self) -> typing.Optional[typing.Any]:
-        r"""
-        The noise model used during propagation, if any.
-        """
-    @property
-    def truncators(self) -> builtins.list[typing.Any]:
-        r"""
-        The active truncation pipeline as a list of truncator objects.
-        """
-    def __new__(cls, noise: typing.Optional[typing.Any] = None, truncation: typing.Optional[typing.Any] = None, n_threads: typing.Optional[builtins.int] = None, logger: typing.Optional[typing.Any] = None, pin_threads: builtins.bool = True, progress_bar: builtins.bool = False, progress_every: builtins.int = 1) -> MajoranaPropagator:
-        r"""
-        Initialize the propagator. See the class docstring for arguments.
-        """
-    def propagate(self, observable: MajoranaTermSum, circuit: typing.Any, filename: typing.Optional[builtins.str] = None) -> MajoranaTermSum:
-        r"""
-        Back-propagate *circuit* through *observable*, returning the evolved term sum.
-
-        Arguments:
-            filename: If given, save the final terms to a gzip-compressed binary file at this path.
-        """
-    def expectation_value(self, observable: MajoranaTermSum, circuit: typing.Any, initial_state: typing.Optional[typing.Any] = None, filename: typing.Optional[builtins.str] = None) -> PropagationResult:
-        r"""
-        Compute the expectation value of *observable* in the state prepared by *circuit*.
-
-        Arguments:
-            initial_state: Fock state as a bitstring integer.
-            filename: If given, save the final terms to a gzip-compressed binary file at this path.
-        """
-    def set_noise(self, noise: typing.Optional[typing.Any] = None) -> None:
-        r"""
-        Set the noise model for this propagator.
-        """
-    def set_truncation(self, truncation: typing.Optional[typing.Any] = None) -> None:
-        r"""
-        Replace the truncation pipeline (accepts the same forms as the
-        constructor's `truncation`).
-        """
-
-@typing.final
-class MajoranaSurrogateModel:
-    @property
-    def n_params(self) -> builtins.int:
-        r"""
-        Number of parameter indices used by this model.
-        """
-    @property
-    def n_terms(self) -> builtins.int:
-        r"""
-        Number of compiled terms.
-        """
-    @property
-    def n_monomials(self) -> builtins.int: ...
-    def evaluate(self, params: typing.Sequence[builtins.float]) -> builtins.float: ...
-    def evaluate_batch(self, param_sets: typing.Sequence[typing.Sequence[builtins.float]]) -> builtins.list[builtins.float]: ...
-    def save(self, path: builtins.str) -> None:
-        r"""
-        Save to a gzip-compressed binary file.
-        """
-    @staticmethod
-    def load(path: builtins.str) -> MajoranaSurrogateModel:
-        r"""
-        Load a model from a file produced by `save`.
-        """
-    def __repr__(self) -> builtins.str: ...
-
-@typing.final
-class MajoranaSurrogatePropagator:
-    r"""
-    Back-propagates observables of a traced basis symbolically, producing a compiled
-    model that can be re-evaluated for any parameter assignment.
-
-    A basis with more than 2 branches per rotation raises ValueError in `build`.
-
-    Arguments:
-        truncation: A truncator from this module, a list of them, or None.
-        n_threads: Number of worker threads. Defaults to the system thread count.
-        logger: Optional Logger for verbose JSON Lines event logging.
-        progress_bar: Draw a tqdm bar over the build's gate loop.
-        progress_every: Gates between progress bar ticks. Defaults to 1.
-    """
-    @property
-    def truncators(self) -> builtins.list[typing.Any]:
-        r"""
-        The active truncation pipeline as a list of truncator objects.
-        """
-    def __new__(cls, truncation: typing.Optional[typing.Any] = None, n_threads: typing.Optional[builtins.int] = None, logger: typing.Optional[typing.Any] = None, progress_bar: builtins.bool = False, progress_every: builtins.int = 1) -> MajoranaSurrogatePropagator: ...
-    def build(self, observable: MajoranaTermSum, circuit: typing.Any, initial_state: typing.Optional[typing.Any] = None) -> MajoranaSurrogateModel:
-        r"""
-        Compile the observable back-propagated through the circuit into a SurrogateModel.
-
-        Arguments:
-            observable: The observable to back-propagate (real coefficients).
-            circuit: A circuit with `layers` and `n_params`. Each rotation has a
-                `generator` term, a `param_index` or an `angle`, and `qiskit_gate_idx`.
-            initial_state: Computational basis reference state as a bitstring integer.
-        """
-    def set_truncation(self, truncation: typing.Optional[typing.Any] = None) -> None:
-        r"""
-        Replace the truncation pipeline.
-        """
 
 @typing.final
 class MajoranaTermStreamer:
@@ -525,61 +460,6 @@ class NativeTruncator:
     def __repr__(self) -> builtins.str: ...
 
 @typing.final
-class PauliPropagator:
-    r"""
-    Back-propagates Pauli observables through quantum circuits in the Heisenberg picture.
-
-    Arguments:
-        noise: Optional noise model (UniformNoiseModel, GateNoiseModel, or custom).
-        truncation: A list of truncators (WeightTruncator, CoefficientTruncator, TermBudget), a single such
-            truncator, a legacy TruncationPolicy (decomposed), or None. The
-            symbolic-only FrequencyTruncator is rejected.
-        n_threads: Number of worker threads. Defaults to the system thread count.
-        logger: Optional Logger for verbose JSON Lines event logging.
-        pin_threads: Bind each worker to its own CPU.
-        progress_bar: Draw a tqdm bar over the gate loop.
-        progress_every: Gates between progress bar ticks. Defaults to 1.
-    """
-    @property
-    def noise(self) -> typing.Optional[typing.Any]:
-        r"""
-        The noise model used during propagation, if any.
-        """
-    @property
-    def truncators(self) -> builtins.list[typing.Any]:
-        r"""
-        The active truncation pipeline as a list of truncator objects.
-        """
-    def __new__(cls, noise: typing.Optional[typing.Any] = None, truncation: typing.Optional[typing.Any] = None, n_threads: typing.Optional[builtins.int] = None, logger: typing.Optional[typing.Any] = None, pin_threads: builtins.bool = True, progress_bar: builtins.bool = False, progress_every: builtins.int = 1) -> PauliPropagator:
-        r"""
-        Initialize the propagator. See the class docstring for arguments.
-        """
-    def propagate(self, observable: PauliTermSum, circuit: typing.Any, filename: typing.Optional[builtins.str] = None) -> PauliTermSum:
-        r"""
-        Back-propagate *circuit* through *observable*, returning the evolved term sum.
-
-        Arguments:
-            filename: If given, save the final terms to a gzip-compressed binary file at this path.
-        """
-    def expectation_value(self, observable: PauliTermSum, circuit: typing.Any, initial_state: typing.Optional[typing.Any] = None, filename: typing.Optional[builtins.str] = None) -> PropagationResult:
-        r"""
-        Compute the expectation value of *observable* in the state prepared by *circuit*.
-
-        Arguments:
-            initial_state: Computational basis reference state as a bitstring integer.
-            filename: If given, save the final terms to a gzip-compressed binary file at this path.
-        """
-    def set_noise(self, noise: typing.Optional[typing.Any] = None) -> None:
-        r"""
-        Set the noise model for this propagator.
-        """
-    def set_truncation(self, truncation: typing.Optional[typing.Any] = None) -> None:
-        r"""
-        Replace the truncation pipeline (accepts the same forms as the
-        constructor's `truncation`).
-        """
-
-@typing.final
 class PauliString:
     r"""
     An n-qubit Pauli operator encoded as two integer bitmasks.
@@ -661,69 +541,6 @@ class PauliString:
     def __hash__(self) -> builtins.int: ...
     def __eq__(self, other: PauliString) -> builtins.bool: ...
     def __repr__(self) -> builtins.str: ...
-
-@typing.final
-class PauliSurrogateModel:
-    @property
-    def n_params(self) -> builtins.int:
-        r"""
-        Number of parameter indices used by this model.
-        """
-    @property
-    def n_terms(self) -> builtins.int:
-        r"""
-        Number of compiled terms.
-        """
-    @property
-    def n_monomials(self) -> builtins.int: ...
-    def evaluate(self, params: typing.Sequence[builtins.float]) -> builtins.float: ...
-    def evaluate_batch(self, param_sets: typing.Sequence[typing.Sequence[builtins.float]]) -> builtins.list[builtins.float]: ...
-    def save(self, path: builtins.str) -> None:
-        r"""
-        Save to a gzip-compressed binary file.
-        """
-    @staticmethod
-    def load(path: builtins.str) -> PauliSurrogateModel:
-        r"""
-        Load a model from a file produced by `save`.
-        """
-    def __repr__(self) -> builtins.str: ...
-
-@typing.final
-class PauliSurrogatePropagator:
-    r"""
-    Back-propagates observables of a traced basis symbolically, producing a compiled
-    model that can be re-evaluated for any parameter assignment.
-
-    A basis with more than 2 branches per rotation raises ValueError in `build`.
-
-    Arguments:
-        truncation: A truncator from this module, a list of them, or None.
-        n_threads: Number of worker threads. Defaults to the system thread count.
-        logger: Optional Logger for verbose JSON Lines event logging.
-        progress_bar: Draw a tqdm bar over the build's gate loop.
-        progress_every: Gates between progress bar ticks. Defaults to 1.
-    """
-    @property
-    def truncators(self) -> builtins.list[typing.Any]:
-        r"""
-        The active truncation pipeline as a list of truncator objects.
-        """
-    def __new__(cls, truncation: typing.Optional[typing.Any] = None, n_threads: typing.Optional[builtins.int] = None, logger: typing.Optional[typing.Any] = None, progress_bar: builtins.bool = False, progress_every: builtins.int = 1) -> PauliSurrogatePropagator: ...
-    def build(self, observable: PauliTermSum, circuit: typing.Any, initial_state: typing.Optional[typing.Any] = None) -> PauliSurrogateModel:
-        r"""
-        Compile the observable back-propagated through the circuit into a SurrogateModel.
-
-        Arguments:
-            observable: The observable to back-propagate (real coefficients).
-            circuit: A circuit with `layers` and `n_params`. Each rotation has a
-                `generator` term, a `param_index` or an `angle`, and `qiskit_gate_idx`.
-            initial_state: Computational basis reference state as a bitstring integer.
-        """
-    def set_truncation(self, truncation: typing.Optional[typing.Any] = None) -> None:
-        r"""
-        Replace the truncation pipeline.
-        """
 
 @typing.final
 class PauliTermStreamer:
@@ -847,12 +664,108 @@ class PropagationResult:
     def __new__(cls, expectation_value: builtins.float, n_terms: typing.Sequence[builtins.int], sparse_key_bytes: builtins.int = 0, terms_below_cutoff: builtins.int = 0) -> PropagationResult: ...
     def __repr__(self) -> builtins.str: ...
 
+@typing.final
+class RuntimePropagator:
+    r"""
+    Universal propagator that binds a runtime descriptor for each system size.
+    """
+    @property
+    def noise(self) -> typing.Optional[typing.Any]: ...
+    @property
+    def truncators(self) -> builtins.list[typing.Any]: ...
+    def __new__(cls, noise: typing.Optional[typing.Any] = None, truncation: typing.Optional[typing.Any] = None, n_threads: typing.Optional[builtins.int] = None, logger: typing.Optional[typing.Any] = None, pin_threads: builtins.bool = True, progress_bar: builtins.bool = False, progress_every: builtins.int = 1, symbolic: builtins.bool = False, bounded_weight: builtins.bool = False) -> RuntimePropagator: ...
+    def _set_compiled_basis(self, basis: CompiledBasis) -> None: ...
+    def _set_batch_kernel(self, address: builtins.int, words: builtins.int, n_units: builtins.int, max_branches: builtins.int, owner: typing.Any, batch_size: builtins.int = 256) -> None: ...
+    def set_noise(self, noise: typing.Optional[typing.Any]) -> None: ...
+    def set_truncation(self, truncation: typing.Optional[typing.Any]) -> None: ...
+    def propagate(self, terms: RuntimeTermSum, circuit: typing.Any, filename: typing.Optional[builtins.str]) -> RuntimeTermSum: ...
+    def expectation_value(self, terms: RuntimeTermSum, circuit: typing.Any, initial_state: typing.Optional[typing.Any], filename: typing.Optional[builtins.str]) -> PropagationResult: ...
+    def build(self, terms: RuntimeTermSum, n_units: builtins.int, circuit: typing.Any, initial_state: typing.Optional[typing.Any]) -> SurrogateModel: ...
+
+@typing.final
+class RuntimeTermStreamer:
+    r"""
+    Streaming reader for a basis-specific term file.
+    """
+    @staticmethod
+    def from_file(path: builtins.str, *, bits_per_unit: builtins.int, file_identity: builtins.str, source_hash: builtins.str, kind: builtins.str) -> RuntimeTermStreamer: ...
+    def __iter__(self) -> RuntimeTermStreamer: ...
+    def __next__(self) -> typing.Optional[tuple[Term, builtins.complex]]: ...
+
+@typing.final
+class RuntimeTermSum:
+    r"""
+    Rust-owned raw terms and coefficients for a compiled basis.
+    """
+    @property
+    def n_units(self) -> builtins.int: ...
+    @property
+    def dtype(self) -> builtins.str: ...
+    def __new__(cls, terms: typing.Optional[typing.Any] = None, *, n_units: typing.Optional[builtins.int] = None, bits_per_unit: builtins.int, dtype: builtins.str = 'complex128', file_identity: builtins.str = 'custom', source_hash: builtins.str = '0000000000000000000000000000000000000000000000000000000000000000', kind: builtins.str = 'Custom') -> RuntimeTermSum: ...
+    def __len__(self) -> builtins.int: ...
+    def __getitem__(self, term: Term) -> builtins.complex: ...
+    def __setitem__(self, term: Term, coefficient: builtins.complex) -> None: ...
+    def add(self, term: Term, coefficient: builtins.complex) -> None: ...
+    def merge_from_file(self, stream: typing.Any) -> None: ...
+    def items(self) -> typing.Any: ...
+    def save(self, path: builtins.str) -> None: ...
+    @staticmethod
+    def from_file(path: builtins.str, *, bits_per_unit: builtins.int, file_identity: builtins.str, source_hash: builtins.str, kind: builtins.str) -> RuntimeTermSum: ...
+
 class Simplify:
     @property
     def enabled(self) -> builtins.bool: ...
     @enabled.setter
     def enabled(self, value: builtins.bool) -> None: ...
     def __new__(cls, enabled: builtins.bool = True) -> Simplify: ...
+    def __repr__(self) -> builtins.str: ...
+
+@typing.final
+class SurrogateModel:
+    @property
+    def n_params(self) -> builtins.int: ...
+    @property
+    def n_terms(self) -> builtins.int: ...
+    @property
+    def n_nodes(self) -> builtins.int: ...
+    @property
+    def n_monomials(self) -> builtins.int: ...
+    def evaluate(self, params: typing.Sequence[builtins.float]) -> builtins.float: ...
+    def evaluate_complex(self, params: typing.Sequence[builtins.float]) -> builtins.complex: ...
+    def evaluate_batch(self, param_sets: typing.Sequence[typing.Sequence[builtins.float]]) -> builtins.list[builtins.float]: ...
+    def evaluate_complex_batch(self, param_sets: typing.Sequence[typing.Sequence[builtins.float]]) -> builtins.list[builtins.complex]: ...
+    def __repr__(self) -> builtins.str: ...
+    def save(self, path: builtins.str) -> None: ...
+    @staticmethod
+    def load(path: builtins.str) -> SurrogateModel: ...
+
+@typing.final
+class Term:
+    r"""
+    The python-visible term of a traced basis: raw words and a unit count.
+
+    Equal terms have equal words. Words beyond the unit count must be zero.
+    """
+    @property
+    def words(self) -> builtins.list[builtins.int]:
+        r"""
+        The raw words of the key.
+        """
+    @property
+    def n_units(self) -> builtins.int:
+        r"""
+        Number of units of the system.
+        """
+    def __eq__(self, other: builtins.object, /) -> builtins.bool: ...
+    def __hash__(self) -> builtins.int: ...
+    def __new__(cls, words: typing.Sequence[builtins.int], n_units: builtins.int) -> Term:
+        r"""
+        A term from raw words. `words` may be shorter than the full key; it is zero-extended.
+
+        Arguments:
+            words: The key words, bit `u * b + j` is bit `j` of unit `u`.
+            n_units: Number of units (qudits, qubits, sites) of the system.
+        """
     def __repr__(self) -> builtins.str: ...
 
 class TermBudget:
@@ -952,6 +865,11 @@ class WeightTruncator:
     def __new__(cls, weight: typing.Optional[builtins.int] = None) -> WeightTruncator: ...
     def __repr__(self) -> builtins.str: ...
 
+def compiled_runtime_abi() -> tuple[builtins.int, builtins.int]:
+    r"""
+    Version and callback count of the compiler/runtime vtable ABI.
+    """
+
 def hybrid_expectation(observable: PauliTermSum, mps_arrays: typing.Sequence[numpy.typing.NDArray[numpy.complex128]]) -> builtins.float:
     r"""
     Computes \(\sum_i c_i \langle\Psi|P_i|\Psi\rangle\) over every term in `observable`,
@@ -984,4 +902,3 @@ def hybrid_expectation_raw(words: numpy.typing.NDArray[numpy.uint64], coeffs: nu
     """
 
 def rust_available() -> builtins.bool: ...
-

@@ -1,11 +1,9 @@
 //!
 //! A generic raw-word term codec.
 //!
-//! A basis made with the tracer has no Rust term type of its own. A term is
-//! a list of `u64` words and a unit count. The bits of unit `u` sit at bits
-//! `u * B .. (u + 1) * B`. This file turns any `Basis<W>` algebra into a
-//! `BasisCodec` with such terms, so that `define_raw_basis_module!` can
-//! build the Python classes without a caller term type.
+//! A term is represented by raw words and a unit count. The bits of unit `u`
+//! sit at bits `u * B .. (u + 1) * B`. This codec also provides raw adapters
+//! for the built-in basis implementations and streaming codec tests.
 //!
 //! Storage keeps the raw words in plane 0 of a `TermSum` row. Plane 1 stays
 //! empty. The width-generic algebra is reached through `at_width!`.
@@ -92,13 +90,13 @@ pub fn raw_stride(n_units: usize, bits_per_unit: usize) -> usize {
 #[pyclass(name = "Term", module = "propaq._rust_core", frozen, eq, hash)]
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub struct RawKey {
-    words: Vec<u64>,
-    n_units: usize,
+    pub(crate) words: Vec<u64>,
+    pub(crate) n_units: usize,
 }
 
 impl RawKey {
     /// The canonical form: trailing zero words are dropped, one word stays.
-    fn canonical(mut words: Vec<u64>, n_units: usize) -> Self {
+    pub(crate) fn canonical(mut words: Vec<u64>, n_units: usize) -> Self {
         while words.len() > 1 && words.last() == Some(&0) {
             words.pop();
         }
@@ -451,215 +449,10 @@ impl<A: BasisAll, const B: usize> BasisCodec for RawBasis<A, B> {
     }
 }
 
-/// The IR hash (16 hex characters) of the basis this library holds.
-/// `define_raw_basis_module!` sets it from the module name at import.
-/// A crate that runs a built-in program as a raw basis calls
-/// `set_ir_hash` with that program's hash; term files then carry the built-in id.
+/// The IR hash (16 hex characters) used by the optional fixed-width raw codec.
 static IR_HASH: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
 /// Sets the IR hash that term files of raw bases carry. Only the first call counts.
 pub fn set_ir_hash(hash: &str) {
     let _ = IR_HASH.set(hash.to_string());
-}
-
-/// Sets the IR hash from a module name of the form `propaq_basis_<hash16>`.
-pub fn set_ir_hash_from_module(name: &str) {
-    if let Some(h) = name.strip_prefix("propaq_basis_") {
-        let h = if h.len() == 17 && matches!(h.as_bytes()[16], b's' | b'f' | b'g') {
-            h.get(..16).unwrap_or(h)
-        } else {
-            h
-        };
-        set_ir_hash(h);
-    }
-}
-
-/// Adds the engine classes that a propagator takes as arguments to `m`.
-///
-/// A compiled basis is its own shared library. It holds its own copy of
-/// these classes. A truncator made in `propaq` is a different Python type
-/// from the one in the compiled module, so the module must export its own.
-pub fn register_engine_classes(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    use crate::{
-        CoefficientTruncator, FrequencyTruncator, GateNoiseModel, Logger, NativeNoiseModel,
-        NativeTruncator, PropagationResult, Simplify, TermBudget, TruncationPolicy,
-        UniformNoiseModel, WeightTruncator,
-    };
-    m.add_class::<RawKey>()?;
-    m.add_class::<PropagationResult>()?;
-    m.add_class::<Logger>()?;
-    m.add_class::<TruncationPolicy>()?;
-    m.add_class::<UniformNoiseModel>()?;
-    m.add_class::<crate::KeyedNoiseModel>()?;
-    m.add_class::<GateNoiseModel>()?;
-    m.add_class::<NativeNoiseModel>()?;
-    m.add_class::<FrequencyTruncator>()?;
-    m.add_class::<CoefficientTruncator>()?;
-    m.add_class::<WeightTruncator>()?;
-    m.add_class::<TermBudget>()?;
-    m.add_class::<NativeTruncator>()?;
-    m.add_class::<Simplify>()?;
-    Ok(())
-}
-
-/// Defines a complete PyO3 module for a traced basis.
-///
-/// The module holds `Propagator`, `TermSum`, `TermStreamer` and `Term`, and
-/// the engine classes of `register_engine_classes`. Terms are raw words,
-/// so no caller term type is needed.
-///
-/// ```ignore
-/// propaq_python::define_raw_basis_module! {
-///     module: propaq_basis_0123456789abcdef,
-///     algebra: MyBasis,        // implements Basis<W> for every W
-///     bits_per_unit: 4,
-///     coeff: f64,          // or `crate::codec::Cx` for complex coefficients
-///     local_dim: 2,         // optional, with `local_table`: per-unit matrices for the hybrid contraction
-///     local_table: &LOCAL_TABLE,
-///     extra: [register_fn], // optional: functions that add classes to the module
-/// }
-/// ```
-#[macro_export]
-macro_rules! define_raw_basis_module {
-    (module: $m:ident, algebra: $A:ty, bits_per_unit: $b:literal, coeff: $K:ty $(, extra: [$($extra:path),* $(,)?])? $(,)?) => {
-        $crate::define_raw_basis_module! {
-            module: $m, algebra: $A, bits_per_unit: $b, coeff: $K,
-            local_dim: 0, local_table: &[],
-            $(extra: [$($extra),*],)?
-        }
-    };
-    (module: $m:ident, algebra: $A:ty, bits_per_unit: $b:literal, coeff: $K:ty,
-     local_dim: $ld:expr, local_table: $lt:expr $(, extra: [$($extra:path),* $(,)?])? $(,)?) => {
-        /// The codec of this module's basis.
-        pub type Codec = $crate::raw_basis::RawBasis<$A, $b>;
-        /// The Rust side of this module's `Term` class.
-        pub type TermT = $crate::raw_basis::RawTerm<$A, $b>;
-
-        $crate::define_basis_module! {
-            codec: Codec,
-            term: TermT,
-            coeff: $K,
-            propagator: Propagator,
-            termsum: TermSum,
-            streamer: TermStreamer,
-            streamer_repr: "TermStreamer",
-            state_doc: "     initial_state: Computational basis reference state as a bitstring integer, one bit per unit.",
-            obs_doc: "observable",
-            circuit_doc: "circuit",
-            add_doc: "Add *coeff* x *term* to the sum, accumulating if the term is already present.",
-            item_doc: "term",
-            sum_doc: "term sum",
-            file_item_doc: "terms",
-            streamer_doc: "TermStreamer",
-            propagator_docs: {
-                /// Back-propagates observables of a traced basis through circuits in the Heisenberg picture.
-                ///
-                /// Arguments:
-                ///     noise: Optional noise model.
-                ///     truncation: A truncator from this module, a list of them, or None.
-                ///     n_threads: Number of worker threads. Defaults to the system thread count.
-                ///     logger: Optional Logger for verbose JSON Lines event logging.
-                ///     pin_threads: Bind each worker to its own CPU.
-                ///     progress_bar: Draw a tqdm bar over the gate loop.
-                ///     progress_every: Gates between progress bar ticks. Defaults to 1.
-            },
-            termsum_docs: {
-                /// A mutable, weighted sum of terms of a traced basis with real coefficients.
-                ///
-                /// Arguments:
-                ///     terms: Optional initial mapping of Term to real coefficient.
-                ///     dtype: Coefficient precision, "float64" (default) or "float32".
-            },
-        }
-
-        /// Character chi in Z_M of the term `t` against the generator `g` (raw words).
-        #[::pyo3::pyfunction]
-        #[pyo3(name = "character")]
-        fn raw_character_py(g: Vec<u64>, t: Vec<u64>) -> u32 {
-            $crate::raw_basis::raw_character::<$A>(&g, &t)
-        }
-
-        /// The product `g * t` as (key words, e), with phase exp(2 pi i e / D).
-        #[::pyo3::pyfunction]
-        #[pyo3(name = "product")]
-        fn raw_product_py(g: Vec<u64>, t: Vec<u64>) -> (Vec<u64>, u32) {
-            let (words, phase) = $crate::raw_basis::raw_product::<$A>(&t, &g);
-            (words, $crate::raw_basis::phase_exponent::<$A>(phase))
-        }
-
-        /// Weight of the term `t` in a system of `n_units` units.
-        #[::pyo3::pyfunction]
-        #[pyo3(name = "weight")]
-        fn raw_weight_py(t: Vec<u64>, n_units: usize) -> u32 {
-            $crate::raw_basis::raw_weight::<$A>(&t, n_units)
-        }
-
-        /// Diagonal expectation of `t` against `diag` (one bit per unit).
-        #[::pyo3::pyfunction]
-        #[pyo3(name = "trace")]
-        fn raw_trace_py(t: Vec<u64>, diag: Vec<u64>, n_units: usize) -> f64 {
-            $crate::raw_basis::raw_trace::<$A>(&t, n_units, &diag)
-        }
-
-        /// Noise key of the term `t`. It is 0 if the basis has no `noise_key` program.
-        #[::pyo3::pyfunction]
-        #[pyo3(name = "noise_key")]
-        fn raw_noise_key_py(t: Vec<u64>, n_units: usize) -> i64 {
-            $crate::raw_basis::raw_noise_key::<$A>(&t, n_units)
-        }
-
-        /// The `keep` value of the term `t`. Zero drops the term. It is 1 if the basis has no `keep` program.
-        #[::pyo3::pyfunction]
-        #[pyo3(name = "keep")]
-        fn raw_keep_py(t: Vec<u64>, n_units: usize) -> i64 {
-            $crate::raw_basis::raw_keep::<$A>(&t, n_units)
-        }
-
-        /// The local matrices of this basis for the hybrid contraction:
-        /// `(local_dim, flat floats)`. The floats hold the real and imaginary part of each
-        /// entry of `[label][sigma][sigma_p]`. `local_dim` is 0 if the basis has no table.
-        #[::pyo3::pyfunction]
-        #[pyo3(name = "local_table")]
-        fn raw_local_table_py() -> (usize, Vec<f64>) {
-            let table: &[::num_complex::Complex64] = $lt;
-            ($ld, $crate::raw_basis::local_table_floats(table))
-        }
-
-        /// The terms of `terms` as bytes for the hybrid contraction:
-        /// `(key words, complex coefficients, words per key)`, little-endian.
-        #[::pyo3::pyfunction]
-        #[pyo3(name = "export_terms")]
-        fn raw_export_terms_py<'py>(
-            py: ::pyo3::Python<'py>,
-            terms: &TermSum,
-        ) -> (::pyo3::Bound<'py, ::pyo3::types::PyBytes>, ::pyo3::Bound<'py, ::pyo3::types::PyBytes>, usize) {
-            let (w, c, stride) = $crate::raw_basis::export_terms_bytes(&terms.core);
-            (::pyo3::types::PyBytes::new(py, &w), ::pyo3::types::PyBytes::new(py, &c), stride)
-        }
-
-        #[::pyo3::pymodule]
-        fn $m(m: &::pyo3::Bound<'_, ::pyo3::types::PyModule>) -> ::pyo3::PyResult<()> {
-            use ::pyo3::types::PyModuleMethods;
-            $crate::raw_basis::set_ir_hash_from_module(stringify!($m));
-            $crate::raw_basis::register_engine_classes(m)?;
-            if !<$A as ::propaq_core::algebra::basis::Basis<1>>::HAS_ACTION {
-                m.add_function(::pyo3::wrap_pyfunction!(raw_character_py, m)?)?;
-                m.add_function(::pyo3::wrap_pyfunction!(raw_product_py, m)?)?;
-            }
-            m.add_function(::pyo3::wrap_pyfunction!(raw_weight_py, m)?)?;
-            m.add_function(::pyo3::wrap_pyfunction!(raw_trace_py, m)?)?;
-            m.add_function(::pyo3::wrap_pyfunction!(raw_noise_key_py, m)?)?;
-            m.add_function(::pyo3::wrap_pyfunction!(raw_keep_py, m)?)?;
-            m.add_function(::pyo3::wrap_pyfunction!(raw_local_table_py, m)?)?;
-            m.add_function(::pyo3::wrap_pyfunction!(raw_export_terms_py, m)?)?;
-            m.add("HAS_NOISE_KEY", <$A as ::propaq_core::algebra::basis::Basis<1>>::HAS_NOISE_KEY)?;
-            m.add("HAS_KEEP", <$A as ::propaq_core::algebra::basis::Basis<1>>::HAS_KEEP)?;
-            m.add_class::<Propagator>()?;
-            m.add_class::<TermSum>()?;
-            m.add_class::<TermStreamer>()?;
-            // Register functions of the caller, `fn(&Bound<PyModule>) -> PyResult<()>`.
-            $($($extra(m)?;)*)?
-            Ok(())
-        }
-    };
 }

@@ -30,7 +30,7 @@ Propaq adopts several low-level design elements critical for performance from [m
 pip install propaq
 ```
 
-Requires Python 3.10+ and a pre-built wheel for your platform (Linux x86-64, macOS, Windows).
+Requires Python 3.11+ and a pre-built wheel for your platform (Linux x86-64, macOS, Windows).
 
 The core install pulls in only `numpy`, `scipy`, `qiskit` and `tqdm`. Framework
 integrations are opt-in extras:

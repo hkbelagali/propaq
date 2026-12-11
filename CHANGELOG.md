@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- CPU-selected BMI2 mask packing and portable fallbacks in LLVM kernels.
+- LLVM batch actions using structured IR generation, with the existing Rust
+  storage, indexing, routing, and truncation engine.
+- A historical xDSL migration plan documenting the IR replacement proposal and
+  its initial validation gates.
 - A guarded, serial runner for example scripts and notebook cells, saving logs
   and executed notebooks under `target/examples`.
 - Fixed complex generator phases on rotations, enabling Dirac G-plus and G-minus
@@ -17,11 +22,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `lower_qiskit_gate` and `lower_cirq_gate` adapters.
 - A particle-sector Hubbard validation example with complex hopping and an
   independent fixed-particle matrix reference.
-- Complex expansion-valued surrogate actions on the shared backend, with a
-  compiled scalar tape, frequency grading, expression sharing, complex readout,
-  and validated model persistence. Symbolic angles cannot determine keys or control flow.
-- `PROPAQ_BUILD_MEMORY_MIB` configures the standalone JIT build guard; the
-  Weyl notebook requests a 1500 MiB budget.
+- Complex expansion-valued surrogate actions on the shared general scalar tape,
+  with frequency grading, expression sharing, complex readout, and model
+  persistence. Symbolic angles cannot determine keys or control flow.
+- `PROPAQ_BUILD_MEMORY_MIB` sets the default RSS limit for the standalone memory
+  guard used by development and benchmark commands.
 - Scalar class constants and independent `n_state_bits` layouts for custom
   bases, including packed multi-bit qudit reference states.
 - Noise and truncation setters on the generic propagator, supporting the
@@ -52,7 +57,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the backend's inverted index and skip their guard in selected term kernels.
 - Word-level mask slicing and interleaving, with portable and BMI2 paths.
 - Instance-method algebra compiler: typed control-flow IR, streaming emission
-  lowering, and cached Rust kernels for `product`, `adjoint`, `weight`,
+  lowering, and cached LLVM kernels for `product`, `adjoint`, `weight`,
   `overlap`, and `conjugate`, with optional `keep` and `noise_key` methods.
 - `propaq.bits.BitMask` preserves logical width and supports cross-word shifts,
   slices, parity scans, interleaving, and submask iteration. Sized masks infer
@@ -78,17 +83,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   basis with per-unit local matrices (`LocalTable`).
 - Term file format v2: versioned header, basis id, complex coefficients.
   Legacy files are still read.
-- The wheel ships Rust sources for compiling user bases with Cargo.
 
 ### Changed
+- Basis compilation now lowers verified xDSL to LLVM and uses the shared runtime
+  descriptor without generating per-basis Rust source. Numerical actions retain
+  fixed-kernel fast paths; all symbolic actions use the general scalar tape.
+- Replaced the custom algebra tree and JSON compiler artifacts with verified
+  xDSL SSA modules, typed operations, native attributes, and readable assembly.
+  Numerical and symbolic kernels share the xDSL frontend and analysis passes.
+- Verified xDSL modules compile in memory; LLVM programs are reused by basis,
+  system size, and target fingerprint.
+- Raised the minimum Python version to 3.11 and pinned xDSL 0.79.0.
+- The guarded example runner limits allocator arenas and global library thread
+  pools so LLVM and chemistry libraries fit the existing address-space ceiling.
 - Plugin notebooks isolate build outputs, respect Cargo target directories, and
   stage Julia AOT builds with bounded compilation settings.
+- Julia AOT image generation remains unverified within the default 1500 MiB
+  development guard; numerical propagation and the C/Rust plugin examples pass.
 - Notebook comparisons now assert persistence, streaming, batch evaluation,
   representation agreement, and dense-reference results. Tutorial workloads use
   smaller worker pools and a bounded molecular comparison.
 - Organized Python circuits, backend conversion, and propagators into their
   owning packages; grouped framework adapters, compiler passes, and code generation.
-- Consolidated native propagator exports, term exports, and rotation definitions,
+- Consolidated compiled runtime exports, term exports, and rotation definitions,
   removing the redundant wrapper modules and updating examples and imports.
 - Reorganized the Rust workspace into `core`, `bases`, `surrogate`, `hybrid`,
   `python`, and `ext`, separating PyO3 bindings from pure Rust algorithms.
@@ -97,28 +114,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Consolidated native and JIT streamers, surrogate bindings, circuit lowering,
   execution configuration, expansion operations, and phase-event logging.
 - Replaced flattened core exports with algebra, engine, storage, policy, and IO
-  namespaces; JIT builds cache and package the shared Python boundary crate.
+  namespaces; compiled bases use the shared Python boundary crate.
 - Separated optional binary rotation and Clifford capabilities from general
   basis actions, retaining static dispatch and independent Weyl references.
 - Python fallback propagation uses live-term floors for initial and noise
   cutoffs and removes zero coefficients after merging.
 - Saving public expansions follows the basis coefficient dtype and promotes
   complex observables, matching numerical propagation storage choices.
-- Native stub generation includes only exported classes, excluding JIT-only
-  surrogate types that otherwise produce duplicate declarations.
+- Native stub generation includes compiled runtime classes and filters
+  unexported classes.
 - Built-in term-file identities normalize registered IR hashes for both native
   and compiled declarations, preserving native/JIT file interchange.
 - Numerical and symbolic JIT builds retain Pauli and Majorana basis identities
   when invoking key-aware Python and native policies.
-- Reduced the default JIT memory budget to 1500 MiB and its virtual-memory
-  ceiling to 4 GiB at that budget, retaining stricter inherited limits.
-- Renamed the generated algebra crate to `propaq-bases`, removing the historical
-  tracer crate name from native wrappers and wheel source packaging.
+- Reduced the default development memory guard to 1500 MiB and its
+  virtual-memory ceiling to 4 GiB at that budget, retaining stricter limits.
+- Renamed the algebra crate to `propaq-bases`, removing the historical tracer
+  crate name from native wrappers.
 - General expansion accumulation promotes to indexed merging for larger expansions;
   final symbolic readout compilation shares scalar subexpressions automatically.
 - Noise-only and native-plugin updates respect standard cutoff policies, including
   live-term floors after merging duplicate initial terms.
-- Checkouts select canonical workspace crates before staged wheel sources.
 - Initial observable truncation respects the live-term floor. Storage sizing
   uses the declared key layout and proven weight bounds, retaining adaptive
   overflow storage for general algebras.
@@ -126,9 +142,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   with dense checks and demonstrations of shared propagation features.
 - Complex coefficient rotations reuse cached trigonometric factors and support
   Clifford deferral alongside float32 and float64 storage.
-- Native Pauli and Majorana wrappers and surrogate propagators now use Rust
-  generated from `propaq.bases` by `propaq.compiler.regen`, sharing their algebra
-  definitions with the instance-based JIT API.
+- Pauli and Majorana wrappers and surrogate propagators use the same compiled
+  Python basis definitions and shared runtime as custom bases.
 - Numerical, symbolic, and tableau compilation variants share term-file
   identities; built-in identities recognize the new IR hashes.
 - Cached gate masks with proven widths store their words and reconstruct their
@@ -141,13 +156,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Mask primitives and scalar algebra helpers inline at their call sites so
   constant shifts and projections specialize to word operations.
 - Streaming emission forwards unscaled coefficients without multiplying by one.
-- JIT builds target the host CPU unless compiler flags are supplied. Library
-  cache stamps include compiler flags, release profiles, host CPU, and Python ABI.
-- Source discovery, library loading, and build caching belong to the instance-method compiler.
+- LLVM kernels target the host CPU and are cached in memory using basis, system
+  size, compiler pipeline, and target identity.
 - Lossless action cleanup checks zero coefficients without computing a norm.
-- Wheels bundle Rust sources directly from the workspace at build time.
-  Removed the checked-in `propaq/_vendor` mirror and its sync script.
-- Nested compiler builds share the outer memory guard's process group and
+- Removed the checked-in `propaq/_vendor` mirror and its sync script.
+- Nested guarded commands share the outer memory guard's process group and
   budget.
 - Compiled action propagation accumulates contributions to an existing source
   key in place and keeps the index when every merged term survives.

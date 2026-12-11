@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from xdsl.dialects.builtin import ModuleOp
 
 from propaq import (
     Basis,
@@ -21,6 +22,7 @@ from propaq import (
     Rotation,
 )
 from propaq.compiler import BasisCompileError
+from propaq.compiler.dialects import EXPANSION, functions, stable_digest
 
 
 class Imaginary(Basis):
@@ -102,11 +104,11 @@ def test_ir_does_not_build_and_has_typed_control_flow(monkeypatch):
 
     monkeypatch.setattr(build, "build", lambda *a, **k: pytest.fail("IR access built Rust"))
     ir = Dirac.ir()
-    assert ir.version == 3
-    assert ir.digest == Dirac.ir().digest
-    data = json.loads(ir.to_json())
-    assert any(s["op"] == "for" for f in data["functions"] for s in f["body"])
-    assert any(f["result"] == "expansion" for f in data["functions"])
+    assert isinstance(ir, ModuleOp)
+    ir.verify()
+    assert stable_digest(ir) == stable_digest(Dirac.ir())
+    assert any(op.name == "propaq.loop" for op in ir.walk())
+    assert any(EXPANSION in fn.function_type.outputs for fn in functions(ir))
 
 
 @pytest.mark.parametrize(
@@ -134,7 +136,7 @@ def test_loaded_module_is_reused_without_rebuilding(monkeypatch):
 
     module = Pauli.compile()
     monkeypatch.setattr(
-        build, "source_dir", lambda: pytest.fail("loaded module requested a rebuild")
+        build, "build_settings", lambda: pytest.fail("loaded module requested a rebuild")
     )
     assert Pauli.compile() is module
 

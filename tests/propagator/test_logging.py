@@ -127,10 +127,9 @@ def test_terms_gained_matches_the_before_after_identity():
     assert any(e.terms_gained > 0 for e in log.truncation_events)
     for e in log.truncation_events:
         assert e.terms_gained >= 0
-        # Nothing else changes the live term count during a gate: a declined
-        # branch never reaches the store, so this holds exactly, not just
-        # approximately.
-        assert e.terms_after == e.terms_before + e.terms_gained
+        # Reclaim may also remove retained source coefficients below the cutoff.
+        assert e.terms_after <= e.terms_before + e.terms_gained
+        assert e.discarded_coeff_l1 > 0 or e.terms_after == e.terms_before + e.terms_gained
     assert log.terms_gained == [e.terms_gained for e in log.truncation_events]
 
 

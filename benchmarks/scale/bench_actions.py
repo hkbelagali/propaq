@@ -1,10 +1,13 @@
 """Compare compiled actions with the checkout's specialized propagators."""
 
 import argparse
+import ast
 import hashlib
 import json
 import math
+import os
 import random
+import sys
 from pathlib import Path
 from statistics import median
 from time import perf_counter
@@ -35,7 +38,10 @@ def main():
     parser.add_argument("--threads", type=int, default=1)
     parser.add_argument("--clifford-frame", action="store_true")
     parser.add_argument(
-        "--implementation", choices=("both", "specialized", "action"), default="both"
+        "--implementation",
+        choices=("both", "rotation", "specialized", "action"),
+        default="both",
+        help="rotation selects the compiled Clifford-frame rotation path",
     )
     parser.add_argument("--out", type=Path)
     parser.add_argument("--profile-dir", type=Path)
@@ -60,21 +66,22 @@ def main():
 
     implementations = []
     settings = {}
-    if args.implementation != "action":
+    if args.implementation in {"both", "specialized"}:
         native_terms = term_sum({native_term(2): 1.0})
         native_circuit = circuit_class(
             [rotation_class(native_term(bits), angle) for bits, angle in gates],
             **({"n_modes": 2 * n} if args.basis == "majorana" else {}),
         )
         implementations.append(("Specialized", native_class, native_terms, native_circuit))
-    if args.implementation != "specialized":
+    if args.implementation in {"action", "rotation", "both"}:
         from propaq import Circuit, Majorana, Pauli, Propagator, Rotation
-        from propaq.compiler.build import build_settings, core_stamp, source_dir
+        from propaq.compiler.build import build_settings
 
         basis = Pauli if args.basis == "pauli" else Majorana
+        clifford_frame = args.clifford_frame or args.implementation == "rotation"
         action = Propagator(
             basis=basis,
-            clifford_frame=args.clifford_frame,
+            clifford_frame=clifford_frame,
             n_threads=args.threads,
             pin_threads=False,
         )
@@ -82,18 +89,31 @@ def main():
         _, action_terms, action_circuit = action._inputs(basis(2, n_units=n), circuit)
         implementations.append(
             (
-                "Generic action",
-                lambda **kw: Propagator(
-                    basis=basis, clifford_frame=args.clifford_frame, **kw
-                ).backend,
+                "Compiled rotation" if clifford_frame else "Generic action",
+                lambda **kw: Propagator(basis=basis, clifford_frame=clifford_frame, **kw).backend,
                 action_terms,
                 action_circuit,
             )
         )
+        raw_settings = build_settings()
+        if isinstance(raw_settings, dict):
+            parsed_settings = raw_settings
+        else:
+            try:
+                parsed_settings = json.loads(raw_settings)
+            except json.JSONDecodeError:
+                parsed_settings = dict(ast.literal_eval(raw_settings))
+        from propaq import _rust_core
+
+        action_artifact = (
+            action.module.program(n).module_ir.encode()
+            if hasattr(action.module, "program")
+            else Path(action.module.__file__).read_bytes()
+        )
         settings = {
-            "build_settings": json.loads(build_settings()),
-            "core": core_stamp(source_dir()),
-            "action_library": hashlib.sha256(Path(action.module.__file__).read_bytes()).hexdigest(),
+            "build_settings": parsed_settings,
+            "core": hashlib.sha256(Path(_rust_core.__file__).read_bytes()).hexdigest(),
+            "action_library": hashlib.sha256(action_artifact).hexdigest(),
             "clifford_frame": action.clifford_frame,
         }
     backends = [
@@ -123,6 +143,10 @@ def main():
         "dtype": terms.dtype,
         "gates": args.gates,
         "threads": args.threads,
+        "implementation": args.implementation,
+        "affinity": sorted(os.sched_getaffinity(0)),
+        "release": "cargo --release",
+        "python_version": sys.version,
         "expectation_value": reference.expectation_value,
         "n_terms": reference.n_terms,
         "peak_terms": max(reference.n_terms),

@@ -261,7 +261,7 @@ class TestCircuitConstruction:
         sc = SurrogateMajoranaCircuit.from_majorana_circuit(circ, param_indices=[0])
         model = MajoranaSurrogatePropagator().build(obs, sc, initial_state=0)
         r = repr(model)
-        assert "MajoranaSurrogateModel" in r
+        assert "SurrogateModel" in r
 
 
 class TestNumericAngleRotations:

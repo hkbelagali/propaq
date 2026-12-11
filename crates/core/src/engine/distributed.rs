@@ -32,6 +32,7 @@ use rayon::prelude::*;
 
 use crate::algebra::basis::{Basis, RotationKernel};
 use crate::algebra::coeff::CoeffRepr;
+use crate::algebra::compiled::{CompiledBasis, RuntimeScalar, ACTION_NOISE, ACTION_ROTATION};
 use crate::algebra::strings::BasisString;
 use crate::algebra::tableau::CliffordTableau;
 use crate::engine::noise_action::NoiseAction;
@@ -137,6 +138,7 @@ pub struct PartitionedTermSum<C: CoeffRepr, P: Pos, const W: usize> {
     /// Summed per-worker time inside the pair rule's rescue round
     claims_busy_nanos: std::sync::atomic::AtomicU64,
     n_units: usize,
+    runtime_basis: Option<std::sync::Arc<CompiledBasis>>,
 }
 
 impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
@@ -160,6 +162,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
             claims_seconds: 0.0,
             claims_busy_nanos: std::sync::atomic::AtomicU64::new(0),
             n_units,
+            runtime_basis: None,
         }
     }
 
@@ -185,7 +188,73 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
             claims_seconds: 0.0,
             claims_busy_nanos: std::sync::atomic::AtomicU64::new(0),
             n_units,
+            runtime_basis: None,
         }
+    }
+
+    pub fn set_runtime_basis(
+        &mut self,
+        basis: Option<std::sync::Arc<CompiledBasis>>,
+        query_failed: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    ) {
+        if let Some(compiled) = basis.as_ref() {
+            self.frame = CliffordTableau::with_bits(compiled.n_units() * compiled.bits_per_unit());
+        }
+        self.runtime_basis = basis.clone();
+        for partition in &mut self.partitions {
+            partition.set_runtime_basis(basis.clone(), query_failed.clone());
+        }
+    }
+
+    pub fn has_runtime_basis(&self) -> bool {
+        self.runtime_basis.is_some()
+    }
+
+    pub fn runtime_basis(&self) -> Option<&std::sync::Arc<CompiledBasis>> {
+        self.runtime_basis.as_ref()
+    }
+
+    fn conjugate_key<A: Basis<W>>(
+        &self,
+        key: &BasisString<W>,
+        inverse: bool,
+    ) -> (BasisString<W>, f64) {
+        if let Some(basis) = self.runtime_basis.as_ref() {
+            match self.frame.conjugate_with(key, inverse, &|left, right| {
+                basis.tableau_product(left, right)
+            }) {
+                Ok(value) => value,
+                Err(_) => {
+                    for partition in &self.partitions {
+                        partition.mark_runtime_query_failed();
+                    }
+                    (*key, 1.0)
+                }
+            }
+        } else if inverse {
+            self.frame.conjugate_generator::<A>(key)
+        } else {
+            self.frame.conjugate::<A>(key)
+        }
+    }
+
+    pub fn reclaim_runtime_bounds<A: Basis<W>>(
+        &mut self,
+        max_weight: Option<u32>,
+        min_coeff: Option<f64>,
+    ) -> Result<usize, TermIndexCeilingReached> {
+        let Some(basis) = self.runtime_basis.clone() else {
+            return Ok(0);
+        };
+        let mut cutoff = EmitCutoff::none();
+        cutoff.max_weight = max_weight;
+        cutoff.min_coeff = min_coeff;
+        cutoff.use_keep = false;
+        cutoff.runtime_basis = Some(basis);
+        if let Some(partition) = self.partitions.first() {
+            cutoff.runtime_query_failed = partition.runtime_query_failed.clone();
+        }
+        self.reclaim::<A>(&cutoff)
     }
 
     /// Number of qubits or modes this term sum is sized for.
@@ -253,7 +322,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
     pub fn iter<A: Basis<W>>(&self) -> impl Iterator<Item = (BasisString<W>, f64, &C)> + '_ {
         self.partitions.iter().flat_map(move |p| {
             p.iter().map(move |(key, c)| {
-                let (image, sign) = self.frame.conjugate::<A>(&key);
+                let (image, sign) = self.conjugate_key::<A>(&key, false);
                 (image, sign, c)
             })
         })
@@ -280,8 +349,64 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
         if self.is_empty() {
             return Ok(0);
         }
+        if let Some(kernel) = cutoff.batch_kernel.as_ref() {
+            if !A::HAS_ACTION
+                || (cutoff.batch_kernel.is_some() && C::SYMBOLIC_ACTION)
+                || kernel.n_units() != self.n_units
+                || kernel.words() != W
+                || phase != Complex64::new(1.0, 0.0)
+                || (!C::SYMBOLIC_ACTION
+                    && C::real_angle(param).is_none_or(|theta| !theta.is_finite()))
+            {
+                return Err(crate::engine::partition::PropagationError::BatchKernelFailure);
+            }
+        }
+        if let Some(runtime) = cutoff.runtime_basis.as_ref() {
+            if runtime.n_units() != self.n_units
+                || runtime.word_count() != W
+                || (C::SYMBOLIC_ACTION && runtime.symbolic_action.is_none())
+                || (!C::SYMBOLIC_ACTION
+                    && runtime.dynamic_action.is_none()
+                    && runtime.fixed_action.is_none())
+                || (phase != Complex64::new(1.0, 0.0)
+                    && !runtime.has_flag(crate::algebra::compiled::FLAG_HAS_GENERATOR_PHASE))
+            {
+                return Err(crate::engine::partition::PropagationError::BatchKernelFailure);
+            }
+        }
         let effective = cutoff.at_size(self.len());
         let cutoff: &EmitCutoff = &effective;
+
+        if self.defer_cliffords {
+            if let Some(basis) = self
+                .runtime_basis
+                .as_ref()
+                .filter(|basis| basis.has_flag(crate::algebra::compiled::FLAG_SUPPORTS_FRAME))
+            {
+                if let Some(angle) = C::real_angle(param) {
+                    let step = CliffordTableau::for_compiled_rotation(
+                        basis,
+                        gen,
+                        angle,
+                        phase,
+                        PHASE_ONLY_EPS,
+                    )
+                    .map_err(|_| crate::engine::partition::PropagationError::BatchKernelFailure)?;
+                    if let Some(step) = step {
+                        if cutoff.max_weight.is_none() {
+                            self.frame
+                                .compose_with(&step, &|left, right| {
+                                    basis.tableau_product(left, right)
+                                })
+                                .map_err(|_| {
+                                    crate::engine::partition::PropagationError::BatchKernelFailure
+                                })?;
+                            return Ok(0);
+                        }
+                    }
+                }
+            }
+        }
 
         if self.defer_cliffords && A::SUPPORTS_FRAME && !A::HAS_ACTION {
             if let Some(step) =
@@ -294,7 +419,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
             }
         }
 
-        let (gen, sign) = self.frame.conjugate_generator::<A>(gen);
+        let (gen, sign) = self.conjugate_key::<A>(gen, true);
         let ctx = if A::HAS_ACTION {
             A::prepare_phased_action(
                 &gen,
@@ -317,7 +442,35 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
             return Ok(0);
         }
 
-        self.apply_prepared::<A>(&ctx, Some(param), cutoff)
+        let runtime_angle = if C::SYMBOLIC_ACTION {
+            let angle = C::symbolic_angle(param);
+            Some(RuntimeScalar::Symbolic(
+                if self.runtime_basis.is_some() && sign != 1.0 {
+                    crate::algebra::scalar::Scalar::real(sign) * angle
+                } else {
+                    angle
+                },
+            ))
+        } else {
+            C::real_angle(param).map(|angle| {
+                RuntimeScalar::Numeric(Complex64::new(
+                    if self.runtime_basis.is_some() {
+                        angle * sign
+                    } else {
+                        angle
+                    },
+                    0.0,
+                ))
+            })
+        };
+        self.apply_prepared::<A>(
+            &ctx,
+            Some(param),
+            cutoff,
+            runtime_angle,
+            phase,
+            ACTION_ROTATION,
+        )
     }
 
     pub(crate) fn apply_noise_action<A: Basis<W>>(
@@ -328,9 +481,18 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
         if self.is_empty() {
             return Ok(0);
         }
+        let mut cutoff = cutoff.clone();
+        cutoff.batch_kernel = None;
         let cutoff = cutoff.at_size(self.len());
         let ctx = A::prepare_noise_action(self.n_units, strength);
-        self.apply_prepared::<NoiseAction<A>>(&ctx, None, &cutoff)
+        self.apply_prepared::<NoiseAction<A>>(
+            &ctx,
+            None,
+            &cutoff,
+            Some(RuntimeScalar::Numeric(Complex64::new(strength, 0.0))),
+            Complex64::new(1.0, 0.0),
+            ACTION_NOISE,
+        )
     }
 
     fn apply_prepared<A: Basis<W>>(
@@ -338,6 +500,9 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
         ctx: &A::GenContext,
         param: Option<&C::GateParam>,
         cutoff: &EmitCutoff,
+        runtime_angle: Option<RuntimeScalar>,
+        phase: Complex64,
+        action_kind: u32,
     ) -> Result<usize, crate::engine::partition::PropagationError> {
         let s = self.partitions.len();
 
@@ -350,6 +515,9 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
             ctx,
             param,
             cutoff,
+            runtime_angle.as_ref(),
+            phase,
+            action_kind,
             s,
             scan_busy,
         );
@@ -360,6 +528,12 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
         {
             self.outboxes = outboxes;
             return Err(crate::engine::partition::PropagationError::NonRealFactor);
+        }
+        if (cutoff.batch_kernel.is_some() || cutoff.runtime_basis.is_some())
+            && self.partitions.iter().any(TermSum::batch_failed)
+        {
+            self.outboxes = outboxes;
+            return Err(crate::engine::partition::PropagationError::BatchKernelFailure);
         }
 
         let mut rescues = std::mem::take(&mut self.rescue_outboxes);
@@ -395,12 +569,16 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
         Ok(added)
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn scan_phase<A: Basis<W>>(
         partitions: &mut [TermSum<C, P, W>],
         outboxes: &mut [Vec<Vec<Routed<C, W>>>],
         ctx: &A::GenContext,
         param: Option<&C::GateParam>,
         cutoff: &EmitCutoff,
+        runtime_angle: Option<&RuntimeScalar>,
+        phase: Complex64,
+        action_kind: u32,
         s: usize,
         busy_nanos: &std::sync::atomic::AtomicU64,
     ) {
@@ -410,7 +588,16 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
                 bucket.clear();
             }
             if A::HAS_ACTION {
-                partition.scan_action_into::<A>(ctx, param, s, outbox);
+                partition.scan_action_into::<A>(
+                    ctx,
+                    param,
+                    cutoff,
+                    runtime_angle.cloned(),
+                    phase,
+                    action_kind,
+                    s,
+                    outbox,
+                );
             } else {
                 partition.scan_into::<A>(ctx, param.unwrap(), cutoff, s, outbox);
             }
@@ -643,16 +830,21 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
         }
         let n_units = self.n_units;
 
-        let body = |partition: &mut TermSum<C, P, W>| match &cutoff.term {
-            Some(kernel) => {
-                let native = partition.reclaim_by_kernel::<A>(kernel.as_ref(), cutoff.layer)?;
-                let standard = partition.reclaim(|key, coefficient| {
-                    cutoff.admits_key::<A, W>(key, n_units) && cutoff.admits_coeff(coefficient)
-                })?;
-                Ok(native + standard)
+        let body = |partition: &mut TermSum<C, P, W>| {
+            if cutoff.runtime_basis.is_some() {
+                return partition.reclaim_with_cutoff::<A>(cutoff);
             }
-            None => partition
-                .reclaim(|key, coeff| cutoff.admits_initial::<A, C, W>(key, coeff, n_units)),
+            match &cutoff.term {
+                Some(kernel) => {
+                    let native = partition.reclaim_by_kernel::<A>(kernel.as_ref(), cutoff.layer)?;
+                    let standard = partition.reclaim(|key, coefficient| {
+                        cutoff.admits_key::<A, W>(key, n_units) && cutoff.admits_coeff(coefficient)
+                    })?;
+                    Ok(native + standard)
+                }
+                None => partition
+                    .reclaim(|key, coeff| cutoff.admits_initial::<A, C, W>(key, coeff, n_units)),
+            }
         };
 
         if broadcast_applies(self.partitions.len()) {
@@ -731,6 +923,9 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
 
     /// Expectation value against a computational basis state.
     pub fn expectation<A: Basis<W>>(&self, diag_state: &[u64]) -> f64 {
+        if self.runtime_basis.is_some() {
+            return self.expectation_complex::<A>(diag_state).re;
+        }
         if !self.frame.is_identity() {
             let frame = &self.frame;
             let n_units = self.n_units;
@@ -754,6 +949,36 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
     }
 
     pub fn expectation_complex<A: Basis<W>>(&self, state: &[u64]) -> num_complex::Complex64 {
+        if let Some(basis) = self.runtime_basis.as_ref() {
+            let result = self
+                .partitions
+                .par_iter()
+                .map(|partition| {
+                    if self.frame.is_identity() {
+                        return partition.runtime_expectation_complex(state);
+                    }
+                    let mut keys = Vec::with_capacity(partition.len() * W);
+                    let mut coefficients = Vec::with_capacity(partition.len());
+                    for (key, coefficient) in partition.iter() {
+                        let (image, sign) = self.conjugate_key::<A>(&key, false);
+                        keys.extend_from_slice(image.words());
+                        coefficients.push(coefficient.complex_value() * sign);
+                    }
+                    let overlaps = basis.overlap_batch(&keys, coefficients.len(), state)?;
+                    Ok(coefficients
+                        .into_iter()
+                        .zip(overlaps)
+                        .map(|(coefficient, overlap)| coefficient * overlap)
+                        .sum())
+                })
+                .try_reduce(|| Complex64::new(0.0, 0.0), |left, right| Ok(left + right));
+            return result.unwrap_or_else(|_: &'static str| {
+                for partition in &self.partitions {
+                    partition.mark_runtime_query_failed();
+                }
+                Complex64::new(f64::NAN, f64::NAN)
+            });
+        }
         if !self.frame.is_identity() {
             return self
                 .partitions

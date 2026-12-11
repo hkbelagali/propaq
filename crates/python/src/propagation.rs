@@ -14,6 +14,7 @@ use propaq_core::storage::terms::TermSum;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use std::io::Write;
+use std::sync::Arc;
 
 /// The result of a run with terms as `B::Term`.
 pub struct TermRunOutput<T, C> {
@@ -40,6 +41,7 @@ pub fn run_basis<B: BasisCodec, C: ParameterCodec>(
     log_gates: bool,
     progress_bar: bool,
     progress_every: usize,
+    batch_kernel: Option<Arc<propaq_core::engine::partition::BatchKernel>>,
 ) -> PyResult<Option<TermRunOutput<B::Term, C>>>
 where
     B::Term: AbstractTerm,
@@ -71,6 +73,7 @@ where
         log_gates,
         progress_bar,
         progress_every,
+        batch_kernel,
     )?;
     Ok(out.map(|o| TermRunOutput {
         result: o.result.into(),
@@ -183,6 +186,7 @@ where
         log,
         config.progress_bar,
         config.progress_every,
+        config.batch_kernel.clone(),
     )?
     .and_then(|o| {
         let (recs, phases) = (o.gates, o.phases);
@@ -271,6 +275,7 @@ where
         log,
         config.progress_bar,
         config.progress_every,
+        config.batch_kernel.clone(),
     )?
     .map(|o| {
         (

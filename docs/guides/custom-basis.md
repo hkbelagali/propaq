@@ -2,7 +2,7 @@
 
 A `Basis` subclass describes one operator term. Define its logical bit width,
 multiplication, adjoint, weight, reference-state overlap, and gate action using
-ordinary Python methods. The compiler turns them into Rust kernels for the
+ordinary Python methods. The compiler turns them into LLVM kernels for the
 shared backend.
 
 ## Terms and sizes
@@ -79,10 +79,15 @@ semantics in Python and compiled execution. Scalar integer operations use i64;
 keep intermediate scalar values in range. `.to_int()` is for masks fitting a
 nonnegative i64, not for converting an arbitrary-width operator key.
 
-Accessing `ZString.ir()` produces typed IR without invoking Cargo.
-`ZString.compile()` builds explicitly; the first propagation also builds and
-caches the module. Current compilation targets Linux/WSL and runs under a
-1500 MiB memory guard with one Cargo worker. The first build can take minutes.
+Accessing `ZString.ir()` produces a verified xDSL module without invoking Cargo.
+`print(ZString.ir())` shows its operations, functions, and structured control
+flow. Boolean `and`/`or` preserve short-circuit evaluation in compiled code.
+`ZString.compile()` returns a cached module backed by the shared native runtime.
+`module.program(n_units)` specializes the xDSL module to a system size and
+compiles it directly to LLVM. The first propagation requests this specialization
+automatically; later calls reuse its machine code. Basis compilation needs no
+Rust toolchain or packaged source tree. `program.module_ir` exposes the optimized
+LLVM assembly, and `print(ZString.ir())` exposes the semantic xDSL IR.
 
 ## Propagate
 
@@ -222,19 +227,18 @@ Multiple gates may share a slot. Fixed numerical angles can appear alongside
 symbolic angles. The model supports `evaluate`, `evaluate_batch`, and `save`;
 `builder.load(path)` reloads it.
 
-Pauli, Majorana, and compatible real two-branch XOR rotations use the specialized
-real tape. Other actions, including Dirac, automatically use a general complex
-scalar tape. `SurrogatePropagator(..., generic=True)` forces the general tape.
-It supports expansion-valued products and adjoints, complex observable
-coefficients and overlaps, arithmetic, integer powers, and scalar sin/cos/sqrt.
-Symbolic angles must leave operator keys, branches, and loop bounds independent
-of their values; this is checked before Cargo runs.
+All symbolic actions use the general scalar tape, including Pauli, Majorana,
+Dirac, and compatible real two-branch rotations. It supports expansion-valued
+products and adjoints, complex observable coefficients and overlaps, arithmetic,
+integer powers, and scalar sin/cos/sqrt. Symbolic angles must leave operator keys,
+branches, and loop bounds independent of their values; validation runs before
+the surrogate model is built.
 
 General models also offer `evaluate_complex` and `evaluate_complex_batch`.
 `evaluate` rejects a non-negligible imaginary expectation. Parameters and
 observable coefficients must be finite. Both representations support model
 persistence and weight, frequency, coefficient, and simplification policies.
-For general tapes, frequency grades parameter-dependent scalar factors;
+Frequency grades parameter-dependent scalar factors;
 coefficient cutoffs use conservative bounds on whole coefficients. `Simplify`
 shares equivalent subexpressions.
 
