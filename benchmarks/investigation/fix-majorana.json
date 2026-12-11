@@ -1,0 +1,112 @@
+{
+  "basis": "majorana",
+  "units": 65,
+  "dtype": "float64",
+  "gates": 28,
+  "threads": 4,
+  "expectation_value": 0.0,
+  "n_terms": [
+    2,
+    3,
+    5,
+    6,
+    12,
+    16,
+    30,
+    44,
+    68,
+    102,
+    150,
+    224,
+    324,
+    507,
+    759,
+    1138,
+    1708,
+    2577,
+    3874,
+    5802,
+    8719,
+    13071,
+    19584,
+    29405,
+    44189,
+    66256,
+    99334,
+    149280
+  ],
+  "peak_terms": 149280,
+  "seconds": {
+    "Specialized": 0.01164665399119258,
+    "Generic action": 0.014921920839697123
+  },
+  "samples": {
+    "Specialized": [
+      0.011700964067131281,
+      0.01164665399119258,
+      0.010429578833281994
+    ],
+    "Generic action": [
+      0.015541858971118927,
+      0.014921920839697123,
+      0.01380431605502963
+    ]
+  },
+  "native_library": "b84f7ea564251ad344fd769cf130bec0ab4c70023681c4cfeadbc25369df8a64",
+  "build_settings": {
+    "PYO3_PYTHON": "/mnt/gs21/scratch/belagal1/r2dev/venv/bin/python",
+    "RUSTFLAGS": "-C target-cpu=native",
+    "cpu": "model name\t: AMD EPYC 9654 96-Core Processor\nflags\t\t: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl nonstop_tsc cpuid extd_apicid aperfmperf rapl pni pclmulqdq monitor ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt aes xsave avx f16c rdrand lahf_lm cmp_legacy svm extapic cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw ibs skinit wdt tce topoext perfctr_core perfctr_nb bpext perfctr_llc mwaitx cpb cat_l3 cdp_l3 invpcid_single hw_pstate ssbd mba ibrs ibpb stibp ibrs_enhanced vmmcall fsgsbase bmi1 avx2 smep bmi2 erms invpcid cqm rdt_a avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves cqm_llc cqm_occup_llc cqm_mbm_total cqm_mbm_local avx512_bf16 clzero irperf xsaveerptr rdpru wbnoinvd amd_ppin cppc arat npt lbrv svm_lock nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold avic v_vmsave_vmload vgif v_spec_ctrl avx512vbmi umip pku ospke avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq la57 rdpid overflow_recov succor smca fsrm flush_l1d ibpb_exit_to_user",
+    "platform": "linux-x86_64",
+    "python": "cpython-312"
+  },
+  "core": "c6197fc3944b7ecee045687086f66c02f524e30bbe234c55d1545a88ef03254e",
+  "action_library": "b2eb34e295835a9988a9fa121a767fef4c7ba838f0dc0edff1f436dc81ff89e0",
+  "clifford_frame": false,
+  "phases": {
+    "Specialized": {
+      "event": "engine_phases",
+      "partitions": 4,
+      "scan_s": 0.007018093,
+      "absorb_s": 0.01222691,
+      "claims_s": 0.0,
+      "scan_occupancy": 0.9232,
+      "absorb_occupancy": 0.7029,
+      "claims_occupancy": 0.0,
+      "terms": 149280,
+      "inline_positions": 24,
+      "overflow_rows": 149279,
+      "overflow_share": 1.0,
+      "visited": 149279,
+      "emitted": 149279,
+      "declined": 0,
+      "emitted_share": 1.0,
+      "declined_share": 0.0,
+      "exchange_hits": 0,
+      "exchange_hit_share": 0.0
+    },
+    "Generic action": {
+      "event": "engine_phases",
+      "partitions": 4,
+      "scan_s": 0.009579313,
+      "absorb_s": 0.009880021,
+      "claims_s": 0.0,
+      "reclaim_s": 0.0,
+      "index_sync_busy_s": 0.03039022,
+      "scan_occupancy": 0.959,
+      "absorb_occupancy": 0.6596,
+      "claims_occupancy": 0.0,
+      "terms": 149280,
+      "inline_positions": 24,
+      "overflow_rows": 149279,
+      "overflow_share": 1.0,
+      "visited": 149279,
+      "emitted": 149279,
+      "declined": 0,
+      "emitted_share": 1.0,
+      "declined_share": 0.0,
+      "exchange_hits": 0,
+      "exchange_hit_share": 0.0
+    }
+  }
+}

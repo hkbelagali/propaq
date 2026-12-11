@@ -1,0 +1,50 @@
+amr-013, model name	: AMD EPYC 7H12 64-Core Processor, 64 workers
+3x3-10-None
+  native   median=0.064980s terms=65,792 value=0.9827939883390555
+    profile=0.104112s phases=0.086970s residual=0.017141s visited=4898451 emitted=4898451 declined=0
+  action   median=0.099111s terms=65,792 value=0.9827939883390555
+    profile=0.098076s phases=0.061632s residual=0.036444s visited=4898596 emitted=4898451 declined=0
+  rotation median=0.068153s terms=65,792 value=0.9827939883390555
+    profile=0.078038s phases=0.062801s residual=0.015236s visited=4898451 emitted=4898451 declined=0
+  action/native=1.525 action/rotation=1.454 rotation/native=1.049
+3x3-10-1e-06
+  native   median=0.047540s terms=43,909 value=0.9828004497660608
+    profile=0.093457s phases=0.081135s residual=0.012322s visited=1230310 emitted=946644 declined=433628
+  action   median=0.059252s terms=43,203 value=0.9828071120712083
+    profile=0.107294s phases=0.059409s residual=0.047885s visited=1192729 emitted=1192584 declined=190616
+  rotation median=0.036028s terms=43,909 value=0.9828004497660608
+    profile=0.077532s phases=0.067575s residual=0.009957s visited=1230310 emitted=946644 declined=433628
+  action/native=1.246 action/rotation=1.645 rotation/native=0.758
+6x6-3-None
+  native   median=0.040013s terms=728,241 value=0.964984501096055
+    profile=0.096505s phases=0.080245s residual=0.016260s visited=1144608 emitted=1144608 declined=0
+  action   median=0.057495s terms=728,241 value=0.964984501096055
+    profile=0.091043s phases=0.054585s residual=0.036458s visited=1146543 emitted=1144608 declined=0
+  rotation median=0.045574s terms=728,241 value=0.964984501096055
+    profile=0.093516s phases=0.078664s residual=0.014853s visited=1144608 emitted=1144608 declined=0
+  action/native=1.437 action/rotation=1.262 rotation/native=1.139
+6x6-13-1e-06
+  native   median=0.248433s terms=1,356,753 value=0.9699287015046646
+    profile=0.344731s phases=0.307681s residual=0.037051s visited=32687915 emitted=14820644 declined=21381883
+  action   median=1.707119s terms=1,253,554 value=0.9699685933670709
+    profile=1.919553s phases=1.207750s residual=0.711803s visited=30287187 emitted=30281829 declined=12099438
+  rotation median=0.254358s terms=1,356,753 value=0.9699287015046646
+    profile=0.397490s phases=0.370992s residual=0.026499s visited=32687915 emitted=14820644 declined=21381883
+  action/native=6.872 action/rotation=6.711 rotation/native=1.024
+6x6-15-1e-06
+  native   median=0.441766s terms=4,110,288 value=0.9445734073081929
+    profile=0.500125s phases=0.434644s residual=0.065481s visited=120733808 emitted=51289325 declined=82304860
+  action   median=4.130357s terms=3,663,556 value=0.9445823546047319
+    profile=4.843853s phases=2.948913s residual=1.894941s visited=109425042 emitted=109419684 declined=45310803
+  rotation median=0.457686s terms=4,110,288 value=0.9445734073081929
+    profile=0.614135s phases=0.575015s residual=0.039120s visited=120733808 emitted=51289325 declined=82304860
+  action/native=9.350 action/rotation=9.024 rotation/native=1.036
+6x6-17-1e-06
+  native   median=1.527631s terms=11,801,675 value=0.9395380193813818
+    profile=1.446775s phases=1.373249s residual=0.073527s visited=398209321 emitted=155791872 declined=283723031
+  action   median=13.149071s terms=10,404,285 value=0.939451422068284
+    profile=13.687268s phases=8.339766s residual=5.347502s visited=354957500 emitted=354952142 declined=154378620
+  rotation median=1.324452s terms=11,801,675 value=0.9395380193813818
+    profile=1.559782s phases=1.505690s residual=0.054093s visited=398209321 emitted=155791872 declined=283723031
+  action/native=8.607 action/rotation=9.928 rotation/native=0.867
+Complete: True

@@ -1,0 +1,100 @@
+Implementation and validation, 2026-12-01 (America/Detroit)
+
+The compiler now registers the checked Rotation adapter whenever analyze_rotation
+proves a real two-branch XOR action. This applies to ordinary numerical runs,
+including truncation and noise. Frame deferral is controlled separately and
+remains opt-in; unsupported actions retain the general expansion backend.
+
+The new numerical module suffix separates this backend from legacy action and
+explicitly framed modules. Term-file identities strip that suffix so a custom
+basis retains its canonical algebra hash.
+
+Recognized rotations now use native emission/hold-back/claim cutoff semantics,
+including contributions to existing keys and retaining existing coefficients
+that fall below the cutoff after a gate. The behavior change is documented in
+CHANGELOG.md and docs/guides/custom-basis.md. Existing phase-only handling avoids
+pi-angle roundoff children.
+
+For general actions, reclaim evaluates each predicate exactly once in row order,
+but allocates/rebuilds only if at least one row is rejected. When all survive,
+the store and inverted index remain valid. General post-merge pruning semantics
+are unchanged. Engine logs add reclaim_s (wall seconds) and index_sync_busy_s
+(summed worker seconds, already included in scan time). LogParser supports both
+the new fields and old logs, using None when old logs lack those measurements.
+
+Validation
+- cargo test -p propaq-core: 135 tests passed (124 unit + 11 integration).
+- Core clippy, all targets, -D warnings: passed.
+- Rust formatting, Python ruff lint/format and git diff --check: passed.
+- Broad Python integration run: 93 passed, including runtime policies, general
+  emissions, noise actions, phased Dirac generators and symbolic propagation.
+- Targeted numerical/file/cutoff/emission regressions: 50 passed.
+- Additional pi-angle regressions: 4 passed.
+- Logger/parser tests including legacy logs: 5 passed.
+These Python command counts overlap; they are not a sum of unique tests.
+
+Python tests use a staged copy of the existing 3cb39d0d wheel with the modified
+Python files, and PROPAQ_SOURCE_DIR pointing at this checkout's modified Rust
+sources. This preserves the native baseline extension while JIT-building the
+new backend against the actual candidate sources. No installation was modified.
+Compiler builds use the existing offline Rust toolchain and memory guard.
+
+Independent Majorana runtime check: 65 units, 28 random gates, four workers,
+three timed repeats on dev-amd24-h200. Native and default compiled expectations
+and term counts agree (149,280 peak terms). See fix-majorana.json.
+
+Hubbard 3x3 step 1, with state preparation, four workers: native and new default
+both retain 153 terms and return -0.961470222638971. The original generic path
+retained 642 terms in the investigation. See fix-hubbard.log.
+
+Runtime comparisons exclude compilation and Python input conversion. All three
+variants run on the same node and affinity for each comparison, with one warm-up
+and three timed repeats in rotating order. Separate runs collect phase logs.
+The script checks that the public Propagator selects the measured default module.
+The "action" column denotes the saved original Compiled library; "rotation"
+denotes the implemented production default, without requesting a Clifford frame.
+
+Original-hardware verification: Slurm job 22160490, amr-013, AMD EPYC 7H12,
+64 workers, 16 GiB and 12-minute job limits. All comparisons use the same node.
+Native uses the original release wheel; baseline action uses the original cached
+amd20 library. Candidate kernels compile from the modified working tree. Library
+hashes, affinity, timed samples, values and final/peak counts are recorded in
+results-fix-22160490/results.jsonl. Logs: fix-slurm-22160490.out.
+
+Supplementary current-host comparison: dev-amd24-h200, AMD EPYC 9654, eight
+workers pinned to CPUs 0-7. Baseline and candidate JITs use native CPU targeting.
+See results-fix-dev/results.jsonl. Do not compare absolute runtimes across hosts.
+
+Follow-up: GENERIC_FIX_RESULTS.txt records the implementation and matched
+benchmarks for the remaining generic-basis work listed below.
+
+This implements the first runtime fix and a conservative general-action
+improvement. Local Dirac closed-form integration, OR-based row selection,
+incremental deletion when pruning actually removes rows, streamed gate logs,
+memory-width changes and cross-CPU JIT cache policy remain separate work.
+
+Completed EPYC 9654 comparison (median seconds, three timed repeats)
+workload                  native      original action   new default   speedup
+3x3-10-None                0.043021         0.043358      0.044604     0.972x
+3x3-10-1e-06               0.024514         0.057292      0.015416     3.716x
+6x6-3-None                 0.028647         0.034185      0.032808     1.042x
+6x6-13-1e-06               0.391352         5.259088      0.413053    12.732x
+6x6-15-1e-06               1.686445        21.659912      1.725399    12.554x
+6x6-17-1e-06               6.436443        79.435848      5.980773    13.282x
+
+Completed EPYC 7H12 comparison (median seconds, three timed repeats)
+workload                  native      original action   new default   speedup
+3x3-10-None                0.064980         0.099111      0.068153     1.454x
+3x3-10-1e-06               0.047540         0.059252      0.036028     1.645x
+6x6-3-None                 0.040013         0.057495      0.045574     1.262x
+6x6-13-1e-06               0.248433         1.707119      0.254358     6.711x
+6x6-15-1e-06               0.441766         4.130357      0.457686     9.024x
+6x6-17-1e-06               1.527631        13.149071      1.324452     9.928x
+All six cases match native expectation values, final term counts and peak
+term counts exactly. Candidate reclaim_s is zero for these ordinary rotations;
+there is no post-gate general-action reclaim. summary-fix-amd20.txt contains
+phase counters; the index-sync worker counter overlaps scan wall time.
+Cold candidate compilation: 221.792 s, excluded from runtime samples.
+
+Slurm verification: COMPLETED, exit 0:0, elapsed 00:06:01; batch MaxRSS
+7,923,100 KiB, within the 16 GiB allocation. No verification jobs remain queued.

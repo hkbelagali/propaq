@@ -1,0 +1,12 @@
+{"event": "hardware", "host": "dev-amd24-h200", "affinity": [32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63], "threads": 32}
+{"event": "library", "variant": "dirac", "path": "/mnt/gs21/scratch/belagal1/trotter_rerun/propaq_cache_devnode/actions/203974f83fcb4ee8/propaq_basis_203974f83fcb4ee8.so", "sha256": "bd08586360a973e0d152d5f05aabc25f0ccb9719d6ca2d8e2ae9478160c6b55d"}
+{"event": "library", "variant": "fast", "path": "/mnt/gs21/scratch/belagal1/trotter_rerun/propaq_cache_devnode_live/actions/ed921e389fcd4d21/propaq_basis_ed921e389fcd4d21.so", "sha256": "4f417c56ecf09e3bbdae87ec13b61b779056a9525b8b0246c9817a0d5989d805"}
+{"event": "sample", "repeat": 0, "variant": "fast", "seconds": 0.14456030819565058, "value": 1.8851103263327735, "terms": 30276, "term_gates": 6625352}
+{"event": "sample", "repeat": 0, "variant": "dirac", "seconds": 21.47864533867687, "value": 1.8851103263327773, "terms": 30276, "term_gates": 6625352}
+{"event": "sample", "repeat": 1, "variant": "dirac", "seconds": 21.792670459020883, "value": 1.8851103263327773, "terms": 30276, "term_gates": 6625352}
+{"event": "sample", "repeat": 1, "variant": "fast", "seconds": 0.103392677847296, "value": 1.8851103263327735, "terms": 30276, "term_gates": 6625352}
+{"event": "sample", "repeat": 2, "variant": "fast", "seconds": 0.12517008278518915, "value": 1.8851103263327735, "terms": 30276, "term_gates": 6625352}
+{"event": "sample", "repeat": 2, "variant": "dirac", "seconds": 23.184629287105054, "value": 1.8851103263327773, "terms": 30276, "term_gates": 6625352}
+{"event": "sample", "repeat": 3, "variant": "dirac", "seconds": 18.253408579155803, "value": 1.8851103263327773, "terms": 30276, "term_gates": 6625352}
+{"event": "sample", "repeat": 3, "variant": "fast", "seconds": 0.13004525424912572, "value": 1.8851103263327735, "terms": 30276, "term_gates": 6625352}
+{"event": "complete", "medians": {"dirac": 21.792670459020883, "fast": 0.12517008278518915}}

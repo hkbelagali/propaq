@@ -1,0 +1,41 @@
+   Compiling pyo3-build-config v0.27.2
+   Compiling serde v1.0.228
+    Checking propaq-bases v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/bases)
+   Compiling zerocopy v0.8.50
+    Checking propaq-hybrid v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/hybrid)
+    Checking propaq-surrogate v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/surrogate)
+   Compiling zerocopy-derive v0.8.50
+    Checking anstyle v1.0.14
+    Checking clap_lex v1.1.0
+    Checking regex-syntax v0.8.10
+    Checking ciborium-io v0.2.2
+    Checking plotters-backend v0.3.7
+   Compiling pyo3-macros-backend v0.27.2
+   Compiling pyo3-ffi v0.27.2
+   Compiling pyo3 v0.27.2
+   Compiling numpy v0.27.1
+    Checking regex-automata v0.4.14
+    Checking plotters-svg v0.3.7
+    Checking clap_builder v4.6.0
+    Checking itertools v0.10.5
+    Checking same-file v1.0.6
+    Checking cast v0.3.0
+    Checking walkdir v2.5.0
+    Checking criterion-plot v0.5.0
+   Compiling pyo3-macros v0.27.2
+    Checking clap v4.6.1
+    Checking regex v1.12.3
+    Checking plotters v0.3.7
+    Checking half v2.7.1
+    Checking tinytemplate v1.2.1
+    Checking ciborium-ll v0.2.2
+    Checking ciborium v0.2.2
+    Checking is-terminal v0.4.17
+   Compiling propaq v0.1.8 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/ext)
+    Checking oorandom v11.1.5
+    Checking anes v0.1.6
+    Checking criterion v0.5.1
+    Checking propaq-core v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/core)
+    Checking pyo3-stub-gen v0.23.0
+    Checking propaq-python v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/python)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 13.93s
