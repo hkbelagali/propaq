@@ -67,3 +67,14 @@ def test_boolean_coefficients_compile_without_narrowing():
             observable, Circuit([Rotation(BooleanAction(bits, n_units=1), 0.3)])
         )
         assert result.terms == expected
+
+
+
+@pytest.mark.parametrize("basis", [Pauli, Majorana])
+@pytest.mark.parametrize("n_units", [4, 36, 70])
+def test_lowered_programs_keep_the_proven_fold(basis, n_units):
+    # Lowering rewrites popcounts to strided counts. The fold must survive it.
+    from propaq.compiler.runtime import CompiledModule
+
+    program = CompiledModule(basis, generic=True).program(n_units)
+    assert program.fold_address is not None

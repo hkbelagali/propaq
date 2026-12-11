@@ -347,6 +347,12 @@ def _degree(node, term):
         return degrees[1]
     if opcode(node) in {"count", "cast", "neg", "prefix_parity", "invert"}:
         return degrees[0]
+    if opcode(node) == "count_stride":
+        # A strided popcount sums selected source bits. It is affine in the
+        # term when its stride and offset operands do not depend on the term.
+        if any(degrees[1:]):
+            raise ValueError("term-dependent stride")
+        return degrees[0]
     if opcode(node) in {"add", "sub", "xor", "interleave"}:
         return max(degrees)
     if opcode(node) in {"and", "or"}:

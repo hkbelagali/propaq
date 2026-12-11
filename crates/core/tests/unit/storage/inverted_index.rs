@@ -24,6 +24,88 @@ fn from_index(index: &InvertedIndex, fold: &BasisString<W>) -> Vec<usize> {
 
 struct Rng(u64);
 
+#[test]
+fn support_selection_and_swap_removal_match_full_rows_at_three_words() {
+    for initially_indexed in [0, 137, 512] {
+        let mut store = OperatorIndex::<u8, 3>::new(3);
+        let mut index = InvertedIndex::new(192);
+        let mut rng = Rng(918231);
+        for i in 0..512 {
+            let key = BasisString::from_words([rng.next_u64(), rng.next_u64(), rng.next_u64()]);
+            let row = store.push(&key).unwrap();
+            store.insert_absent(&key, row).unwrap();
+            if i + 1 == initially_indexed {
+                index.sync_to(&store);
+            }
+        }
+        for iteration in 0..512 {
+            let row = if iteration == 0 && initially_indexed > 0 {
+                3
+            } else {
+                rng.below(store.len() as u64) as usize
+            };
+            let last = store.len() - 1;
+            let removed = store.row(row);
+            let moved = store.row(last);
+            index.swap_remove(row, last, &removed, &moved);
+            store.swap_remove(row);
+            assert_eq!(store.find(&removed), None);
+            if row != last {
+                assert_eq!(store.find(&moved), Some(row));
+            }
+            if iteration % 17 == 0 || store.is_empty() {
+                index.sync_to(&store);
+                let mask = BasisString::<3>::from_positions([0, 65, 130, 191]);
+                let mut actual = Vec::new();
+                index.any_columns(&mask, &mut actual);
+                let mut selected = Vec::new();
+                for_each_set_bit(&actual, |i| selected.push(i));
+                let expected = (0..store.len())
+                    .filter(|&i| store.row(i).count_and(&mask) != 0)
+                    .collect::<Vec<_>>();
+                assert_eq!(selected, expected);
+                let mut hi = Vec::new();
+                assert!(index.eval_fold(&LinearFold::z2(mask, true), &mut actual, &mut hi));
+                for i in 0..store.len() {
+                    assert_eq!(
+                        (actual[i / 64] >> (i % 64)) & 1,
+                        LinearFold::z2(mask, true).eval(&store.row(i)) as u64
+                    );
+                    assert_eq!(store.find(&store.row(i)), Some(i));
+                }
+            }
+        }
+        assert_eq!(index.rows(), 0);
+    }
+}
+
+#[test]
+fn or_selection_handles_sparse_columns_and_even_overlaps() {
+    let mut store = Store::with_default_width();
+    let mut index = InvertedIndex::new(128);
+    assert_eq!(index.memory_bytes(), 0);
+    for i in 0..512 {
+        let key = BasisString::from_words([i + 1, if i < 3 { i + 1 } else { 0 }]);
+        let row = store.push(&key).unwrap();
+        store.insert_absent(&key, row).unwrap();
+    }
+    index.sync_to(&store);
+    assert!(index.dense_column_count() > 0 && index.dense_column_count() < 128);
+    let mask = BasisString::from_words([0, 3]);
+    let mut bitmap = Vec::new();
+    index.any_columns(&mask, &mut bitmap);
+    let mut selected = Vec::new();
+    for_each_set_bit(&bitmap, |i| selected.push(i));
+    assert_eq!(selected, vec![0, 1, 2]);
+    let last = store.len() - 1;
+    index.swap_remove(0, last, &store.row(0), &store.row(last));
+    store.swap_remove(0);
+    index.any_columns(&mask, &mut bitmap);
+    selected.clear();
+    for_each_set_bit(&bitmap, |i| selected.push(i));
+    assert_eq!(selected, vec![1, 2]);
+}
+
 impl Rng {
     fn next_u64(&mut self) -> u64 {
         let mut x = self.0;

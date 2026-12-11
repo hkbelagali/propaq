@@ -135,6 +135,8 @@ pub struct PartitionedTermSum<C: CoeffRepr, P: Pos, const W: usize> {
     absorb_busy_nanos: std::sync::atomic::AtomicU64,
     /// Wall seconds for claims
     claims_seconds: f64,
+    /// Wall seconds in the post-gate action reclaim.
+    reclaim_action_seconds: f64,
     /// Summed per-worker time inside the pair rule's rescue round
     claims_busy_nanos: std::sync::atomic::AtomicU64,
     n_units: usize,
@@ -160,6 +162,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
             scan_busy_nanos: std::sync::atomic::AtomicU64::new(0),
             absorb_busy_nanos: std::sync::atomic::AtomicU64::new(0),
             claims_seconds: 0.0,
+            reclaim_action_seconds: 0.0,
             claims_busy_nanos: std::sync::atomic::AtomicU64::new(0),
             n_units,
             runtime_basis: None,
@@ -186,6 +189,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
             scan_busy_nanos: std::sync::atomic::AtomicU64::new(0),
             absorb_busy_nanos: std::sync::atomic::AtomicU64::new(0),
             claims_seconds: 0.0,
+            reclaim_action_seconds: 0.0,
             claims_busy_nanos: std::sync::atomic::AtomicU64::new(0),
             n_units,
             runtime_basis: None,
@@ -561,10 +565,15 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
 
         self.rescue_outboxes = rescues;
         self.outboxes = outboxes;
+        if cutoff.batch_kernel.is_some() && self.partitions.iter().any(TermSum::batch_failed) {
+            return Err(crate::engine::partition::PropagationError::BatchKernelFailure);
+        }
         if A::HAS_ACTION {
+            let t_reclaim = std::time::Instant::now();
             self.partitions
                 .par_iter_mut()
                 .try_for_each(|p| p.reclaim_action::<A>(cutoff).map(|_| ()))?;
+            self.reclaim_action_seconds += t_reclaim.elapsed().as_secs_f64();
         }
         Ok(added)
     }
@@ -876,6 +885,17 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
 
     /// Everything the kernel already counted, gathered for the run's log.
     pub fn phase_stats(&self, inline_positions: usize) -> PhaseStats {
+        if std::env::var_os("PROPAQ_ENGINE_DEBUG").is_some() {
+            let (folded, unfolded) = self
+                .partitions
+                .iter()
+                .map(TermSum::fold_gate_counts)
+                .fold((0, 0), |(a, b), (c, d)| (a + c, b + d));
+            eprintln!(
+                "{{\"propaq_engine_debug\":{{\"folded_partition_gates\":{folded},\"unfolded_partition_gates\":{unfolded},\"reclaim_action_s\":{:.6}}}}}",
+                self.reclaim_action_seconds
+            );
+        }
         let (scan_seconds, absorb_seconds) = self.phase_seconds();
         let (scan_busy_seconds, absorb_busy_seconds, claims_busy_seconds) =
             self.phase_busy_seconds();

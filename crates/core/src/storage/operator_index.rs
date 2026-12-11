@@ -227,6 +227,46 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
         Ok(i)
     }
 
+    /// Removes one row in place, moving the last row into its slot.
+    /// Probe chains are repaired with backward shifting, without tombstones.
+    pub fn swap_remove(&mut self, row: usize) {
+        assert!(row < self.len);
+        let last = self.len - 1;
+        let removed = self.row(row);
+        let full = Self::hash_of(&removed);
+        let mut hole = Self::spread(Self::fold_from_full(full)) & self.mask;
+        while self.slots[hole].idx != row as TermIndex {
+            debug_assert_ne!(self.slots[hole].idx, EMPTY_SLOT);
+            hole = (hole + 1) & self.mask;
+        }
+        let mut next = (hole + 1) & self.mask;
+        while self.slots[next].idx != EMPTY_SLOT {
+            let home = Self::spread(self.slots[next].hash) & self.mask;
+            if (next.wrapping_sub(home) & self.mask) >= (next.wrapping_sub(hole) & self.mask) {
+                self.slots[hole] = self.slots[next];
+                hole = next;
+            }
+            next = (next + 1) & self.mask;
+        }
+        self.slots[hole] = Slot::default();
+        self.count -= 1;
+        self.overflow.remove(row, self.len);
+        if row != last {
+            let moved = self.row(last);
+            let hash = Self::fold_hash(&moved);
+            let mut slot = Self::spread(hash) & self.mask;
+            while self.slots[slot].idx != last as TermIndex {
+                debug_assert_ne!(self.slots[slot].idx, EMPTY_SLOT);
+                slot = (slot + 1) & self.mask;
+            }
+            self.slots[slot].idx = row as TermIndex;
+            self.set(row, &moved);
+        }
+        self.overflow.remove(last, self.len);
+        self.len = last;
+        self.rows.truncate(last * self.stride);
+    }
+
     /// Marks a row header as overflowed.
     #[inline]
     fn mark_overflow(&mut self, base: usize) {

@@ -83,6 +83,19 @@ pub struct BatchKernel {
     batch_size: usize,
 }
 
+/// A rotation gate applied through a compiled binary XOR rotation kernel.
+///
+/// Held-back sine branches are resolved with the same kernel when a partner
+/// claims them, because a runtime basis has no static rotation kernel.
+#[derive(Clone)]
+struct BinaryGate<const W: usize> {
+    kernel: Arc<BatchKernel>,
+    generator: BasisString<W>,
+    angle: f64,
+    /// Sine factor the precheck used to scale held-back branches, or zero.
+    sin: f64,
+}
+
 #[derive(Default)]
 struct BatchScratch {
     keys: Vec<u64>,
@@ -457,6 +470,14 @@ pub struct TermSum<C: CoeffRepr, P: Pos, const W: usize> {
     runtime_output: Vec<RuntimeTermWithRow>,
     /// Shared failure status for compiled queries.
     pub runtime_query_failed: Arc<std::sync::atomic::AtomicBool>,
+    /// Set while the current gate uses a compiled binary XOR rotation.
+    binary_gate: Option<BinaryGate<W>>,
+    /// Rows whose sine branch the binary rotation path sends to the kernel.
+    binary_rows: Vec<usize>,
+    /// Gates whose rows were selected through a linear fold.
+    folded_gates: u64,
+    /// Gates that scanned every row.
+    unfolded_gates: u64,
 }
 
 impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
@@ -488,6 +509,10 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             runtime_arena: RuntimeArena::empty(W, 0),
             runtime_output: Vec::new(),
             runtime_query_failed: Arc::default(),
+            binary_gate: None,
+            binary_rows: Vec::new(),
+            folded_gates: 0,
+            unfolded_gates: 0,
         }
     }
 
@@ -519,6 +544,10 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             runtime_arena: RuntimeArena::empty(W, 0),
             runtime_output: Vec::new(),
             runtime_query_failed: Arc::default(),
+            binary_gate: None,
+            binary_rows: Vec::new(),
+            folded_gates: 0,
+            unfolded_gates: 0,
         }
     }
 
@@ -764,26 +793,52 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         mut keep: impl FnMut(&BasisString<W>, &C) -> bool,
     ) -> Result<usize, TermIndexCeilingReached> {
         let before = self.store.len();
-        let mut store = OperatorIndex::<P, W>::new(self.store.inline_width());
-        let mut coeffs = Vec::with_capacity(self.coeffs.len());
-        store.reserve(before);
+        let mut removed: Vec<u32> = Vec::new();
         for i in 0..before {
-            let key = self.store.row(i);
-            if !keep(&key, &self.coeffs[i]) {
-                continue;
+            if !keep(&self.store.row(i), &self.coeffs[i]) {
+                removed.push(i as u32);
             }
-            let row = store.push(&key)?;
-            store.insert_absent_with_hash(row, OperatorIndex::<P, W>::hash_of(&key))?;
-            coeffs.push(self.coeffs[i].clone());
         }
-        self.store = store;
-        self.coeffs = coeffs;
-        self.inverted.reset();
+        if removed.is_empty() {
+            return Ok(0);
+        }
+        if removed.len() <= before / 4 {
+            // Few rows go: remove them in place. The hash table and the
+            // transposed index stay valid, so nothing is rebuilt.
+            for &row in removed.iter().rev() {
+                let row = row as usize;
+                let last = self.store.len() - 1;
+                let removed_key = self.store.row(row);
+                let moved_key = self.store.row(last);
+                self.inverted
+                    .swap_remove(row, last, &removed_key, &moved_key);
+                self.store.swap_remove(row);
+                self.coeffs.swap_remove(row);
+            }
+        } else {
+            let mut store = OperatorIndex::<P, W>::new(self.store.inline_width());
+            let mut coeffs = Vec::with_capacity(self.coeffs.len());
+            store.reserve(before - removed.len());
+            let mut next = removed.iter().copied().peekable();
+            for i in 0..before {
+                if next.peek() == Some(&(i as u32)) {
+                    next.next();
+                    continue;
+                }
+                let key = self.store.row(i);
+                let row = store.push(&key)?;
+                store.insert_absent_with_hash(row, OperatorIndex::<P, W>::hash_of(&key))?;
+                coeffs.push(std::mem::take(&mut self.coeffs[i]));
+            }
+            self.store = store;
+            self.coeffs = coeffs;
+            self.inverted.reset();
+        }
         self.pending_slot.clear();
         self.pending_rows.clear();
         self.pending_vals.clear();
         self.claimed_rows.clear();
-        Ok(before - self.store.len())
+        Ok(removed.len())
     }
 
     pub(crate) fn reclaim_with_cutoff<A: Basis<W>>(
@@ -1095,6 +1150,8 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         outbox: &mut [Vec<Routed<C, W>>],
     ) {
         self.reset_pending();
+        self.binary_gate = None;
+        self.pending_needs_phase = false;
         self.action_failed = false;
         self.batch_failed = false;
         self.discarded_coeff_max = 0.0;
@@ -1151,11 +1208,33 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             let mut rows = std::mem::take(&mut self.scan_rows);
             rows.clear();
             if folded {
+                self.folded_gates += 1;
                 for_each_set_bit(&bitmap, |i| rows.push(i));
             } else {
+                self.unfolded_gates += 1;
                 rows.extend(0..self.store.len());
             }
-            self.apply_batch_rows(kernel, &rows, generator, theta, n_partitions, outbox);
+            let binary_rotation = action_kind == ACTION_ROTATION
+                && angle.is_none()
+                && self.runtime_basis.as_ref().is_some_and(|basis| {
+                    basis.has_flag(crate::algebra::compiled::FLAG_BINARY_ROTATION)
+                });
+            if binary_rotation {
+                let factors = param.and_then(C::rotation_factors).map(|_| theta.sin_cos());
+                self.apply_binary_rotation_rows::<A>(
+                    kernel,
+                    &rows,
+                    folded,
+                    generator,
+                    theta,
+                    factors,
+                    cutoff,
+                    n_partitions,
+                    outbox,
+                );
+            } else {
+                self.apply_batch_rows(kernel, &rows, generator, theta, n_partitions, outbox);
+            }
             self.scan_rows = rows;
             self.scan_bitmap = bitmap;
             self.scan_hi = hi;
@@ -1165,9 +1244,51 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             let mut rows = std::mem::take(&mut self.scan_rows);
             rows.clear();
             if folded {
+                self.folded_gates += 1;
                 for_each_set_bit(&bitmap, |i| rows.push(i));
             } else {
+                self.unfolded_gates += 1;
                 rows.extend(0..self.store.len());
+            }
+            let binary_theta = runtime_angle.as_ref().and_then(|value| match value {
+                RuntimeScalar::Numeric(z) if z.im == 0.0 => Some(z.re),
+                _ => None,
+            });
+            let binary_rotation = action_kind == ACTION_ROTATION
+                && angle.is_none()
+                && !C::SYMBOLIC_ACTION
+                && phase == Complex64::new(1.0, 0.0)
+                && runtime.fixed_action.is_some()
+                && runtime.has_flag(crate::algebra::compiled::FLAG_BINARY_ROTATION)
+                && binary_theta.is_some();
+            if binary_rotation {
+                // The compiled fixed action of a binary XOR rotation. Apply it
+                // with the native emission rule, not the generic batch rule.
+                let kernel = Arc::new(BatchKernel::from_compiled(
+                    runtime.fixed_action.expect("checked fixed action"),
+                    runtime.word_count(),
+                    runtime.n_units(),
+                    runtime.max_fixed_branches,
+                    256,
+                ));
+                let theta = binary_theta.expect("checked numeric angle");
+                // The precheck must use the angle the kernel applies.
+                let factors = param.and_then(C::rotation_factors).map(|_| theta.sin_cos());
+                self.apply_binary_rotation_rows::<A>(
+                    &kernel,
+                    &rows,
+                    folded,
+                    A::generator(ctx),
+                    binary_theta.expect("checked numeric angle"),
+                    factors,
+                    cutoff,
+                    n_partitions,
+                    outbox,
+                );
+                self.scan_rows = rows;
+                self.scan_bitmap = bitmap;
+                self.scan_hi = hi;
+                return;
             }
             if let Some(angle) = runtime_angle {
                 self.apply_runtime_rows(
@@ -1488,6 +1609,267 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         self.batch_scratch = scratch;
     }
 
+    /// Applies a compiled binary XOR rotation with the native emission rule.
+    ///
+    /// Rows selected by a proven fold anticommute with the generator. For these
+    /// rows the sine branch is checked against the coefficient cutoff before
+    /// the kernel runs. A declined row keeps its cosine branch in place and
+    /// holds its sine branch back for a partner to claim, as in
+    /// [`Self::emit_from_row`]. Unselected rows are sent to the kernel, which
+    /// leaves commuting rows unchanged.
+    #[allow(clippy::too_many_arguments)]
+    fn apply_binary_rotation_rows<A: Basis<W>>(
+        &mut self,
+        kernel: &Arc<BatchKernel>,
+        rows: &[usize],
+        folded: bool,
+        generator: &BasisString<W>,
+        angle: f64,
+        factors: Option<(f64, f64)>,
+        cutoff: &EmitCutoff,
+        n_partitions: usize,
+        outbox: &mut [Vec<Routed<C, W>>],
+    ) {
+        if kernel.words != W
+            || kernel.n_units != self.n_units
+            || kernel.batch_size == 0
+            || kernel.max_branches == 0
+            || !angle.is_finite()
+        {
+            self.batch_failed = true;
+            return;
+        }
+        let precheck = if folded {
+            EmitPrecheck::for_gate(factors, cutoff)
+        } else {
+            None
+        };
+        let sin = precheck.map_or(0.0, |pre| pre.sin);
+        self.pending_needs_phase = precheck.is_some();
+        self.binary_gate = Some(BinaryGate {
+            kernel: kernel.clone(),
+            generator: *generator,
+            angle,
+            sin,
+        });
+        let phase_only = angle.sin().abs() < PHASE_ONLY_EPS;
+
+        let mut work = std::mem::take(&mut self.binary_rows);
+        work.clear();
+        for &i in rows {
+            self.visited += 1;
+            if let Some(pre) = precheck {
+                if pre.declines(&self.coeffs[i]) {
+                    self.declined += 1;
+                    let mut held = self.coeffs[i].clone();
+                    held.scale_real(pre.sin);
+                    self.hold_back(i, held);
+                    self.coeffs[i].scale_real(pre.cos);
+                    continue;
+                }
+            }
+            work.push(i);
+        }
+
+        let chunk_size = kernel.batch_size.clamp(1, 1024);
+        let branches = kernel.max_branches;
+        let mut scratch = std::mem::take(&mut self.batch_scratch);
+        for chunk in work.chunks(chunk_size) {
+            if !self.call_kernel_chunk(kernel, &mut scratch, chunk, generator, angle) {
+                self.batch_failed = true;
+                break;
+            }
+            for (row, &i) in chunk.iter().enumerate() {
+                let key = self.store.row(i);
+                let source = std::mem::take(&mut self.coeffs[i]);
+                let mut retained = C::zero();
+                for branch in 0..scratch.counts[row] as usize {
+                    let slot = row * branches + branch;
+                    let factor =
+                        Complex64::new(scratch.factors[slot * 2], scratch.factors[slot * 2 + 1]);
+                    if factor.re == 0.0 && factor.im == 0.0 {
+                        continue;
+                    }
+                    if !C::SUPPORTS_COMPLEX && factor.im != 0.0 {
+                        self.action_failed = true;
+                        continue;
+                    }
+                    let start = slot * W;
+                    let child = BasisString::from_words(
+                        scratch.out_keys[start..start + W]
+                            .try_into()
+                            .expect("fixed key width"),
+                    );
+                    if child == key {
+                        retained.add_assign(source.scaled_complex(factor));
+                        continue;
+                    }
+                    if phase_only {
+                        continue;
+                    }
+                    let sin_branch = source.scaled_complex(factor);
+                    if !cutoff.admits_key::<A, W>(&child, self.n_units) {
+                        continue;
+                    }
+                    if !cutoff.admits_child::<A, C, W>(&child, &sin_branch, self.n_units) {
+                        self.declined += 1;
+                        if self.pending_needs_phase {
+                            let mut held = source.clone();
+                            held.scale_real(sin);
+                            self.hold_back(i, held);
+                        } else {
+                            self.hold_back(i, sin_branch);
+                        }
+                        continue;
+                    }
+                    let hash = OperatorIndex::<P, W>::hash_of(&child);
+                    self.emitted += 1;
+                    outbox[partition_from_hash(hash, n_partitions)].push(Routed {
+                        key: child,
+                        hash,
+                        coeff: sin_branch,
+                    });
+                }
+                self.coeffs[i] = retained;
+            }
+        }
+        self.batch_scratch = scratch;
+        self.binary_rows = work;
+    }
+
+    /// Runs the batch kernel on `rows` and checks its output.
+    fn call_kernel_chunk(
+        &self,
+        kernel: &BatchKernel,
+        scratch: &mut BatchScratch,
+        rows: &[usize],
+        generator: &BasisString<W>,
+        angle: f64,
+    ) -> bool {
+        let n = rows.len();
+        let branches = kernel.max_branches;
+        scratch.keys.clear();
+        for &i in rows {
+            scratch.keys.extend_from_slice(self.store.row(i).words());
+        }
+        scratch.out_keys.resize(n * branches * W, 0);
+        scratch.factors.resize(n * branches * 2, 0.0);
+        scratch.counts.resize(n, 0);
+        scratch.counts.fill(0);
+        let status = unsafe {
+            kernel.call(
+                scratch.keys.as_ptr(),
+                n,
+                generator.words().as_ptr(),
+                angle,
+                scratch.out_keys.as_mut_ptr(),
+                scratch.factors.as_mut_ptr(),
+                scratch.counts.as_mut_ptr(),
+            )
+        };
+        status == 0
+            && scratch.counts[..n]
+                .iter()
+                .all(|&count| count as usize <= branches)
+            && scratch.counts[..n].iter().enumerate().all(|(row, &count)| {
+                (0..count as usize).all(|branch| {
+                    let factor = (row * branches + branch) * 2;
+                    !scratch.factors[factor].is_nan() && !scratch.factors[factor + 1].is_nan()
+                })
+            })
+    }
+
+    /// Routes the claimed held-back branches of a compiled binary rotation.
+    fn drain_binary_claims(
+        &mut self,
+        gate: &BinaryGate<W>,
+        n_partitions: usize,
+        outbox: &mut [Vec<Routed<C, W>>],
+    ) {
+        let claims = std::mem::take(&mut self.claimed_rows);
+        self.discarded_coeff_max = 0.0;
+        if claims.len() != self.pending_rows.len() {
+            let claimed: std::collections::HashSet<u32> = claims.iter().copied().collect();
+            for (&row, val) in self.pending_rows.iter().zip(self.pending_vals.iter()) {
+                if !claimed.contains(&row) {
+                    let mag = val.magnitude();
+                    self.discarded_coeff_l1 += mag;
+                    if mag > self.discarded_coeff_max {
+                        self.discarded_coeff_max = mag;
+                    }
+                }
+            }
+        }
+        if !claims.is_empty() {
+            let rows: Vec<usize> = claims.iter().map(|&row| row as usize).collect();
+            let branches = gate.kernel.max_branches;
+            let chunk_size = gate.kernel.batch_size.clamp(1, 1024);
+            let mut scratch = std::mem::take(&mut self.batch_scratch);
+            'chunks: for chunk in rows.chunks(chunk_size) {
+                if !self.call_kernel_chunk(
+                    &gate.kernel,
+                    &mut scratch,
+                    chunk,
+                    &gate.generator,
+                    gate.angle,
+                ) {
+                    self.batch_failed = true;
+                    break;
+                }
+                for (row, &i) in chunk.iter().enumerate() {
+                    let key = self.store.row(i);
+                    let slot = self
+                        .pending_slot_of(i)
+                        .expect("a claimed row holds a branch");
+                    let mut routed = false;
+                    for branch in 0..scratch.counts[row] as usize {
+                        let out = row * branches + branch;
+                        let start = out * W;
+                        let child = BasisString::from_words(
+                            scratch.out_keys[start..start + W]
+                                .try_into()
+                                .expect("fixed key width"),
+                        );
+                        if child == key {
+                            continue;
+                        }
+                        let factor =
+                            Complex64::new(scratch.factors[out * 2], scratch.factors[out * 2 + 1]);
+                        let mut coeff = self.pending_vals[slot].clone();
+                        if self.pending_needs_phase {
+                            if gate.sin == 0.0 || factor.im != 0.0 {
+                                self.batch_failed = true;
+                                break 'chunks;
+                            }
+                            coeff.scale_real(factor.re / gate.sin);
+                        }
+                        let hash = OperatorIndex::<P, W>::hash_of(&child);
+                        self.emitted += 1;
+                        outbox[partition_from_hash(hash, n_partitions)].push(Routed {
+                            key: child,
+                            hash,
+                            coeff,
+                        });
+                        routed = true;
+                        break;
+                    }
+                    if !routed {
+                        self.batch_failed = true;
+                        break 'chunks;
+                    }
+                }
+            }
+            self.batch_scratch = scratch;
+        }
+        self.claimed_rows = claims;
+        self.claimed_rows.clear();
+    }
+
+    /// Gates scanned through a linear fold and gates that scanned every row.
+    pub fn fold_gate_counts(&self) -> (u64, u64) {
+        (self.folded_gates, self.unfolded_gates)
+    }
+
     #[inline(always)]
     fn apply_action_row<A: Basis<W>>(
         &mut self,
@@ -1562,6 +1944,10 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         n_partitions: usize,
         outbox: &mut [Vec<Routed<C, W>>],
     ) {
+        if let Some(gate) = self.binary_gate.clone() {
+            self.drain_binary_claims(&gate, n_partitions, outbox);
+            return;
+        }
         let claims = std::mem::take(&mut self.claimed_rows);
         // Every branch held back this gate that no partner claimed is about to
         // be dropped for good (the next gate's `reset_pending` clears it with
@@ -1877,6 +2263,19 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         &mut self,
         cutoff: &EmitCutoff,
     ) -> Result<usize, TermIndexCeilingReached> {
+        if self.binary_gate.is_some() {
+            // A binary rotation applies the cutoff when it emits, like the
+            // native rotation path. Only a gate whose cosine is exactly zero
+            // leaves zero coefficients behind.
+            let zero_cos = self
+                .binary_gate
+                .as_ref()
+                .is_some_and(|gate| gate.angle.cos() == 0.0);
+            if zero_cos && !self.coeffs.iter().all(C::is_nonzero) {
+                return self.reclaim(|_, coeff| coeff.is_nonzero());
+            }
+            return Ok(0);
+        }
         let has_keep = cutoff.runtime_basis.as_ref().map_or(A::HAS_KEEP, |basis| {
             basis.has_flag(crate::algebra::compiled::FLAG_HAS_KEEP)
         });
