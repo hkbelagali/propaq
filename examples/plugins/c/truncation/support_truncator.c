@@ -1,7 +1,7 @@
 // Example propaq truncator plugin, implemented in C.
 //
-// Locality-aware truncation: terms are cheap while they stay inside a region of
-// interest and are penalized for every unit they touch outside it.
+// Locality-aware truncation. Terms are cheap while they stay inside a region of
+// interest. Each unit that a term touches outside the region adds a penalty.
 //
 //   keep <=> coeff_magnitude * exp(-alpha * |support(term) \ mask|) > threshold
 //

@@ -1,0 +1,42 @@
+    Checking propaq-core v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/core)
+warning: direct cast of function item into an integer
+   --> crates/core/src/engine/../../tests/unit/engine/termsum.rs:124:48
+    |
+124 |         dynamic_action: Some(emit_child_action as usize),
+    |                                                ^^^^^^^^
+    |
+    = note: `#[warn(function_casts_as_integer)]` on by default
+help: first cast to a pointer `as *const ()`
+    |
+124 |         dynamic_action: Some(emit_child_action as *const () as usize),
+    |                                                ++++++++++++
+
+warning: direct cast of function item into an integer
+   --> crates/core/src/engine/../../tests/unit/engine/termsum.rs:165:58
+    |
+165 |     let (op, routed) = run_runtime_child(canonical_child as usize);
+    |                                                          ^^^^^^^^
+    |
+help: first cast to a pointer `as *const ()`
+    |
+165 |     let (op, routed) = run_runtime_child(canonical_child as *const () as usize);
+    |                                                          ++++++++++++
+
+warning: direct cast of function item into an integer
+   --> crates/core/src/engine/../../tests/unit/engine/termsum.rs:173:60
+    |
+173 |     let (op, routed) = run_runtime_child(canonical_failure as usize);
+    |                                                            ^^^^^^^^
+    |
+help: first cast to a pointer `as *const ()`
+    |
+173 |     let (op, routed) = run_runtime_child(canonical_failure as *const () as usize);
+    |                                                            ++++++++++++
+
+warning: `propaq-core` (lib test) generated 3 warnings (run `cargo fix --lib -p propaq-core --tests` to apply 3 suggestions)
+    Checking propaq-bases v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/bases)
+    Checking propaq-hybrid v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/hybrid)
+    Checking propaq-surrogate v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/surrogate)
+    Checking propaq-python v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/python)
+    Checking propaq v0.1.8 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/ext)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.47s

@@ -91,7 +91,7 @@ def _decompose(op: cirq.Operation) -> list[tuple[cirq.Operation, list[int]]]:
         )
     warnings.warn(
         f"propaq: gate {gate!r} is not natively supported and was decomposed into "
-        f"{len(ops)} native rotation(s) via Cirq decomposition; this can be expensive to "
+        f"{len(ops)} native rotation(s) via Cirq decomposition. This can be expensive to "
         "repeat inside a hot loop or a surrogate build.",
         GateDecompositionWarning,
         stacklevel=6,

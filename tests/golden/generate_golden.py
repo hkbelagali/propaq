@@ -1,7 +1,6 @@
-"""Capture numerical golden data from an independent compiler build.
+"""Capture workload outputs from the active compiled runtime.
 
-Run this script with the previous Rust-generated compiler environment to update
-baseline_rust_codegen.json. The native v0.1.8 data remains an archival fixture.
+Use a new output path. The checked-in Rust-generated and v0.1.8 files are archives.
 """
 
 from __future__ import annotations
@@ -74,7 +73,7 @@ def fermionic_circuit(n: int, layers: int, seed: int) -> QuantumCircuit:
 
 
 def label(n: int, ops: dict[int, str]) -> str:
-    """Qiskit label: qubit 0 is the rightmost character."""
+    """Return the Qiskit label. Qubit 0 is the rightmost character."""
     s = ["I"] * n
     for q, ch in ops.items():
         s[n - 1 - q] = ch
@@ -178,11 +177,13 @@ if __name__ == "__main__":
     parser.add_argument("--full", action="store_true", help="include the 27-million-term case")
     args = parser.parse_args()
     path = args.path
+    if path.name in {"baseline_rust_codegen.json", "baseline_v0.1.8.json"}:
+        parser.error("choose a new path. The checked-in reference files are archives")
     modules = {"pauli": Pauli.compile(), "majorana": Majorana.compile()}
     reference = not hasattr(modules["pauli"], "program")
     data = {
         "propaq_version": propaq.__version__,
-        "compiler": "rust-generated" if reference else "llvm",
+        "compiler": "rust-generated" if reference else "llvm-runtime-native-rotation",
         "dtype": "float64",
         "library_hashes": {
             name: hashlib.sha256(Path(module.__file__).read_bytes()).hexdigest()

@@ -1,6 +1,6 @@
 // Example propaq native noise plugin, implemented in C.
 //
-// A demonstration of *stateful ctx*: damping grows with the number of calls
+// This plugin demonstrates *stateful ctx*. Damping grows with the number of calls
 // already made through this ctx, rather than staying fixed like
 // UniformNoiseModel.
 //

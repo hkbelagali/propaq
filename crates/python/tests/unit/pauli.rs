@@ -127,7 +127,7 @@ fn trace_zz_all_combinations() {
 /// A 2x2 complex matrix, row-major.
 type Mat = [Complex64; 4];
 
-/// The matrix of the single-qubit Pauli with bits (x, z): 00 = I, 01 = X, 10 = Z, 11 = Y.
+/// The single-qubit Pauli matrix uses bits `(x, z)`. Values 00, 01, 10, and 11 encode I, X, Z, and Y.
 fn single(x: bool, z: bool) -> Mat {
     let (o, l, i) = (
         Complex64::new(0.0, 0.0),

@@ -16,7 +16,7 @@ use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
 use crate::native_noise::NativeNoiseModel;
-use crate::noise::{KeyedFactors, KeyedNoiseModel, UniformNoiseModel};
+use crate::noise::{KeyedNoiseModel, UniformNoiseModel};
 use propaq_core::algebra::basis::BasisKind;
 use propaq_core::policy::term_kernel::LayerContext;
 
@@ -25,6 +25,11 @@ pub const PYTHON_TERM_HOOK: &str = "damping_factor_term";
 
 pub use propaq_core::policy::noise_resolver::{retabulate, NoiseTable, ResolvedNoise};
 
+/// Resolve noise for a general-action basis without a fixed weight table.
+///
+/// # Errors
+///
+/// Returns a Python exception for an invalid model or a failed factor hook.
 pub fn resolve_action_noise(
     model: Option<&Bound<'_, PyAny>>,
     max_weight: usize,
@@ -38,7 +43,9 @@ pub fn resolve_action_noise(
         return Ok(Some(ResolvedNoise::UniformRate(uniform.damping)));
     }
     if let Ok(native) = model.extract::<PyRef<NativeNoiseModel>>() {
-        return Ok(Some(ResolvedNoise::TermKernel(Arc::new(*native.handle()))));
+        return Ok(Some(ResolvedNoise::TermKernel(Arc::new(
+            native.handle().clone(),
+        ))));
     }
     if let Ok(dict) = model.cast::<PyDict>() {
         let resolved = resolve_noise_dict(dict, max_weight)?;
@@ -98,10 +105,7 @@ fn resolve_noise_dict(
                 .map_err(|_| bad("\"key_factors\" must be a dict".into()))?;
             let default = dict.get_item("default")?.map_or(Ok(1.0), |d| d.extract())?;
             let model = KeyedNoiseModel::from_dict(&f, default)?;
-            Ok(Some(ResolvedNoise::KeyTable(KeyedFactors {
-                entries: model.entries(),
-                default: model.default,
-            })))
+            Ok(Some(ResolvedNoise::KeyTable(model.resolved())))
         }
         (None, None) => Ok(None),
     }
@@ -118,8 +122,8 @@ pub fn resolve_noise(
         return Ok(None);
     };
 
-    // Plain data: a number is a uniform damping rate. A dict is
-    // {"damping": rate} or {"key_factors": {key: factor}, "default": factor}.
+    // Plain data uses a number for uniform damping. A dict has the form
+    // `{"damping": rate}` or `{"key_factors": {key: factor}, "default": factor}`.
     if let Ok(rate) = model.extract::<f64>() {
         return Ok(Some(uniform_table(rate, max_weight)));
     }
@@ -131,14 +135,11 @@ pub fn resolve_noise(
         return Ok(Some(uniform_table(uniform.damping, max_weight)));
     }
     if let Ok(keyed) = model.extract::<PyRef<KeyedNoiseModel>>() {
-        return Ok(Some(ResolvedNoise::KeyTable(KeyedFactors {
-            entries: keyed.entries(),
-            default: keyed.default,
-        })));
+        return Ok(Some(ResolvedNoise::KeyTable(keyed.resolved())));
     }
 
     if let Ok(native) = model.extract::<PyRef<NativeNoiseModel>>() {
-        let handle = *native.handle();
+        let handle = native.handle().clone();
         let depends = handle.depends();
         if depends.key() {
             return Ok(Some(ResolvedNoise::TermKernel(Arc::new(handle))));

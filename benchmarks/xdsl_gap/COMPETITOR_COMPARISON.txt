@@ -1,0 +1,34 @@
+Saved competitor comparison: Ising 6x6, cutoff 1e-6, 64 reported threads
+====================================================================
+Reference in the regression report means the earlier Rust-generated Propaq
+candidate backend (3cb39d0d plus archived fixes), not an external package.
+
+Seconds; mixed timing boundaries as explained below.
+steps   current Propaq       MonoProp       Julia (main saved file)
+    1         0.006810       0.008692         0.001574
+    5         0.050183       0.038226         0.017179
+   18         1.993824             --         3.462787
+   20         6.008581             --        11.693170
+
+Qualifications:
+- Competitor JSON records do not identify host or CPU.
+- Propaq expectation_value API includes input packing and readout; competitor timers enclose propagation only.
+- Same cutoff does not yield identical retained terms or energies.
+- The main saved Julia results are used; v090_warmfix_verify is a distinct run, 27.949244 s at step20.
+- Monoprop archive samples odd steps only, so step18 and20 have no matching record.
+- Latest xDSL measurements cover selected Ising cases, not the full suite.
+
+At step20, Propaq retains 46,662,112 terms and Julia 40,461,733.
+The respective energies are 0.9772658802060312 and 0.9776340478875737.
+The main saved Julia time is about 1.95x the current Propaq API time.
+The distinct v090 warmfix time would imply 4.65x; it is not mixed into the
+main series or presented as a verified same-hardware speedup.
+
+To establish a strict current ranking, rerun all three on one amr allocation,
+with compilation warm and consistent timing boundaries, including MonoProp
+odd-step cases 19/21 where its archive has large-workload results.
+
+Sources:
+propaq: /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/paired_summary.json
+monoprop: /mnt/ffs24/home/belagal1/propaq-benchmark-suite/bench/results/trotter_scan.jsonl
+julia_main: /mnt/ffs24/home/belagal1/propaq-benchmark-suite/bench/experiments/ising_trotter/results_pauli_propagation_jl.jsonl

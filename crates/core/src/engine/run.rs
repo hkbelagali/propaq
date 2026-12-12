@@ -20,7 +20,7 @@ use crate::engine::progress::Progress;
 use crate::engine::results::PropagationResult;
 use crate::policy::noise::KeyTable;
 use crate::policy::noise_resolver::{retabulate, NoiseTable, ResolvedNoise};
-use crate::policy::term_kernel::{Depends, LayerContext, NoiseKernel, TermView};
+use crate::policy::term_kernel::{BatchView, Depends, LayerContext, NoiseKernel, TermView};
 use crate::storage::operator_index::Pos;
 
 /// Inline row width the store starts at when nothing bounds a term's support.
@@ -47,32 +47,47 @@ impl<T> BasisAll for T where
 pub struct RunGate<C: CoeffRepr> {
     /// Position of the originating qiskit instruction, when there was one.
     pub qiskit_gate_idx: Option<usize>,
+    /// Key words of the rotation generator.
     pub generator: Vec<u64>,
+    /// Phase that multiplies the generator.
     pub generator_phase: num_complex::Complex64,
+    /// Rotation angle, or the parameter index in surrogate mode.
     pub angle: C::GateParam,
 }
 
 /// One gate, as the verbose log sees it.
+#[derive(Clone, Debug)]
 pub struct GateRecord {
+    /// Zero-based index of the gate in the run.
     pub gate_idx: usize,
+    /// Zero-based index of the layer that holds the gate.
     pub layer_idx: usize,
+    /// Position of the originating qiskit instruction, when there was one.
     pub qiskit_gate_idx: Option<usize>,
+    /// Number of live terms before the gate.
     pub terms_before: usize,
+    /// Number of live terms after the gate and its truncation.
     pub terms_after: usize,
-    /// New live-term keys created by branching this gate
+    /// New live-term keys created by branching this gate.
     pub terms_gained: usize,
-
+    /// Number of branches that the emission cutoff declined.
     pub declined: u64,
+    /// Sum of the magnitudes of the coefficients that the gate discarded.
     pub discarded_coeff_l1: f64,
+    /// Largest magnitude of a coefficient that the gate discarded.
     pub discarded_coeff_max: f64,
+    /// Wall time of the gate in milliseconds.
     pub elapsed_ms: f64,
 }
 
 /// The result of one run. Terms are raw words, `W` words each at the
 /// width the run used. The caller trims them to its own length.
 pub struct RunOutput<C> {
+    /// Summary values of the run.
     pub result: PropagationResult,
+    /// One record per gate if the run logs gates, otherwise empty.
     pub gates: Vec<GateRecord>,
+    /// Final terms as key words and coefficients, if the run asked for them.
     pub terms: Option<Vec<(Vec<u64>, C)>>,
     /// Phase timings and kernel counters for the run's log.
     pub phases: PhaseStats,
@@ -80,16 +95,27 @@ pub struct RunOutput<C> {
 
 /// Everything one run needs, borrowed.
 pub struct RunInputs<'a, C: CoeffRepr> {
+    /// Initial terms as key words and coefficients.
     pub observable: &'a [(Vec<u64>, C)],
+    /// Layers in Heisenberg execution order. Noise applies before each layer's gates.
     pub layers: &'a [Vec<RunGate<C>>],
+    /// Number of units in the system.
     pub n_units: usize,
+    /// Number of partitions of the term sum.
     pub partitions: usize,
+    /// Truncation and emission cutoff of the run.
     pub cutoff: &'a EmitCutoff,
+    /// Noise model applied before each Heisenberg layer's gates, if any.
     pub noise: Option<&'a ResolvedNoise>,
+    /// Records the number of live terms after each gate.
     pub collect_counts: bool,
+    /// Computational state for the expectation value, if any.
     pub diag_state: Option<&'a [u64]>,
+    /// Returns the final terms in the output.
     pub want_terms: bool,
+    /// Records one [`GateRecord`] per gate.
     pub log_gates: bool,
+    /// Receiver of progress updates, if any.
     pub progress: Option<&'a dyn Progress>,
 }
 
@@ -108,10 +134,13 @@ fn runtime_err(e: impl ToString) -> Error {
 
 /// What a hook learns about the gate that just ran.
 pub struct GateCtx {
+    /// Zero-based index of the gate in the run.
     pub gate_idx: usize,
+    /// Zero-based index of the layer that holds the gate.
     pub layer_idx: usize,
+    /// Position of the originating qiskit instruction, when there was one.
     pub qiskit_gate_idx: Option<usize>,
-    /// Time of the rotation step, in milliseconds. Zero if `H::ACTIVE` is false.
+    /// Time of the rotation step in milliseconds. It is zero when `H::ACTIVE` is false.
     pub rotate_ms: f64,
 }
 
@@ -124,7 +153,19 @@ pub struct GateCtx {
 pub trait GateHook<C: CoeffRepr>: Sync {
     /// False for a hook that does nothing. The loop skips the calls.
     const ACTIVE: bool = true;
+    /// True if the hook truncates the operator itself. The loop then applies
+    /// only the lossless part of the cutoff.
     const MANAGES_TRUNCATION: bool = false;
+
+    /// Records a completed gate. Return true when the hook consumes the
+    /// record instead of retaining it in the run output.
+    ///
+    /// # Errors
+    ///
+    /// Returns an I/O error if recording fails. The run stops after this error.
+    fn on_gate_record(&self, _record: &GateRecord) -> std::io::Result<bool> {
+        Ok(false)
+    }
 
     /// Called after each gate, with the operator.
     fn after_gate<A, P, const W: usize>(
@@ -137,6 +178,7 @@ pub trait GateHook<C: CoeffRepr>: Sync {
     {
     }
 
+    /// Called after the noise of each layer, with the operator.
     fn after_noise<A, P, const W: usize>(
         &self,
         _op: &mut PartitionedTermSum<C, P, W>,
@@ -168,7 +210,7 @@ impl<C: CoeffRepr> GateHook<C> for NoHook {
     const ACTIVE: bool = false;
 }
 
-/// Noise kernel of one layer: the factor of a term is the table entry of its `noise_key`.
+/// The one-layer noise kernel uses the table entry of a term's `noise_key` as its factor.
 struct KeyedKernel<A, const W: usize> {
     table: KeyTable,
     runtime_basis: Option<std::sync::Arc<crate::algebra::compiled::CompiledBasis>>,
@@ -199,18 +241,9 @@ impl<A: Basis<W>, const W: usize> NoiseKernel for KeyedKernel<A, W> {
         self.table.get(noise_key)
     }
 
-    fn factor_batch(
-        &self,
-        basis_kind: crate::algebra::basis::BasisKind,
-        words: &[u64],
-        stride: usize,
-        weights: &[u32],
-        n_units: usize,
-        layer: LayerContext,
-        out: &mut [f64],
-    ) {
+    fn factor_batch(&self, batch: &BatchView<'_>, out: &mut [f64]) {
         if let Some(basis) = &self.runtime_basis {
-            match basis.integer_query_batch(words, out.len(), true) {
+            match basis.integer_query_batch(batch.words(), out.len(), true) {
                 Ok(keys) => out
                     .iter_mut()
                     .zip(keys)
@@ -222,20 +255,22 @@ impl<A: Basis<W>, const W: usize> NoiseKernel for KeyedKernel<A, W> {
                 }
             }
         } else {
-            for i in 0..out.len() {
-                out[i] = self.factor(TermView {
-                    basis_kind,
-                    words: &words[i * stride..(i + 1) * stride],
-                    n_units,
-                    weight: weights[i],
-                    layer,
-                });
+            for (i, slot) in out.iter_mut().enumerate() {
+                *slot = self.factor(batch.term(i));
             }
         }
     }
 }
 
 /// Runs one circuit at a fixed storage width.
+///
+/// # Errors
+///
+/// Returns an error if the noise model needs a program that the basis does
+/// not define, if the compiled basis does not match the run width, if the
+/// circuit has more than `u32::MAX` layers, if a partition reaches the term
+/// index ceiling, if a gate or a noise callback fails, if a compiled query
+/// fails, or if the expectation value is not real for a basis with an action.
 pub fn run_at_width<A, C, const W: usize, P>(inp: &RunInputs<'_, C>) -> Result<RunOutput<C>>
 where
     A: Basis<W>,
@@ -277,7 +312,8 @@ where
             "this basis has no noise_key program, so a KeyedNoiseModel cannot apply",
         ));
     }
-    let n_layers = inp.layers.len() as u32;
+    let n_layers = u32::try_from(inp.layers.len())
+        .map_err(|_| Error::Value("a circuit can have at most u32::MAX layers".into()))?;
     if let Some(basis) = cutoff.runtime_basis.as_ref() {
         if basis.n_units() != n_units
             || basis.word_count() != W
@@ -379,11 +415,7 @@ where
     for (i, (words, coeff)) in inp.observable.iter().enumerate() {
         let key = if let Some(canonical) = runtime_canonical.as_ref() {
             let start = i * W;
-            BasisString::from_words(
-                canonical[start..start + W]
-                    .try_into()
-                    .expect("fixed runtime key width"),
-            )
+            key_from_words::<W>(&canonical[start..start + W])
         } else {
             A::canonical_key(&key_from_words::<W>(words), n_units)
         };
@@ -404,6 +436,7 @@ where
     let mut gate_idx = 0usize;
     let mut layer_table: NoiseTable = Vec::new();
     for (layer_idx, layer) in inp.layers.iter().enumerate() {
+        // `layer_idx` is below `n_layers`, which fits in `u32`.
         cutoff.layer = LayerContext::new(layer_idx as u32, n_layers);
         if let Some(noise) = noise {
             match noise {
@@ -416,7 +449,7 @@ where
                     op.try_scale_by_weight::<A, std::convert::Infallible>(|w| {
                         Ok(*factors.entry(w).or_insert_with(|| (-rate * w as f64).exp()))
                     })
-                    .unwrap();
+                    .unwrap_or_else(|never| match never {});
                 }
                 ResolvedNoise::WeightCallback(factor) => {
                     let mut factors = std::collections::HashMap::new();
@@ -517,7 +550,7 @@ where
             let rotate_ms = hook_t0.map_or(0.0, |t| t.elapsed().as_secs_f64() * 1e3);
             if let Some(t0) = t0 {
                 let (l1_after, discarded_coeff_max) = op.discard_stats();
-                gate_records.push(GateRecord {
+                let record = GateRecord {
                     gate_idx,
                     layer_idx,
                     qiskit_gate_idx: gate.qiskit_gate_idx,
@@ -528,7 +561,10 @@ where
                     discarded_coeff_l1: l1_after - l1_before,
                     discarded_coeff_max,
                     elapsed_ms: t0.elapsed().as_secs_f64() * 1e3,
-                });
+                };
+                if !hook.on_gate_record(&record)? {
+                    gate_records.push(record);
+                }
             }
             if H::ACTIVE {
                 hook.after_gate::<A, P, W>(
@@ -605,7 +641,7 @@ where
     })
 }
 
-/// The width ladder: the storage width and position type for each key size.
+/// The width ladder maps each key size to its storage width and position type.
 /// `$pick!(W, Pos)` gives the value for one rung.
 macro_rules! width_ladder {
     ($bits:expr, $pick:ident) => {{

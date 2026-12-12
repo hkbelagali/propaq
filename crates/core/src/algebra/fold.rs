@@ -2,13 +2,15 @@
 //! Linear form of a commutation character.
 //!
 //! For a generator g, many bases have a commutation character that is
-//! linear in the bits of the term t:
+//! linear in the bits of the term t.
 //!
-//!   chi(g, t) = (sum_b w_b t_b + parity(t) * [use_parity]) mod M.
+//! ```text
+//! chi(g, t) = (sum_b w_b t_b + parity(t) * use_parity) mod M
+//! ```
 //!
 //! The engine evaluates this form for all stored terms at once from the
-//! bit columns of the inverted index. M = 2 covers the +-1 class (Pauli,
-//! Majorana, Clifford frames). M = 4 covers Z_4 Weyl-Heisenberg qudits.
+//! bit columns of the inverted index. `M = 2` covers the +-1 class (Pauli,
+//! Majorana, Clifford frames). `M = 4` covers `Z_4` Weyl-Heisenberg qudits.
 //! See docs/architecture/compiler.md.
 
 use crate::algebra::strings::BasisString;
@@ -27,7 +29,7 @@ pub struct LinearFold<const W: usize> {
 }
 
 impl<const W: usize> LinearFold<W> {
-    /// A Z_2 fold from one mask, as used by the Pauli and Majorana bases.
+    /// A `Z_2` fold from one mask, as used by the Pauli and Majorana bases.
     pub fn z2(mask: BasisString<W>, use_parity: bool) -> Self {
         Self {
             modulus: 2,
@@ -36,8 +38,10 @@ impl<const W: usize> LinearFold<W> {
         }
     }
 
-    /// Evaluate the form on one term (reference path; the engine uses columns).
+    /// Evaluate the form on one term. The engine uses columns.
     pub fn eval(&self, t: &BasisString<W>) -> u32 {
+        // `k` is below 3 and a bit count is at most `64 * W`, so the casts to
+        // `u32` are lossless.
         let mut acc = 0u32;
         for (k, m) in self.masks.iter().enumerate() {
             acc += (k as u32 + 1) * t.count_and(m) as u32;

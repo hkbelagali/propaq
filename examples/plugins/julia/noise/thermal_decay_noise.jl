@@ -1,7 +1,7 @@
 # Example propaq noise plugin, implemented in Julia (AOT-compiled via
-# PackageCompiler.jl into a C-ABI shared library; see the plugins README).
+# PackageCompiler.jl into a C-ABI shared library). See the plugins README.
 #
-# Stretched-exponential relaxation: damping_factor = exp(-(gamma * weight)^beta).
+# Stretched-exponential relaxation with damping_factor = exp(-(gamma * weight)^beta).
 #
 # Only requires the weight of the term, so it declares no dependencies.
 #

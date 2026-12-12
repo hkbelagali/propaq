@@ -1,12 +1,12 @@
 """Reusable conformance check of a basis against a dense reference.
 
 Use `check_basis_conformance` for any basis that offers four Python
-callables on raw words:
+callables on raw words.
 
-* ``character(g, t) -> int``: chi in Z_M with ``W_g T = w_M^chi T W_g``.
-* ``product(g, t) -> (out_words, e)``: ``W_g T = w_D^e W_out``.
-* ``weight(t) -> int``: number of units where T is not the identity.
-* ``trace(t, diag) -> (nonzero, e)`` or a number: ``<d| T |d>``.
+* ``character(g, t) -> int`` returns chi in Z_M with ``W_g T = w_M^chi T W_g``.
+* ``product(g, t) -> (out_words, e)`` satisfies ``W_g T = w_D^e W_out``.
+* ``weight(t) -> int`` returns the number of units where T is not the identity.
+* ``trace(t, diag)`` returns ``(nonzero, e)`` or a number. It computes ``<d| T |d>``.
   `diag` is an int with one bit per unit. A tuple means the value is
   ``w_D^e`` when `nonzero`, else 0. A number is the value itself.
 
@@ -87,7 +87,7 @@ def check_basis_conformance(
 ) -> dict:
     """Check four callables against the dense reference. Raise AssertionError on a mismatch.
 
-    All pairs are checked when there are at most `n_pairs`; else `n_pairs` random pairs.
+    All pairs are checked when there are at most `n_pairs`. Otherwise `n_pairs` random pairs are checked.
     Returns the number of checks per property.
     """
     if isinstance(basis, str):

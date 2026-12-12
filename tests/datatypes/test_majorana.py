@@ -202,7 +202,7 @@ def test_trace_site0_occupied_diag_state():
 
 def test_trace_two_sites_all_diag_states():
     m = MajoranaMonomial(0b1111, n_modes=8)
-    # phase=-1, products:
+    # The phase is -1. The expected traces follow.
     assert m.trace_with_diag_state(0b00) == pytest.approx(-1.0)
     assert m.trace_with_diag_state(0b01) == pytest.approx(1.0)
     assert m.trace_with_diag_state(0b10) == pytest.approx(1.0)

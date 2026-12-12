@@ -1,10 +1,8 @@
 """
 Parser for JSONL log files produced by the Logger class.
 
-NOTE: Propagation is Heisenberg-picture, so the engine walks
-      the circuit last-applied-gate-first. This index reflects
-      that execution order, the reverse of the order the circuit
-     was written in.
+Propagation uses the Heisenberg picture, so the engine walks the circuit
+from the last gate to the first. Gate indices follow this execution order.
 """
 
 from __future__ import annotations
@@ -44,7 +42,7 @@ class TruncationEvent:
     layer_idx: int
     """Index of the layer at which truncation was triggered, in engine execution order. """
     trigger: str
-    """Always "emit": the numerical propagators filter continuously at every
+    """Always "emit". The numerical propagators filter continuously at every
     gate emission rather than via a periodic threshold-triggered pass."""
     terms_before: int
     """Deduplicated term count before truncation."""
@@ -80,14 +78,14 @@ class SurrogateMergeEvent:
     layer_idx: int
     """Index of the layer at which the merge was triggered, in engine execution order. """
     trigger: str
-    """Always "emit": the surrogate build runs a truncation pass after every
+    """Always "emit". The surrogate build runs a truncation pass after every
     gate rather than via a periodic threshold-triggered merge."""
     terms_before: int
     """Deduplicated term count before truncation."""
     terms_after: int
     """Term count after truncation."""
     terms_discarded: int
-    """`terms_before - terms_after`. See the class docstring: unlike
+    """`terms_before - terms_after`. See the class docstring. Unlike
     `TruncationEvent.terms_discarded`, this is a literal count difference,
     not a declined-branch count."""
     monomials_before: int
@@ -173,7 +171,7 @@ class LogParser:
         self._truncation_events.clear()
         self._surrogate_merge_events.clear()
         self._engine_phases_events.clear()
-        with open(self._filename) as f:
+        with open(self._filename, encoding="utf-8") as f:
             for line in f:
                 line = line.strip()
                 if not line:
@@ -269,8 +267,11 @@ class LogParser:
 
     @property
     def monomials(self) -> list[int | None]:
-        """Live monomial count sampled at each logged gate (surrogate propagators
-        only; None per entry for numerical propagators or old log files)."""
+        """Live monomial count sampled at each logged gate.
+
+        This applies only to surrogate propagators. Numerical propagators and old
+        log files have None for each entry.
+        """
         return [e.monomials for e in self._gate_events]
 
     @property

@@ -4,6 +4,7 @@ from propaq._rust_core import PropagationResult as PropagationResult
 
 from .abstract import AbstractPropagator as AbstractPropagator
 from .abstract import CircuitLike as CircuitLike
+from .abstract import SweepablePropagator as SweepablePropagator
 from .generic import Propagator as Propagator
 from .native import MajoranaPropagator as MajoranaPropagator
 from .native import MajoranaSurrogatePropagator as MajoranaSurrogatePropagator
@@ -21,6 +22,7 @@ __all__ = [
     "PauliPropagator",
     "AbstractPropagator",
     "CircuitLike",
+    "SweepablePropagator",
     "PauliSurrogatePropagator",
     "MajoranaSurrogatePropagator",
     "PropagationResult",

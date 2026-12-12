@@ -111,7 +111,7 @@ class TestNumericalAgreement:
         assert surr == pytest.approx(numerical, rel=1e-9)
 
     def test_empty_circuit(self):
-        """Empty circuit: surrogate should equal the direct expectation value."""
+        """For an empty circuit, the surrogate must equal the direct expectation value."""
         obs = PauliTermSum({ps(0, 0b0001): 1.0})
         circ = PauliCircuit([])
         sc = SurrogatePauliCircuit.from_pauli_circuit(circ, param_indices=[])
@@ -226,7 +226,7 @@ class TestParameterReuseDedup:
         assert prev_err < 1e-9
 
     def test_many_reuses_of_one_parameter_matches_numerical(self):
-        """A single parameter driving five separate gates: the trig-power
+        """A single parameter drives five separate gates. The trig-power
         accumulation must compose correctly across that many reuses."""
         obs = PauliTermSum({ps(0, 0b0001): 1.0})
         angle = 0.25
@@ -553,7 +553,7 @@ class TestNumericAngleRotations:
                 PauliRotation(gens[2], numeric_angle),
             ]
         )
-        # Two symbolic gates share param_index=0; the third is numeric.
+        # Two symbolic gates share param_index=0. The third gate is numeric.
         sc = SurrogatePauliCircuit.from_pauli_circuit(circ, param_indices=[0, 0, None])
         assert sc.n_params == 1
         surr = surrogate_ev(obs, sc, [angle])

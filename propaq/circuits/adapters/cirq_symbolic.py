@@ -1,8 +1,8 @@
 """
 Helpers for Cirq conversion.
 
-Mirrors propaq/circuits/_qiskit_symbolic.py, but built on sympy instead of
-Qiskit's ParameterExpression: Cirq parameterizes gates with plain
+Mirrors propaq/circuits/adapters/qiskit_symbolic.py, but built on sympy instead of
+Qiskit's `ParameterExpression`. Cirq parameterizes gates with plain
 sympy.Symbol/sympy.Expr objects rather than a bespoke Parameter class.
 """
 
@@ -25,8 +25,8 @@ def affine_components(expr: sympy.Expr | float) -> tuple[list[tuple[sympy.Symbol
             (real-linear) in each of its free symbols.
 
     Returns:
-        (terms, offset): `terms` holds one `(Symbol, slope)` pair per free
-        symbol with nonzero slope; `offset` is the residual constant term.
+        Returns `(terms, offset)`. `terms` holds one `(Symbol, slope)` pair per
+        free symbol with nonzero slope. `offset` is the residual constant term.
 
     Raises:
         ValueError: If `expr` is not affine in one of its free symbols.
@@ -42,7 +42,7 @@ def affine_components(expr: sympy.Expr | float) -> tuple[list[tuple[sympy.Symbol
         grad = sympy.diff(expr, p)
         if isinstance(grad, sympy.Expr) and grad.free_symbols:
             raise ValueError(
-                f"Gate angle is not affine in symbol '{p.name}'; propaq's surrogate "
+                f"Gate angle is not affine in symbol '{p.name}'. propaq's surrogate "
                 "propagator only supports rotation angles that are affine (real-linear) "
                 "combinations of symbols."
             )
@@ -65,7 +65,7 @@ class ParamIndexPool:
     def __init__(self) -> None:
         """Start an empty angle-slot table."""
         self._index_of: dict[tuple[sympy.Symbol | None, float], int] = {}
-        self.sources: list[ParamSource] = []
+        self.sources: list[ParamSource[sympy.Symbol]] = []
 
     def index_for(self, symbol: sympy.Symbol | None, scale: float) -> int:
         """Reuse a slot for an affine angle component."""

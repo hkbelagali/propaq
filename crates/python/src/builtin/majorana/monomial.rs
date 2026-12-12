@@ -34,12 +34,17 @@ use super::engine::term_from_words;
 #[pyclass(module = "propaq._rust_core")]
 #[derive(Clone)]
 pub struct MajoranaMonomial {
+    /// Occupied Majorana-operator indices.
     pub modes: Bitset,
+    /// Total number of Majorana-operator slots.
     #[pyo3(get)]
     pub n_modes: usize,
+    /// Number-preservation flag supplied by Python or derived by `from_modes`.
     #[pyo3(get)]
     pub is_number_preserving: bool,
+    /// Pauli weight after the Jordan-Wigner mapping.
     pub weight: u32,
+    /// Cached prefix-parity plane used by the storage codec.
     pub p: Bitset,
 }
 
@@ -85,8 +90,8 @@ impl MajoranaMonomial {
         p
     }
 
-    /// Final weight from the compressed parts: complements `p` into the
-    /// Jordan-Wigner Z-string parity, then counts non-identity qubits.
+    /// Final weight from the compressed parts. The function complements `p` into
+    /// the Jordan-Wigner Z-string parity, then counts non-identity qubits.
     fn weight_from_parts(
         single: &Bitset,
         occupied: &Bitset,
@@ -297,7 +302,7 @@ impl Hash for MajoranaMonomial {
 
 /// The storage codec of `MajoranaMonomial`. It maps a monomial to the word planes
 /// of a stored row (plane 0 = modes, plane 1 = the cached `p` plane) and back.
-/// The algebra comes from the traced program, see `propaq_bases::majorana::Majorana`.
+/// The algebra comes from the traced program in `propaq_bases::majorana::Majorana`.
 pub struct MajoranaCodec;
 
 impl TermBasis for MajoranaCodec {
@@ -407,11 +412,19 @@ impl QubitSets {
 fn compress_to_qubits(modes: &Bitset, n_qubits: usize, offset: usize) -> Bitset {
     #[cfg(target_arch = "x86_64")]
     if is_x86_feature_detected!("bmi2") {
+        // SAFETY: The runtime check above shows that this CPU supports BMI2,
+        // which is the only requirement of `compress_to_qubits_bmi2`.
         return unsafe { compress_to_qubits_bmi2(modes, n_qubits, offset) };
     }
     compress_to_qubits_scalar(modes, n_qubits, offset)
 }
 
+/// Packs the even or odd mode bits into qubit bits with the BMI2 `pext` instruction.
+///
+/// # Safety
+///
+/// The CPU must support the BMI2 instruction set. The caller checks this with
+/// `is_x86_feature_detected!`.
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "bmi2")]
 unsafe fn compress_to_qubits_bmi2(modes: &Bitset, n_qubits: usize, offset: usize) -> Bitset {

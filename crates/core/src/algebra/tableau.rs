@@ -1,5 +1,5 @@
 //!
-//! A stabilizer tableau [1] implementation for deferred generator conjugation.
+//! A stabilizer tableau implementation [1] for deferred generator conjugation.
 //!
 //! If we have many Clifford gates to apply to a term pool, rather than scanning
 //! each partition and conjugating, we can store the action of the Clifford gate
@@ -8,20 +8,24 @@
 //! as a lookup table for generator conjugation, and can save us some time
 //! for circuits dominated by Clifford gates.
 //!
-//! [1] https://en.wikipedia.org/wiki/Stabilizer_formalism
+//! [1]: <https://en.wikipedia.org/wiki/Stabilizer_formalism>
 //!
 
 use num_complex::Complex64;
 
 use crate::algebra::basis::{Basis, RotationKernel};
 use crate::algebra::coeff::CoeffRepr;
-use crate::algebra::compiled::{CompiledBasis, RuntimeScalar};
+use crate::algebra::compiled::{
+    ActionCall, CompiledBasis, RuntimeScalar, ACTION_PRODUCT, ACTION_ROTATION,
+};
 use crate::algebra::strings::BasisString;
 
 /// Where one Pauli generator maps, and with what sign.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Row<const W: usize> {
+    /// Image of the generator under the Clifford.
     pub image: BasisString<W>,
+    /// Sign of the image, +1 or -1.
     pub sign: f64,
 }
 
@@ -37,6 +41,13 @@ pub struct CliffordTableau<const W: usize> {
 }
 
 impl<const W: usize> CliffordTableau<W> {
+    /// Try to construct a Clifford tableau from a compiled rotation.
+    ///
+    /// Returns `None` when the action does not map generators to signed keys.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the action fails or returns incompatible key widths.
     pub fn for_compiled_rotation(
         basis: &CompiledBasis,
         generator: &BasisString<W>,
@@ -58,15 +69,15 @@ impl<const W: usize> CliffordTableau<W> {
         let mut images = Vec::with_capacity(2);
         for theta in [angle, -angle] {
             let output = basis
-                .invoke_action(
-                    &keys,
-                    count,
-                    generator.words(),
-                    RuntimeScalar::Numeric(Complex64::new(theta, 0.0)),
+                .invoke_action(ActionCall {
+                    keys: &keys,
+                    rows: count,
+                    generator: generator.words(),
+                    angle: RuntimeScalar::Numeric(Complex64::new(theta, 0.0)),
                     phase,
-                    0,
-                    false,
-                )
+                    kind: ACTION_ROTATION,
+                    symbolic: false,
+                })
                 .map_err(|message| crate::error::Error::Runtime(message.into()))?;
             let mut rows = vec![None; count];
             for branch in output {
@@ -96,22 +107,35 @@ impl<const W: usize> CliffordTableau<W> {
             };
             images.push(rows);
         }
-        let inverse = images.pop().expect("inverse tableau was evaluated");
-        let forward = images.pop().expect("forward tableau was evaluated");
+        let inverse = images
+            .pop()
+            .expect("the loop pushes the forward and the inverse image or returns early");
+        let forward = images
+            .pop()
+            .expect("the loop pushes the forward and the inverse image or returns early");
         Self::from_rows(forward, inverse).map(Some)
     }
     /// The tableau that conjugates nothing.
+    ///
+    /// # Panics
+    ///
+    /// Panics if two bits per unit exceed the basis string width.
     pub fn new(n_units: usize) -> Self {
+        assert!(n_units <= BasisString::<W>::num_bits() / 2);
         Self::with_bits(2 * n_units)
     }
 
+    /// The tableau that conjugates nothing, for keys of `n_bits` bits.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `n_bits` exceeds the basis string width.
     pub fn with_bits(n_bits: usize) -> Self {
+        assert!(n_bits <= BasisString::<W>::num_bits());
         let rows: Vec<Row<W>> = (0..n_bits)
             .map(|p| {
                 let mut image = BasisString::<W>::zero();
-                if p < BasisString::<W>::num_bits() {
-                    image.set(p);
-                }
+                image.set(p);
                 Row { image, sign: 1.0 }
             })
             .collect();
@@ -229,6 +253,11 @@ impl<const W: usize> CliffordTableau<W> {
         Ok((image, if ratio.re >= 0.0 { 1.0 } else { -1.0 }))
     }
 
+    /// Conjugate a key through the forward or inverse frame using `product`.
+    ///
+    /// # Errors
+    ///
+    /// Returns a product error or an error for a non-Hermitian generator image.
     pub fn conjugate_with(
         &self,
         mono: &BasisString<W>,
@@ -252,6 +281,13 @@ impl<const W: usize> CliffordTableau<W> {
         )
     }
 
+    /// Compose frames through a checked basis-product operation.
+    ///
+    /// The original frame is unchanged on failure.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if a product fails or an image has an invalid phase.
     pub fn compose_with(
         &mut self,
         next: &Self,
@@ -288,6 +324,13 @@ impl<const W: usize> CliffordTableau<W> {
         Ok(())
     }
 
+    /// Construct a frame from forward and inverse generator rows.
+    ///
+    /// The caller supplies matching inverse maps with real unit signs.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if row counts differ or exceed the key width.
     pub fn from_rows(readout: Vec<Row<W>>, generator: Vec<Row<W>>) -> crate::error::Result<Self> {
         if readout.len() != generator.len() || readout.len() > W * 64 {
             return Err(crate::error::Error::Value(
@@ -308,7 +351,7 @@ impl<const W: usize> CliffordTableau<W> {
         if next.identity {
             return;
         }
-        // Readout composes as "this one, then next": R_new = S_read . T_read.
+        // Readout composes as "this one, then next" with R_new = S_read . T_read.
         let readout: Vec<Row<W>> = self
             .readout
             .iter()
@@ -385,21 +428,26 @@ impl<const W: usize> CliffordTableau<W> {
 }
 
 impl CompiledBasis {
+    /// Evaluate a single-term numeric basis product for tableau operations.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the compiled product fails or does not yield one numeric term.
     pub fn tableau_product<const W: usize>(
         &self,
         left: &BasisString<W>,
         right: &BasisString<W>,
     ) -> crate::error::Result<(BasisString<W>, Complex64)> {
         let mut output = self
-            .invoke_action(
-                left.words(),
-                1,
-                right.words(),
-                RuntimeScalar::Numeric(Complex64::new(0.0, 0.0)),
-                Complex64::new(1.0, 0.0),
-                2,
-                false,
-            )
+            .invoke_action(ActionCall {
+                keys: left.words(),
+                rows: 1,
+                generator: right.words(),
+                angle: RuntimeScalar::Numeric(Complex64::new(0.0, 0.0)),
+                phase: Complex64::new(1.0, 0.0),
+                kind: ACTION_PRODUCT,
+                symbolic: false,
+            })
             .map_err(|message| crate::error::Error::Runtime(message.into()))?;
         output.retain(|branch| {
             branch
@@ -413,7 +461,9 @@ impl CompiledBasis {
                 "tableau deferral requires single-term basis products".into(),
             ));
         }
-        let branch = output.pop().expect("one tableau product");
+        let branch = output
+            .pop()
+            .expect("the length check above leaves exactly one product");
         let factor = branch.term.factor.numeric_value().ok_or_else(|| {
             crate::error::Error::Value("tableau products must have numeric phases".into())
         })?;

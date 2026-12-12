@@ -1,4 +1,4 @@
-"""Thread invariance: n_threads in {1, 2, 4} give the same counts and values."""
+"""Thread invariance. n_threads in {1, 2, 4} give the same counts and values."""
 
 import numpy as np
 import pytest
@@ -83,5 +83,5 @@ def test_threads_larger_case(name):
     n = 12
     terms, layers = _fixed_case(name, n, 30, seed=11)
     out = run_all(name, n, terms, layers, 0, truncation=TruncationPolicy(coeff_cutoff=1e-4))
-    assert max(out[1][0].n_terms) > 500  # guard: the case is big enough to split
+    assert max(out[1][0].n_terms) > 500  # Guard against a case that is too small to split
     assert_same(out)

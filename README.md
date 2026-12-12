@@ -5,22 +5,22 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://www.apache.org/licenses/LICENSE-2.0)
 [![arXiv](https://img.shields.io/badge/arXiv-2609.07730-b31b1b.svg)](https://arxiv.org/abs/2609.07730)
 
-Fast Heisenberg-picture propagation for quantum circuit simulation, with a parallel Rust backend!
+Fast Heisenberg-picture propagation for quantum circuit simulation with a parallel Rust backend.
 
-propaq features the following: 
+The package supports these features.
+
 - Hybrid Schrodinger-Heisenberg simulation for quantum circuits, with functionality for both Pauli and Majorana propagation.
 - Support for both Pauli and Majorana propagation, with integration with Qiskit and Cirq.
 - Support for custom, composable noise models and truncation policies, written in C, Rust, AOT Julia, or Python via a plugin ABI.
 - Support to define fast paths for custom unitary gates. 
 - Logging and profiling capabilities for propagation runs, as well as lazy I/O operations for saving and loading results.
 - Extrapolation methods for estimating expectation values in the limit of zero noise and/or zero truncation error.
-- Surrogate/Symbolic propagation for computing expectation values of parameterized circuits, i.e. for variational quantum algorithms.
+- Surrogate and symbolic propagation for expectation values of parameterized circuits. This supports variational quantum algorithms.
 
-propaq implements the algorithms described in: 
+propaq implements the algorithms described in these papers.
 
->  M. S. Rudolph, T. Jones, Y. Teng, A. Angrisani, and Z. Holmes, "Pauli Propagation: A Computational Framework for Simulating Quantum Systems," May 27, 2025, arXiv: arXiv:2505.21606. doi: 10.48550/arXiv.2505.21606.
-
->  A. Miller et al., "Simulation of Fermionic circuits using Majorana Propagation," Dec. 16, 2025, arXiv: arXiv:2503.18939. doi: 10.48550/arXiv.2503.18939.
+- M. S. Rudolph, T. Jones, Y. Teng, A. Angrisani, and Z. Holmes. [Pauli Propagation: A Computational Framework for Simulating Quantum Systems](https://arxiv.org/abs/2505.21606), 2025.
+- A. Miller et al. [Simulation of Fermionic circuits using Majorana Propagation](https://arxiv.org/abs/2503.18939), 2025.
 
 Propaq adopts several low-level design elements critical for performance from [monoprop](https://github.com/Algorithmiq/monoprop) ([Citation](https://github.com/Algorithmiq/monoprop/blob/main/CITATION.cff) and A. Miller et al., In preparation). These include BasisString, OperatorIndex, InvertedIndex, partitioning, thread assignment, and pinning, and are marked in relevant source files.
 
@@ -32,8 +32,8 @@ pip install propaq
 
 Requires Python 3.11+ and a pre-built wheel for your platform (Linux x86-64, macOS, Windows).
 
-The core install pulls in only `numpy`, `scipy`, `qiskit` and `tqdm`. Framework
-integrations are opt-in extras:
+The core install includes `xdsl`, `llvmlite`, `numpy`, `scipy`, `qiskit`, and
+`tqdm`. Framework integrations are opt-in extras.
 
 ```bash
 pip install "propaq[cirq,ffsim,openfermion,hybrid]"
@@ -44,15 +44,17 @@ pip install "propaq[cirq,ffsim,openfermion,hybrid]"
 | `cirq` | Building circuits from Cirq, and `register_cirq_gate` |
 | `ffsim` | The `from_ffsim_*` circuit constructors and `MajoranaTermSum.from_ffsim` |
 | `openfermion` | Converting OpenFermion fermionic operators into propaq observables |
-| `hybrid` | `propaq.hybrid`: hybrid Schrodinger-Heisenberg expectation values against a `quimb` MPS |
+| `hybrid` | `propaq.hybrid`. Hybrid Schrodinger-Heisenberg expectation values against a `quimb` MPS |
 
-For development, clone the repo and install with: 
+For development, install the Rust toolchain first. Then clone the repository
+and install the package with the following command.
+
 ```bash
-pip install -e .[dev]   
+pip install -e ".[dev]"
 ```
-which will install the Rust toolchain and build the Rust backend from source via `maturin`. You can also build the Rust backend manually with 
-`maturin develop` or `maturin build` and then install the resulting wheel with `pip install target/wheels/propaq-*.whl`. 
-We also recommend installing pre-commit hooks via 
+This builds the Rust backend from source with `maturin`. You can also build the
+backend with `maturin develop` or `maturin build`. Install the resulting wheel with
+`pip install target/wheels/propaq-*.whl`. Install pre-commit hooks with
 ```bash
 pre-commit install
 ```
@@ -84,7 +86,7 @@ result = propagator.expectation_value(observable, circuit, initial_state=0)
 print("Expectation value:", result.expectation_value)
 ```
 
-For a more detailed introduction, see the [documentation](https://hkbelagali.github.io/propaq):
+For a more detailed introduction, see the [documentation](https://hkbelagali.github.io/propaq).
 
 - [Getting started](https://hkbelagali.github.io/propaq/getting-started/) - installation, quickstart, core concepts
 - [Guides](https://hkbelagali.github.io/propaq/guides/) - truncation, noise, surrogate propagation, extrapolation, streaming, plugins
@@ -100,7 +102,7 @@ mkdocs serve
 
 ## Citation
 
-If you use propaq in your research, please cite:
+If you use propaq in your research, cite the following work.
 
 ```bibtex
 @misc{Propaq,

@@ -5,10 +5,11 @@ use propaq_core::algebra::basis::BasisKind;
 use propaq_core::algebra::bitset::Bitset;
 use propaq_core::algebra::compiled::{CompiledBasis as CoreCompiledBasis, RuntimeBasis};
 use propaq_core::engine::partition::EmitCutoff;
-use propaq_core::engine::run::{runner_for, RunGate, RunInputs};
+use propaq_core::engine::run::{hooked_runner_for, RunGate, RunInputs};
 use propaq_core::io::terms::{BasisId, TermFileHeader};
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
+use pyo3::pyclass::{PyTraverseError, PyVisit};
 use pyo3::types::{PyDict, PyList, PyTuple};
 use std::sync::Arc;
 
@@ -56,6 +57,21 @@ fn normalize_runtime_key(
 }
 
 /// Rust-owned raw terms and coefficients for a compiled basis.
+///
+/// Arguments:
+///     terms: Optional mapping from `Term` to coefficient.
+///     n_units: Number of units of every term. The first term sets it when
+///         the value is `None`.
+///     bits_per_unit: Bits that one unit uses in a term key.
+///     dtype: Coefficient storage type. One of `float64`, `float32`, or
+///         `complex128`.
+///     file_identity: Name of the basis in term files.
+///     source_hash: Hash of the basis source, as 64 hexadecimal characters.
+///     kind: Basis kind. One of `Pauli`, `Majorana`, or `Custom`.
+///
+/// Raises:
+///     ValueError: An argument is invalid or a term does not fit the width.
+///     TypeError: `terms` is not a mapping.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(module = "propaq._rust_core")]
 pub struct RuntimeTermSum {
@@ -73,7 +89,12 @@ pub struct RuntimeTermSum {
 impl RuntimeTermSum {
     #[new]
     #[pyo3(signature = (terms=None, *, n_units=None, bits_per_unit, dtype="complex128", file_identity="custom", source_hash="0000000000000000000000000000000000000000000000000000000000000000", kind="Custom"))]
-    #[allow(clippy::too_many_arguments)]
+    // The Python signature is public API and its keyword arguments are part of
+    // the contract. The Rust body passes them on to `RuntimeTermSum::empty`.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the Python constructor signature is public API and callers pass these arguments by name"
+    )]
     fn new(
         terms: Option<&Bound<'_, PyAny>>,
         n_units: Option<usize>,
@@ -197,7 +218,27 @@ impl RuntimeTermSum {
         Ok(rows.into_any().unbind())
     }
 
-    fn save(&self, path: &str) -> PyResult<()> {
+    fn save(&self, py: Python<'_>, path: &str) -> PyResult<()> {
+        py.detach(|| self.write_file(path))
+    }
+
+    #[staticmethod]
+    #[pyo3(signature = (path, *, bits_per_unit, file_identity, source_hash, kind))]
+    fn from_file(
+        py: Python<'_>,
+        path: &str,
+        bits_per_unit: usize,
+        file_identity: &str,
+        source_hash: &str,
+        kind: &str,
+    ) -> PyResult<Self> {
+        py.detach(|| Self::read_file(path, bits_per_unit, file_identity, source_hash, kind))
+    }
+}
+
+impl RuntimeTermSum {
+    /// Writes the terms to a term file. This function needs no interpreter access.
+    fn write_file(&self, path: &str) -> PyResult<()> {
         let id = self.basis_id()?;
         let n_bits = runtime_width(self.n_units, self.bits_per_unit)?;
         let header = TermFileHeader {
@@ -220,9 +261,8 @@ impl RuntimeTermSum {
         writer.finish()
     }
 
-    #[staticmethod]
-    #[pyo3(signature = (path, *, bits_per_unit, file_identity, source_hash, kind))]
-    fn from_file(
+    /// Reads a term file. This function needs no interpreter access.
+    fn read_file(
         path: &str,
         bits_per_unit: usize,
         file_identity: &str,
@@ -380,7 +420,26 @@ impl RuntimeTermSum {
     }
 }
 
-/// Universal propagator that binds a runtime descriptor for each system size.
+/// Propagator that runs a compiled basis through a circuit.
+///
+/// Install a `CompiledBasis` before a run. Propagation releases the Python
+/// interpreter lock while the worker pool runs.
+///
+/// Arguments:
+///     noise: Optional noise model object.
+///     truncation: Optional truncation policy or list of policies.
+///     n_threads: Number of worker threads. The default uses all cores.
+///     logger: Optional `Logger` that selects the gate log file.
+///     pin_threads: Pin each worker thread to one CPU when true.
+///     progress_bar: Show a tqdm progress bar when true.
+///     progress_every: Number of gates between progress updates.
+///     symbolic: Build symbolic models instead of numerical results.
+///     bounded_weight: Resolve the noise model with the weight-bounded rule
+///         instead of the action rule.
+///
+/// Raises:
+///     ValueError: A truncation policy does not fit the propagator mode.
+///     RuntimeError: The worker pool cannot start.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(module = "propaq._rust_core")]
 pub struct RuntimePropagator {
@@ -392,12 +451,36 @@ pub struct RuntimePropagator {
     last_result: Option<crate::results::PropagationResult>,
 }
 
+#[pymethods]
+impl RuntimePropagator {
+    fn __traverse__(&self, visit: PyVisit<'_>) -> Result<(), PyTraverseError> {
+        visit.call(&self.inner.noise)?;
+        visit.call(&self.inner.batch_owner)?;
+        visit.call(&self.compiled_owner)
+    }
+
+    fn __clear__(&mut self) {
+        // Drop callback tables before the Python objects that own their code.
+        self.inner.batch_kernel = None;
+        self.compiled_basis = None;
+        self.inner.batch_owner = None;
+        self.compiled_owner = None;
+        self.inner.noise = None;
+    }
+}
+
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl RuntimePropagator {
     #[new]
     #[pyo3(signature = (noise=None, truncation=None, n_threads=None, logger=None, pin_threads=true, progress_bar=false, progress_every=1, symbolic=false, bounded_weight=false))]
-    #[allow(clippy::too_many_arguments)]
+    // The Python signature is public API and Python callers pass these
+    // arguments by name. The body gathers the pool and log settings in
+    // `RunConfig`.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the Python constructor signature is public API and callers pass these arguments by name"
+    )]
     fn new(
         noise: Option<Py<PyAny>>,
         truncation: Option<&Bound<'_, PyAny>>,
@@ -433,7 +516,10 @@ impl RuntimePropagator {
 
     fn _set_compiled_basis(&mut self, basis: Py<CompiledBasis>, py: Python<'_>) -> PyResult<()> {
         let descriptor = basis.bind(py).borrow();
-        self.compiled_basis = Some(descriptor.core());
+        // SAFETY: `compiled_owner` retains this descriptor while the core
+        // callback table is installed. Replacement and GC clear the table
+        // before releasing its Python owner.
+        self.compiled_basis = Some(unsafe { descriptor.core() });
         self.compiled_owner = Some(basis);
         Ok(())
     }
@@ -448,8 +534,15 @@ impl RuntimePropagator {
         owner: Py<PyAny>,
         batch_size: usize,
     ) -> PyResult<()> {
-        self.inner
-            .set_batch_kernel(address, words, n_units, max_branches, owner, batch_size)
+        // SAFETY: This method is private to the package. Its only supported
+        // caller is the LLVM propagator front end. That caller passes the
+        // entry point of a batch kernel it compiled, the metadata of that
+        // kernel, and the object that owns the machine code. A direct Python
+        // call with arbitrary values is not memory safe.
+        unsafe {
+            self.inner
+                .set_batch_kernel(address, words, n_units, max_branches, owner, batch_size)
+        }
     }
 
     #[getter]
@@ -487,16 +580,9 @@ impl RuntimePropagator {
         filename: Option<String>,
     ) -> PyResult<Py<RuntimeTermSum>> {
         let result = self.run(py, &terms, circuit, None, false, true)?;
-        let (out, gates, phases) = result;
-        crate::propagation::write_gate_log(
-            self.inner.log_filename.as_deref(),
-            self.inner.log_every,
-            &resolve_config(&self.inner.truncators),
-            &gates,
-            &phases,
-        )?;
+        let (out, _, _) = result;
         if let Some(path) = filename {
-            out.save(&path)?;
+            py.detach(|| out.write_file(&path))?;
         }
         Py::new(py, out)
     }
@@ -524,25 +610,21 @@ impl RuntimePropagator {
             Some(value) => crate::helpers::pyint_to_bitset(value, n_bits)?,
             None => Bitset::zero(),
         };
-        let (out, gates, phases) =
-            self.run(py, &terms, circuit, Some(&state), true, filename.is_some())?;
-        crate::propagation::write_gate_log(
-            self.inner.log_filename.as_deref(),
-            self.inner.log_every,
-            &resolve_config(&self.inner.truncators),
-            &gates,
-            &phases,
-        )?;
+        let (out, _, _) = self.run(py, &terms, circuit, Some(&state), true, filename.is_some())?;
         if let Some(path) = filename {
-            out.save(&path)?;
+            py.detach(|| out.write_file(&path))?;
         }
         // The run result is stored by run() for the expectation path.
         self.last_result.take().ok_or_else(|| {
             pyo3::exceptions::PyRuntimeError::new_err("expectation result was not produced")
         })
     }
+}
 
-    #[cfg(feature = "surrogate")]
+#[cfg(feature = "surrogate")]
+#[pyo3_stub_gen::derive::gen_stub_pymethods]
+#[pymethods]
+impl RuntimePropagator {
     fn build(
         &self,
         py: Python<'_>,
@@ -593,25 +675,22 @@ impl RuntimePropagator {
         let bits = runtime_width(n_units, terms.bits_per_unit)?;
         let pool = Arc::clone(&self.inner.pool);
         let partitions = pool.current_num_threads().max(1);
-        let output = py.detach(|| {
-            pool.install(|| {
-                propaq_surrogate::general::build_runtime(
-                    &observable,
-                    &layers,
-                    n_units,
-                    bits,
-                    partitions,
-                    &cfg,
-                    state.as_words(),
-                    n_params,
-                    noise.as_ref(),
-                    progress
-                        .as_ref()
-                        .map(|p| p as &dyn propaq_core::engine::progress::Progress),
-                    basis,
-                )
-            })
-        });
+        let inputs = propaq_surrogate::general::BuildInputs {
+            observable: &observable,
+            layers: &layers,
+            n_units,
+            bits,
+            partitions,
+            cfg: &cfg,
+            initial_state: state.as_words(),
+            n_params,
+            noise: noise.as_ref(),
+            progress: progress
+                .as_ref()
+                .map(|p| p as &dyn propaq_core::engine::progress::Progress),
+        };
+        let output =
+            py.detach(|| pool.install(|| propaq_surrogate::general::build_runtime(&inputs, basis)));
         if let Some(progress) = progress.as_ref() {
             progress.close();
         }
@@ -670,7 +749,9 @@ impl RuntimePropagator {
             "complex128" => {
                 self.run_typed::<Complex64>(py, terms, circuit, state, collect_counts, want_terms)
             }
-            _ => unreachable!(),
+            other => Err(PyValueError::new_err(format!(
+                "unsupported term sum dtype {other:?}"
+            ))),
         }
     }
 
@@ -690,10 +771,9 @@ impl RuntimePropagator {
     where
         C: StoreCoeff<GateParam = f64>,
     {
-        let descriptor = self
-            .compiled_basis
-            .as_ref()
-            .expect("checked runtime descriptor");
+        let descriptor = self.compiled_basis.as_ref().ok_or_else(|| {
+            PyValueError::new_err("compiled basis descriptor must be installed before a run")
+        })?;
         let basis_kind = descriptor.kind();
         let gates = parse_layers::<C>(py, circuit, terms.n_units, terms.bits_per_unit)?;
         let observable: Vec<_> = terms
@@ -712,7 +792,7 @@ impl RuntimePropagator {
             crate::noise_resolver::resolve_action_noise(noise_obj, terms.n_units, basis_kind)?
         };
         let bits = runtime_width(terms.n_units, terms.bits_per_unit)?;
-        let runner = runner_for::<RuntimeBasis, C>(bits)
+        let runner = hooked_runner_for::<RuntimeBasis, C, crate::propagation::GateRecordHook>(bits)
             .ok_or_else(|| PyValueError::new_err("basis size exceeds the backend width"))?;
         let total_gates = gates.iter().map(Vec::len).sum();
         let progress = Progress::new(
@@ -721,6 +801,14 @@ impl RuntimePropagator {
             total_gates,
             self.inner.progress_every,
         )?;
+        let gate_log = crate::propagation::GateLogWriter::new(
+            self.inner.log_filename.as_deref(),
+            self.inner.log_every,
+            &cfg,
+        )?;
+        let gate_hook = crate::propagation::GateRecordHook {
+            writer: gate_log.as_ref(),
+        };
         let inputs = RunInputs {
             observable: &observable,
             layers: &gates,
@@ -737,11 +825,14 @@ impl RuntimePropagator {
                 .map(|p| p as &dyn propaq_core::engine::progress::Progress),
         };
         let pool = Arc::clone(&self.inner.pool);
-        let output = py.detach(|| pool.install(|| runner(&inputs)));
+        let output = py.detach(|| pool.install(|| runner(&inputs, &gate_hook)));
         if let Some(progress) = progress.as_ref() {
             progress.close();
         }
         let output = output.map_err(crate::error::into_py)?;
+        if let Some(writer) = gate_log.as_ref() {
+            writer.finish(&output.phases)?;
+        }
         if collect_counts {
             self.last_result = Some(output.result.into());
         }
@@ -799,11 +890,7 @@ where
                 return Err(PyValueError::new_err("gate angle must be finite"));
             }
             let phase = crate::run::extract_generator_phase(gate)?;
-            let qiskit_gate_idx = gate
-                .getattr("qiskit_gate_idx")
-                .ok()
-                .and_then(|value| value.extract::<Option<usize>>().ok())
-                .flatten();
+            let qiskit_gate_idx = crate::run::extract_gate_index(gate)?;
             gates.push(RunGate {
                 generator,
                 generator_phase: phase,
@@ -850,11 +937,7 @@ fn parse_symbolic_layers(
                     GateParam::Numeric { angle }
                 }
             };
-            let qiskit_gate_idx = gate
-                .getattr("qiskit_gate_idx")
-                .ok()
-                .and_then(|value| value.extract::<Option<usize>>().ok())
-                .flatten();
+            let qiskit_gate_idx = crate::run::extract_gate_index(gate)?;
             gates.push(RunGate {
                 generator,
                 generator_phase: crate::run::extract_generator_phase(gate)?,

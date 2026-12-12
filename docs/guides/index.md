@@ -16,7 +16,7 @@ you have read [Core concepts](../getting-started/concepts.md).
 
     ---
 
-    The truncator pipeline: weight, coefficient, frequency truncators, and how flushes are triggered.
+    The truncator pipeline. Weight, coefficient, frequency truncators, and how flushes are triggered.
 
 -   __[Noise models](noise.md)__
 
@@ -50,7 +50,7 @@ you have read [Core concepts](../getting-started/concepts.md).
 
     ---
 
-    Splitting a circuit between a Heisenberg half and a Schrödinger half, and
+    Splitting a circuit between a Heisenberg half and a Schrodinger half, and
     contracting a propagated observable against an MPS in one native call.
 
 -   __[Logging and profiling](logging.md)__

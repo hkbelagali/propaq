@@ -1,3 +1,6 @@
+//! Propagation engine. It holds the partitioned term sums, the gate loop and
+//! the run results.
+
 pub mod affinity;
 pub mod distributed;
 pub(crate) mod noise_action;

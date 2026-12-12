@@ -1,6 +1,10 @@
 """Canonical Dirac strings (arXiv:2611.32902, Sections II and Appendix B)."""
 
-from propaq.basis import Basis
+from __future__ import annotations
+
+from typing import Literal
+
+from propaq.basis import Basis, Expansion
 from propaq.bits import BitMask
 from propaq.math import cos, sin, sqrt
 
@@ -12,7 +16,7 @@ class Dirac(Basis):
     tensor_bits_per_site = 4
 
     @staticmethod
-    def local_matrix(label):
+    def local_matrix(label: int) -> tuple[tuple[int, int], tuple[int, int]]:
         """Return a local Dirac matrix, including the parity operator."""
         matrices = (
             ((1, 0), (0, 1)),
@@ -23,8 +27,8 @@ class Dirac(Basis):
         )
         return matrices[label] if label < len(matrices) else ((0, 0), (0, 0))
 
-    def tensor_product(self):
-        """Apply Jordan–Wigner parity strings to the local Dirac matrices."""
+    def tensor_product(self) -> tuple[tuple[int, ...], complex]:
+        """Apply Jordan-Wigner parity strings to the local Dirac matrices."""
         labels, _ = super().tensor_product()
         output = [0] * len(labels)
         parity = False
@@ -38,11 +42,11 @@ class Dirac(Basis):
         return tuple(output), phase
 
     @property
-    def n_bits(self):
+    def n_bits(self) -> int:
         """Logical width of the term key."""
         return 2 * self.n_units
 
-    def product(self, other):
+    def product(self, other: Dirac) -> Expansion | Literal[0]:
         """Canonical multiplication, including contractions and zero products."""
         ac = self.bits[0::2]
         aa = self.bits[1::2]
@@ -79,19 +83,19 @@ class Dirac(Basis):
             result = result + ((-1) ** (crossings + subset.count())) * self.with_bits(key)
         return result
 
-    def adjoint(self):
+    def adjoint(self) -> Expansion:
         """Reverse odd local factors and exchange creation with annihilation."""
         creation = self.bits[0::2]
         annihilation = self.bits[1::2]
         singles = (creation ^ annihilation).count()
         sign = (-1) ** ((singles * (singles - 1)) // 2)
-        return sign * self.with_bits(annihilation.interleave(creation))
+        return sign * self.with_bits(annihilation.interleave(creation))  # type: ignore[no-any-return]  # typeshed types int ** int as Any
 
-    def weight(self):
+    def weight(self) -> int:
         """Count annihilation operators (Dirac weight)."""
         return self.bits[1::2].count()
 
-    def overlap(self, state):
+    def overlap(self, state: BitMask) -> complex:
         """Diagonal matrix element in a Fock state."""
         creation = self.bits[0::2]
         annihilation = self.bits[1::2]
@@ -101,8 +105,10 @@ class Dirac(Basis):
             return 0
         return 1
 
-    def conjugate(self, generator, angle, generator_phase=1):
-        """Rotate by a phased Hermitian completion; paired strings use Re(phase) eta."""
+    def conjugate(
+        self, generator: Dirac, angle: float, generator_phase: complex = 1
+    ) -> Dirac | Expansion:
+        """Rotate by a phased Hermitian completion. Paired strings use Re(phase) eta."""
         identity = self.with_bits(BitMask(0, n_bits=self.n_bits))
         if (generator.bits[0::2] ^ generator.bits[1::2]).any():
             scale = sqrt(

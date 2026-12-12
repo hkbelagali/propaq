@@ -29,6 +29,13 @@ impl BasisCodec for MajoranaCodec {
     fn runner_c64(bits: usize) -> Option<propaq_core::engine::run::Runner<num_complex::Complex64>> {
         propaq_bases::runtime::majorana::complex128(bits)
     }
+    fn hooked_runner<C, H>(bits: usize) -> Option<propaq_core::engine::run::HookRunner<C, H>>
+    where
+        C: propaq_core::algebra::coeff::CoeffRepr,
+        H: propaq_core::engine::run::GateHook<C>,
+    {
+        propaq_bases::runtime::majorana::hooked::<C, H>(bits)
+    }
     fn engine_units(n_units: usize) -> Option<usize> {
         n_units.is_multiple_of(2).then_some(n_units / 2)
     }

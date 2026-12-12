@@ -1,6 +1,8 @@
-///
-/// Export the core Rust functionality to Python via PyO3.
-///
+//! Python extension module `propaq._rust_core`.
+//!
+//! The module exports the native classes and functions of `propaq-python`
+//! through PyO3. The `stub_gen` binary writes the type stub for the module.
+
 use pyo3::prelude::*;
 use pyo3_stub_gen::{derive::gen_stub_pyfunction, Result as StubResult, StubInfo};
 use std::collections::HashSet;
@@ -20,6 +22,10 @@ use propaq_python::{
     UniformNoiseModel,
 };
 
+/// Report whether the native extension is available.
+///
+/// Returns:
+///     Always True. The function exists only in the compiled module.
 #[gen_stub_pyfunction(module = "propaq._rust_core")]
 #[pyfunction]
 fn rust_available() -> bool {
@@ -64,6 +70,9 @@ fn _rust_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     Ok(())
 }
 
+/// Collects the type stub information for the module.
+///
+/// The function drops classes that the module does not export under the same name.
 pub fn stub_info() -> StubResult<StubInfo> {
     let manifest_dir: &std::path::Path = env!("CARGO_MANIFEST_DIR").as_ref();
     let mut stub = StubInfo::from_pyproject_toml(manifest_dir.join("../../pyproject.toml"))?;

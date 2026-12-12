@@ -1,5 +1,7 @@
 """Validate symbolic dependencies before lowering coefficient programs."""
 
+from xdsl.dialects.builtin import ModuleOp
+
 from propaq.compiler.dialects import (
     BITS,
     BOOL,
@@ -16,7 +18,7 @@ from propaq.compiler.dialects.ops import EmitOp, IfOp, LoopOp, ReturnOp, Unreach
 from propaq.compiler.frontend import BasisCompileError
 
 
-def validate_symbolic(algebra):
+def validate_symbolic(algebra: ModuleOp) -> None:
     """Reject angle dependencies that could alter control flow, keys, or bounds."""
     verify_program(algebra)
     definitions = {function_name(fn): fn for fn in functions(algebra)}

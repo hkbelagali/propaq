@@ -49,7 +49,7 @@ def surrogate_ev(
 
 class TestNumericalAgreement:
     def test_commuting_generator(self):
-        """Commuting generator: no branching, EV unchanged."""
+        """A commuting generator causes no branching and leaves the EV unchanged."""
         obs = MajoranaTermSum({mm(0b0011): 1.0})  # gamma_0 gamma_1
         gen = mm(0b1100)  # gamma_2 gamma_3 (commutes)
         angle = 0.4
@@ -305,7 +305,7 @@ class TestNumericAngleRotations:
             ],
             n_modes=N_MODES,
         )
-        # Two symbolic gates share param_index=0; the third is numeric.
+        # Two symbolic gates share param_index=0. The third gate is numeric.
         sc = SurrogateMajoranaCircuit.from_majorana_circuit(circ, param_indices=[0, 0, None])
         assert sc.n_params == 1
         surr = surrogate_ev(obs, sc, [angle])

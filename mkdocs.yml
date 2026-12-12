@@ -4,7 +4,7 @@ site_url: https://hkbelagali.github.io/propaq/
 repo_url: https://github.com/hkbelagali/propaq
 repo_name: hkbelagali/propaq
 edit_uri: edit/main/docs/
-copyright: Copyright &copy; 2026 Hrishikesh Belagali &mdash; MIT License
+copyright: Copyright &copy; 2026 Hrishikesh Belagali - Apache 2.0 License
 
 watch:
   - propaq
@@ -223,4 +223,7 @@ nav:
       - propaq.hybrid: reference/hybrid.md
       - propaq.log_parser: reference/log_parser.md
       - Results and logging: reference/runtime.md
+  - Architecture:
+      - Compiled operator actions: architecture/compiler.md
+      - Compliance review: architecture/compliance.md
   - Changelog: changelog.md

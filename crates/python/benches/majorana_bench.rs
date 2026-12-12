@@ -20,9 +20,9 @@ fn make_mon(bits: u64, n_modes: usize) -> MajoranaMonomial {
 
 fn build_termsum(n_terms: usize, n_modes: usize) -> MajoranaTermSum {
     let stride = MajoranaCodec::stride_words(n_modes);
-    let mut inner = TermSum::<f64>::new(n_modes, stride);
+    let mut inner = TermSum::<f64>::new(n_modes, stride).expect("bench stride is small");
     for i in 0..n_terms {
-        // Number-preserving monomial: pair (2i, 2i+1) mod n_modes
+        // A number-preserving monomial pairs (2i, 2i+1) modulo n_modes.
         let idx = i % (n_modes / 2);
         let bits = (1u64 << (2 * idx)) | (1u64 << (2 * idx + 1));
         let term = make_mon(bits, n_modes);
@@ -85,7 +85,8 @@ fn bench_termsum_merge(c: &mut Criterion) {
                 bench.iter_batched(
                     || (build_termsum(n, n_modes), build_termsum(n, n_modes)),
                     |(mut ts1, ts2)| {
-                        let _ = ts1.merge(black_box(&ts2));
+                        ts1.merge(black_box(&ts2))
+                            .expect("benchmark sums have the same basis and dtype");
                         black_box(ts1)
                     },
                     BatchSize::SmallInput,

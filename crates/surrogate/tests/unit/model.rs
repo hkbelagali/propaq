@@ -107,3 +107,46 @@ fn save_load_round_trips_evaluate_output() {
         "round-tripped {after} vs original {before}"
     );
 }
+
+#[test]
+fn parse_shard_rejects_a_truncated_term() {
+    let term = SurrogateTerm {
+        overlap: 0.5,
+        root: 3,
+    };
+    let mut raw = Vec::new();
+    write_term_into(&mut raw, &term);
+    let blob = gzip_block(&raw[..raw.len() - 1]).expect("gzip of a short buffer");
+    let error = parse_shard(&blob)
+        .map(|terms| terms.len())
+        .expect_err("a cut term must fail");
+    assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+
+    let blob = gzip_block(&raw).expect("gzip of one term");
+    let terms = parse_shard(&blob).expect("one whole term parses");
+    assert_eq!(terms.len(), 1);
+    assert_eq!(terms[0].root, 3);
+}
+
+#[test]
+fn load_rejects_invalid_roots_and_parameter_ranges() {
+    for invalid_root in [true, false] {
+        let (mut model, _, _) = build_shared_model();
+        if invalid_root {
+            model.terms[0].root = model.tape.len();
+        } else {
+            model.n_params = 0;
+        }
+        let path = std::env::temp_dir().join(format!(
+            "propaq-invalid-model-{}-{invalid_root}.bin",
+            std::process::id()
+        ));
+        model.save(path.to_str().unwrap()).unwrap();
+        let loaded = SurrogateModel::load(path.to_str().unwrap());
+        std::fs::remove_file(path).unwrap();
+        assert_eq!(
+            loaded.err().unwrap().kind(),
+            std::io::ErrorKind::InvalidData
+        );
+    }
+}

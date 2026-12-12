@@ -6,6 +6,7 @@ use propaq_core::algebra::basis::BasisKind;
 use propaq_core::algebra::compiled::{CompiledBasis as CoreCompiledBasis, CompiledBasisSpec};
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
+use pyo3::pyclass::{PyTraverseError, PyVisit};
 use pyo3::types::PyDict;
 
 /// Version and callback count of the compiler/runtime vtable ABI.
@@ -17,8 +18,16 @@ pub fn compiled_runtime_abi() -> (u32, u32) {
 
 /// Immutable descriptor for one compiled basis at one system size.
 ///
-/// The Python owner keeps LLVM machine code alive for every Rust run that
-/// retains this descriptor.
+/// The `owner` object keeps the LLVM machine code alive for every Rust run
+/// that retains this descriptor. The constructor trusts the function
+/// addresses in `addresses`. Only the compiler front end may build instances.
+/// Other callers must not pass addresses that they did not get from a
+/// compiled module that `owner` keeps alive.
+///
+/// Raises:
+///     ValueError: The dimensions are inconsistent, the kind is unknown, an
+///         address is zero, or no action kernel is present.
+///     TypeError: An address is not an integer.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(module = "propaq._rust_core", frozen)]
 pub struct CompiledBasis {
@@ -26,12 +35,25 @@ pub struct CompiledBasis {
     owner: Py<PyAny>,
 }
 
+#[pymethods]
+impl CompiledBasis {
+    fn __traverse__(&self, visit: PyVisit<'_>) -> Result<(), PyTraverseError> {
+        visit.call(&self.owner)
+    }
+}
+
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl CompiledBasis {
     #[new]
     #[pyo3(signature = (basis_name, file_identity, source_hash, kind, n_units, bits_per_unit, state_bits_per_unit, word_count, flags, addresses, owner, max_fixed_branches=0, max_positions_per_weight=None))]
-    #[allow(clippy::too_many_arguments)]
+    // The Python signature is public API and Python callers pass these
+    // arguments by name. Inside Rust, the body gathers them in a
+    // `CompiledBasisSpec`.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the Python constructor signature is public API and callers pass these arguments by name"
+    )]
     fn new(
         basis_name: String,
         file_identity: String,
@@ -47,19 +69,6 @@ impl CompiledBasis {
         max_fixed_branches: usize,
         max_positions_per_weight: Option<usize>,
     ) -> PyResult<Self> {
-        let total_bits = n_units
-            .checked_mul(bits_per_unit)
-            .filter(|bits| *bits <= 4096);
-        let expected_words = total_bits.map(|bits| bits.div_ceil(64).max(1).next_power_of_two());
-        if n_units == 0
-            || bits_per_unit == 0
-            || state_bits_per_unit == 0
-            || state_bits_per_unit > bits_per_unit
-            || word_count == 0
-            || expected_words != Some(word_count)
-        {
-            return Err(PyValueError::new_err("invalid compiled basis dimensions"));
-        }
         let kind = match kind {
             "Pauli" => BasisKind::Pauli,
             "Majorana" => BasisKind::Majorana,
@@ -79,11 +88,6 @@ impl CompiledBasis {
                     "compiled function address {name:?} must be an integer"
                 ))
             })?;
-            if pointer == 0 {
-                return Err(PyValueError::new_err(format!(
-                    "compiled function address {name:?} must be nonzero"
-                )));
-            }
             Ok(Some(pointer))
         };
         let spec = CompiledBasisSpec {
@@ -107,16 +111,19 @@ impl CompiledBasis {
             keep: address("keep")?,
             noise_key: address("noise_key")?,
             fold: address("fold")?,
+            rotation_sign: address("rotation_sign")?,
         };
-        if spec.dynamic_action.is_none()
-            && spec.symbolic_action.is_none()
-            && spec.fixed_action.is_none()
-        {
-            return Err(PyValueError::new_err("compiled basis has no action kernel"));
-        }
-        // SAFETY: CompiledProgram owns the JIT object passed as `owner`; its
-        // addresses are validated by the LLVM compiler and stay live here.
-        let inner = unsafe { CoreCompiledBasis::new(spec) };
+        // SAFETY: `try_new` rejects null addresses and inconsistent
+        // dimensions. It cannot show that an address is a function with the
+        // declared ABI, so this call relies on the Python caller. The
+        // supported caller is the compiler front end. It passes entry points
+        // of one JIT module and passes the owner of that module as `owner`.
+        // This descriptor stores `owner`, so the machine code stays mapped for
+        // as long as the descriptor lives. Run objects keep the descriptor
+        // alive through `Py<CompiledBasis>`. A direct Python call with
+        // arbitrary addresses is not memory safe.
+        let inner = unsafe { CoreCompiledBasis::try_new(spec) }
+            .map_err(|error| PyValueError::new_err(error.to_string()))?;
         Ok(Self {
             inner: Arc::new(inner),
             owner,
@@ -160,7 +167,14 @@ impl CompiledBasis {
 }
 
 impl CompiledBasis {
-    pub fn core(&self) -> Arc<CoreCompiledBasis> {
+    /// Clone the callback table while its Python executable owner stays live.
+    ///
+    /// # Safety
+    ///
+    /// The caller must retain this descriptor or its Python owner until every
+    /// returned callback table and its clones are dropped. The table itself
+    /// does not own the executable memory.
+    pub unsafe fn core(&self) -> Arc<CoreCompiledBasis> {
         self.inner.clone()
     }
 }

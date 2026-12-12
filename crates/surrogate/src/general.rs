@@ -21,6 +21,7 @@ use rayon::prelude::*;
 use crate::build::{GateRecord, MergeRecord};
 use crate::symcoeff::GateParam;
 
+/// A symbolic complex coefficient used by general-action propagation.
 #[derive(Clone, Default)]
 pub struct Coefficient(Scalar);
 
@@ -101,10 +102,9 @@ impl Hook<'_> {
         if cfg.simplify || (lossy && cfg.frequency.is_some()) {
             op.with_coeffs_mut(|coefficients| {
                 let values: Vec<_> = coefficients.iter().map(|c| c.0.clone()).collect();
-                let values = if lossy && cfg.frequency.is_some() {
-                    crate::scalar_policy::truncate(&values, cfg.frequency.unwrap())
-                } else {
-                    crate::scalar_policy::simplify(&values)
+                let values = match (lossy, cfg.frequency) {
+                    (true, Some(frequency)) => crate::scalar_policy::truncate(&values, frequency),
+                    _ => crate::scalar_policy::simplify(&values),
                 };
                 for (coefficient, value) in coefficients.iter_mut().zip(values) {
                     coefficient.0 = value;
@@ -114,7 +114,9 @@ impl Hook<'_> {
         if lossy {
             if op.has_runtime_basis() {
                 op.reclaim_runtime_bounds::<A>(cfg.weight, cfg.coefficient)
-                    .expect("retaining runtime action rows");
+                    .expect(
+                        "reclaiming rows only removes terms, so the term index cannot overflow",
+                    );
             } else {
                 let n = op.n_units();
                 op.retain::<A>(|key, c| {
@@ -122,11 +124,14 @@ impl Hook<'_> {
                         && cfg.weight.is_none_or(|w| A::weight(key, n) <= w)
                         && cfg.coefficient.is_none_or(|cutoff| c.0.bound() >= cutoff)
                 })
-                .expect("retaining action rows");
+                .expect("retaining rows only removes terms, so the term index cannot overflow");
             }
         }
         let monomials = count_monomials(op);
-        let mut state = self.state.lock().expect("general surrogate state");
+        let mut state = self
+            .state
+            .lock()
+            .expect("a panicked worker poisoned the general surrogate state");
         state.monomials = monomials;
         if trigger == "emit" {
             state.gates.push(GateRecord {
@@ -161,7 +166,7 @@ impl GateHook<Coefficient> for Hook<'_> {
         let monomials = self
             .state
             .lock()
-            .expect("general surrogate state")
+            .expect("a panicked worker poisoned the general surrogate state")
             .monomials;
         progress.tick_surrogate(advance, n_terms, monomials);
     }
@@ -216,11 +221,14 @@ impl GateHook<Coefficient> for Hook<'_> {
             }
             values
         });
-        self.state.lock().expect("general surrogate state").terms =
-            shards.into_iter().flatten().collect();
+        self.state
+            .lock()
+            .expect("a panicked worker poisoned the general surrogate state")
+            .terms = shards.into_iter().flatten().collect();
     }
 }
 
+/// An owned scalar tape for a compiled general-action expectation.
 pub struct ActionModel {
     program: Program,
     n_params: usize,
@@ -271,12 +279,15 @@ impl ActionModel {
     pub fn evaluate_complex_batch(&self, param_sets: Vec<Vec<f64>>) -> Result<Vec<Complex64>> {
         param_sets.par_iter().map(|p| self.checked(p)).collect()
     }
+    /// Number of parameter slots required by evaluation.
     pub fn n_params(&self) -> usize {
         self.n_params
     }
+    /// Number of terms that contribute to the compiled readout.
     pub fn n_terms(&self) -> usize {
         self.n_terms
     }
+    /// Number of scalar instructions in the compiled tape.
     pub fn n_nodes(&self) -> usize {
         self.program.instructions.len()
     }
@@ -402,49 +413,68 @@ impl ActionModel {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
-pub fn build<A: propaq_core::engine::run::BasisAll>(
-    observable: &[(Vec<u64>, Complex64)],
-    layers: &[Vec<RunGate<Coefficient>>],
-    n_units: usize,
-    bits: usize,
-    partitions: usize,
-    cfg: &ResolvedConfig,
-    initial_state: &[u64],
-    n_params: usize,
-    noise: Option<&propaq_core::policy::noise_resolver::ResolvedNoise>,
-    progress: Option<&dyn Progress>,
-) -> Result<Option<crate::build::BuildOutput<ActionModel>>> {
-    build_impl::<A>(
-        observable,
-        layers,
-        n_units,
-        bits,
-        partitions,
-        cfg,
-        initial_state,
-        n_params,
-        noise,
-        progress,
-        None,
-    )
+/// Inputs of a general action surrogate build.
+#[derive(Clone, Copy)]
+pub struct BuildInputs<'a> {
+    /// Observable terms as key words and complex coefficients.
+    pub observable: &'a [(Vec<u64>, Complex64)],
+    /// Gates of the circuit, grouped by layer.
+    pub layers: &'a [Vec<RunGate<Coefficient>>],
+    /// Number of units (for example qubits) in each key.
+    pub n_units: usize,
+    /// Key size in bits. It selects the storage width.
+    pub bits: usize,
+    /// Number of partitions of the term store.
+    pub partitions: usize,
+    /// Truncation settings of the build.
+    pub cfg: &'a ResolvedConfig,
+    /// Words of the initial state that the final overlap uses.
+    pub initial_state: &'a [u64],
+    /// Number of symbolic circuit parameters.
+    pub n_params: usize,
+    /// Noise model applied before each Heisenberg layer's gates, if any.
+    pub noise: Option<&'a propaq_core::policy::noise_resolver::ResolvedNoise>,
+    /// Optional progress reporter.
+    pub progress: Option<&'a dyn Progress>,
 }
 
-#[allow(clippy::too_many_arguments)]
+/// Builds a general action surrogate for a statically compiled basis.
+///
+/// Returns `Ok(None)` when the key is wider than the dispatch.
+///
+/// # Errors
+///
+/// Returns an error if the run loop fails.
+pub fn build<A: propaq_core::engine::run::BasisAll>(
+    inputs: &BuildInputs<'_>,
+) -> Result<Option<crate::build::BuildOutput<ActionModel>>> {
+    build_impl::<A>(inputs, None)
+}
+
+/// Builds a general action surrogate for a basis that a runtime descriptor
+/// defines.
+///
+/// `compiled_basis` is the descriptor. The returned model does not keep it.
+/// The model holds only a compiled scalar program, so the caller does not
+/// need to keep the machine code alive after the call returns.
+///
+/// Returns `Ok(None)` when the key is wider than the dispatch.
+///
+/// # Errors
+///
+/// Returns an error if the run loop fails.
 pub fn build_runtime(
-    observable: &[(Vec<u64>, Complex64)],
-    layers: &[Vec<RunGate<Coefficient>>],
-    n_units: usize,
-    bits: usize,
-    partitions: usize,
-    cfg: &ResolvedConfig,
-    initial_state: &[u64],
-    n_params: usize,
-    noise: Option<&propaq_core::policy::noise_resolver::ResolvedNoise>,
-    progress: Option<&dyn Progress>,
+    inputs: &BuildInputs<'_>,
     compiled_basis: Arc<CompiledBasis>,
 ) -> Result<Option<crate::build::BuildOutput<ActionModel>>> {
-    build_impl::<RuntimeBasis>(
+    build_impl::<RuntimeBasis>(inputs, Some(compiled_basis))
+}
+
+fn build_impl<A: propaq_core::engine::run::BasisAll>(
+    inputs: &BuildInputs<'_>,
+    compiled_basis: Option<Arc<CompiledBasis>>,
+) -> Result<Option<crate::build::BuildOutput<ActionModel>>> {
+    let BuildInputs {
         observable,
         layers,
         n_units,
@@ -455,24 +485,7 @@ pub fn build_runtime(
         n_params,
         noise,
         progress,
-        Some(compiled_basis),
-    )
-}
-
-#[allow(clippy::too_many_arguments)]
-fn build_impl<A: propaq_core::engine::run::BasisAll>(
-    observable: &[(Vec<u64>, Complex64)],
-    layers: &[Vec<RunGate<Coefficient>>],
-    n_units: usize,
-    bits: usize,
-    partitions: usize,
-    cfg: &ResolvedConfig,
-    initial_state: &[u64],
-    n_params: usize,
-    noise: Option<&propaq_core::policy::noise_resolver::ResolvedNoise>,
-    progress: Option<&dyn Progress>,
-    compiled_basis: Option<Arc<CompiledBasis>>,
-) -> Result<Option<crate::build::BuildOutput<ActionModel>>> {
+    } = *inputs;
     let Some(run) = hooked_runner_for::<A, Coefficient, Hook<'_>>(bits) else {
         return Ok(None);
     };
@@ -503,7 +516,10 @@ fn build_impl<A: propaq_core::engine::run::BasisAll>(
         },
         &hook,
     )?;
-    let state = hook.state.into_inner().expect("general surrogate state");
+    let state = hook
+        .state
+        .into_inner()
+        .expect("a panicked worker poisoned the general surrogate state");
     let n_terms = state.terms.len();
     let expression = state
         .terms

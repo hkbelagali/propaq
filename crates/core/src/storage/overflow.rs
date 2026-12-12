@@ -93,7 +93,7 @@ impl<const W: usize> OverflowRows<W> {
         let Self::Sparse(values) = self else { return };
         let values = std::mem::take(values);
         let count = values.len();
-        // Zero keys occupy sparse slots; an overflowed key is always nonzero.
+        // Zero keys occupy sparse slots. An overflowed key is always nonzero.
         let mut keys = vec![BasisString::zero(); rows];
         for (index, key) in values {
             keys[index] = key;

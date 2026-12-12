@@ -1,5 +1,5 @@
-//! Micro-benchmark: the built-in bases on random terms.
-//! Run: cargo run --release -p propaq-bases --example bench
+//! Micro-benchmark for the built-in bases on random terms.
+//! Run it with `cargo run --release -p propaq-bases --example bench`.
 
 use propaq_bases::majorana::Majorana;
 use propaq_bases::pauli::Pauli;

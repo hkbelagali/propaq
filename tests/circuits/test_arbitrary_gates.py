@@ -189,3 +189,18 @@ def test_non_unitary_op_raises(rep_name):
             PauliCircuit.from_qiskit(qc)
         else:
             MajoranaCircuit.from_qiskit(qc, n_modes=2)
+
+
+@pytest.mark.parametrize("rep_name", REPS)
+@pytest.mark.parametrize("order", [("h", "z"), ("z", "h")])
+def test_custom_gates_with_equal_names_keep_distinct_definitions(rep_name, order, monkeypatch):
+    from propaq.circuits.adapters import gates
+
+    monkeypatch.setattr(gates, "_decompose_cache", {})
+    for operation in order:
+        definition = QuantumCircuit(1, name="shared_custom_name")
+        getattr(definition, operation)(0)
+        circuit = QuantumCircuit(1)
+        circuit.append(definition.to_gate(), [0])
+        expected = 0.0 if operation == "h" else 1.0
+        assert _expectation(rep_name, circuit, "Z") == pytest.approx(expected, rel=0, abs=1e-12)

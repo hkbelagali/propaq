@@ -2,20 +2,18 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, TypeVar
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from scipy.optimize import curve_fit
 
-from propaq.datatypes.abstract import AbstractTerm, AbstractTermSum, DiagState
+from propaq.datatypes.abstract import DiagState
 from propaq.noise import UniformNoiseModel
-from propaq.propagators.abstract import AbstractPropagator, CircuitLike
+from propaq.propagators.abstract import SweepablePropagator
 
 if TYPE_CHECKING:
-    from propaq.noise import GateNoiseModel, NativeNoiseModel
-
-TermT = TypeVar("TermT", bound=AbstractTerm)
-RotationT = TypeVar("RotationT")
+    from propaq.noise import BasisNoise, GateNoiseModel, NativeNoiseModel
+    from propaq.noise.base import NoiseHooks
 
 
 @dataclass
@@ -36,41 +34,47 @@ class ZNEResult:
 
 
 class ZeroNoiseExtrapolator:
-    """
-    Zero-noise extrapolation via curve fitting.
+    """Zero-noise extrapolation via curve fitting.
+
+    The default sweep scales a `UniformNoiseModel`. A subclass overrides
+    `build_noise` to sweep another single-parameter noise model.
     """
 
-    fitting_fn: Callable
+    fitting_fn: Callable[..., float]
     """Function to fit to the noise vs. expectation value data, passed to scipy.optimize.curve_fit."""
 
     noise_values: list[float]
     """Noise values to sweep over for the extrapolation."""
 
-    def __init__(self, fitting_fn: Callable, noise_values: list[float]) -> None:
+    def __init__(self, fitting_fn: Callable[..., float], noise_values: list[float]) -> None:
         """Construct a ZeroNoiseExtrapolator with a fitting function and noise values."""
         self.fitting_fn = fitting_fn
         self.noise_values = list(noise_values)
 
-    def build_noise(self, value: float) -> UniformNoiseModel | GateNoiseModel | NativeNoiseModel:
+    def build_noise(
+        self, value: float
+    ) -> UniformNoiseModel | GateNoiseModel | NativeNoiseModel | BasisNoise | NoiseHooks:
         """Build a fresh noise model carrying the given sweep value.
 
-        Defaults to `UniformNoiseModel(value)`. Override to sweep a different
-        single-parameter noise model, e.g. one parameter of a custom
-        `GateNoiseModel` subclass with the rest held fixed.
+        The default is `UniformNoiseModel(value)`. This hook is optional by
+        design, so it is not abstract. Override it to sweep another
+        single-parameter noise model, for example one parameter of a custom
+        `GateNoiseModel` subclass with the other parameters held fixed.
         """
         return UniformNoiseModel(value)
 
     def run(
         self,
-        propagator: AbstractPropagator[TermT, RotationT],
-        observable: AbstractTermSum[TermT],
-        circuit: CircuitLike[RotationT],
+        propagator: SweepablePropagator,
+        observable: Any,
+        circuit: Any,
         initial_state: DiagState = 0,
-        **curve_fit_kwargs,
+        **curve_fit_kwargs: Any,
     ) -> ZNEResult:
         """Sweep noise levels, fit, and extrapolate to zero noise.
 
-        Works with any `AbstractPropagator`
+        Works with any propagator that meets `SweepablePropagator`. The sweep
+        restores the original noise model when it ends.
 
         Arguments:
             propagator: The propagator to sweep noise on.
@@ -81,6 +85,9 @@ class ZeroNoiseExtrapolator:
 
         Returns:
             A ZNEResult containing the extrapolated zero-noise value and fit details.
+
+        Raises:
+            RuntimeError: If the curve fit does not converge.
         """
         original_noise = propagator.noise
         try:

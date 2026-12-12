@@ -1,0 +1,60 @@
+propaq /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/propaq/__init__.py
+host amr-061 affinity [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127]
+SMALL {"pauli/6x6_steps1": {"from_qiskit": 10.61, "observable": 0.25, "make_propagator": 67.964, "expectation_value": 12.133, "total_run": 92.839, "n_gates": 96}, "majorana/6x6_steps1": {"from_qiskit": 3.458, "observable": 0.234, "make_propagator": 53.958, "expectation_value": 12.241, "total_run": 72.424, "n_gates": 96}, "pauli/6x6_steps5": {"from_qiskit": 51.734, "observable": 0.295, "make_propagator": 70.118, "expectation_value": 82.627, "total_run": 224.333, "n_gates": 480}, "majorana/6x6_steps5": {"from_qiskit": 11.888, "observable": 0.317, "make_propagator": 53.453, "expectation_value": 66.876, "total_run": 153.813, "n_gates": 480}, "pauli/3x3_steps10": {"from_qiskit": 10.061, "observable": 0.212, "make_propagator": 67.112, "expectation_value": 44.824, "total_run": 141.905, "n_gates": 210}, "majorana/3x3_steps10": {"from_qiskit": 5.567, "observable": 0.27, "make_propagator": 53.382, "expectation_value": 47.531, "total_run": 120.135, "n_gates": 210}}
+RESULT {"tag": "baseline-22749085", "threads": 64, "small": {"pauli/6x6_steps1": {"from_qiskit": 10.61, "observable": 0.25, "make_propagator": 67.964, "expectation_value": 12.133, "total_run": 92.839, "n_gates": 96}, "majorana/6x6_steps1": {"from_qiskit": 3.458, "observable": 0.234, "make_propagator": 53.958, "expectation_value": 12.241, "total_run": 72.424, "n_gates": 96}, "pauli/6x6_steps5": {"from_qiskit": 51.734, "observable": 0.295, "make_propagator": 70.118, "expectation_value": 82.627, "total_run": 224.333, "n_gates": 480}, "majorana/6x6_steps5": {"from_qiskit": 11.888, "observable": 0.317, "make_propagator": 53.453, "expectation_value": 66.876, "total_run": 153.813, "n_gates": 480}, "pauli/3x3_steps10": {"from_qiskit": 10.061, "observable": 0.212, "make_propagator": 67.112, "expectation_value": 44.824, "total_run": 141.905, "n_gates": 210}, "majorana/3x3_steps10": {"from_qiskit": 5.567, "observable": 0.27, "make_propagator": 53.382, "expectation_value": 47.531, "total_run": 120.135, "n_gates": 210}}, "phases": {"pauli/6x6_steps20": {"min_s": 7.383, "times": [7.574, 7.383, 7.612], "terms": 46662112, "expectation_value": 0.9772658802060312, "n_gate_events": 1920, "sum_ms_per_gate_s": 7.093, "engine_phases": {"event": "engine_phases", "partitions": 64, "scan_s": 2.928518, "absorb_s": 3.234986, "claims_s": 0.7430301, "scan_occupancy": 0.8846, "absorb_occupancy": 0.8291, "claims_occupancy": 0.7493, "terms": 46662112, "inline_positions": 24, "overflow_rows": 1596, "overflow_share": 0.0, "visited": 1980476996, "emitted": 699362243, "declined": 1477069536, "emitted_share": 0.3531, "declined_share": 0.7458, "exchange_hits": 652700132, "exchange_hit_share": 0.9333}}, "majorana/6x6_steps20": {"min_s": 9.597, "times": [10.141, 9.597, 12.06], "terms": 46662112, "expectation_value": 0.9772658802060308, "n_gate_events": 1920, "sum_ms_per_gate_s": 8.896, "engine_phases": {"event": "engine_phases", "partitions": 64, "scan_s": 3.785339, "absorb_s": 4.004959, "claims_s": 0.9127312, "scan_occupancy": 0.9073, "absorb_occupancy": 0.8493, "claims_occupancy": 0.772, "terms": 46662112, "inline_positions": 24, "overflow_rows": 20125279, "overflow_share": 0.4313, "visited": 1980480794, "emitted": 699362243, "declined": 1477069536, "emitted_share": 0.3531, "declined_share": 0.7458, "exchange_hits": 652700132, "exchange_hit_share": 0.9333}}}}
+===== cProfile baseline-22749085 pauli 6x6_steps5 x5 =====
+         1801776 function calls (1752521 primitive calls) in 1.854 seconds
+
+   Ordered by: internal time
+   List reduced from 620 to 18 due to restriction <18>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        5    0.576    0.115    0.576    0.115 {method 'expectation_value' of 'propaq._rust_core.RuntimePropagator' objects}
+    88800    0.231    0.000    0.231    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/propaq/circuits/adapters/lowering.py:16(<genexpr>)
+   247860    0.074    0.000    0.149    0.000 {built-in method builtins.isinstance}
+    13320    0.054    0.000    0.075    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/xdsl/irdl/operations.py:1472(irdl_build_arg_list)
+   141725    0.045    0.000    0.045    0.000 {built-in method _abc._abc_instancecheck}
+    27625    0.037    0.000    0.108    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/propaq/compiler/dialects/ops.py:698(opcode)
+   141725    0.032    0.000    0.077    0.000 <frozen abc>:117(__instancecheck__)
+     3330    0.025    0.000    0.210    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/xdsl/irdl/operations.py:1571(irdl_op_init)
+     3960    0.022    0.000    0.085    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/xdsl/ir/core.py:1100(__init__)
+     4590    0.019    0.000    0.027    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/xdsl/ir/core.py:1066(set_operands)
+    10640    0.017    0.000    0.045    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/propaq/compiler/dialects/ops.py:706(operands)
+     2425    0.016    0.000    0.023    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/propaq/basis.py:51(bits_per_unit)
+100470/96610    0.015    0.000    0.018    0.000 {built-in method builtins.len}
+     4475    0.015    0.000    0.089    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/xdsl/ir/core.py:266(__init__)
+        5    0.014    0.003    0.014    0.003 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/propaq/compiler/runtime.py:215(_propagator)
+     2400    0.013    0.000    0.245    0.000 {built-in method builtins.sum}
+     4080    0.013    0.000    0.018    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/xdsl/ir/core.py:612(get)
+        5    0.013    0.003    0.019    0.004 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/propaq/propagators/_backend.py:44(lower_circuit)
+
+
+
+===== cProfile baseline-22749085 majorana 6x6_steps5 x5 =====
+         1415036 function calls (1367256 primitive calls) in 1.532 seconds
+
+   Ordered by: internal time
+   List reduced from 622 to 18 due to restriction <18>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        5    0.568    0.114    0.568    0.114 {method 'expectation_value' of 'propaq._rust_core.RuntimePropagator' objects}
+     2975    0.134    0.000    0.135    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/xdsl/ir/core.py:1081(successors)
+   189375    0.054    0.000    0.105    0.000 {built-in method builtins.isinstance}
+     8760    0.034    0.000    0.047    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/xdsl/irdl/operations.py:1472(irdl_build_arg_list)
+    98120    0.031    0.000    0.031    0.000 {built-in method _abc._abc_instancecheck}
+    18075    0.024    0.000    0.070    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/propaq/compiler/dialects/ops.py:698(opcode)
+    98120    0.022    0.000    0.054    0.000 <frozen abc>:117(__instancecheck__)
+     2190    0.016    0.000    0.263    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/xdsl/irdl/operations.py:1571(irdl_op_init)
+        5    0.016    0.003    0.017    0.003 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/propaq/compiler/runtime.py:215(_propagator)
+     2975    0.016    0.000    0.190    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/xdsl/ir/core.py:1100(__init__)
+     3760    0.015    0.000    0.022    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/xdsl/ir/core.py:1066(set_operands)
+     2425    0.014    0.000    0.021    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/propaq/basis.py:51(bits_per_unit)
+89745/84915    0.014    0.000    0.017    0.000 {built-in method builtins.len}
+    15245    0.012    0.000    0.027    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/xdsl/utils/base_printer.py:90(print_content)
+     2400    0.012    0.000    0.040    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/qiskit/circuit/quantumcircuit.py:2800(_append_standard_gate)
+        5    0.011    0.002    0.117    0.023 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/propaq/circuits/adapters/lowering.py:38(lower_framework)
+     2975    0.010    0.000    0.056    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/xdsl/ir/core.py:266(__init__)
+        5    0.010    0.002    0.010    0.002 {method 'layers' of 'qiskit._accelerate.circuit.DAGCircuit' objects}
+
+
+

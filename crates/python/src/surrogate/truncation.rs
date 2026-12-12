@@ -5,6 +5,7 @@ use pyo3::prelude::*;
 
 use crate::truncators::{FrequencyTruncator, TermBudget, Truncator, WeightTruncator};
 
+/// Legacy combined frequency, weight and live-term-floor settings.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(module = "propaq._rust_core")]
 #[derive(Clone)]
@@ -23,6 +24,7 @@ pub struct FrequencyTruncationPolicy {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl FrequencyTruncationPolicy {
+    /// Create the combined policy. Optional limits default to no limit.
     #[new]
     #[pyo3(signature = (max_frequency=None, weight_cutoff=None, min_terms=None))]
     pub fn new(
@@ -51,6 +53,7 @@ impl FrequencyTruncationPolicy {
 }
 
 impl FrequencyTruncationPolicy {
+    /// Create the equivalent ordered list of composable truncators.
     pub fn decompose(&self) -> Vec<Truncator> {
         let mut ops = Vec::new();
         if let Some(frequency) = self.max_frequency {

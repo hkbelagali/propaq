@@ -16,18 +16,19 @@ from propaq.circuits.majorana.rotations import MajoranaRotation
 
 from ...datatypes import MajoranaMonomial
 from .._utils import compound_gate_reversed as _compound_gate_reversed
+from ..abstract import AbstractCircuit
 
 if TYPE_CHECKING:
     import cirq
     import ffsim
 
 
-class MajoranaCircuit:
-    """
-    Class representing a circuit in the Majorana representation.
+class MajoranaCircuit(AbstractCircuit[MajoranaRotation]):
+    """Class representing a circuit in the Majorana representation.
 
     The circuit is represented as a list of layers, where each layer is a list of
-    gates that can be applied in parallel.
+    gates that can be applied in parallel. `AbstractCircuit` provides the layers,
+    the flat rotation list and `append`.
     """
 
     n_modes: int
@@ -37,27 +38,10 @@ class MajoranaCircuit:
         self,
         rotations_or_layers: list[MajoranaRotation] | list[list[MajoranaRotation]],
         n_modes: int,
-    ):
-        """
-        Construct a MajoranaCircuit from a list of rotations or a list of layers of rotations.
-        """
-        if rotations_or_layers and isinstance(rotations_or_layers[0], list):
-            self._layers: list[list[MajoranaRotation]] = rotations_or_layers
-        else:
-            self._layers = [[r] for r in rotations_or_layers]
+    ) -> None:
+        """Construct a MajoranaCircuit from a list of rotations or a list of layers of rotations."""
+        super().__init__(rotations_or_layers)
         self.n_modes = n_modes
-
-    @property
-    def layers(self) -> list[list[MajoranaRotation]]:
-        """
-        The layers of the circuit, where each layer is a list of parameterized gates that can be applied in parallel.
-        """
-        return self._layers
-
-    @property
-    def rotations(self) -> list[MajoranaRotation]:
-        """The flat list of all rotations in the circuit, in the order they are applied."""
-        return [r for layer in self._layers for r in layer]
 
     @classmethod
     def from_generators_and_angles(
@@ -65,7 +49,7 @@ class MajoranaCircuit:
         generators: list[MajoranaMonomial],
         angles: list[float],
         n_modes: int,
-    ):
+    ) -> "MajoranaCircuit":
         """
         Construct a MajoranaCircuit from lists of generators and angles.
 
@@ -77,11 +61,13 @@ class MajoranaCircuit:
         Returns:
             A MajoranaCircuit initialized with the given generators and angles.
         """
+        if len(generators) != len(angles):
+            raise ValueError("generators and angles must have equal length")
         rotations = [MajoranaRotation(gen, angle) for gen, angle in zip(generators, angles)]
         return cls(rotations, n_modes)
 
     @classmethod
-    def from_qiskit(cls, qc: QuantumCircuit, n_modes: int):
+    def from_qiskit(cls, qc: QuantumCircuit, n_modes: int) -> "MajoranaCircuit":
         """
         Construct a MajoranaCircuit from a Qiskit QuantumCircuit.
 
@@ -132,13 +118,11 @@ class MajoranaCircuit:
             if layer_rots:
                 all_layers.append(layer_rots)
 
-        mc = cls.__new__(cls)
-        mc._layers = all_layers
-        mc.n_modes = n_modes
+        mc = cls(all_layers, n_modes)
         return mc
 
     @classmethod
-    def from_cirq(cls, circuit: "cirq.Circuit", n_modes: int):
+    def from_cirq(cls, circuit: "cirq.Circuit", n_modes: int) -> "MajoranaCircuit":
         """
         Construct a MajoranaCircuit from a Cirq Circuit.
 
@@ -147,7 +131,7 @@ class MajoranaCircuit:
         decomposed via Cirq's own decomposition protocol into that basis first (see
         `propaq.circuits.adapters.cirq`), which works for arbitrary unitary gates.
 
-        Requires the optional `cirq` dependency: `pip install propaq[cirq]`.
+        Install the optional `cirq` extra with `pip install propaq[cirq]`.
 
         Arguments:
             circuit: A Cirq Circuit to convert. Qubits are indexed by their sorted
@@ -196,9 +180,7 @@ class MajoranaCircuit:
             if layer_rots:
                 all_layers.append(layer_rots)
 
-        mc = cls.__new__(cls)
-        mc._layers = all_layers
-        mc.n_modes = n_modes
+        mc = cls(all_layers, n_modes)
         return mc
 
     @classmethod
@@ -207,12 +189,12 @@ class MajoranaCircuit:
         mat: "np.ndarray | tuple[np.ndarray | None, np.ndarray | None]",
         norb: int,
         n_modes: int,
-    ):
+    ) -> "MajoranaCircuit":
         """
         Construct a MajoranaCircuit from an ffsim orbital rotation
         (ffsim.apply_orbital_rotation).
 
-        Requires the optional `ffsim` dependency: `pip install propaq[ffsim]`.
+        Install the optional `ffsim` extra with `pip install propaq[ffsim]`.
 
         Arguments:
             mat: The unitary orbital rotation matrix, or a (mat_alpha, mat_beta)
@@ -245,12 +227,12 @@ class MajoranaCircuit:
         norb: int,
         n_modes: int,
         orbital_rotation: "np.ndarray | tuple[np.ndarray | None, np.ndarray | None] | None" = None,
-    ):
+    ) -> "MajoranaCircuit":
         """
         Construct a MajoranaCircuit from an ffsim diagonal Coulomb evolution
         (ffsim.apply_diag_coulomb_evolution).
 
-        Requires the optional `ffsim` dependency: `pip install propaq[ffsim]`.
+        Install the optional `ffsim` extra with `pip install propaq[ffsim]`.
 
         Arguments:
             mat: The diagonal Coulomb matrix, or a (mat_aa, mat_ab, mat_bb)
@@ -294,7 +276,7 @@ class MajoranaCircuit:
         return cls.from_generators_and_angles(generators, angles, n_modes)
 
     @classmethod
-    def from_ffsim_ucj(cls, op: "ffsim.UCJOpSpinBalanced", n_modes: int):
+    def from_ffsim_ucj(cls, op: "ffsim.UCJOpSpinBalanced", n_modes: int) -> "MajoranaCircuit":
         """
         Construct a MajoranaCircuit from an ffsim spin-balanced UCJ operator.
 
@@ -329,12 +311,12 @@ class MajoranaCircuit:
         return cls.from_generators_and_angles(generators, angles, n_modes)
 
     @classmethod
-    def from_ffsim_uccsd(cls, op: "ffsim.UCCSDOpRestricted", n_modes: int):
+    def from_ffsim_uccsd(cls, op: "ffsim.UCCSDOpRestricted", n_modes: int) -> "MajoranaCircuit":
         """
         Construct a MajoranaCircuit from an ffsim restricted UCCSD operator, as a
         single first-order Trotter step of its generator T - T^dagger.
 
-        NOTE: This is an approximation, not the exact UCCSD operator.
+        This Trotter step approximates the UCCSD operator.
 
         Arguments:
             op: The UCCSDOpRestricted (or UCCSDOpRestrictedReal) to convert.
@@ -358,10 +340,7 @@ class MajoranaCircuit:
         angles = [angle for _, angle in terms]
         return cls.from_generators_and_angles(generators, angles, n_modes)
 
-    def inverse(self):
+    def inverse(self) -> "MajoranaCircuit":
         """Return a new MajoranaCircuit with reversed order and negated angles (U-dagger)."""
         reversed_layers = [_compound_gate_reversed(layer) for layer in reversed(self._layers)]
-        mc = MajoranaCircuit.__new__(MajoranaCircuit)
-        mc._layers = reversed_layers
-        mc.n_modes = self.n_modes
-        return mc
+        return MajoranaCircuit(reversed_layers, self.n_modes)

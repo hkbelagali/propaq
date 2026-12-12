@@ -1,4 +1,5 @@
-// Semantic fingerprints recognized as built-in term-file identities.
+/// Semantic fingerprints that term files of the built-in bases carry, with
+/// the basis kind of each.
 pub const INTRINSIC_HASHES: [(&str, BasisKind); 6] = [
     ("8c78739211713c67", BasisKind::Pauli),
     ("47024e944beb662a", BasisKind::Majorana),

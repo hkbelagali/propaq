@@ -233,7 +233,7 @@ def test_compiled_qudit_weight_proof_tabulates_weight_only_noise(build_probe):
 
 
 def test_declaring_layer_retabulates_once_per_layer(build_probe):
-    """Still tabulated -- but rebuilt at each layer boundary, not once per term."""
+    """The table is rebuilt at each layer boundary, not once per term."""
     path, lib = build_probe(DEPENDS_LAYER)
     circuit = layered_circuit(5)
     n_layers = len(circuit.layers)
@@ -402,7 +402,7 @@ def test_stochastic_truncator_decides_consistently_per_key(build_plugin):
 
 def test_stochastic_truncator_still_responds_to_its_seed(build_plugin):
     """
-    Asserted on the decision itself rather than on an expectation value: the
+    The test asserts on the decision itself, not on an expectation value. The
     draw is a pure function of (seed, key), and a whole-circuit result can
     easily wash out a handful of flipped terms.
     """

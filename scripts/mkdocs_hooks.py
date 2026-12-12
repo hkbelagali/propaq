@@ -22,32 +22,6 @@ NOTEBOOK_SOURCES: dict[str, str] = {
 STRIPPED_METADATA = ("widgets", "vscode")
 
 
-_GRIFFE_NOISE = (
-    "No type or annotation for",
-    "does not appear in the function signature",
-)
-
-
-class _GriffeNoiseFilter(logging.Filter):
-    """Drop griffe's docstring-completeness warnings."""
-
-    def filter(self, record: logging.LogRecord) -> bool:
-        """Return False for records matching a known-noisy griffe warning."""
-        message = record.getMessage()
-        return not any(fragment in message for fragment in _GRIFFE_NOISE)
-
-
-#: Loggers griffe's docstring-completeness warnings can surface through.
-_GRIFFE_LOGGERS = ("griffe", "mkdocs.plugins.griffe", "mkdocs.plugins.mkdocstrings")
-
-
-def on_startup(**kwargs: Any) -> None:
-    """Install the griffe log filter before mkdocstrings starts loading modules."""
-    noise_filter = _GriffeNoiseFilter()
-    for name in _GRIFFE_LOGGERS:
-        logging.getLogger(name).addFilter(noise_filter)
-
-
 def _staged_bytes(src: Path) -> bytes:
     """The exact content *src* should have once staged, metadata stripped."""
     try:

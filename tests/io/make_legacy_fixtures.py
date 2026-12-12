@@ -1,12 +1,12 @@
 """Write the legacy v0.1.8 term files in `tests/io/data/`.
 
 Run it with an environment that holds the baseline wheel (propaq 0.1.8,
-built from the commit before round 2):
+built from the commit before round 2).
 
     python tests/io/make_legacy_fixtures.py
 
 The terms are fixed (see `legacy_terms.py`). Tests read the files.
-Do not run this with a newer propaq: it would write v2 files.
+Do not run this with a newer propaq. It would write v2 files.
 """
 
 from pathlib import Path

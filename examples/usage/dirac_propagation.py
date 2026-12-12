@@ -5,7 +5,7 @@ from math import isclose
 from propaq import Circuit, Dirac, Propagator, Rotation, WeightTruncator
 
 
-def main():
+def main() -> None:
     """Compare unrestricted and particle-truncated two-particle propagation."""
     n_units = 4
     state = 0b0011

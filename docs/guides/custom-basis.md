@@ -1,9 +1,10 @@
 # Define your own basis
 
-A `Basis` subclass describes one operator term. Define its logical bit width,
-multiplication, adjoint, weight, reference-state overlap, and gate action using
-ordinary Python methods. The compiler turns them into LLVM kernels for the
-shared backend.
+A `Basis` subclass describes one operator term. It is an abstract base class.
+Implement `n_bits`, `product`, `adjoint`, `weight`, `overlap`, and `conjugate`
+with ordinary Python methods. Python prevents construction of a subclass when
+one of these methods is missing. The compiler turns them into LLVM kernels for
+the shared backend.
 
 ## Terms and sizes
 
@@ -57,10 +58,11 @@ These definitions use the same API available to custom bases.
 
 Multiplying a term by a scalar constructs an expansion. Addition merges equal
 keys. Return `0` for a zero product, or return a sum for a product such as
-`f f† = identity - density`. Use `.product(other)` for operator multiplication;
-`*` is scalar multiplication. `.adjoint()` applies to both terms and expansions.
+`f * f.adjoint() = identity - density`. Use `.product(other)` for operator
+multiplication. Use `*` for scalar multiplication. `.adjoint()` applies to both
+terms and expansions.
 
-`conjugate` returns the full action U† B U. The backend handles distribution
+`conjugate` returns the full action $U^\dagger B U$. The backend handles distribution
 across the observable, parallel routing, merging, and truncation. It does not
 infer a general matrix exponential from the product method.
 
@@ -68,15 +70,15 @@ infer a general matrix exponential from the product method.
 
 Methods support numeric constants, local variables, helper methods, properties,
 `if`/`else`, `range(start, stop)`, and iteration over `mask.subsets()`. Scalar
-functions are in `propaq.math` (`sin`, `cos`, `sqrt`); sized masks are in
+functions are in `propaq.math` (`sin`, `cos`, `sqrt`). Sized masks are in
 `propaq.bits`. Source must be available to Python's inspection machinery.
 Unsupported operations produce a compilation error naming the method and line.
 
 Bitmask shifts operate across machine words and preserve logical width.
 Slices pack the selected bits into a new sized mask. Complements affect only
 active bits. `count`, `any`, `prefix_parity`, and `interleave` have the same
-semantics in Python and compiled execution. Scalar integer operations use i64;
-keep intermediate scalar values in range. `.to_int()` is for masks fitting a
+semantics in Python and compiled execution. Scalar integer operations use i64.
+Keep intermediate scalar values in range. `.to_int()` is for masks fitting a
 nonnegative i64, not for converting an arbitrary-width operator key.
 
 Accessing `ZString.ir()` produces a verified xDSL module without invoking Cargo.
@@ -85,7 +87,7 @@ flow. Boolean `and`/`or` preserve short-circuit evaluation in compiled code.
 `ZString.compile()` returns a cached module backed by the shared native runtime.
 `module.program(n_units)` specializes the xDSL module to a system size and
 compiles it directly to LLVM. The first propagation requests this specialization
-automatically; later calls reuse its machine code. Basis compilation needs no
+automatically. Later calls reuse its machine code. Basis compilation needs no
 Rust toolchain or packaged source tree. `program.module_ir` exposes the optimized
 LLVM assembly, and `print(ZString.ir())` exposes the semantic xDSL IR.
 
@@ -103,7 +105,7 @@ assert result.expectation_value == 1
 
 The circuit lists gates in forward order. The backend applies gates and layers
 in reverse order. Noise damping occurs once per layer before its gates. A flat
-list creates one layer per gate; nested lists provide explicit layers.
+list creates one layer per gate. Nested lists provide explicit layers.
 
 `Circuit.from_qiskit(qc, basis=Pauli)` and `Circuit.from_cirq(circuit, basis=Pauli)`
 reuse existing framework decompositions and construct terms through the public
@@ -118,7 +120,7 @@ width cannot exceed the operator-key width. Scalar class attributes used by
 algebra methods become compile-time constants.
 
 Custom bases use `complex128` coefficient storage by default. A basis whose
-actions preserve real coefficients can declare `coefficient_dtype = "float64"`;
+actions preserve real coefficients can declare `coefficient_dtype = "float64"`.
 Pauli and Majorana do this. Complex initial coefficients automatically select
 complex storage. A subclass that overrides methods must declare its own real
 storage hint. Pass `dtype="float32"`, `"float64"`, or `"complex128"` to
@@ -145,9 +147,10 @@ propagator = Propagator(
 result = propagator.expectation_value(n0, circuit, initial_state=1)
 ```
 
-Dirac uses two bits per fermionic site: I = 0, creation = 1, annihilation = 2,
-and density = 3. A diagonal generator means its canonical string eta; otherwise
-it means eta + eta†. All rotations use U = exp(-i angle G / 2). The angle is
+Dirac uses two bits per fermionic site. Values 0, 1, 2, and 3 mean identity,
+creation, annihilation, and density. A diagonal generator is its canonical
+string `eta`. Otherwise the generator is `eta + eta.adjoint()`. All rotations
+use $U = \exp(-i \, \mathrm{angle} \, G / 2)$. The angle is
 therefore twice the exponent parameter used for the same generator in the paper.
 
 For number-conserving gates, observables, and an N-particle state, the paper
@@ -163,7 +166,7 @@ and `Logger` objects to `Propagator`. Compiled bases may additionally define
 
 For noise that mixes terms, define `noise(self, strength)` and enable it with
 `BasisNoise(strength)`. This example applies amplitude damping to site zero,
-with `strength` a probability in `[0, 1]`:
+with `strength` as a probability in `[0, 1]`.
 
 ```python
 from propaq import BasisNoise, Pauli, Propagator
@@ -184,9 +187,9 @@ propagator = Propagator(basis=DampedPauli, noise=BasisNoise(0.2), n_threads=1)
 
 The backend applies this action once per layer before its gates in Heisenberg
 order. `Circuit([[]])` requests one noise-only layer. It merges all emitted terms
-before applying truncation; emitted terms are not processed again in the same
+before applying truncation. Emitted terms are not processed again in the same
 layer. The noise method uses the same compiled operations as `conjugate`, with
-no Python call per term. Its strength is a finite scalar; its meaning belongs
+no Python call per term. Its strength is a finite scalar. Its meaning belongs
 to the channel. A basis without `noise` cannot use `BasisNoise`.
 
 An expansion supports `.save(filename)`. Use `MyBasis.load_terms(filename)` to
@@ -210,7 +213,7 @@ scope of symbolic surrogates and performance validation.
 
 ## Symbolic circuits
 
-Use the same basis terms and circuit with symbolic angle slots:
+Use the same basis terms and circuit with symbolic angle slots.
 
 ```python
 from propaq import Parameter, SurrogatePropagator
@@ -224,22 +227,22 @@ numerical_circuit = circuit.bind([0.5])
 ```
 
 Multiple gates may share a slot. Fixed numerical angles can appear alongside
-symbolic angles. The model supports `evaluate`, `evaluate_batch`, and `save`;
+symbolic angles. The model supports `evaluate`, `evaluate_batch`, and `save`.
 `builder.load(path)` reloads it.
 
 All symbolic actions use the general scalar tape, including Pauli, Majorana,
 Dirac, and compatible real two-branch rotations. It supports expansion-valued
 products and adjoints, complex observable coefficients and overlaps, arithmetic,
 integer powers, and scalar sin/cos/sqrt. Symbolic angles must leave operator keys,
-branches, and loop bounds independent of their values; validation runs before
+branches, and loop bounds independent of their values. Validation runs before
 the surrogate model is built.
 
 General models also offer `evaluate_complex` and `evaluate_complex_batch`.
 `evaluate` rejects a non-negligible imaginary expectation. Parameters and
 observable coefficients must be finite. Both representations support model
 persistence and weight, frequency, coefficient, and simplification policies.
-Frequency grades parameter-dependent scalar factors;
-coefficient cutoffs use conservative bounds on whole coefficients. `Simplify`
+Frequency grades parameter-dependent scalar factors.
+Coefficient cutoffs use conservative bounds on whole coefficients. `Simplify`
 shares equivalent subexpressions.
 
 `Circuit.from_qiskit(source, basis=Pauli, symbolic=True)` and `from_cirq` also
@@ -251,7 +254,7 @@ retained. Both wrappers accept Majorana as well.
 ## Basis-specific optimizations
 
 Pauli and Majorana declare the optional `clifford_frame` capability. For
-noiseless runs without truncation, request it explicitly:
+noiseless runs without truncation, request it explicitly.
 
 ```python
 propagator = Propagator(basis=Pauli, clifford_frame=True, n_threads=1)
@@ -260,21 +263,21 @@ propagator = Propagator(basis=Pauli, clifford_frame=True, n_threads=1)
 The backend composes Clifford rotations into a tableau and transforms a later
 non-Clifford generator through that frame. It materializes physical terms for
 readout. When noise or truncation is configured, the public propagator uses the
-general action path; `propagator.clifford_frame` reports whether the option is
+general action path. `propagator.clifford_frame` reports whether the option is
 active.
 
 A custom basis can declare `clifford_frame = True` if it supplies a valid
 two-bit Hermitian XOR algebra with fourth-root product phases and the supported
 real cos/sin action. Structural checks run before compilation. Subclasses that
 override algebra methods must declare the capability again. Bases with other
-algebraic structures continue through the general backend; they would need a
+algebraic structures continue through the general backend. They would need a
 different frame representation to gain an analogous optimization.
 
 
 The [Weyl notebook](../examples/usage/11_custom_basis_qudit_weyl.ipynb) demonstrates
 class constants, multi-bit reference states, JIT compilation, and shared backend
 features. `Propagator.set_noise` and `set_truncation` retain the other run settings
-and support the existing extrapolators; `noise` and `truncators` expose their
+and support the existing extrapolators. `noise` and `truncators` expose their
 public specifications.
 
 
@@ -296,8 +299,8 @@ time. Bases with three-argument conjugation reject nondefault phases.
 
 For Dirac, a nonpaired string eta generates `phase * eta + phase.conjugate() *
 eta.adjoint()`. Phase `1` gives G-plus and `-1j` gives G-minus. Paired strings
-use `phase.real * eta`. Rotations use `exp(-1j * angle * generator / 2)`;
-double the paper's angle for its `exp(-1j * theta * generator)` convention.
+use `phase.real * eta`. Rotations use `exp(-1j * angle * generator / 2)`.
+This doubles the paper's angle for its `exp(-1j * theta * generator)` convention.
 The `examples/usage/dirac_hubbard.py` script compares a two-particle lattice run
 with an independently constructed particle-sector reference.
 

@@ -1,5 +1,6 @@
 use pyo3::prelude::*;
 
+/// Map engine errors to Python exceptions and preserve wrapped Python errors.
 pub fn into_py(error: propaq_core::error::Error) -> PyErr {
     use propaq_core::error::Error;
     match error {
@@ -12,6 +13,7 @@ pub fn into_py(error: propaq_core::error::Error) -> PyErr {
         },
     }
 }
+/// Retain a Python exception as an engine error for later propagation.
 pub fn external(error: PyErr) -> propaq_core::error::Error {
     propaq_core::error::Error::External(Box::new(error))
 }

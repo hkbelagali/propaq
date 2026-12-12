@@ -17,8 +17,10 @@ use pyo3::prelude::*;
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(module = "propaq._rust_core")]
 pub struct Logger {
+    /// Destination of the JSON-lines gate log.
     #[pyo3(get)]
     pub filename: String,
+    /// Gate interval between selected log records.
     #[pyo3(get)]
     pub log_every: usize,
 }

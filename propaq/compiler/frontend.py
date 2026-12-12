@@ -1,11 +1,14 @@
 """Lower ordinary basis methods directly to the Propaq xDSL dialect."""
 
+from __future__ import annotations
+
 import ast
 import inspect
 import math
 import textwrap
+from typing import TYPE_CHECKING
 
-from xdsl.dialects.builtin import ArrayAttr, StringAttr
+from xdsl.dialects.builtin import ArrayAttr, ModuleOp, StringAttr
 from xdsl.ir import Block
 
 from .dialects import BITS, BOOL, COMPLEX, EXPANSION, INT, REAL, TERM
@@ -19,6 +22,9 @@ from .dialects.ops import (
     make_value,
     make_yield,
 )
+
+if TYPE_CHECKING:
+    from propaq.basis import Basis
 
 
 class BasisCompileError(TypeError):
@@ -440,7 +446,8 @@ class _Frontend:
                 and typ not in SCALARS | {EXPANSION, TERM}
             ):
                 self._error(node, "invalid unary operation")
-            return make_value(op, EXPANSION if typ == TERM else typ, (operand,), location=loc)
+            result_type = EXPANSION if typ == TERM else INT if op == "neg" and typ == BOOL else typ
+            return make_value(op, result_type, (operand,), location=loc)
         if isinstance(node, ast.BinOp):
             a, b = self._expression(node.left, env), self._expression(node.right, env)
             ta, tb = self._type(a), self._type(b)
@@ -606,8 +613,19 @@ class _Frontend:
         self._error(node, f"unsupported method {name} on {typ}")
 
 
-def compile_basis(basis):
-    """Validate and lower a Basis subclass to a verified xDSL module."""
+def compile_basis(basis: type[Basis]) -> ModuleOp:
+    """Validate and lower a Basis subclass to a verified xDSL module.
+
+    Args:
+        basis: Basis class whose methods the frontend traces.
+
+    Returns:
+        A verified xDSL module with one function per traced basis method.
+
+    Raises:
+        BasisCompileError: If a required method is missing, a method uses unsupported
+            syntax, or the Clifford frame declaration is inconsistent.
+    """
     compiler = _Frontend(basis)
     for name, args in (
         ("product", [TERM, TERM]),

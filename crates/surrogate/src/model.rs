@@ -24,12 +24,14 @@ use flate2::write::GzEncoder;
 use flate2::Compression;
 use rayon::prelude::*;
 
-use crate::symcoeff::CompiledCoeff;
+use crate::symcoeff::{take_array, CompiledCoeff};
 
-/// One term of a compiled `SurrogateModel`: an overlap coefficient and the index of its
+/// One term of a compiled `SurrogateModel` stores an overlap coefficient and the index of its
 /// root op in the model's shared `CompiledCoeff` tape.
 pub struct SurrogateTerm {
+    /// Real overlap of this term with the selected initial state.
     pub overlap: f64,
+    /// Global tape index, or `usize::MAX` for an empty coefficient.
     pub root: usize,
 }
 
@@ -43,8 +45,11 @@ thread_local! {
 /// Compiled output of a surrogate propagation run.
 ///
 pub struct SurrogateModel {
+    /// Readout terms whose roots refer to `tape`.
     pub terms: Vec<SurrogateTerm>,
+    /// Shared coefficient tape referenced by all readout terms.
     pub tape: CompiledCoeff,
+    /// Number of parameter angles required by the model.
     pub n_params: usize,
 }
 
@@ -171,6 +176,11 @@ impl SurrogateModel {
         Ok(())
     }
 
+    /// Load a model and validate its tape and readout references.
+    ///
+    /// # Errors
+    ///
+    /// Returns an IO error if the file cannot be read or its contents are invalid.
     pub fn load(path: &str) -> std::io::Result<Self> {
         let mut r = BufReader::new(std::fs::File::open(path)?);
 
@@ -201,14 +211,13 @@ impl SurrogateModel {
         let n_params = read_u64!() as usize;
 
         let n_tape_shards = read_u64!() as usize;
-        let mut tape_shard_lens = Vec::with_capacity(n_tape_shards);
+        let mut tape_shard_lens = Vec::new();
         for _ in 0..n_tape_shards {
             tape_shard_lens.push(read_u64!() as usize);
         }
         let mut tape_blobs: Vec<Vec<u8>> = Vec::with_capacity(n_tape_shards);
         for len in tape_shard_lens {
-            let mut blob = vec![0u8; len];
-            r.read_exact(&mut blob)?;
+            let blob = read_blob(&mut r, len)?;
             tape_blobs.push(blob);
         }
 
@@ -218,21 +227,25 @@ impl SurrogateModel {
                 let mut raw = Vec::new();
                 GzDecoder::new(&blob[..]).read_to_end(&mut raw)?;
                 let mut pos = 0usize;
-                Ok(CompiledCoeff::deserialize(&raw, &mut pos))
+                let tape = CompiledCoeff::deserialize(&raw, &mut pos)?;
+                if pos != raw.len() {
+                    return Err(invalid_model("extra bytes in surrogate tape shard"));
+                }
+                Ok(tape)
             })
             .collect::<std::io::Result<_>>()?;
         let tape = CompiledCoeff::concat(tape_shards);
+        tape.validate(n_params)?;
 
         let n_shards = read_u64!() as usize;
-        let mut shard_lens = Vec::with_capacity(n_shards);
+        let mut shard_lens = Vec::new();
         for _ in 0..n_shards {
             shard_lens.push(read_u64!() as usize);
         }
 
         let mut blobs: Vec<Vec<u8>> = Vec::with_capacity(n_shards);
         for len in shard_lens {
-            let mut blob = vec![0u8; len];
-            r.read_exact(&mut blob)?;
+            let blob = read_blob(&mut r, len)?;
             blobs.push(blob);
         }
 
@@ -245,6 +258,14 @@ impl SurrogateModel {
         for shard in per_shard {
             terms.extend(shard);
         }
+        if terms.iter().any(|term| {
+            !term.overlap.is_finite() || (term.root != EMPTY_ROOT && term.root >= tape.len())
+        }) {
+            return Err(invalid_model("invalid surrogate term root or overlap"));
+        }
+        if r.read(&mut [0])? != 0 {
+            return Err(invalid_model("extra bytes after surrogate model"));
+        }
 
         Ok(SurrogateModel {
             terms,
@@ -252,6 +273,19 @@ impl SurrogateModel {
             n_params,
         })
     }
+}
+
+fn invalid_model(message: &str) -> std::io::Error {
+    std::io::Error::new(std::io::ErrorKind::InvalidData, message)
+}
+
+fn read_blob(reader: &mut impl Read, len: usize) -> std::io::Result<Vec<u8>> {
+    let mut blob = Vec::new();
+    reader.take(len as u64).read_to_end(&mut blob)?;
+    if blob.len() != len {
+        return Err(invalid_model("truncated surrogate model shard"));
+    }
+    Ok(blob)
 }
 
 /// Magic bytes and format version stamped at the head of every saved model.
@@ -278,23 +312,25 @@ fn parse_shard(compressed: &[u8]) -> std::io::Result<Vec<SurrogateTerm>> {
     GzDecoder::new(compressed).read_to_end(&mut raw)?;
 
     #[inline]
-    fn rd_f64(b: &[u8], pos: &mut usize) -> f64 {
-        let v = f64::from_le_bytes(b[*pos..*pos + 8].try_into().unwrap());
-        *pos += 8;
-        v
+    fn rd_f64(b: &[u8], pos: &mut usize) -> std::io::Result<f64> {
+        Ok(f64::from_le_bytes(take_array(b, pos)?))
     }
     #[inline]
-    fn rd_root(b: &[u8], pos: &mut usize) -> usize {
-        let v = u64::from_le_bytes(b[*pos..*pos + 8].try_into().unwrap());
-        *pos += 8;
-        v as usize
+    fn rd_root(b: &[u8], pos: &mut usize) -> std::io::Result<usize> {
+        let value = u64::from_le_bytes(take_array(b, pos)?);
+        usize::try_from(value).map_err(|_| {
+            std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "surrogate term root does not fit in usize",
+            )
+        })
     }
 
     let mut terms = Vec::new();
     let mut pos = 0usize;
     while pos < raw.len() {
-        let overlap = rd_f64(&raw, &mut pos);
-        let root = rd_root(&raw, &mut pos);
+        let overlap = rd_f64(&raw, &mut pos)?;
+        let root = rd_root(&raw, &mut pos)?;
         terms.push(SurrogateTerm { overlap, root });
     }
     Ok(terms)

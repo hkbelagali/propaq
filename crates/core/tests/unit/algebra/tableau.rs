@@ -86,6 +86,18 @@ const QUARTER: f64 = std::f64::consts::FRAC_PI_2;
 const EPS: f64 = 1e-9;
 
 #[test]
+#[should_panic]
+fn rejects_rows_outside_the_key_width() {
+    CliffordTableau::<1>::with_bits(65);
+}
+
+#[test]
+#[should_panic]
+fn rejects_unit_count_overflow() {
+    CliffordTableau::<1>::new(usize::MAX);
+}
+
+#[test]
 fn a_fresh_tableau_is_the_identity() {
     let t = CliffordTableau::<W>::new(N_UNITS);
     assert!(t.is_identity());

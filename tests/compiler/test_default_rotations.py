@@ -6,6 +6,7 @@ import math
 import pytest
 
 from propaq import Circuit, CoefficientTruncator, Expansion, Majorana, Pauli, Propagator, Rotation
+from propaq.compiler.dialects import stable_digest
 
 
 class WithoutFrame(Pauli):
@@ -54,7 +55,7 @@ def test_cutoff_preserves_existing_coefficients_and_claimed_branches(basis, unit
     assert_terms(result, expected, dtype)
 
     # The source's cosine coefficient falls below the cutoff after the gate.
-    # Native rotation semantics retain it; post-merge global pruning loses it.
+    # Native rotation semantics retain it. Post-merge global pruning loses it.
     angle = math.acos(0.05)
     result = prop.propagate(source, Circuit([Rotation(generator, angle)]))
     assert_terms(result, Expansion(source.conjugate(generator, angle)), dtype)
@@ -116,7 +117,7 @@ def test_default_rotation_files_keep_the_custom_algebra_hash(tmp_path):
     with gzip.open(path, "rb") as stream:
         header = stream.read(32)
     assert header[:8] == b"PQTERMS\0"
-    assert header[16:32] == WithoutFrame.ir().digest[:16].encode("ascii")
+    assert header[16:32] == stable_digest(WithoutFrame.ir())[:16].encode("ascii")
     assert WithoutFrame.load_terms(path).terms == original.terms
 
 

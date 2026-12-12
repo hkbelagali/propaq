@@ -1,7 +1,9 @@
 # Extrapolation
 
-propaq's noise and truncation models are naturally compatible with error mitigation techniques such as 
-zero noise extrapolation. One can also sweep different cutoffs and extrapolate to zero cutoff, i.e. zero-cutoff extrapolation.
+propaq's noise and truncation models are naturally compatible with error
+mitigation techniques such as zero noise extrapolation. One can also sweep
+different cutoffs and extrapolate to zero cutoff. This is called zero-cutoff
+extrapolation.
 
 
 ## Zero-noise extrapolation
@@ -43,8 +45,8 @@ and restored afterwards, including if the sweep raises.
 A user can also sweep a custom noise model by subclassing
 [`ZeroNoiseExtrapolator`][propaq.extrapolators.ZeroNoiseExtrapolator] and overriding
 [`build_noise`][propaq.extrapolators.ZeroNoiseExtrapolator.build_noise], which
-builds the model instance for a given sweep value (default:
-`UniformNoiseModel(value)`):
+builds the model instance for a given sweep value. The default is
+`UniformNoiseModel(value)`.
 
 ```python
 import math
@@ -87,7 +89,7 @@ covariance.
 
 The truncation analogue sweeps a cutoff already present in the propagator's
 truncation pipeline, and extrapolates to zero cutoff. There are two concrete
-extrapolators, one per truncator kind:
+extrapolators, one per truncator kind.
 
 | Extrapolator | Sweeps |
 | --- | --- |
@@ -111,13 +113,14 @@ zce = CoefficientCutoffExtrapolator(
 result = zce.run(prop, observable, circuit, initial_state=0)
 print("zero-cutoff estimate:", result.zero_cutoff_value)
 ```
-A user can also specify a custom truncator to sweep by subclassing
-[`ZeroCutoffExtrapolator`][propaq.extrapolators.ZeroCutoffExtrapolator] and implementing its two
-abstract methods: [`truncator_cls`][propaq.extrapolators.ZeroCutoffExtrapolator.truncator_cls] (the
-truncator class to match against, used to locate the target truncator in the propagator's
-pipeline) and [`build_truncator`][propaq.extrapolators.ZeroCutoffExtrapolator.build_truncator]
-(construct a fresh truncator carrying a given cutoff), mirroring
-[`build_noise`][propaq.extrapolators.ZeroNoiseExtrapolator.build_noise] on the noise side:
+A user can also define a custom truncator sweep by subclassing
+[`ZeroCutoffExtrapolator`][propaq.extrapolators.ZeroCutoffExtrapolator]. Implement
+the two abstract methods. [`truncator_cls`][propaq.extrapolators.ZeroCutoffExtrapolator.truncator_cls]
+identifies the truncator class in the propagator pipeline. The
+[`build_truncator`][propaq.extrapolators.ZeroCutoffExtrapolator.build_truncator]
+method constructs a fresh truncator for a given cutoff, like
+[`build_noise`][propaq.extrapolators.ZeroNoiseExtrapolator.build_noise] does for
+noise.
 
 ```python
 from propaq.extrapolators import ZeroCutoffExtrapolator

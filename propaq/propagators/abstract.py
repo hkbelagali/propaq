@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
-from typing import TYPE_CHECKING, ClassVar, Generic, Protocol, TypeAlias, TypeVar
+from typing import TYPE_CHECKING, Any, ClassVar, Generic, Protocol, TypeAlias, TypeVar
 
 from propaq._rust_core import PropagationResult
 from propaq.datatypes.abstract import AbstractTerm, AbstractTermSum, DiagState
@@ -15,24 +15,25 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from propaq.noise import GateNoiseModel, NativeNoiseModel, UniformNoiseModel
+    from propaq.noise.base import NoiseHooks
     from propaq.truncation import TruncationPolicy
 
 TermT = TypeVar("TermT", bound=AbstractTerm)
 RotationT = TypeVar("RotationT")
 
-#: Covariant, since both structural shapes below only ever *produce* rotations.
+#: Covariant, since both structural shapes below only ever produce rotations.
 _RotationT_co = TypeVar("_RotationT_co", covariant=True)
 
 
 class _HasLayers(Protocol[_RotationT_co]):
-    """Structural match for a circuit exposing ``.layers``."""
+    """Structural match for a circuit that exposes ``.layers``."""
 
     @property
     def layers(self) -> Sequence[Sequence[_RotationT_co]]: ...
 
 
 class _HasRotations(Protocol[_RotationT_co]):
-    """Structural match for anything exposing a flat ``.rotations`` list."""
+    """Structural match for an object that exposes a flat ``.rotations`` list."""
 
     @property
     def rotations(self) -> Sequence[_RotationT_co]: ...
@@ -46,24 +47,64 @@ CircuitLike: TypeAlias = (
 )
 
 
+class SweepablePropagator(Protocol):
+    """Structural contract of a propagator that an extrapolator can drive.
+
+    `AbstractPropagator` and its subclasses meet this contract. The native
+    propagators `Propagator`, `PauliPropagator` and `MajoranaPropagator` meet
+    it without inheritance. An extrapolator changes the noise or the truncation,
+    runs `expectation_value`, and restores the previous setting.
+    """
+
+    @property
+    def noise(self) -> Any:
+        """The current noise model, or None."""
+        ...
+
+    @property
+    def truncators(self) -> Sequence[Any]:
+        """The current truncation pipeline."""
+        ...
+
+    def set_noise(self, noise: Any) -> None:
+        """Replace the noise model."""
+        ...
+
+    def set_truncation(self, truncation: Any) -> None:
+        """Replace the truncation pipeline."""
+        ...
+
+    def expectation_value(
+        self, observable: Any, circuit: Any, *, initial_state: Any = ...
+    ) -> PropagationResult:
+        """Return the expectation value and run diagnostics."""
+        ...
+
+
 class AbstractPropagator(ABC, Generic[TermT, RotationT]):
     """Heisenberg-picture propagation over an arbitrary operator basis.
 
+    A subclass must implement `apply_gate`. It may override `apply_layer` and
+    `apply_noise` to change how a whole layer or the noise step runs.
+
     Arguments:
-        noise: Optional noise model (`UniformNoiseModel`, `GateNoiseModel`,
-            `NativeNoiseModel`, or any object exposing `damping_factor` /
-            `damping_factor_term`).
+        noise: Optional noise model. This is `UniformNoiseModel`,
+            `GateNoiseModel`, `NativeNoiseModel`, or any object that has the
+            hooks of `WeightDampingNoise`, `KeyDampingNoise` or `LayerDampingNoise`.
         truncation: A truncator, a sequence of truncators, a
             `TruncationPolicy`, or None. Surrogate-only and engine-only
-            truncators are rejected
+            truncators are rejected.
+
+    Raises:
+        TypeError: If `truncation` has an unsupported form.
     """
 
     basis_kind: ClassVar[int] = -1
     """The integer a key-aware native noise plugin sees as ``basis_kind``.
 
     ``0`` is Pauli and ``1`` is Majorana, and a plugin is only guaranteed to
-    interpret those two. The default, ``-1`` denies plugin access to the basis kind. 
-    Subclass if your custom basis supports the representation the plugin expects.
+    interpret those two. The default, ``-1``, denies plugin access to the basis kind.
+    A subclass sets it when its basis uses the representation that the plugin expects.
     """
 
     term_sum_type: ClassVar[type[AbstractTermSum] | None] = None
@@ -71,20 +112,23 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
 
     def __init__(
         self,
-        noise: UniformNoiseModel | GateNoiseModel | NativeNoiseModel | None = None,
+        noise: UniformNoiseModel | GateNoiseModel | NativeNoiseModel | NoiseHooks | None = None,
         truncation: object | Sequence[object] | TruncationPolicy | None = None,
     ) -> None:
         """Construct a propagator with an optional noise model and truncation pipeline."""
-        self.set_noise(noise)
-        self.set_truncation(truncation)
+        # Set the state directly. An overridden `set_noise` or `set_truncation`
+        # must not run before the subclass state exists.
+        self._noise = noise
+        self._store_truncation(truncation)
 
     @property
-    def noise(self) -> UniformNoiseModel | GateNoiseModel | NativeNoiseModel | None:
+    def noise(self) -> UniformNoiseModel | GateNoiseModel | NativeNoiseModel | NoiseHooks | None:
         """The current noise model, or None."""
         return getattr(self, "_noise", None)
 
     def set_noise(
-        self, noise: UniformNoiseModel | GateNoiseModel | NativeNoiseModel | None = None
+        self,
+        noise: UniformNoiseModel | GateNoiseModel | NativeNoiseModel | NoiseHooks | None = None,
     ) -> None:
         """Replace the noise model.
 
@@ -114,14 +158,22 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
                 engine-only (`NativeTruncator`) truncator. See
                 `resolve_truncation`.
         """
-        self._truncators = resolve_truncation(truncation)
-        self._cutoff = ResolvedTruncation.from_truncators(self._truncators)
+        self._store_truncation(truncation)
+
+    def _store_truncation(
+        self, truncation: object | Sequence[object] | TruncationPolicy | None
+    ) -> None:
+        """Resolve `truncation` and store the pipeline with its cutoff summary."""
+        truncators = resolve_truncation(truncation)
+        cutoff = ResolvedTruncation.from_truncators(truncators)
+        self._truncators = truncators
+        self._cutoff = cutoff
 
     @abstractmethod
     def apply_gate(
         self, term: TermT, coeff: complex, rotation: RotationT
     ) -> Iterable[tuple[TermT, complex]]:
-        r"""Branch one basis term under one gate
+        r"""Branch one basis term under one gate.
 
         Arguments:
             term: The basis term being conjugated.
@@ -172,8 +224,11 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
 
         Override this to transform a whole term map at once.
 
+        Truncation applies to each emitted contribution before merging. A
+        subclass can override this hook to use another approximation rule.
+
         Arguments:
-            terms: The live terms, as a ``{term: coefficient}`` map.
+            terms: The live terms, as a ``dict`` that maps each term to its coefficient.
             rotation: The gate to apply.
             layer_index: Index of this gate's layer, in the reversed
                 (Heisenberg) order `layers_of` produces.
@@ -196,15 +251,17 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
         """Damp every live coefficient by this layer's noise, then reclaim.
 
         Arguments:
-            terms: The live terms, as a ``{term: coefficient}`` map.
+            terms: The live terms, as a ``dict`` that maps each term to its coefficient.
             layer_index: Index of the layer about to be applied, in the
                 reversed (Heisenberg) order `layers_of` produces.
             n_layers: Total number of layers in the circuit.
 
         Raises:
-            NotImplementedError: If the noise model exposes neither
-                ``damping_factor_term``, ``factor_term``, nor
-                ``damping_factor``.
+            NotImplementedError: If the noise model has none of the hooks
+                ``damping_factor_term``, ``factor_term`` and ``damping_factor``.
+                A key hook takes precedence over `factor_term`, which takes
+                precedence over `damping_factor`. No one hook is required by the
+                nominal interface. The check runs on the first noisy layer.
         """
         noise = self._noise
         if noise is None or not terms:
@@ -295,8 +352,8 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
         Arguments:
             observable: The term sum to back-propagate (matching this
                 propagator's basis).
-            circuit: The circuit to propagate through: anything `layers_of`
-                accepts.
+            circuit: The circuit to propagate through. It can be any value that
+                `layers_of` accepts.
             filename: Optional path to save the evolved term sum to,
                 gzip-compressed.
 
@@ -334,12 +391,12 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
 
         Returns:
             The expectation value, plus the diagnostics collected during the
-            run
+            run.
 
         Raises:
             ValueError: If the summed value has a non-negligible imaginary
                 part. `PropagationResult` is real-valued, matching the two
-                built-in propagators
+                built-in propagators.
         """
         terms, n_terms = self._run(observable, circuit)
         out = self._wrap(terms, observable)
@@ -355,7 +412,7 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
         )
         if abs(value.imag) > 1e-9 * max(abs(value.real), 1.0):
             raise ValueError(
-                f"expectation_value produced a non-negligible imaginary part ({value!r}); "
+                f"expectation_value produced a non-negligible imaginary part ({value!r}). "
                 "PropagationResult is real-valued, matching PauliPropagator/"
                 "MajoranaPropagator. Pass a Hermitian observable (see "
                 "DictTermSum.hermitian), or call propagate() and inspect the "
@@ -391,11 +448,11 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
     def _wrap(
         self, terms: dict[TermT, complex], like: AbstractTermSum[TermT]
     ) -> AbstractTermSum[TermT]:
-        """
-        Put a raw term map back into a term sum container.
-        """
+        """Put a raw term map back into a term sum container."""
         container = self.term_sum_type or type(like)
         demoted = {term: self._demote(coeff) for term, coeff in terms.items()}
+        # `AbstractTermSum` declares no constructor. Every built-in term sum
+        # accepts a term map, which is the convention for a custom `term_sum_type`.
         return container(demoted)  # type: ignore[call-arg]
 
     @staticmethod

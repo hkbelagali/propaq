@@ -4,8 +4,6 @@ Propagation-timing benchmarks for the LUCJ ansatz on linear hydrogen chains.
 
 import os
 
-os.environ.setdefault("JAX_PLATFORMS", "cpu")
-
 ATOM = "H"
 ATOMIC_DISTANCE = 1.0
 BASIS = "sto-6g"
@@ -18,6 +16,7 @@ def _generate_linear_geometry(natoms: int) -> str:
 
 def _build_lucj_circuit(natoms: int):
     """Compile a LUCJ ansatz circuit for a linear hydrogen chain."""
+    os.environ.setdefault("JAX_PLATFORMS", "cpu")
     import ffsim
     import pyscf
     import pyscf.cc
@@ -42,12 +41,17 @@ def _build_lucj_circuit(natoms: int):
     ccsd.run()
 
     ucj_op = ffsim.UCJOpSpinBalanced.from_t_amplitudes(
-        t2=ccsd.t2, t1=ccsd.t1, n_reps=NLAYERS, optimize=True, options=dict(maxiter=1000),
+        t2=ccsd.t2,
+        t1=ccsd.t1,
+        n_reps=NLAYERS,
+        optimize=True,
+        options=dict(maxiter=1000),
     )
 
     coupling_map = CouplingMap.from_full(2 * norb, bidirectional=True)
     backend = GenericBackendV2(
-        2 * norb, coupling_map=coupling_map,
+        2 * norb,
+        coupling_map=coupling_map,
         basis_gates=["cp", "xx_plus_yy", "p", "x", "swap"],
     )
 
@@ -57,7 +61,10 @@ def _build_lucj_circuit(natoms: int):
     circuit.append(ffsim.qiskit.UCJOpSpinBalancedJW(ucj_op), qubits)
 
     return ucj_op, qiskit.transpile(
-        circuit, backend=backend, optimization_level=3, initial_layout=list(range(2 * norb)),
+        circuit,
+        backend=backend,
+        optimization_level=3,
+        initial_layout=list(range(2 * norb)),
     )
 
 
@@ -68,7 +75,8 @@ class MajoranaUCJBench:
     params = [[2, 4, 6]]
     param_names = ["natoms"]
 
-    def setup(self, natoms):
+    def setup(self, natoms: int) -> None:
+        """Prepare the circuit, observable and cutoff for this atom count."""
         from qiskit.quantum_info import SparsePauliOp
 
         from propaq.circuits import MajoranaCircuit
@@ -83,9 +91,12 @@ class MajoranaUCJBench:
         self.trunc = TruncationPolicy(weight_cutoff=100_000, coeff_cutoff=1e-10)
         n_alpha, n_beta = natoms // 2, natoms // 2
         norb = n_alpha + n_beta
-        self.hf_state = sum(1 << k for k in range(n_alpha)) | sum(1 << (norb + k) for k in range(n_beta))
+        self.hf_state = sum(1 << k for k in range(n_alpha)) | sum(
+            1 << (norb + k) for k in range(n_beta)
+        )
 
-    def time_expectation_value(self, natoms):
+    def time_expectation_value(self, natoms: int) -> None:
+        """Measure single-worker propagation with the prepared inputs."""
         from propaq.propagators import MajoranaPropagator
 
         MajoranaPropagator(None, self.trunc, n_threads=1).expectation_value(
@@ -100,7 +111,8 @@ class PauliUCJBench:
     params = [[2, 4, 6]]
     param_names = ["natoms"]
 
-    def setup(self, natoms):
+    def setup(self, natoms: int) -> None:
+        """Prepare the circuit, observable and cutoff for this atom count."""
         from qiskit.quantum_info import SparsePauliOp
 
         from propaq.circuits import PauliCircuit
@@ -114,7 +126,8 @@ class PauliUCJBench:
         self.obs = PauliTermSum.from_sparse_pauli_op(observable)
         self.trunc = TruncationPolicy(weight_cutoff=100_000, coeff_cutoff=1e-10)
 
-    def time_expectation_value(self, natoms):
+    def time_expectation_value(self, natoms: int) -> None:
+        """Measure single-worker propagation with the prepared inputs."""
         from propaq.propagators import PauliPropagator
 
         PauliPropagator(None, self.trunc, n_threads=1).expectation_value(

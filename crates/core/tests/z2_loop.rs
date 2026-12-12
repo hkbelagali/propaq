@@ -1,6 +1,6 @@
 //! The generic run loop on a binary rotation specialization.
 //!
-//! The toy algebra: keys are bit sets, two keys anticommute when
+//! In this toy algebra, keys are bit sets and two keys anticommute when
 //! parity(key & gen) is odd, and the product is `key ^ gen` with phase i.
 //! The loop is checked against a per-term dictionary reference, for `f64`
 //! and for `Complex64` coefficients, with noise and a coefficient cutoff.

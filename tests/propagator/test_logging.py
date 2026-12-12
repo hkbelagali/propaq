@@ -71,7 +71,7 @@ def test_ms_per_gate_is_always_a_real_positive_float():
     for g in log.gate_events:
         assert isinstance(g.ms_per_gate, float)
         assert g.ms_per_gate >= 0.0
-    # Fused gate+truncation step on the numerical path: identical timing.
+    # The numerical path fuses the gate and truncation steps, so the timing is identical.
     trunc_ms = {e.gate_idx: e.elapsed_ms for e in log.truncation_events}
     for g in log.gate_events:
         assert g.ms_per_gate == trunc_ms[g.gate_idx]

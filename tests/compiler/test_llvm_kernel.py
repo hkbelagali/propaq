@@ -58,6 +58,85 @@ class FixedBoolean(FixedFour):
         return self.bits.any() * self
 
 
+class FixedDivision(FixedFour):
+    def conjugate(self, generator, angle):
+        return (self.bits.count() / 2) * self
+
+
+class IntegerMask(FixedFour):
+    def conjugate(self, generator, angle):
+        return self.bits.to_int() * self
+
+
+@pytest.mark.parametrize("bits", [1 << 63, 1 << 64])
+def test_mask_to_integer_rejects_values_outside_signed_i64(bits):
+    with pytest.raises(LLVMCompileUnsupported, match="63 logical bits"):
+        compile_batch(IntegerMask, 33)
+    source = IntegerMask(bits, n_units=33)
+    circuit = Circuit([Rotation(IntegerMask(0, n_units=33), 0.0)])
+    with pytest.raises(RuntimeError, match="action kernel"):
+        Propagator(basis=IntegerMask).propagate(source, circuit)
+
+
+def test_wide_mask_to_integer_accepts_a_small_value():
+    source = IntegerMask(7, n_units=33)
+    circuit = Circuit([Rotation(IntegerMask(0, n_units=33), 0.0)])
+    assert Propagator(basis=IntegerMask).propagate(source, circuit).terms == {source: 7}
+
+
+class BooleanAdd(FixedFour):
+    def conjugate(self, generator, angle):
+        return (self.bits.any() + True) * self
+
+
+class BooleanSubtract(FixedFour):
+    def conjugate(self, generator, angle):
+        return (self.bits.any() - 1) * self
+
+
+class BooleanNegate(FixedFour):
+    def conjugate(self, generator, angle):
+        return -self.bits.any() * self
+
+
+class BooleanCompare(FixedFour):
+    def conjugate(self, generator, angle):
+        return (self.bits.any() < 1) * self
+
+
+@pytest.mark.parametrize(
+    "basis,coefficients",
+    [
+        (BooleanAdd, [1, 2]),
+        (BooleanSubtract, [-1, 0]),
+        (BooleanNegate, [0, -1]),
+        (BooleanCompare, [1, 0]),
+    ],
+)
+def test_boolean_integer_arithmetic_matches_python(basis, coefficients):
+    kernel = compile_batch(basis, 1)
+    _, factors, counts = kernel.run([0, 1], 0, 0.0)
+    assert counts == [1, 1]
+    assert [row[0][0] for row in factors] == coefficients
+    for bits, coefficient in enumerate(coefficients):
+        source = basis(bits, n_units=1)
+        circuit = Circuit([Rotation(basis(0, n_units=1), 0.0)])
+        result = Propagator(basis=basis).propagate(source, circuit)
+        assert result.terms == ({source: coefficient} if coefficient else {})
+
+
+def test_integer_true_division_preserves_fractional_coefficient():
+    kernel = compile_batch(FixedDivision, 3)
+    _, factors, counts = kernel.run([7], 0, 0.0)
+    assert counts == [1]
+    assert factors[0][0] == pytest.approx([1.5, 0.0], rel=0, abs=1e-15)
+
+    source = FixedDivision(7, n_units=3)
+    circuit = Circuit([Rotation(FixedDivision(0, n_units=3), 0.0)])
+    result = Propagator(basis=FixedDivision).propagate(source, circuit)
+    assert result.terms == {source: pytest.approx(1.5, rel=0, abs=1e-15)}
+
+
 def test_boolean_coefficient_is_zero_or_one():
     kernel = compile_batch(FixedBoolean, 1)
     _, factors, counts = kernel.run([0, 1], 0, 0.0)
@@ -115,6 +194,22 @@ def test_dispatch_words_and_logical_tail_are_preserved():
     assert factors[0][0][0] == pytest.approx(math.cos(0.25))
     with pytest.raises(ValueError, match="logical width"):
         kernel.run([1 << 130], [0], 0.25)
+
+
+@pytest.mark.parametrize("word", [1.5, "1"])
+def test_batch_kernel_rejects_noninteger_words(word):
+    kernel = compile_batch(Pauli, 1)
+    with pytest.raises(TypeError):
+        kernel.run([[word]], [0], 0.25)
+    with pytest.raises(TypeError):
+        kernel.run([[1]], [word], 0.25)
+
+
+@pytest.mark.parametrize("angle", [math.nan, math.inf, -math.inf])
+def test_batch_kernel_rejects_nonfinite_angles(angle):
+    kernel = compile_batch(Pauli, 1)
+    with pytest.raises(ValueError, match="finite"):
+        kernel.run([1], 0, angle)
 
 
 def test_fixed_four_term_action_is_batched():

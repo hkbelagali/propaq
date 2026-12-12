@@ -1,5 +1,5 @@
 """
-circuit1 = identity: hybrid_expectation_value must match a dense qiskit/numpy reference.
+With circuit1 = identity, hybrid_expectation_value must match a dense qiskit/numpy reference.
 """
 
 import numpy as np

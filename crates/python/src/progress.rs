@@ -61,6 +61,9 @@ impl Progress {
     }
 
     /// Advances by `advance` gates, showing the live term count.
+    ///
+    /// A failure of the bar object is ignored on purpose. A display problem
+    /// must not abort a numerical run.
     pub fn tick(&self, advance: usize, n_terms: usize) {
         let Some(advance) = self.bank(advance) else {
             return;
@@ -95,6 +98,7 @@ impl Progress {
             if pending > 0 {
                 let _ = self.bar.bind(py).call_method1("update", (pending,));
             }
+            // The bar is cosmetic, so a failed close is ignored on purpose.
             let _ = self.bar.bind(py).call_method0("close");
         });
     }

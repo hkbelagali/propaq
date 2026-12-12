@@ -132,15 +132,6 @@ warn_unused_ignores = true
 module = ["propaq._rust_core"]
 disable_error_code = ["override"]
 
-[[tool.mypy.overrides]]
-module = [
-    "propaq.datatypes.pauli.termsum",
-    "propaq.datatypes.majorana.termsum",
-    "propaq.circuits.pauli.circuit",
-    "propaq.circuits.majorana.circuit",
-]
-ignore_errors = true
-
 [tool.coverage.run]
 source = ["propaq"]
 omit = [

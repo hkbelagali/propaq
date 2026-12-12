@@ -1,6 +1,6 @@
 // Example propaq native truncator plugin, implemented in C.
 //
-// Importance-sampling truncation: instead of a deterministic cutoff, keep
+// Importance-sampling truncation. Instead of a deterministic cutoff, keep
 // each term with probability min(1, coeff_magnitude / threshold). Small
 // coefficients are discarded most (but not all) of the time rather than
 // always, which trades a small amount of variance for keeping the estimator

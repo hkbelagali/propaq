@@ -1,11 +1,11 @@
 # Example propaq native truncator plugin, implemented in Julia (AOT-compiled via
-# PackageCompiler.jl into a C-ABI shared library; see the plugins README).
+# PackageCompiler.jl into a C-ABI shared library). See the plugins README.
 #
-# Joint weight/coefficient score instead of two independent hard cutoffs,
-# composing WeightTruncator and CoefficientTruncator ANDs two separate
-# thresholds, which can't express a smooth tradeoff between them. This keeps
-# a term if its coefficient magnitude, discounted by an exponential in its
-# weight, clears a single threshold:
+# This plugin uses a joint weight and coefficient score instead of two
+# independent hard cutoffs. Composing WeightTruncator and CoefficientTruncator
+# ANDs two separate thresholds, which cannot express a smooth tradeoff between
+# them. This plugin keeps a term if its coefficient magnitude, discounted by an
+# exponential in its weight, clears a single threshold. The rule is
 #
 #   keep <=> coeff_magnitude * exp(-alpha * weight) > threshold
 #

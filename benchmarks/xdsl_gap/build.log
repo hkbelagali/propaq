@@ -1,0 +1,116 @@
+📦 Including license file `NOTICE`
+🍹 Building a mixed python/rust project
+🐍 Found CPython 3.12 at /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/bin/python
+🔗 Found pyo3 bindings
+📡 Using build options features from pyproject.toml
+   Compiling autocfg v1.5.0
+   Compiling libc v0.2.186
+   Compiling zerocopy v0.8.50
+   Compiling proc-macro2 v1.0.106
+   Compiling target-lexicon v0.13.5
+   Compiling cfg-if v1.0.4
+   Compiling quote v1.0.45
+   Compiling unicode-ident v1.0.24
+   Compiling siphasher v1.0.3
+   Compiling heck v0.5.0
+   Compiling phf_shared v0.11.3
+   Compiling anyhow v1.0.104
+   Compiling unicode-width v0.2.2
+   Compiling num-traits v0.2.19
+   Compiling getopts v0.2.24
+   Compiling log v0.4.33
+   Compiling crossbeam-utils v0.8.21
+   Compiling crunchy v0.2.4
+   Compiling pyo3-build-config v0.27.2
+   Compiling tiny-keccak v2.0.2
+   Compiling either v1.16.0
+   Compiling num-complex v0.4.6
+   Compiling syn v2.0.117
+   Compiling serde_core v1.0.228
+   Compiling getrandom v0.2.17
+   Compiling crossbeam-epoch v0.9.18
+   Compiling num-integer v0.1.46
+   Compiling rand_core v0.6.4
+   Compiling rayon-core v1.13.0
+   Compiling once_cell v1.21.4
+   Compiling crc32fast v1.5.0
+   Compiling pyo3-ffi v0.27.2
+   Compiling pyo3-macros-backend v0.27.2
+   Compiling crossbeam-deque v0.8.6
+   Compiling matrixmultiply v0.3.11
+   Compiling unic-char-range v0.9.0
+   Compiling memchr v2.8.1
+   Compiling unic-common v0.9.0
+   Compiling adler2 v2.0.1
+   Compiling ppv-lite86 v0.2.21
+   Compiling rustc-hash v2.1.2
+   Compiling simd-adler32 v0.3.9
+   Compiling rand_chacha v0.3.1
+   Compiling unic-ucd-version v0.9.0
+   Compiling unic-char-property v0.9.0
+   Compiling rustpython-parser-vendored v0.4.0
+   Compiling rand v0.8.7
+   Compiling miniz_oxide v0.8.9
+   Compiling memoffset v0.9.1
+   Compiling rawpointer v0.2.1
+   Compiling flate2 v1.1.9
+   Compiling phf_generator v0.11.3
+   Compiling phf_codegen v0.11.3
+   Compiling rayon v1.12.0
+   Compiling unicode_names2_generator v1.3.0
+   Compiling rustpython-parser v0.4.0
+   Compiling num-bigint v0.4.8
+   Compiling pyo3 v0.27.2
+   Compiling unicode_names2 v1.3.0
+   Compiling phf v0.11.3
+   Compiling zmij v1.0.21
+   Compiling is-macro v0.3.7
+   Compiling smallvec v1.15.1
+   Compiling static_assertions v1.1.0
+   Compiling itertools v0.11.0
+   Compiling ndarray v0.16.1
+   Compiling rustpython-parser-core v0.4.0
+   Compiling rustpython-ast v0.4.0
+   Compiling propaq-core v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/core)
+   Compiling unic-ucd-ident v0.9.0
+   Compiling unic-emoji-char v0.9.0
+   Compiling numpy v0.27.1
+   Compiling pyo3-macros v0.27.2
+   Compiling lalrpop-util v0.20.2
+   Compiling hashbrown v0.17.1
+   Compiling equivalent v1.0.2
+   Compiling unindent v0.2.4
+   Compiling serde v1.0.228
+   Compiling serde_json v1.0.150
+   Compiling indoc v2.0.7
+   Compiling rustc-hash v1.1.0
+   Compiling winnow v1.0.4
+   Compiling indexmap v2.14.0
+   Compiling toml_parser v1.1.3+spec-1.1.0
+   Compiling serde_derive v1.0.228
+   Compiling toml_datetime v1.1.1+spec-1.1.0
+   Compiling serde_spanned v1.1.1
+   Compiling deranged v0.5.8
+   Compiling powerfmt v0.2.0
+   Compiling time-core v0.1.9
+   Compiling itoa v1.0.18
+   Compiling iana-time-zone v0.1.65
+   Compiling toml_writer v1.1.2+spec-1.1.0
+   Compiling num-conv v0.2.2
+   Compiling toml v1.1.4+spec-1.1.0
+   Compiling time v0.3.55
+   Compiling chrono v0.4.45
+   Compiling pyo3-stub-gen-derive v0.23.0
+   Compiling ordered-float v5.3.0
+   Compiling itertools v0.14.0
+   Compiling inventory v0.3.24
+   Compiling maplit v1.0.2
+   Compiling propaq-hybrid v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/hybrid)
+   Compiling propaq-bases v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/bases)
+   Compiling propaq-surrogate v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/surrogate)
+   Compiling libloading v0.8.9
+   Compiling pyo3-stub-gen v0.23.0
+   Compiling propaq-python v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/python)
+   Compiling propaq v0.1.8 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/ext)
+    Finished `release` profile [optimized + debuginfo] target(s) in 5m 15s
+📦 Built wheel for CPython 3.12 to benchmarks/xdsl_gap/wheels/propaq-0.1.8-cp312-cp312-manylinux_2_35_x86_64.whl

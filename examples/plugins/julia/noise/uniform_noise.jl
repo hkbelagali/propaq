@@ -1,5 +1,5 @@
 # Example propaq noise plugin, implemented in Julia (AOT-compiled via
-# PackageCompiler.jl into a C-ABI shared library; see the plugins README).
+# PackageCompiler.jl into a C-ABI shared library). See the plugins README.
 #
 # A function of term weight alone, so it declares no dependencies
 #

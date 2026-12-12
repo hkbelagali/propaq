@@ -259,7 +259,7 @@ fn weight_and_p_no_drift_over_chained_updates() {
     }
 }
 
-// Section: the methods of `MajoranaMonomial` call the traced program. The tests below
+// These tests verify that `MajoranaMonomial` methods call the traced program. The tests below
 // check that program against a reference that sorts the mode lists by hand.
 
 fn mode_list(bits: u64, n_modes: usize) -> Vec<usize> {

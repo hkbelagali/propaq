@@ -12,7 +12,7 @@ impl Rng {
         z ^ (z >> 31)
     }
 
-    /// A word with a random density: dense, half, quarter, eighth or sparse.
+    /// A word with a random density chosen from dense, half, quarter, eighth or sparse.
     pub fn word(&mut self) -> u64 {
         match self.next() % 5 {
             0 => self.next(),

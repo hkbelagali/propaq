@@ -34,7 +34,7 @@ class FakeBar:
         self.updates.append(n)
 
     def set_postfix(self, *args, **kwargs):
-        # tqdm takes the dict positionally; record whichever form arrived.
+        # tqdm takes the dict positionally. Record whichever form arrived.
         self.postfixes.append(dict(args[0]) if args else dict(kwargs))
 
     def close(self):

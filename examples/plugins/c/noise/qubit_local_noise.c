@@ -1,6 +1,6 @@
 // Example propaq native noise plugin, implemented in C.
 //
-// Only the masked units are noisy:
+// Only the masked units are noisy. The damping factor is
 //
 //   damping_factor = exp(-damping * |support(term) & mask|)
 //

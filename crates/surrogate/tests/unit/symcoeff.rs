@@ -463,7 +463,7 @@ fn apply_rotation_numeric_scalar_matches_f64_apply_rotation() {
     let mut symbolic = SymbolicCoeff::from_scalar(c0);
     let symbolic_sin = symbolic.apply_rotation(&GateParam::Numeric { angle }, phase);
 
-    // The numeric `CoeffRepr` is `f64`; the symbolic path must agree with it.
+    // The numeric `CoeffRepr` is `f64`. The symbolic path must agree with it.
     let mut real = c0;
     let real_sin = real.apply_rotation(&angle, phase);
 
@@ -580,7 +580,7 @@ fn compiled_coeff_serialize_round_trips() {
     let mut buf = Vec::new();
     compiled.serialize(&mut buf);
     let mut pos = 0usize;
-    let restored = CompiledCoeff::deserialize(&buf, &mut pos);
+    let restored = CompiledCoeff::deserialize(&buf, &mut pos).expect("a written tape reads back");
     assert_eq!(pos, buf.len());
 
     let lut = make_lut(8);
@@ -605,7 +605,8 @@ fn serialize_shards_with_round_trips_and_matches_single_block_serialize() {
     let mut single_buf = Vec::new();
     tape.serialize(&mut single_buf);
     let mut pos = 0usize;
-    let single_restored = CompiledCoeff::deserialize(&single_buf, &mut pos);
+    let single_restored =
+        CompiledCoeff::deserialize(&single_buf, &mut pos).expect("a written tape reads back");
 
     let shard_bufs: Vec<Vec<u8>> = tape.serialize_shards_with(4, |raw| raw.to_vec());
     assert!(
@@ -616,7 +617,7 @@ fn serialize_shards_with_round_trips_and_matches_single_block_serialize() {
         .iter()
         .map(|buf| {
             let mut pos = 0usize;
-            CompiledCoeff::deserialize(buf, &mut pos)
+            CompiledCoeff::deserialize(buf, &mut pos).expect("a written tape reads back")
         })
         .collect();
     let sharded_restored = CompiledCoeff::concat(shard_pieces);
@@ -886,4 +887,32 @@ fn shift_op_handles_offsets_beyond_u32_max() {
         shift_op(CompiledOp::Sin(4, 12), big_offset),
         CompiledOp::Sin(4, 12 + big_offset),
     );
+}
+
+#[test]
+fn deserialize_rejects_truncated_and_corrupt_tapes() {
+    let mut c = SymbolicCoeff::from_scalar(1.5);
+    let sin = c.apply_rotation(&GateParam::symbolic(1), Complex64::new(0.0, -1.0));
+    c.add_assign(sin);
+    let mut buf = Vec::new();
+    c.compile().serialize(&mut buf);
+
+    for cut in 0..buf.len() {
+        let mut pos = 0usize;
+        let error = CompiledCoeff::deserialize(&buf[..cut], &mut pos)
+            .expect_err("a truncated tape must fail");
+        assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+    }
+
+    // One op with an unknown tag.
+    let mut corrupt = 1u64.to_le_bytes().to_vec();
+    corrupt.push(99);
+    let mut pos = 0usize;
+    let error = CompiledCoeff::deserialize(&corrupt, &mut pos).expect_err("unknown tag");
+    assert_eq!(error.kind(), std::io::ErrorKind::InvalidData);
+
+    // A huge op count must fail without a huge allocation.
+    let huge = u64::MAX.to_le_bytes().to_vec();
+    let mut pos = 0usize;
+    assert!(CompiledCoeff::deserialize(&huge, &mut pos).is_err());
 }

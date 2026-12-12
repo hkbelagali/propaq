@@ -129,7 +129,7 @@ def test_conformance_detects_wrong_callables():
 
 
 def test_dense_references_are_consistent():
-    """Basic facts of the references: Hermitian for +-1 bases, unitary for Z4."""
+    """Check basic facts of the references. They are Hermitian for +-1 bases and unitary for Z4."""
     for name, n in (("pauli", 2), ("majorana", 3)):
         b = BASES[name]
         for w in b.all_words(n):

@@ -44,7 +44,7 @@ def write_v2(
 
 
 def pauli_words(x, z, n):
-    """Canonical words of a Pauli string: bit 2q = x_q, bit 2q+1 = z_q."""
+    """Return the canonical words of a Pauli string. Bit 2q is x_q and bit 2q+1 is z_q."""
     out = [0] * max(1, -(-2 * n // 64))
     for q in range(n):
         for off, v in ((0, x), (1, z)):

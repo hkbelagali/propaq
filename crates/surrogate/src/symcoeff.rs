@@ -1,7 +1,7 @@
 //!
 //! The symbolic coefficient representation.
 //!
-//! A symbolic coefficient is a persistent DAG of nodes:
+//! A symbolic coefficient is a persistent DAG of nodes.
 //!
 //! ```text
 //! Scalar(c)      a numeric leaf
@@ -145,11 +145,12 @@ fn signed(sign: f64, node: Arc<Node>) -> Arc<Node> {
     }
 }
 
+/// A shared symbolic coefficient graph. The default is zero.
 #[derive(Clone, Default)]
 pub struct SymbolicCoeff(Option<Arc<Node>>);
 
 impl SymbolicCoeff {
-    /// Single scalar monomial; used to seed from the observable.
+    /// Single scalar monomial used to seed the value from the observable.
     pub fn from_scalar(c: f64) -> Self {
         SymbolicCoeff(Some(Node::scalar(c)))
     }
@@ -252,6 +253,9 @@ impl SymbolicCoeff {
         (CompiledCoeff { ops }, roots)
     }
 
+    /// Discard symbolic monomials above the frequency limit or below the scalar limit.
+    ///
+    /// Each `None` disables its corresponding limit. This operation is approximate.
     pub fn prune(&mut self, max_frequency: Option<u32>, coeff_cutoff: Option<f64>) {
         if max_frequency.is_none() && coeff_cutoff.is_none() {
             return;
@@ -290,6 +294,7 @@ impl SymbolicCoeff {
         SymbolicCoeff(sin)
     }
 
+    /// Combine equal factor products without a numerical approximation.
     pub fn simplify(&mut self) {
         simplify_batch(std::slice::from_mut(self));
     }
@@ -536,7 +541,8 @@ fn prune_node(
         }
     }
 
-    memo.remove(&root_key).unwrap()
+    memo.remove(&root_key)
+        .expect("the post-order walk memoizes the root last")
 }
 
 #[derive(Clone, PartialEq, Eq, Hash, Default)]
@@ -567,7 +573,7 @@ fn group(terms: Terms) -> Terms {
 fn simplify_batch(coeffs: &mut [SymbolicCoeff]) {
     use rustc_hash::{FxHashMap, FxHashSet};
 
-    // Pass 0: fan-in / remaining-consumer counts.
+    // Count incoming references and remaining consumers in pass 0.
     let mut remaining: FxHashMap<*const Node, u32> = FxHashMap::default();
     let mut seen0: FxHashSet<*const Node> = FxHashSet::default();
     let mut worklist: Vec<&Arc<Node>> = Vec::new();
@@ -745,20 +751,31 @@ fn build_leaf(run: &FactorRun, scalar: f64) -> Arc<Node> {
     node
 }
 
+/// Simplify disjoint coefficient shards in parallel without numerical pruning.
+///
+/// A zero shard count uses one shard. Sharing is recovered within each shard.
 pub fn simplify_sharded(coeffs: &mut [SymbolicCoeff], n_shards: usize) {
     let chunk = coeffs.len().div_ceil(n_shards.max(1)).max(1);
     coeffs.par_chunks_mut(chunk).for_each(simplify_batch);
 }
 
+/// A fixed angle or a symbolic parameter slot for a rotation.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum GateParam {
     /// A free variational parameter, resolved later against a lookup table of angles.
-    Symbolic { param: u32 },
+    Symbolic {
+        /// Zero-based angle slot.
+        param: u32,
+    },
     /// A fixed, concrete rotation angle.
-    Numeric { angle: f64 },
+    Numeric {
+        /// Fixed rotation angle in radians.
+        angle: f64,
+    },
 }
 
 impl GateParam {
+    /// Create a symbolic angle that reads parameter slot `x`.
     #[inline]
     pub fn symbolic(x: u32) -> Self {
         GateParam::Symbolic { param: x }
@@ -856,12 +873,41 @@ fn shift_op(op: CompiledOp, offset: usize) -> CompiledOp {
     }
 }
 
+/// An owned, ordered tape of real coefficient operations.
 #[derive(Clone, Debug, Default)]
 pub struct CompiledCoeff {
     ops: Vec<CompiledOp>,
 }
 
 impl CompiledCoeff {
+    /// Checks global operand order and the declared parameter range.
+    pub(crate) fn validate(&self, n_params: usize) -> std::io::Result<()> {
+        for (index, op) in self.ops.iter().enumerate() {
+            let valid = match *op {
+                CompiledOp::Scalar(value) => value.is_finite(),
+                CompiledOp::Add(a, b) => a < index && b < index,
+                CompiledOp::Scale(value, inner) => value.is_finite() && inner < index,
+                CompiledOp::Cos(parameter, inner) | CompiledOp::Sin(parameter, inner) => {
+                    (parameter as usize) < n_params && inner < index
+                }
+            };
+            if !valid {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    "invalid compiled surrogate operand or parameter",
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// Evaluate the final coefficient using an interleaved cosine/sine table.
+    ///
+    /// An empty tape evaluates to zero.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the lookup table does not cover every referenced parameter.
     pub fn evaluate(&self, lut: &[f64]) -> f64 {
         if self.ops.is_empty() {
             return 0.0;
@@ -870,12 +916,22 @@ impl CompiledCoeff {
         results[self.ops.len() - 1]
     }
 
+    /// Evaluate every tape node with an interleaved cosine/sine lookup table.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the lookup table does not cover every referenced parameter.
     pub fn evaluate_all(&self, lut: &[f64]) -> Vec<f64> {
         let mut results = Vec::new();
         self.evaluate_into(lut, &mut results);
         results
     }
 
+    /// Evaluate into a reusable buffer, resizing it to the number of tape nodes.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the lookup table does not cover every referenced parameter.
     pub fn evaluate_into(&self, lut: &[f64], out: &mut Vec<f64>) {
         out.resize(self.ops.len(), 0.0);
         for (i, op) in self.ops.iter().enumerate() {
@@ -889,6 +945,7 @@ impl CompiledCoeff {
         }
     }
 
+    /// Return saturating monomial-instance upper bounds for every tape node.
     pub fn monomial_counts(&self) -> Vec<u128> {
         let mut counts = vec![0u128; self.ops.len()];
         for (i, op) in self.ops.iter().enumerate() {
@@ -913,6 +970,13 @@ impl CompiledCoeff {
         self.ops.is_empty()
     }
 
+    /// Joins tapes end to end and shifts operand indices to match.
+    ///
+    /// Returns the joined tape and the start offset of each input shard.
+    ///
+    /// # Panics
+    ///
+    /// Panics if a shifted operand index overflows `usize`.
     pub fn merge_shards(shards: Vec<CompiledCoeff>) -> (CompiledCoeff, Vec<usize>) {
         let mut ops: Vec<CompiledOp> = Vec::with_capacity(shards.iter().map(|s| s.ops.len()).sum());
         let mut offsets: Vec<usize> = Vec::with_capacity(shards.len());
@@ -932,13 +996,20 @@ impl CompiledCoeff {
         serialize_ops(&self.ops, buf);
     }
 
-    /// Deserialize a tape written by `serialize`, advancing `pos`.
-    pub fn deserialize(b: &[u8], pos: &mut usize) -> Self {
-        CompiledCoeff {
-            ops: deserialize_ops(b, pos),
-        }
+    /// Reads a tape written by [`Self::serialize`] and advances `pos`.
+    ///
+    /// # Errors
+    ///
+    /// Returns `InvalidData` if the bytes end early or hold an unknown op tag.
+    pub fn deserialize(b: &[u8], pos: &mut usize) -> std::io::Result<Self> {
+        Ok(CompiledCoeff {
+            ops: deserialize_ops(b, pos)?,
+        })
     }
 
+    /// Serialize ordered tape shards and transform each byte buffer in parallel.
+    ///
+    /// Operand indices remain global. A zero shard count uses one shard.
     pub fn serialize_shards_with<T: Send>(
         &self,
         n_shards: usize,
@@ -955,6 +1026,9 @@ impl CompiledCoeff {
             .collect()
     }
 
+    /// Join shards whose operands already use global indices.
+    ///
+    /// This differs from `merge_shards`, which shifts local operand indices.
     pub fn concat(shards: Vec<CompiledCoeff>) -> CompiledCoeff {
         let mut ops = Vec::with_capacity(shards.iter().map(|s| s.ops.len()).sum());
         for shard in shards {
@@ -996,46 +1070,72 @@ fn serialize_ops(ops: &[CompiledOp], buf: &mut Vec<u8>) {
     }
 }
 
-fn deserialize_ops(b: &[u8], pos: &mut usize) -> Vec<CompiledOp> {
+/// Reads `N` bytes at `pos` and advances `pos`.
+///
+/// # Errors
+///
+/// Returns `InvalidData` if fewer than `N` bytes remain.
+pub(crate) fn take_array<const N: usize>(b: &[u8], pos: &mut usize) -> std::io::Result<[u8; N]> {
+    let end = pos
+        .checked_add(N)
+        .filter(|&end| end <= b.len())
+        .ok_or_else(|| {
+            std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "truncated surrogate model data",
+            )
+        })?;
+    let mut out = [0u8; N];
+    out.copy_from_slice(&b[*pos..end]);
+    *pos = end;
+    Ok(out)
+}
+
+fn deserialize_ops(b: &[u8], pos: &mut usize) -> std::io::Result<Vec<CompiledOp>> {
     #[inline]
-    fn rd_u64(b: &[u8], pos: &mut usize) -> u64 {
-        let v = u64::from_le_bytes(b[*pos..*pos + 8].try_into().unwrap());
-        *pos += 8;
-        v
+    fn rd_u64(b: &[u8], pos: &mut usize) -> std::io::Result<u64> {
+        Ok(u64::from_le_bytes(take_array(b, pos)?))
     }
     #[inline]
-    fn rd_idx(b: &[u8], pos: &mut usize) -> usize {
-        rd_u64(b, pos) as usize
+    fn rd_idx(b: &[u8], pos: &mut usize) -> std::io::Result<usize> {
+        let value = rd_u64(b, pos)?;
+        usize::try_from(value).map_err(|_| {
+            std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                "compiled tape operand index does not fit in usize",
+            )
+        })
     }
     #[inline]
-    fn rd_u32(b: &[u8], pos: &mut usize) -> u32 {
-        let v = u32::from_le_bytes(b[*pos..*pos + 4].try_into().unwrap());
-        *pos += 4;
-        v
+    fn rd_u32(b: &[u8], pos: &mut usize) -> std::io::Result<u32> {
+        Ok(u32::from_le_bytes(take_array(b, pos)?))
     }
     #[inline]
-    fn rd_f64(b: &[u8], pos: &mut usize) -> f64 {
-        let v = f64::from_le_bytes(b[*pos..*pos + 8].try_into().unwrap());
-        *pos += 8;
-        v
+    fn rd_f64(b: &[u8], pos: &mut usize) -> std::io::Result<f64> {
+        Ok(f64::from_le_bytes(take_array(b, pos)?))
     }
 
-    let n = rd_u64(b, pos) as usize;
-    let mut ops = Vec::with_capacity(n);
+    let n = rd_idx(b, pos)?;
+    // Every op takes at least one byte, so a larger count cannot be genuine.
+    let mut ops = Vec::with_capacity(n.min(b.len().saturating_sub(*pos)));
     for _ in 0..n {
-        let tag = b[*pos];
-        *pos += 1;
+        let [tag] = take_array::<1>(b, pos)?;
         let op = match tag {
-            0 => CompiledOp::Scalar(rd_f64(b, pos)),
-            1 => CompiledOp::Add(rd_idx(b, pos), rd_idx(b, pos)),
-            2 => CompiledOp::Scale(rd_f64(b, pos), rd_idx(b, pos)),
-            3 => CompiledOp::Cos(rd_u32(b, pos), rd_idx(b, pos)),
-            4 => CompiledOp::Sin(rd_u32(b, pos), rd_idx(b, pos)),
-            _ => panic!("corrupt CompiledCoeff tape: unknown op tag {tag}"),
+            0 => CompiledOp::Scalar(rd_f64(b, pos)?),
+            1 => CompiledOp::Add(rd_idx(b, pos)?, rd_idx(b, pos)?),
+            2 => CompiledOp::Scale(rd_f64(b, pos)?, rd_idx(b, pos)?),
+            3 => CompiledOp::Cos(rd_u32(b, pos)?, rd_idx(b, pos)?),
+            4 => CompiledOp::Sin(rd_u32(b, pos)?, rd_idx(b, pos)?),
+            _ => {
+                return Err(std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    format!("corrupt CompiledCoeff tape: unknown op tag {tag}"),
+                ))
+            }
         };
         ops.push(op);
     }
-    ops
+    Ok(ops)
 }
 
 #[cfg(test)]

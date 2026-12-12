@@ -1,5 +1,6 @@
 """Gate parameterization for circuits in the Majorana representation."""
 
+from propaq.circuits._utils import _validate_parameter_index
 from propaq.circuits.abstract import AbstractRotation
 from propaq.datatypes import MajoranaMonomial
 
@@ -8,7 +9,7 @@ class MajoranaRotation(AbstractRotation[MajoranaMonomial]):
     r"""
     Class representing a gate in the Majorana representation, parameterized by a Majorana monomial and a rotation angle.
 
-    The gate parameterization is given by:
+    The gate parameterization is given by the equation below.
 
     ```math
     G = e^{-i \theta M / 2}
@@ -57,14 +58,20 @@ class SurrogateMajoranaRotation:
         angle: float | None = None,
         is_intermediate: bool = False,
         qiskit_gate_idx: int | None = None,
-    ):
-        """Construct a SurrogateMajoranaRotation from a generator and either a parameter index or an angle."""
+    ) -> None:
+        """Construct a rotation from a generator and either an index or an angle.
+
+        Raises:
+            ValueError: If the parameter source is missing, ambiguous, or has an invalid index.
+        """
         if (param_index is None) == (angle is None):
             raise ValueError(
                 "SurrogateMajoranaRotation requires exactly one of `param_index` "
                 "(symbolic) or `angle` (numeric, baked in at build time), got "
                 f"param_index={param_index!r}, angle={angle!r}"
             )
+        if param_index is not None:
+            _validate_parameter_index(param_index)
         self.generator = generator
         self.param_index = param_index
         self.angle = angle

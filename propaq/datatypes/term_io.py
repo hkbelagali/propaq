@@ -21,6 +21,13 @@ _MAGIC = b"PQTERMS\0"
 _V2_HEAD = struct.Struct("<II16sIQIIQ")  # version, kind, hash, bits, n_units, wpk, ctype, n_terms
 
 
+def _read_exact(stream: gzip.GzipFile, size: int) -> bytes:
+    data = stream.read(size)
+    if len(data) != size:
+        raise ValueError("term file is truncated or corrupt")
+    return data
+
+
 def save_terms(items: Iterable[tuple[TermT, complex]], path: str) -> None:
     """Write a ``(term, coefficient)`` sequence to a gzip-compressed binary file.
 
@@ -32,9 +39,8 @@ def save_terms(items: Iterable[tuple[TermT, complex]], path: str) -> None:
         ValueError: If a coefficient has a non-negligible imaginary part (the
             on-disk format, shared with `PauliTermSum`/`MajoranaTermSum`, is
             real-valued), or if the terms do not all serialize to the same
-            number of bytes.
+            number of bytes or do not have the same system size.
 
-    TODO: Generalize to complex coefficients.
     """
     materialized = list(items)
     key_stride = len(materialized[0][0].to_bytes()) if materialized else 0
@@ -43,6 +49,8 @@ def save_terms(items: Iterable[tuple[TermT, complex]], path: str) -> None:
     with gzip.open(path, "wb") as f:
         f.write(_HEADER.pack(len(materialized), key_stride, system_size))
         for term, coeff in materialized:
+            if term.n_units != system_size:
+                raise ValueError("all saved terms must have the same system size")
             key = term.to_bytes()
             if len(key) != key_stride:
                 raise ValueError(
@@ -68,30 +76,37 @@ def load_terms(term_type: type[TermT], path: str) -> dict[TermT, complex]:
 
     Returns:
         The terms and their (real-valued) coefficients.
+
+    Raises:
+        ValueError: If the header is inconsistent or a record is truncated.
     """
     terms: dict[TermT, complex] = {}
     with gzip.open(path, "rb") as f:
-        first = f.read(8)
+        first = _read_exact(f, 8)
         if first == _MAGIC:
             return _load_v2(term_type, f)
-        n_terms, key_stride, system_size = _HEADER.unpack(first + f.read(_HEADER.size - 8))
+        n_terms, key_stride, system_size = _HEADER.unpack(first + _read_exact(f, _HEADER.size - 8))
         for _ in range(n_terms):
-            key = f.read(key_stride)
-            (coeff,) = _COEFF.unpack(f.read(_COEFF.size))
+            key = _read_exact(f, key_stride)
+            (coeff,) = _COEFF.unpack(_read_exact(f, _COEFF.size))
             terms[term_type.from_bytes(key, system_size)] = complex(coeff)
     return terms
 
 
-def _load_v2(term_type: type[TermT], f) -> dict[TermT, complex]:
+def _load_v2(term_type: type[TermT], f: gzip.GzipFile) -> dict[TermT, complex]:
     """Read the rest of a v2 file (the magic is read). Keys are canonical words.
 
     The term type must have a classmethod ``from_words(words, n_units)``.
     """
     version, kind, _hash, bits, n_units, wpk, ctype, n_terms = _V2_HEAD.unpack(
-        f.read(_V2_HEAD.size)
+        _read_exact(f, _V2_HEAD.size)
     )
     if version != 2:
         raise ValueError(f"term file has format version {version}, this propaq reads 2 and legacy")
+    if ctype not in (0, 1):
+        raise ValueError(f"term file has an unknown coefficient type {ctype}")
+    if bits == 0 or wpk != max(1, (bits * n_units + 63) // 64):
+        raise ValueError("term file header has inconsistent key dimensions")
     from_words = getattr(term_type, "from_words", None)
     if from_words is None:
         raise ValueError(
@@ -103,7 +118,7 @@ def _load_v2(term_type: type[TermT], f) -> dict[TermT, complex]:
     coeff = struct.Struct("<dd" if ctype == 1 else "<d")
     terms: dict[TermT, complex] = {}
     for _ in range(n_terms):
-        words = list(word.unpack(f.read(word.size)))
-        vals = coeff.unpack(f.read(coeff.size))
+        words = list(word.unpack(_read_exact(f, word.size)))
+        vals = coeff.unpack(_read_exact(f, coeff.size))
         terms[from_words(words, n_units)] = complex(*vals)
     return terms

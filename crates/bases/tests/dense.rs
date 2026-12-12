@@ -171,7 +171,7 @@ fn check<const W: usize, B: Basis<W>>(n: usize, matrix: fn(u64, usize) -> M, kin
             for t in 0..labels {
                 let tm = matrix(t, n);
                 let key = BasisString::<W>::from_words(word::<W>(t));
-                // Commutation: G T = +-T G.
+                // Commutation follows G T = +-T G.
                 let (gt, tg) = (mul(&gm, &tm), mul(&tm, &gm));
                 let anti = close(&gt, &scale(&tg, c(-1.0, 0.0)));
                 assert!(anti || close(&gt, &tg), "g={g} t={t}");
@@ -184,7 +184,7 @@ fn check<const W: usize, B: Basis<W>>(n: usize, matrix: fn(u64, usize) -> M, kin
                     u32::from(B::Rotation::anticommutes(&ctx, &key)),
                     u32::from(anti)
                 );
-                // Product: sign * G T = phase * T'.
+                // The product follows sign * G T = phase * T'.
                 let (out, phase) = B::Rotation::product(&ctx, &key);
                 let out_bits = out.words()[0];
                 let want = scale(&gt, c(sign, 0.0));
@@ -192,7 +192,7 @@ fn check<const W: usize, B: Basis<W>>(n: usize, matrix: fn(u64, usize) -> M, kin
                     close(&want, &scale(&matrix(out_bits, n), phase)),
                     "product g={g} t={t} sign={sign}"
                 );
-                // Fold: same character as `anticommutes`.
+                // The fold matches the `anticommutes` character.
                 let fold = B::Rotation::linear_fold(&ctx).unwrap();
                 assert_eq!(fold.eval(&key), u32::from(anti), "fold g={g} t={t}");
             }

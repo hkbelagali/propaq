@@ -33,8 +33,8 @@ def test_from_qiskit_translates_supported_gates():
 
     assert len(mc.rotations) == 4
 
-    assert mc.rotations[0].angle == pytest.approx(-0.5)  # p(0.5): angle = -0.5
-    assert mc.rotations[1].angle == pytest.approx(-0.3)  # rz(0.3): angle = -0.3
+    assert mc.rotations[0].angle == pytest.approx(-0.5)  # p(0.5) gives angle -0.5
+    assert mc.rotations[1].angle == pytest.approx(-0.3)  # rz(0.3) gives angle -0.3
 
 
 def test_from_qiskit_translates_cp_gate():

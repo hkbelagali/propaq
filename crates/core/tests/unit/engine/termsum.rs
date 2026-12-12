@@ -69,11 +69,18 @@ unsafe extern "C" fn emit_child_action(
     api: *const crate::algebra::compiled::RuntimeApi,
     context: *mut std::ffi::c_void,
 ) -> i32 {
+    // SAFETY: the engine passes `runtime_api()`, which is a `'static` table.
     let api = unsafe { &*api };
     for row in 0..rows {
+        // SAFETY: `keys` holds `rows` words because `W` is 1, and `row < rows`.
         let child = unsafe { *keys.add(row) + 1 };
+        // SAFETY: `context` is the arena pointer the engine passed to this
+        // function, and the table entry has the matching ABI.
         let factor = unsafe { (api.scalar_constant)(context, 1.0, 0.0) };
+        // SAFETY: same `context`. `&child` points to one readable key word,
+        // which is the key width of this test basis.
         let expansion = unsafe { (api.expansion_single)(context, &child, factor) };
+        // SAFETY: same `context`. `row < rows`, the row count of the arena.
         if unsafe { (api.emit_expansion)(context, row, expansion) } != 0 {
             return -1;
         }
@@ -90,6 +97,8 @@ unsafe extern "C" fn canonical_child(
     output: *mut u64,
 ) -> i32 {
     for row in 0..rows {
+        // SAFETY: `keys` and `output` each hold `rows` words, and `row < rows`.
+        // The engine sizes `output` as `rows * word_count` with `W` equal to 1.
         unsafe { *output.add(row) = *keys.add(row) + 1 };
     }
     0
@@ -121,7 +130,7 @@ fn runtime_basis(canonical: usize) -> std::sync::Arc<crate::algebra::compiled::C
         word_count: W,
         max_positions_per_weight: None,
         flags: FLAG_HAS_ACTION,
-        dynamic_action: Some(emit_child_action as usize),
+        dynamic_action: Some(emit_child_action as *const () as usize),
         symbolic_action: None,
         fixed_action: None,
         max_fixed_branches: 0,
@@ -131,9 +140,12 @@ fn runtime_basis(canonical: usize) -> std::sync::Arc<crate::algebra::compiled::C
         keep: None,
         noise_key: None,
         fold: None,
+        rotation_sign: None,
     };
-    // SAFETY: the callbacks above use the declared runtime ABI.
-    Arc::new(unsafe { CompiledBasis::new(spec) })
+    // SAFETY: the addresses are functions of this file with the declared
+    // dynamic action and canonical query ABIs. They are `'static` items, so
+    // they stay live. `word_count` is `W`, the key width the callbacks assume.
+    Arc::new(unsafe { CompiledBasis::try_new(spec) }.expect("test spec is valid"))
 }
 
 fn run_runtime_child(canonical: usize) -> (Op, Vec<Routed<f64, W>>) {
@@ -146,22 +158,26 @@ fn run_runtime_child(canonical: usize) -> (Op, Vec<Routed<f64, W>>) {
     let basis = op.runtime_basis.clone().unwrap();
     let rows = [0];
     let mut outbox = vec![Vec::new()];
+    let gate = ActionGate {
+        angle: Some(crate::algebra::compiled::RuntimeScalar::Numeric(
+            Complex64::new(0.0, 0.0),
+        )),
+        phase: Complex64::new(1.0, 0.0),
+        kind: crate::algebra::compiled::ACTION_ROTATION,
+    };
     op.apply_runtime_rows(
         &basis,
         &rows,
         &mono(&[]),
-        crate::algebra::compiled::RuntimeScalar::Numeric(Complex64::new(0.0, 0.0)),
-        Complex64::new(1.0, 0.0),
-        crate::algebra::compiled::ACTION_ROTATION,
-        1,
-        &mut outbox,
+        gate,
+        &mut Outbox::new(1, &mut outbox),
     );
     (op, outbox.pop().unwrap())
 }
 
 #[test]
 fn runtime_action_canonicalizes_emitted_children_before_routing() {
-    let (op, routed) = run_runtime_child(canonical_child as usize);
+    let (op, routed) = run_runtime_child(canonical_child as *const () as usize);
     assert_eq!(op.coeff(0), &0.0);
     assert_eq!(routed.len(), 1);
     assert_eq!(routed[0].key.words()[0], 0b11);
@@ -169,7 +185,7 @@ fn runtime_action_canonicalizes_emitted_children_before_routing() {
 
 #[test]
 fn runtime_canonical_query_failure_leaves_source_coefficients_unchanged() {
-    let (op, routed) = run_runtime_child(canonical_failure as usize);
+    let (op, routed) = run_runtime_child(canonical_failure as *const () as usize);
     assert_eq!(op.coeff(0), &1.0);
     assert!(routed.is_empty());
     assert!(op.batch_failed());

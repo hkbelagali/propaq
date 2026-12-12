@@ -1,0 +1,2 @@
+{"variant": "old", "threads_before": 1, "threads_after_five_deleted_propagators": 21, "threads_after_gc": 1}
+{"variant": "new", "threads_before": 1, "threads_after_five_deleted_propagators": 1, "threads_after_gc": 1}

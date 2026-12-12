@@ -221,6 +221,7 @@ def _make_value_class(mnemonic: str) -> type[IRDLOperation]:
                 "prefix_parity",
                 "interleave",
             }
+            and (mnemonic != "any" or argc == 1)
             and self.args[0].type != BITS
         ):
             raise VerifyException(f"{mnemonic} expects a bit mask as its first operand")
@@ -302,8 +303,16 @@ def _make_value_class(mnemonic: str) -> type[IRDLOperation]:
         if mnemonic in {"product", "adjoint"}:
             if result != EXPANSION or any(value_type != EXPANSION for value_type in arg_types):
                 raise VerifyException(f"{mnemonic} takes and returns expansions")
-        if mnemonic == "neg" and result != (EXPANSION if arg_types[0] == TERM else arg_types[0]):
-            raise VerifyException("neg result type must match its operand (or expand a term)")
+        if mnemonic == "neg":
+            operand_type = arg_types[0]
+            expected = (
+                EXPANSION if operand_type == TERM else INT if operand_type == BOOL else operand_type
+            )
+            if (
+                operand_type not in {INT, REAL, COMPLEX, BOOL, TERM, EXPANSION}
+                or result != expected
+            ):
+                raise VerifyException("neg requires a numeric operand, promoting bools and terms")
         if mnemonic == "cast" and result not in {INT, REAL, COMPLEX, BOOL}:
             raise VerifyException("cast target must be a scalar type")
         if (
@@ -723,7 +732,7 @@ def type_of(value: SSAValue) -> Attribute:
 
 
 def same(lhs: SSAValue, rhs: SSAValue) -> bool:
-    """Structural expression equality; block arguments compare by identity."""
+    """Compare expression structure and block argument identity."""
     if lhs is rhs:
         return True
     left, right = lhs.owner, rhs.owner

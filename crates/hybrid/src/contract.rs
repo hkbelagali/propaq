@@ -17,10 +17,10 @@ const ZERO: Complex64 = Complex64::new(0.0, 0.0);
 /// Chunk-size floor below which the per-row loop runs serially
 const PAR_MIN_LEN: usize = 512;
 
-/// One site of a term: the unit index and its label.
+/// A term site has a unit index and a label.
 pub type Site = (usize, u32);
 
-/// The widest label table the contraction takes: 8 bits per unit.
+/// The contraction accepts label tables with 8 bits per unit.
 pub const MAX_LABELS: usize = 256;
 
 /// One `dim x dim` matrix for each unit label, row-major.
@@ -34,11 +34,19 @@ pub struct LocalTable {
 
 impl LocalTable {
     /// Builds a table from flat data of length `n_labels * dim * dim`.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if `dim` is zero, if the data length is not a
+    /// nonzero multiple of `dim * dim`, if there are more than
+    /// `MAX_LABELS` labels, or if the matrix of label 0 is not the identity.
     pub fn new(dim: usize, data: Vec<Complex64>) -> Result<Self, String> {
         if dim == 0 {
             return Err("local dimension must be at least 1".to_string());
         }
-        let block = dim * dim;
+        let block = dim
+            .checked_mul(dim)
+            .ok_or("local dimension squared overflows usize")?;
         if data.is_empty() || !data.len().is_multiple_of(block) {
             return Err(format!(
                 "local table has {} entries, not a multiple of dim^2 = {block}",
@@ -56,7 +64,7 @@ impl LocalTable {
             n_labels,
             data,
         };
-        // Label 0 must be the identity: the contraction skips such units.
+        // Label 0 must be the identity because the contraction skips those units.
         for s in 0..dim {
             for sp in 0..dim {
                 let want = if s == sp {
@@ -73,7 +81,7 @@ impl LocalTable {
     }
 
     /// The qubit table of the Pauli basis. Label bit 0 is x, bit 1 is z.
-    /// Labels: 0 = I, 1 = X, 2 = Z, 3 = Y (the Hermitian `i^(x z) X^x Z^z`).
+    /// Label values are 0 for I, 1 for X, 2 for Z, and 3 for Y. Y is the Hermitian `i^(x z) X^x Z^z`.
     pub fn pauli() -> Self {
         let z = ZERO;
         let o = Complex64::new(1.0, 0.0);
@@ -98,6 +106,10 @@ impl LocalTable {
     }
 
     /// The matrix of `label`, flat row-major.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `label` is not below [`Self::n_labels`].
     #[inline]
     pub fn matrix(&self, label: u32) -> &[Complex64] {
         let block = self.dim * self.dim;
@@ -146,8 +158,14 @@ fn decode_plane_sites(row: &[Position], plane_span: usize, n_units: usize) -> Ve
     sites
 }
 
-/// Decodes the nonzero units of a raw-word key. Unit `u` owns the bits
-/// `u * bits .. (u + 1) * bits`. `bits` divides 64, so no unit crosses a word.
+/// Decodes the nonzero units of a raw-word key.
+///
+/// Unit `u` owns the bits `u * bits .. (u + 1) * bits`. `bits` must divide 64,
+/// so no unit crosses a word.
+///
+/// # Panics
+///
+/// Panics if `bits` is zero.
 pub fn decode_word_sites(words: &[u64], bits: usize, n_units: usize) -> Vec<Site> {
     let mask: u64 = if bits >= 64 {
         u64::MAX
@@ -174,6 +192,11 @@ pub fn decode_word_sites(words: &[u64], bits: usize, n_units: usize) -> Vec<Site
 
 /// \(\langle\Psi|P|\Psi\rangle\) for a single term. `sites` holds the
 /// nonidentity units in increasing order.
+///
+/// # Panics
+///
+/// Panics if a site lies beyond the MPS, if `env` was not built from `mps`, or
+/// if a label is not below `table.n_labels()`.
 pub fn window_expectation(
     mps: &Mps,
     env: &Environments,
@@ -188,7 +211,7 @@ pub fn window_expectation(
 
     let mut current = env.l[s_min].clone();
     let mut idx = 0;
-    for (k, tensor) in mps.tensors.iter().enumerate().take(s_max + 1).skip(s_min) {
+    for (k, tensor) in mps.tensors().iter().enumerate().take(s_max + 1).skip(s_min) {
         let op = if idx < sites.len() && sites[idx].0 == k {
             let m = table.matrix(sites[idx].1);
             idx += 1;
@@ -196,7 +219,7 @@ pub fn window_expectation(
         } else {
             None
         };
-        let bond_in = tensor.chi_l;
+        let bond_in = tensor.chi_l();
         current = apply_transfer(&current, bond_in, tensor, op);
     }
 
@@ -217,11 +240,15 @@ fn parallel_sum(n: usize, row: impl Fn(usize) -> Complex64 + Sync + Send) -> Com
 }
 
 /// Checks that the table and the MPS agree on the unit dimension.
+///
+/// # Errors
+///
+/// Returns a message if the two physical dimensions differ.
 pub fn check_dims(mps: &Mps, table: &LocalTable) -> Result<(), String> {
-    if mps.local_dim != table.dim() {
+    if mps.local_dim() != table.dim() {
         return Err(format!(
             "the MPS has physical dimension {} but the basis has local dimension {}",
-            mps.local_dim,
+            mps.local_dim(),
             table.dim()
         ));
     }
@@ -230,6 +257,12 @@ pub fn check_dims(mps: &Mps, table: &LocalTable) -> Result<(), String> {
 
 /// \(\sum_i c_i \langle\Psi|P_i|\Psi\rangle\) over every row of a Pauli `terms`
 /// store (two planes, x and z).
+///
+/// The sum runs in parallel for large stores.
+///
+/// # Panics
+///
+/// Panics under the conditions of `window_expectation`.
 pub fn hybrid_expectation_sum(
     mps: &Mps,
     env: &Environments,
@@ -238,13 +271,18 @@ pub fn hybrid_expectation_sum(
 ) -> Complex64 {
     let plane_span = terms.plane_span();
     parallel_sum(terms.len(), |i| {
-        let sites = decode_plane_sites(terms.row_positions(i), plane_span, mps.n_sites);
+        let sites = decode_plane_sites(terms.row_positions(i), plane_span, mps.n_sites());
         window_expectation(mps, env, table, &sites) * *terms.coeff(i)
     })
 }
 
-/// The same sum for terms in raw words: row `i` is
+/// The same sum for terms in raw words. Row `i` is
 /// `words[i * stride .. (i + 1) * stride]` with `bits` bits per unit.
+///
+/// # Panics
+///
+/// Panics if `words` holds fewer than `coeffs.len() * stride` words, if `bits`
+/// is zero, or under the conditions of `window_expectation`.
 pub fn hybrid_expectation_sum_raw(
     mps: &Mps,
     env: &Environments,
@@ -256,7 +294,7 @@ pub fn hybrid_expectation_sum_raw(
 ) -> Complex64 {
     parallel_sum(coeffs.len(), |i| {
         let row = &words[i * stride..(i + 1) * stride];
-        let sites = decode_word_sites(row, bits, mps.n_sites);
+        let sites = decode_word_sites(row, bits, mps.n_sites());
         window_expectation(mps, env, table, &sites) * coeffs[i]
     })
 }

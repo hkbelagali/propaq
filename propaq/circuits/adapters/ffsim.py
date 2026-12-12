@@ -19,7 +19,7 @@ def orbital_rotation_generators(
     """
     (generator, angle) pairs for an orbital rotation on one spin sector.
 
-    Requires the optional `ffsim` extra: pip install propaq[ffsim].
+    Install the optional `ffsim` extra with `pip install propaq[ffsim]`.
 
     Arguments:
         mat: The unitary orbital rotation matrix for this spin sector.
@@ -94,7 +94,7 @@ def diag_coulomb_generators(
         n_modes: The total number of Majorana modes in the system.
 
     Returns:
-        (generator, angle) pairs; order does not matter since all terms commute.
+        (generator, angle) pairs. Order does not matter because all terms commute.
     """
     acc: dict[int, complex] = {}
 

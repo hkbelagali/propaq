@@ -119,7 +119,12 @@ def _run_worker(config):
 
 def _worker_result(config, python=None):
     completed = subprocess.run(
-        [str(python or sys.executable), str(Path(__file__).resolve()), "--worker", json.dumps(config)],
+        [
+            str(python or sys.executable),
+            str(Path(__file__).resolve()),
+            "--worker",
+            json.dumps(config),
+        ],
         check=True,
         capture_output=True,
         text=True,
@@ -127,7 +132,7 @@ def _worker_result(config, python=None):
     return json.loads(completed.stdout)
 
 
-def main():
+def main() -> None:
     """Run the paired warmed-backend benchmark matrix."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(

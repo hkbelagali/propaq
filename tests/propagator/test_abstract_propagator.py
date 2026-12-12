@@ -43,12 +43,12 @@ GATES = [
 
 
 class ToyPauliPropagator(AbstractPropagator[PauliString, PauliRotation]):
-    """A from-scratch Pauli propagator; `apply_gate` is its only algebra-specific code."""
+    """A from-scratch Pauli propagator. `apply_gate` is its only algebra-specific code."""
 
     def apply_gate(
         self, term: PauliString, coeff: complex, rotation: PauliRotation
     ) -> Iterable[tuple[PauliString, complex]]:
-        """The standard rotation branching rule: unchanged if it commutes, else cos/sin split."""
+        """Apply the standard rotation branching rule. A commuting term stays unchanged. Other terms split into cos and sin branches."""
         generator = rotation.generator
         if term.commutes_with(generator):
             yield term, coeff
@@ -189,7 +189,7 @@ def test_gate_ordering_matches_reversed_layer_and_reversed_gates():
     flat = pc.rotations
     combined = PauliCircuit([flat])
     observable = PauliTermSum.from_sparse_pauli_op(SparsePauliOp("ZZ"))
-    _assert_matches(qc, observable)  # sanity: from_qiskit's own layering
+    _assert_matches(qc, observable)  # Sanity check of the from_qiskit layering
     ref = PauliPropagator()
     toy = ToyPauliPropagator()
     ref_val = ref.expectation_value(observable, combined).expectation_value

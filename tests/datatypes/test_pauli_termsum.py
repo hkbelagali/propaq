@@ -1,7 +1,14 @@
 import pytest
 from qiskit.quantum_info import SparsePauliOp
 
-from propaq.datatypes import PauliString, PauliTermStreamer, PauliTermSum
+from propaq.datatypes import MajoranaTermSum, PauliString, PauliTermStreamer, PauliTermSum
+
+
+@pytest.mark.parametrize("term_sum", [PauliTermSum, MajoranaTermSum])
+@pytest.mark.parametrize("coefficient", [1j, 2 + 3j, 1 + 1e-13j])
+def test_real_term_sums_reject_imaginary_pauli_coefficients(term_sum, coefficient):
+    with pytest.raises(ValueError, match="real Pauli coefficients"):
+        term_sum.from_sparse_pauli_op(SparsePauliOp.from_list([("X", coefficient)]))
 
 
 def ps(x: int, z: int, n_qubits: int = 4) -> PauliString:

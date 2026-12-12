@@ -6,6 +6,16 @@ use std::sync::{Arc, Mutex};
 
 const W: usize = 1;
 
+#[test]
+fn initial_frame_allows_one_bit_basis_unit_counts() {
+    let operator = PartitionedTermSum::<f64, u8, 1>::new(64, 1);
+    assert!(operator.is_empty());
+    assert_eq!(operator.frame.len(), 64);
+    let operator = PartitionedTermSum::<f64, u8, 1>::with_inline_positions(64, 1, 4);
+    assert!(operator.is_empty());
+    assert_eq!(operator.frame.len(), 64);
+}
+
 /// The same minimal algebra the single-partition tests use.
 struct TestAlgebra;
 
@@ -101,7 +111,11 @@ unsafe extern "C" fn fake_batch(
 ) -> i32 {
     BATCH_CALLS.fetch_add(1, Ordering::Relaxed);
     for row in 0..rows {
-        // SAFETY: test buffers follow the ABI's documented row/branch layout.
+        // SAFETY: `BatchKernel::call` checked the buffers. `keys` holds `rows`
+        // words, `generator` holds one word, and `row < rows`. `batch_cutoff`
+        // sets `max_branches` to 2, so `out_keys` holds `rows * 2` words and
+        // `out_factors` holds `rows * 4` values. Every index below stays
+        // inside those lengths. `out_counts` holds `rows` entries.
         unsafe {
             let key = *keys.add(row);
             let gen = *generator;
@@ -141,7 +155,8 @@ unsafe extern "C" fn overflowing_batch(
     out_counts: *mut u32,
 ) -> i32 {
     BATCH_CALLS.fetch_add(1, Ordering::Relaxed);
-    // SAFETY: the caller provides one count slot per row.
+    // SAFETY: `BatchKernel::call` checked that `out_counts` holds `rows`
+    // entries, and `row < rows`.
     unsafe {
         for row in 0..rows {
             *out_counts.add(row) = 3;
@@ -151,11 +166,14 @@ unsafe extern "C" fn overflowing_batch(
 }
 
 fn batch_cutoff(address: usize, words: usize, n_units: usize, batch_size: usize) -> EmitCutoff {
-    // SAFETY: the test pointers below refer to functions implementing the
-    // batch ABI, and remain live for the duration of each test.
+    // SAFETY: each caller passes the address of one of the `extern "C"`
+    // functions above. They are `'static` items with the batch kernel ABI.
+    // `words`, `n_units` and the branch count 2 match what those functions
+    // write.
     let kernel = unsafe {
-        crate::engine::partition::BatchKernel::new(address, words, n_units, 2, batch_size)
-    };
+        crate::engine::partition::BatchKernel::try_new(address, words, n_units, 2, batch_size)
+    }
+    .expect("test kernel metadata is valid");
     EmitCutoff {
         batch_kernel: Some(Arc::new(kernel)),
         ..EmitCutoff::default()
@@ -574,17 +592,12 @@ impl crate::policy::term_kernel::TruncationKernel for SupportOnly {
 
     fn keep_batch(
         &self,
-        _basis_kind: crate::algebra::basis::BasisKind,
-        words: &[u64],
-        stride: usize,
-        weights: &[u32],
-        _n_units: usize,
+        batch: &crate::policy::term_kernel::BatchView<'_>,
         _coeff_magnitudes: &[f64],
-        _layer: crate::policy::term_kernel::LayerContext,
         out: &mut [u8],
     ) -> bool {
-        for i in 0..weights.len() {
-            out[i] = u8::from(words[i * stride] & !self.allowed == 0);
+        for (i, slot) in out.iter_mut().enumerate() {
+            *slot = u8::from(batch.term(i).words[0] & !self.allowed == 0);
         }
         true
     }
@@ -680,4 +693,52 @@ fn a_term_predicate_holds_across_a_whole_rotation_at_every_partition_count() {
             Some(ref want) => assert_eq!(&got, want, "{s} partitions disagreed"),
         }
     }
+}
+
+#[test]
+fn batch_kernel_call_rejects_short_buffers_before_calling() {
+    let _guard = BATCH_TEST_LOCK.lock().unwrap();
+    BATCH_CALLS.store(0, Ordering::Relaxed);
+    // SAFETY: `fake_batch` is a `'static` function with the batch kernel ABI.
+    // It writes two branches per row, which matches `max_branches` of 2 and
+    // one word per key.
+    let kernel = unsafe {
+        crate::engine::partition::BatchKernel::try_new(fake_batch as *const () as usize, W, 8, 2, 4)
+    }
+    .expect("test kernel metadata is valid");
+    let keys = [1u64, 2];
+    let generator = [4u64];
+    let mut factors = [0.0f64; 8];
+    let mut counts = [0u32; 2];
+
+    let mut short_keys = [0u64; 3];
+    assert!(kernel
+        .call(
+            &keys,
+            &generator,
+            0.1,
+            &mut short_keys,
+            &mut factors,
+            &mut counts
+        )
+        .is_err());
+    assert!(kernel
+        .call(&keys, &[], 0.1, &mut [0u64; 4], &mut factors, &mut counts)
+        .is_err());
+    assert_eq!(BATCH_CALLS.load(Ordering::Relaxed), 0);
+
+    let mut out_keys = [0u64; 4];
+    let status = kernel
+        .call(
+            &keys,
+            &generator,
+            0.1,
+            &mut out_keys,
+            &mut factors,
+            &mut counts,
+        )
+        .unwrap();
+    assert_eq!(status, 0);
+    assert_eq!(counts, [2, 2]);
+    assert_eq!(out_keys, [1, 5, 2, 6]);
 }

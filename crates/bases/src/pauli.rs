@@ -1,5 +1,20 @@
-// Eager algebra snapshot for native term containers.
-#![allow(unused, non_snake_case, clippy::all)]
+// Machine-generated straight-line code from the traced basis program.
+// The allowed lints name the shapes of that output, such as unused SSA
+// temporaries and redundant returns. A hand fix is lost on regeneration.
+#![allow(
+    dead_code,
+    non_snake_case,
+    unused_mut,
+    unused_parens,
+    unused_variables,
+    clippy::identity_op,
+    clippy::let_and_return,
+    clippy::needless_else,
+    clippy::needless_return,
+    clippy::too_many_arguments,
+    clippy::unnecessary_cast,
+    reason = "machine-generated code from the traced basis program, a hand fix is lost on regeneration"
+)]
 use num_complex::Complex64;
 use propaq_core::algebra::action::{self, Expansion, Mask, Term};
 use propaq_core::algebra::basis::{Basis, BasisKind, NoRotation, RotationKernel};
@@ -574,7 +589,9 @@ fn row_term<const W: usize>(key: &BasisString<W>, ctx: &ActionContext<W>) -> Ter
     }
 }
 
+/// Generated eager general-action implementation of the basis.
 pub struct Compiled;
+/// Prepared generator, angle and derived gate values for one action.
 pub struct ActionContext<const W: usize> {
     generator: BasisString<W>,
     term: Term<W>,
@@ -700,6 +717,7 @@ impl<const W: usize> Basis<W> for Compiled {
     }
 }
 
+/// Generated two-branch rotation implementation for the same algebra.
 pub mod rotation_specialization {
     use super::*;
 
@@ -780,7 +798,9 @@ pub mod rotation_specialization {
         return v_20;
     }
 
+    /// Rotation-specialized basis marker used by native term operations.
     pub struct Rotation;
+    /// Prepared rotation action with a retained generator sign.
     pub struct Context<const W: usize> {
         inner: ActionContext<W>,
         sign: f64,
@@ -897,4 +917,5 @@ pub mod rotation_specialization {
 }
 pub use rotation_specialization::Rotation;
 
+/// Built-in basis alias with the generated rotation specialization.
 pub type Pauli = Rotation;

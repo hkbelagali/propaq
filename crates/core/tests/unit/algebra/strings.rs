@@ -61,7 +61,7 @@ fn support_counts_units_not_bits() {
 
 #[test]
 fn support_spans_word_boundaries() {
-    // Unit 31 occupies bits 62 and 63; unit 32 occupies bits 64 and 65.
+    // Unit 31 occupies bits 62 and 63. Unit 32 occupies bits 64 and 65.
     let m = BasisString::<2>::from_positions([62usize, 63, 64]);
     assert_eq!(m.support(), 2);
 }
@@ -114,7 +114,10 @@ fn bit_ops_match_a_word_level_reference() {
 }
 
 #[test]
-#[allow(clippy::op_ref)]
+#[allow(
+    clippy::op_ref,
+    reason = "the test compares by-reference and by-value operators"
+)]
 fn reference_bit_ops_agree_with_by_value_ops() {
     let a = BasisString::<2>::from_positions([1usize, 70]);
     let b = BasisString::<2>::from_positions([2usize, 70]);

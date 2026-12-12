@@ -1,5 +1,6 @@
 use pyo3::prelude::*;
 
+/// Python owner of a compiled general-action expectation tape.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(name = "SurrogateModel", module = "propaq._rust_core")]
 pub struct ActionModel {

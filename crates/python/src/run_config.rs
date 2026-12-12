@@ -27,6 +27,7 @@ pub struct RunConfig {
     pub progress_every: usize,
     /// Optional compiled LLVM action and its JIT lifetime owner.
     pub batch_kernel: Option<Arc<propaq_core::engine::partition::BatchKernel>>,
+    /// Python owner that keeps the compiled batch kernel executable.
     pub batch_owner: Option<Py<PyAny>>,
 }
 
@@ -80,7 +81,25 @@ impl RunConfig {
         })
     }
 
-    pub fn set_batch_kernel(
+    /// Installs a compiled batch kernel.
+    ///
+    /// The checks in this function cover metadata only. They cannot show that
+    /// `address` is a kernel with the declared layout.
+    ///
+    /// # Errors
+    ///
+    /// Returns `ValueError` when the metadata fails the checks of
+    /// [`propaq_core::engine::partition::BatchKernel::try_new`].
+    ///
+    /// # Safety
+    ///
+    /// `address` must identify a live batch kernel that matches `words`,
+    /// `n_units`, `max_branches`, and `batch_size`, as
+    /// [`propaq_core::engine::partition::BatchKernel::try_new`] requires. The
+    /// machine code must stay mapped for as long as this configuration or
+    /// any clone of its kernel is used. `owner` must be the object that keeps
+    /// that machine code alive.
+    pub unsafe fn set_batch_kernel(
         &mut self,
         address: usize,
         words: usize,
@@ -89,31 +108,22 @@ impl RunConfig {
         owner: Py<PyAny>,
         batch_size: usize,
     ) -> PyResult<()> {
-        if address == 0
-            || !address.is_multiple_of(std::mem::align_of::<usize>())
-            || !matches!(words, 1 | 2 | 4 | 8 | 16 | 32 | 64)
-            || n_units == 0
-            || max_branches == 0
-            || max_branches > 32
-            || batch_size == 0
-            || batch_size > 1_024
-        {
-            return Err(pyo3::exceptions::PyValueError::new_err(
-                "invalid LLVM batch kernel metadata",
-            ));
-        }
-        // SAFETY: the supported caller is LLVMPropagator, which supplies the
-        // address and ABI metadata from its CompiledBatch and retains that
-        // batch as `batch_owner` for the lifetime of this configuration.
-        self.batch_kernel = Some(Arc::new(unsafe {
-            propaq_core::engine::partition::BatchKernel::new(
+        // SAFETY: The caller of this function upholds the contract of
+        // `BatchKernel::try_new`, as the `# Safety` section requires. The code
+        // stays mapped because this configuration stores `owner` in
+        // `batch_owner` and the configuration outlives every run that uses the
+        // kernel.
+        let kernel = unsafe {
+            propaq_core::engine::partition::BatchKernel::try_new(
                 address,
                 words,
                 n_units,
                 max_branches,
                 batch_size,
             )
-        }));
+        }
+        .map_err(|error| pyo3::exceptions::PyValueError::new_err(error.to_string()))?;
+        self.batch_kernel = Some(Arc::new(kernel));
         self.batch_owner = Some(owner);
         Ok(())
     }

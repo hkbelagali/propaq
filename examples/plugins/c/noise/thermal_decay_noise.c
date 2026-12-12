@@ -1,6 +1,6 @@
 // Example propaq native noise plugin, implemented in C.
 //
-// Stretched-exponential relaxation: damping_factor = exp(-(gamma * weight)^beta).
+// Stretched-exponential relaxation with damping_factor = exp(-(gamma * weight)^beta).
 // beta = 1 reduces exactly to UniformNoiseModel's plain exponential; beta != 1
 // gives a different decay shape (sub-/super-exponential in weight)
 //

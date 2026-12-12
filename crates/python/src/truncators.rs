@@ -1,5 +1,5 @@
 //!
-//! Truncation policy: the composable truncators the propagators run, the flat
+//! Truncation policy for composable truncators used by propagators. The flat
 //! config they resolve into, and the legacy single-policy `TruncationPolicy`
 //! that decomposes into them.
 //!
@@ -7,10 +7,12 @@ use pyo3::prelude::*;
 
 use crate::native_truncator::NativeTruncator;
 
+/// Limit the number of trigonometric factors in a symbolic monomial.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(subclass, module = "propaq._rust_core")]
 #[derive(Clone)]
 pub struct FrequencyTruncator {
+    /// Maximum frequency. `None` disables this limit.
     #[pyo3(get, set)]
     pub frequency: Option<usize>,
 }
@@ -18,6 +20,7 @@ pub struct FrequencyTruncator {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl FrequencyTruncator {
+    /// Create a symbolic frequency limit. `None` keeps all frequencies.
     #[new]
     #[pyo3(signature = (frequency=None))]
     pub fn new(frequency: Option<usize>) -> Self {
@@ -32,10 +35,15 @@ impl FrequencyTruncator {
     }
 }
 
+/// Select contributions by a minimum coefficient magnitude.
+///
+/// Binary rotations retain cosine contributions and apply this limit to sine
+/// branch admission. General actions apply it after merging contributions.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(subclass, module = "propaq._rust_core")]
 #[derive(Clone)]
 pub struct CoefficientTruncator {
+    /// Minimum admitted magnitude. `None` disables this limit.
     #[pyo3(get, set)]
     pub coefficient: Option<f64>,
 }
@@ -43,6 +51,7 @@ pub struct CoefficientTruncator {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl CoefficientTruncator {
+    /// Create a coefficient limit. `None` keeps all magnitudes.
     #[new]
     #[pyo3(signature = (coefficient=None))]
     pub fn new(coefficient: Option<f64>) -> Self {
@@ -60,14 +69,14 @@ impl CoefficientTruncator {
 /// Drop whole Pauli/Majorana terms whose operator weight exceeds `weight`.
 /// Applies to both propagators.
 ///
-/// A term with weight `w` is exponentially unlikely in `w` to
-/// contribute to the final state, which is why this is a useful
-/// truncation criterion for larger circuits!
+/// This is an approximation. A weight limit alone gives no general bound on
+/// the expectation error.
 ///
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(subclass, module = "propaq._rust_core")]
 #[derive(Clone)]
 pub struct WeightTruncator {
+    /// Maximum basis-defined weight. `None` disables this limit.
     #[pyo3(get, set)]
     pub weight: Option<u32>,
 }
@@ -75,6 +84,7 @@ pub struct WeightTruncator {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl WeightTruncator {
+    /// Create a basis-weight limit. `None` keeps all weights.
     #[new]
     #[pyo3(signature = (weight=None))]
     pub fn new(weight: Option<u32>) -> Self {
@@ -94,6 +104,7 @@ impl WeightTruncator {
 #[pyclass(subclass, module = "propaq._rust_core")]
 #[derive(Clone)]
 pub struct TermBudget {
+    /// Live-term floor below which lossy truncation is disabled.
     #[pyo3(get, set)]
     pub min_terms: Option<usize>,
 }
@@ -101,6 +112,7 @@ pub struct TermBudget {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl TermBudget {
+    /// Create a live-term floor for lossy truncation.
     #[new]
     #[pyo3(signature = (min_terms=None))]
     pub fn new(min_terms: Option<usize>) -> Self {
@@ -112,10 +124,12 @@ impl TermBudget {
     }
 }
 
+/// Control lossless sharing and simplification of symbolic coefficients.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(subclass, module = "propaq._rust_core")]
 #[derive(Clone)]
 pub struct Simplify {
+    /// Whether the surrogate performs the simplification pass.
     #[pyo3(get, set)]
     pub enabled: bool,
 }
@@ -123,6 +137,7 @@ pub struct Simplify {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl Simplify {
+    /// Create the symbolic simplification switch.
     #[new]
     #[pyo3(signature = (enabled=true))]
     pub fn new(enabled: bool) -> Self {
@@ -133,17 +148,25 @@ impl Simplify {
     }
 }
 
+/// One operation in a resolved truncation pipeline.
 #[derive(Clone, FromPyObject)]
 pub enum Truncator {
+    /// A symbolic frequency limit.
     Frequency(FrequencyTruncator),
+    /// A coefficient magnitude limit.
     Coefficient(CoefficientTruncator),
+    /// A basis-weight limit.
     Weight(WeightTruncator),
+    /// A live-term floor for lossy operations.
     TermBudget(TermBudget),
+    /// Lossless symbolic simplification.
     Simplify(Simplify),
+    /// An owned native truncation plugin.
     Native(NativeTruncator),
 }
 
 impl Truncator {
+    /// Create a Python wrapper that retains the policy and any plugin owner.
     pub fn to_object(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         use pyo3::IntoPyObjectExt;
         match self {
@@ -156,15 +179,22 @@ impl Truncator {
         }
     }
 
+    /// Whether this operation requires symbolic propagation.
     pub fn is_surrogate_only(&self) -> bool {
         matches!(self, Truncator::Frequency(_) | Truncator::Simplify(_))
     }
 
+    /// Whether this operation requires numerical propagation.
     pub fn is_numerical_only(&self) -> bool {
         matches!(self, Truncator::Native(_))
     }
 }
 
+/// Reject symbolic-only operations for a numerical propagator.
+///
+/// # Errors
+///
+/// Returns `ValueError` if the pipeline contains a symbolic-only operation.
 pub fn reject_surrogate_only(truncators: &[Truncator]) -> PyResult<()> {
     if truncators.iter().any(Truncator::is_surrogate_only) {
         return Err(pyo3::exceptions::PyValueError::new_err(
@@ -175,6 +205,11 @@ pub fn reject_surrogate_only(truncators: &[Truncator]) -> PyResult<()> {
     Ok(())
 }
 
+/// Reject numerical-only operations for a symbolic propagator.
+///
+/// # Errors
+///
+/// Returns `ValueError` if the pipeline contains a numerical-only operation.
 pub fn reject_numerical_only(truncators: &[Truncator]) -> PyResult<()> {
     if truncators.iter().any(Truncator::is_numerical_only) {
         return Err(pyo3::exceptions::PyValueError::new_err(
@@ -213,10 +248,13 @@ pub fn resolve_config(truncators: &[Truncator]) -> ResolvedConfig {
 #[pyclass(subclass, module = "propaq._rust_core")]
 #[derive(Clone)]
 pub struct TruncationPolicy {
+    /// Maximum weight. `None` disables this limit.
     #[pyo3(get, set)]
     pub weight_cutoff: Option<u32>,
+    /// Minimum admitted coefficient magnitude.
     #[pyo3(get, set)]
     pub coeff_cutoff: f64,
+    /// Live-term floor below which lossy truncation is disabled.
     #[pyo3(get, set)]
     pub min_terms: Option<usize>,
 }
@@ -274,8 +312,7 @@ impl TruncationPolicy {
     }
 }
 
-/// Reads plain-data truncation settings. The keys follow the truncator
-/// classes: `frequency`, `weight`, `coefficient`, `min_terms`. The names of
+/// Reads plain-data truncation settings. The supported keys are `frequency`, `weight`, `coefficient`, and `min_terms`. The names of
 /// `TruncationPolicy` (`weight_cutoff`, `coeff_cutoff`) also work.
 /// A value of `None` leaves that cutoff off.
 fn truncators_from_dict(dict: &Bound<'_, pyo3::types::PyDict>) -> PyResult<Vec<Truncator>> {

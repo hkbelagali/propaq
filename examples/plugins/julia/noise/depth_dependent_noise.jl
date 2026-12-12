@@ -1,7 +1,7 @@
 # Example propaq noise plugin, implemented in Julia (AOT-compiled via
-# PackageCompiler.jl into a C-ABI shared library; see the plugins README).
+# PackageCompiler.jl into a C-ABI shared library). See the plugins README.
 #
-# Decoherence that worsens with circuit depth:
+# This model applies decoherence that worsens with circuit depth.
 #
 #   damping_factor = exp(-damping * weight * (1 + rate * layer_index / n_layers))
 #

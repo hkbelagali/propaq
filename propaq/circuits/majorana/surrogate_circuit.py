@@ -12,19 +12,19 @@ from propaq.circuits.adapters.cirq_symbolic import (
 from propaq.circuits.adapters.gates import MAJORANA, gate_terms
 from propaq.circuits.adapters.qiskit_symbolic import (
     ParamIndexPool,
-    ParamSource,
     expand_affine_rotation,
 )
 from propaq.circuits.majorana.rotations import SurrogateMajoranaRotation
 
 from ...datatypes import MajoranaMonomial
+from ..abstract import AbstractSurrogateCircuit
 from .circuit import MajoranaCircuit
 
 if TYPE_CHECKING:
     import cirq
 
 
-class SurrogateMajoranaCircuit:
+class SurrogateMajoranaCircuit(AbstractSurrogateCircuit[SurrogateMajoranaRotation]):
     """
     A Majorana circuit whose gates carry symbolic parameter indices instead of angles.
 
@@ -35,34 +35,16 @@ class SurrogateMajoranaCircuit:
     Attributes:
         n_modes: The number of Majorana modes (carried from the source circuit).
         n_params: Total number of distinct parameter indices used (max index + 1).
-        parameter_sources: One `ParamSource` per parameter index, populated by
-            `from_qiskit`; empty for circuits built via the other constructors.
-        qiskit_parameters: Distinct `Parameter`s used, in first-seen order;
-            populated by `from_qiskit`.
+        parameter_sources: One `ParamSource` per parameter index. `from_qiskit`
+            populates it. Other constructors leave it empty.
+        qiskit_parameters: Distinct `Parameter` objects in first-seen order.
+            `from_qiskit` populates this attribute.
     """
 
-    def __init__(self, layers: list[list[SurrogateMajoranaRotation]], n_modes: int):
+    def __init__(self, layers: list[list[SurrogateMajoranaRotation]], n_modes: int) -> None:
         """Construct a SurrogateMajoranaCircuit from a list of layers of surrogate rotations."""
-        self._layers = layers
+        super().__init__(layers)
         self.n_modes = n_modes
-        self.parameter_sources: list[ParamSource] = []
-        self.qiskit_parameters: tuple = ()
-
-    @property
-    def layers(self) -> list[list[SurrogateMajoranaRotation]]:
-        """Layers of surrogate rotations."""
-        return self._layers
-
-    @property
-    def rotations(self) -> list[SurrogateMajoranaRotation]:
-        """Flat list of all surrogate rotations in circuit order."""
-        return [r for layer in self._layers for r in layer]
-
-    @property
-    def n_params(self) -> int:
-        """Total number of distinct parameter indices (max param_index + 1)."""
-        indices = [r.param_index for r in self.rotations if r.param_index is not None]
-        return max(indices) + 1 if indices else 0
 
     @classmethod
     def from_majorana_circuit(
@@ -76,8 +58,8 @@ class SurrogateMajoranaCircuit:
         Arguments:
             circuit: A MajoranaCircuit whose rotations will be given symbolic indices.
             param_indices: One entry per rotation in `circuit.rotations` order.
-                An integer assigns that rotation a symbolic index; None keeps
-                the rotation's own numeric angle from `circuit` instead.
+                An integer assigns that rotation a symbolic index. `None` keeps
+                the rotation's own numeric angle from `circuit`.
 
         Returns:
             A SurrogateMajoranaCircuit with the same layer structure.
@@ -198,9 +180,7 @@ class SurrogateMajoranaCircuit:
             if layer_rots:
                 all_layers.append(layer_rots)
 
-        circ = cls.__new__(cls)
-        circ._layers = all_layers
-        circ.n_modes = n_modes
+        circ = cls(all_layers, n_modes)
         circ.parameter_sources = pool.sources
         circ.qiskit_parameters = pool.parameters
         return circ
@@ -219,7 +199,7 @@ class SurrogateMajoranaCircuit:
         unitary gates as long as any free symbols survive the decomposition
         affinely.
 
-        Requires the optional `cirq` dependency: `pip install propaq[cirq]`.
+        Install the optional `cirq` extra with `pip install propaq[cirq]`.
 
         Arguments:
             circuit: A Cirq Circuit to convert. Qubits are indexed by their sorted
@@ -279,9 +259,7 @@ class SurrogateMajoranaCircuit:
             if layer_rots:
                 all_layers.append(layer_rots)
 
-        circ = cls.__new__(cls)
-        circ._layers = all_layers
-        circ.n_modes = n_modes
+        circ = cls(all_layers, n_modes)
         circ.parameter_sources = pool.sources
         circ.qiskit_parameters = pool.parameters
         return circ

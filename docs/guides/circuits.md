@@ -5,7 +5,7 @@ However, it's much easier to build them in Qiskit (or
 Cirq) and convert them into the representation that matches the basis you want
 to propagate in. For the case of Majorana circuits, where one generally does not want 
 a spin-qubit representation, we also provide functionality to build circuits from
-ffsim and openfermion. Both are optional extras: `pip install "propaq[ffsim]"` and
+ffsim and openfermion. Both are optional extras. `pip install "propaq[ffsim]"` and
 `pip install "propaq[openfermion]"`.
 
 !!! note "Pennylane and Catalyst"
@@ -28,7 +28,7 @@ pc = PauliCircuit.from_qiskit(qc)
 mc = MajoranaCircuit.from_qiskit(qc, n_modes=2 * qc.num_qubits)
 ```
 
-A Majorana circuit is defined over **modes**, not qubits: under Jordan–Wigner,
+A Majorana circuit is defined over **modes**, not qubits. Under Jordan-Wigner,
 \(n\) qubits carry \(2n\) Majorana modes, hence `n_modes=2 * qc.num_qubits`.
 
 ## The native gate basis
@@ -37,7 +37,7 @@ Internally a circuit is a sequence of **rotations** - a
 [`PauliRotation`][propaq.circuits.PauliRotation] or
 [`MajoranaRotation`][propaq.circuits.MajoranaRotation], each a generator and an
 angle. Gates that propaq recognises directly are converted into rotations with
-no intermediate step:
+no intermediate step.
 
 === "Qiskit"
 
@@ -62,7 +62,7 @@ only exposed if you have the appropriate warnings filter set.
 
 [`register_qiskit_gate`][propaq.circuits.register_qiskit_gate] and
 [`register_cirq_gate`][propaq.circuits.register_cirq_gate] install a
-generator-based decomposition for a gate, bypassing the transpile fallback:
+generator-based decomposition for a gate, bypassing the transpile fallback.
 
 CNOT is a good worked example.
 
@@ -98,7 +98,7 @@ def cnot_terms(instr_or_op, q_indices, width, rep):
 register_qiskit_gate("cx", cnot_terms)
 ```
 
-The contract for `terms_fn`:
+The contract for `terms_fn`.
 
 - **Signature.** `terms_fn(instr, q_indices, width, rep)` for Qiskit,
   `terms_fn(op, q_indices, width, rep)` for Cirq.
@@ -135,7 +135,7 @@ A malformed registration raises
 ## Parameterized circuits
 
 For a circuit carrying Qiskit `Parameter` objects, convert it to a surrogate
-circuit instead, and feed that to a surrogate propagator:
+circuit instead, and feed that to a surrogate propagator.
 
 ```python
 from propaq.circuits import SurrogatePauliCircuit

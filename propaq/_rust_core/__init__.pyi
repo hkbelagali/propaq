@@ -39,11 +39,26 @@ __all__ = [
 ]
 
 class CoefficientTruncator:
+    r"""
+    Select contributions by a minimum coefficient magnitude.
+
+    Binary rotations retain cosine contributions and apply this limit to sine
+    branch admission. General actions apply it after merging contributions.
+    """
     @property
-    def coefficient(self) -> typing.Optional[builtins.float]: ...
+    def coefficient(self) -> typing.Optional[builtins.float]:
+        r"""
+        Minimum admitted magnitude. `None` disables this limit.
+        """
     @coefficient.setter
-    def coefficient(self, value: typing.Optional[builtins.float]) -> None: ...
-    def __new__(cls, coefficient: typing.Optional[builtins.float] = None) -> CoefficientTruncator: ...
+    def coefficient(self, value: typing.Optional[builtins.float]) -> None:
+        r"""
+        Minimum admitted magnitude. `None` disables this limit.
+        """
+    def __new__(cls, coefficient: typing.Optional[builtins.float] = None) -> CoefficientTruncator:
+        r"""
+        Create a coefficient limit. `None` keeps all magnitudes.
+        """
     def __repr__(self) -> builtins.str: ...
 
 @typing.final
@@ -51,8 +66,16 @@ class CompiledBasis:
     r"""
     Immutable descriptor for one compiled basis at one system size.
 
-    The Python owner keeps LLVM machine code alive for every Rust run that
-    retains this descriptor.
+    The `owner` object keeps the LLVM machine code alive for every Rust run
+    that retains this descriptor. The constructor trusts the function
+    addresses in `addresses`. Only the compiler front end may build instances.
+    Other callers must not pass addresses that they did not get from a
+    compiled module that `owner` keeps alive.
+
+    Raises:
+        ValueError: The dimensions are inconsistent, the kind is unknown, an
+            address is zero, or no action kernel is present.
+        TypeError: An address is not an integer.
     """
     @property
     def n_units(self) -> builtins.int: ...
@@ -72,6 +95,9 @@ class CompiledBasis:
 
 @typing.final
 class FrequencyTruncationPolicy:
+    r"""
+    Legacy combined frequency, weight and live-term-floor settings.
+    """
     @property
     def max_frequency(self) -> typing.Optional[builtins.int]:
         r"""
@@ -102,15 +128,30 @@ class FrequencyTruncationPolicy:
         r"""
         Live-term floor below which truncation is suppressed entirely.
         """
-    def __new__(cls, max_frequency: typing.Optional[builtins.int] = None, weight_cutoff: typing.Optional[builtins.int] = None, min_terms: typing.Optional[builtins.int] = None) -> FrequencyTruncationPolicy: ...
+    def __new__(cls, max_frequency: typing.Optional[builtins.int] = None, weight_cutoff: typing.Optional[builtins.int] = None, min_terms: typing.Optional[builtins.int] = None) -> FrequencyTruncationPolicy:
+        r"""
+        Create the combined policy. Optional limits default to no limit.
+        """
     def __repr__(self) -> builtins.str: ...
 
 class FrequencyTruncator:
+    r"""
+    Limit the number of trigonometric factors in a symbolic monomial.
+    """
     @property
-    def frequency(self) -> typing.Optional[builtins.int]: ...
+    def frequency(self) -> typing.Optional[builtins.int]:
+        r"""
+        Maximum frequency. `None` disables this limit.
+        """
     @frequency.setter
-    def frequency(self, value: typing.Optional[builtins.int]) -> None: ...
-    def __new__(cls, frequency: typing.Optional[builtins.int] = None) -> FrequencyTruncator: ...
+    def frequency(self, value: typing.Optional[builtins.int]) -> None:
+        r"""
+        Maximum frequency. `None` disables this limit.
+        """
+    def __new__(cls, frequency: typing.Optional[builtins.int] = None) -> FrequencyTruncator:
+        r"""
+        Create a symbolic frequency limit. `None` keeps all frequencies.
+        """
     def __repr__(self) -> builtins.str: ...
 
 class GateNoiseModel:
@@ -140,11 +181,14 @@ class KeyedNoiseModel:
         default: Factor for a key that is not in `factors`. Default 1.0.
     """
     @property
-    def default(self) -> builtins.float: ...
+    def default(self) -> builtins.float:
+        r"""
+        Factor for a noise key absent from the explicit mapping.
+        """
     @property
     def factors(self) -> builtins.dict[builtins.int, builtins.list[builtins.float]]:
         r"""
-        The factors as a dict: key to a list with one factor per layer entry.
+        Return the factors as a dict from each key to one factor per layer.
         """
     def __new__(cls, factors: dict, default: builtins.float = 1.0) -> KeyedNoiseModel: ...
     def factor(self, key: builtins.int, layer: builtins.int = 0) -> builtins.float:
@@ -163,9 +207,15 @@ class Logger:
         log_every: Emit a gate-event record every N gate applications (default 1).
     """
     @property
-    def filename(self) -> builtins.str: ...
+    def filename(self) -> builtins.str:
+        r"""
+        Destination of the JSON-lines gate log.
+        """
     @property
-    def log_every(self) -> builtins.int: ...
+    def log_every(self) -> builtins.int:
+        r"""
+        Gate interval between selected log records.
+        """
     def __new__(cls, filename: builtins.str, log_every: builtins.int = 1) -> Logger:
         r"""
         Configure verbose logging for a propagator run.
@@ -303,7 +353,7 @@ class MajoranaTermSum:
     @property
     def dtype(self) -> builtins.str:
         r"""
-        Coefficient precision: "float64" or "float32".
+        Coefficient precision is "float64" or "float32".
         """
     @property
     def n_units(self) -> builtins.int: ...
@@ -312,19 +362,21 @@ class MajoranaTermSum:
         r"""
         Bytes of resident sparse key storage held by this term sum.
 
-        Keys only: coefficients and merge metadata are excluded.
+        Return keys only. Coefficients and merge metadata are excluded.
         """
     def __new__(cls, terms: typing.Optional[dict] = None, dtype: typing.Optional[builtins.str] = None) -> MajoranaTermSum:
         r"""
         Initialize a term sum.
+        All supplied terms must have the same system size.
 
         Arguments:
             terms: Optional initial mapping of term to real coefficient.
-            dtype: Coefficient precision, "float64" (default) or "float32".
+            dtype: Use coefficient precision "float64" (default) or "float32".
         """
     def add(self, term: MajoranaMonomial, coeff: builtins.float) -> None:
         r"""
         Add *coeff* * *term* to the sum, accumulating if the monomial is already present.
+        A populated sum requires a term with the same system size.
         """
     def scale(self, factor: builtins.float) -> None:
         r"""
@@ -333,11 +385,12 @@ class MajoranaTermSum:
     def merge(self, other: MajoranaTermSum) -> None:
         r"""
         Add all terms from *other* into this sum. Both sums must share the same dtype.
+        Populated sums must also have the same system size.
         """
     def merge_from_file(self, streamer: MajoranaTermStreamer) -> None:
         r"""
         Stream terms from a file and merge them into this sum one at a time,
-        always f64; values are cast down if this sum is float32.
+        always f64. Values are cast down if this sum is float32.
 
         Arguments:
         """
@@ -380,13 +433,23 @@ class MajoranaTermSum:
 
 class NativeNoiseModel:
     r"""
-    Noise model backed by a dynamically loaded native (C/Rust/AOT-Julia)
-    plugin.
+    Noise model backed by a native plugin library.
+
+    The plugin is a shared library built from C, Rust, or AOT-compiled Julia.
+    Loading it runs its code in this process with no sandbox. Load only
+    trusted libraries. Propagation can call the plugin from several threads at
+    the same time.
 
     Arguments:
-        path: Filesystem path to the plugin shared library (.so/.dylib/.dll).
-        config: Optional JSON string passed once to the plugin's
-                `propaq_noise_create`, if it exports one.
+        path: Path to the plugin shared library (.so, .dylib, or .dll).
+        config: Optional JSON string. The constructor passes it once to
+            `propaq_noise_create`. The plugin ignores it when it does not
+            export that function.
+
+    Raises:
+        OSError: The library cannot be loaded.
+        ValueError: The library does not follow the plugin ABI, or `config`
+            contains a NUL character.
     """
     @property
     def abi_version(self) -> builtins.int:
@@ -396,37 +459,56 @@ class NativeNoiseModel:
     @property
     def depends(self) -> builtins.int:
         r"""
-        The dependency bitmask the plugin declared: 1 = reads the term's key,
-        2 = reads the layer index. 0 means a function of weight alone.
+        The dependency bitmask of the plugin.
+
+        Bit value 1 means the plugin reads the term key. Bit value 2 means it
+        reads the layer index. The value 0 means the factor depends on the
+        weight alone.
         """
     def __new__(cls, path: builtins.str, config: typing.Optional[builtins.str] = None) -> NativeNoiseModel: ...
     def factor_term(self, basis_kind: builtins.int, words: typing.Sequence[builtins.int], n_units: builtins.int, weight: builtins.int, layer_index: builtins.int = 0, n_layers: builtins.int = 0) -> builtins.float:
         r"""
-        Delegate to the plugin's `propaq_noise_factor`.
+        Call `propaq_noise_factor` of the plugin for one term.
 
-        Exposed so a plugin can be exercised from Python without running a
-        circuit; propagation calls the same entry point directly from the pool.
+        Use this method to test a plugin from Python without a circuit.
+        Propagation calls the same entry point from the worker pool.
 
         Arguments:
-            basis_kind: 0 for Pauli, 1 for Majorana.
-            words: The term's raw basis-string words, two bits per unit. Ignored
-                (and passed as NULL) unless the plugin declared it reads keys.
-            n_units: Qubits (Pauli) or modes (Majorana) of the register.
-            weight: The term's weight.
+            basis_kind: 0 for Pauli, 1 for Majorana, and 2 for a custom basis.
+            words: The raw key words in the basis's declared layout.
+                The call passes NULL instead when the plugin does not read keys.
+            n_units: Number of basis units. Each Majorana unit has two Majorana operators.
+            weight: Weight of the term.
             layer_index: Zero-based circuit layer.
-            n_layers: Layers in the circuit.
+            n_layers: Number of layers in the circuit.
+
+        Returns:
+            The damping factor that the plugin returns.
+
+        Raises:
+            ValueError: `basis_kind` is unknown or `n_units` exceeds the ABI limit.
         """
     def __repr__(self) -> builtins.str: ...
 
 class NativeTruncator:
     r"""
-    Truncation policy backed by a dynamically loaded native (C/Rust/AOT-Julia)
-    plugin.
+    Truncation policy backed by a native plugin library.
+
+    The plugin is a shared library built from C, Rust, or AOT-compiled Julia.
+    Loading it runs its code in this process with no sandbox. Load only
+    trusted libraries. Propagation can call the plugin from several threads at
+    the same time.
 
     Arguments:
-        path: Filesystem path to the plugin shared library (.so/.dylib/.dll).
-        config: Optional JSON string passed once to the plugin's
-                `propaq_truncator_create`, if it exports one.
+        path: Path to the plugin shared library (.so, .dylib, or .dll).
+        config: Optional JSON string. The constructor passes it once to
+            `propaq_truncator_create`. The plugin ignores it when it does not
+            export that function.
+
+    Raises:
+        OSError: The library cannot be loaded.
+        ValueError: The library does not follow the plugin ABI, or `config`
+            contains a NUL character.
     """
     @property
     def abi_version(self) -> builtins.int:
@@ -436,26 +518,35 @@ class NativeTruncator:
     @property
     def depends(self) -> builtins.int:
         r"""
-        The dependency bitmask the plugin declared: 1 = reads the term's key,
-        2 = reads the layer index. 0 means weight and magnitude alone.
+        The dependency bitmask of the plugin.
+
+        Bit value 1 means the plugin reads the term key. Bit value 2 means it
+        reads the layer index. The value 0 means the decision depends on the
+        weight and the coefficient magnitude alone.
         """
     def __new__(cls, path: builtins.str, config: typing.Optional[builtins.str] = None) -> NativeTruncator: ...
     def keep_term(self, basis_kind: builtins.int, words: typing.Sequence[builtins.int], n_units: builtins.int, weight: builtins.int, coeff_magnitude: builtins.float, layer_index: builtins.int = 0, n_layers: builtins.int = 0) -> builtins.bool:
         r"""
-        Delegate to the plugin's `propaq_truncator_keep`.
+        Call `propaq_truncator_keep` of the plugin for one term.
 
-        Exposed so a plugin can be exercised from Python without running a
-        circuit; propagation calls the same entry point directly from the pool.
+        Use this method to test a plugin from Python without a circuit.
+        Propagation calls the same entry point from the worker pool.
 
         Arguments:
-            basis_kind: 0 for Pauli, 1 for Majorana.
-            words: The term's raw basis-string words, two bits per unit. Ignored
-                (and passed as NULL) unless the plugin declared it reads keys.
-            n_units: Qubits (Pauli) or modes (Majorana) of the register.
-            weight: The term's weight.
-            coeff_magnitude: The term's coefficient magnitude.
+            basis_kind: 0 for Pauli, 1 for Majorana, and 2 for a custom basis.
+            words: The raw key words in the basis's declared layout.
+                The call passes NULL instead when the plugin does not read keys.
+            n_units: Number of basis units. Each Majorana unit has two Majorana operators.
+            weight: Weight of the term.
+            coeff_magnitude: Magnitude of the coefficient of the term.
             layer_index: Zero-based circuit layer.
-            n_layers: Layers in the circuit.
+            n_layers: Number of layers in the circuit.
+
+        Returns:
+            True when the plugin keeps the term.
+
+        Raises:
+            ValueError: `basis_kind` is unknown or `n_units` exceeds the ABI limit.
         """
     def __repr__(self) -> builtins.str: ...
 
@@ -464,7 +555,7 @@ class PauliString:
     r"""
     An n-qubit Pauli operator encoded as two integer bitmasks.
 
-    `x` and `z` together encode the single-qubit Pauli on each qubit:
+    `x` and `z` together encode the single-qubit Pauli on each qubit.
 
     00 -> I, 01 -> X, 10 -> Z, 11 -> Y
 
@@ -569,7 +660,7 @@ class PauliTermSum:
     @property
     def dtype(self) -> builtins.str:
         r"""
-        Coefficient precision: "float64" or "float32".
+        Coefficient precision is "float64" or "float32".
         """
     @property
     def n_units(self) -> builtins.int: ...
@@ -578,19 +669,21 @@ class PauliTermSum:
         r"""
         Bytes of resident sparse key storage held by this term sum.
 
-        Keys only: coefficients and merge metadata are excluded.
+        Return keys only. Coefficients and merge metadata are excluded.
         """
     def __new__(cls, terms: typing.Optional[dict] = None, dtype: typing.Optional[builtins.str] = None) -> PauliTermSum:
         r"""
         Initialize a term sum.
+        All supplied terms must have the same system size.
 
         Arguments:
             terms: Optional initial mapping of term to real coefficient.
-            dtype: Coefficient precision, "float64" (default) or "float32".
+            dtype: Use coefficient precision "float64" (default) or "float32".
         """
     def add(self, term: PauliString, coeff: builtins.float) -> None:
         r"""
         Add *coeff* x *term* to the sum, accumulating if the monomial is already present.
+        A populated sum requires a term with the same system size.
         """
     def scale(self, factor: builtins.float) -> None:
         r"""
@@ -599,11 +692,12 @@ class PauliTermSum:
     def merge(self, other: PauliTermSum) -> None:
         r"""
         Add all terms from *other* into this sum. Both sums must share the same dtype.
+        Populated sums must also have the same system size.
         """
     def merge_from_file(self, streamer: PauliTermStreamer) -> None:
         r"""
         Stream terms from a file and merge them into this sum one at a time,
-        always f64; values are cast down if this sum is float32.
+        always f64. Values are cast down if this sum is float32.
 
         Arguments:
         """
@@ -646,10 +740,19 @@ class PauliTermSum:
 
 @typing.final
 class PropagationResult:
+    r"""
+    Expectation, term counts and storage statistics from one propagation.
+    """
     @property
-    def n_terms(self) -> builtins.list[builtins.int]: ...
+    def n_terms(self) -> builtins.list[builtins.int]:
+        r"""
+        Live term count after each gate, in execution order.
+        """
     @property
-    def expectation_value(self) -> builtins.float: ...
+    def expectation_value(self) -> builtins.float:
+        r"""
+        Real expectation value in the selected computational state.
+        """
     @property
     def sparse_key_bytes(self) -> builtins.int:
         r"""
@@ -667,7 +770,26 @@ class PropagationResult:
 @typing.final
 class RuntimePropagator:
     r"""
-    Universal propagator that binds a runtime descriptor for each system size.
+    Propagator that runs a compiled basis through a circuit.
+
+    Install a `CompiledBasis` before a run. Propagation releases the Python
+    interpreter lock while the worker pool runs.
+
+    Arguments:
+        noise: Optional noise model object.
+        truncation: Optional truncation policy or list of policies.
+        n_threads: Number of worker threads. The default uses all cores.
+        logger: Optional `Logger` that selects the gate log file.
+        pin_threads: Pin each worker thread to one CPU when true.
+        progress_bar: Show a tqdm progress bar when true.
+        progress_every: Number of gates between progress updates.
+        symbolic: Build symbolic models instead of numerical results.
+        bounded_weight: Resolve the noise model with the weight-bounded rule
+            instead of the action rule.
+
+    Raises:
+        ValueError: A truncation policy does not fit the propagator mode.
+        RuntimeError: The worker pool cannot start.
     """
     @property
     def noise(self) -> typing.Optional[typing.Any]: ...
@@ -696,6 +818,21 @@ class RuntimeTermStreamer:
 class RuntimeTermSum:
     r"""
     Rust-owned raw terms and coefficients for a compiled basis.
+
+    Arguments:
+        terms: Optional mapping from `Term` to coefficient.
+        n_units: Number of units of every term. The first term sets it when
+            the value is `None`.
+        bits_per_unit: Bits that one unit uses in a term key.
+        dtype: Coefficient storage type. One of `float64`, `float32`, or
+            `complex128`.
+        file_identity: Name of the basis in term files.
+        source_hash: Hash of the basis source, as 64 hexadecimal characters.
+        kind: Basis kind. One of `Pauli`, `Majorana`, or `Custom`.
+
+    Raises:
+        ValueError: An argument is invalid or a term does not fit the width.
+        TypeError: `terms` is not a mapping.
     """
     @property
     def n_units(self) -> builtins.int: ...
@@ -713,15 +850,30 @@ class RuntimeTermSum:
     def from_file(path: builtins.str, *, bits_per_unit: builtins.int, file_identity: builtins.str, source_hash: builtins.str, kind: builtins.str) -> RuntimeTermSum: ...
 
 class Simplify:
+    r"""
+    Control lossless sharing and simplification of symbolic coefficients.
+    """
     @property
-    def enabled(self) -> builtins.bool: ...
+    def enabled(self) -> builtins.bool:
+        r"""
+        Whether the surrogate performs the simplification pass.
+        """
     @enabled.setter
-    def enabled(self, value: builtins.bool) -> None: ...
-    def __new__(cls, enabled: builtins.bool = True) -> Simplify: ...
+    def enabled(self, value: builtins.bool) -> None:
+        r"""
+        Whether the surrogate performs the simplification pass.
+        """
+    def __new__(cls, enabled: builtins.bool = True) -> Simplify:
+        r"""
+        Create the symbolic simplification switch.
+        """
     def __repr__(self) -> builtins.str: ...
 
 @typing.final
 class SurrogateModel:
+    r"""
+    Python owner of a compiled general-action expectation tape.
+    """
     @property
     def n_params(self) -> builtins.int: ...
     @property
@@ -742,7 +894,7 @@ class SurrogateModel:
 @typing.final
 class Term:
     r"""
-    The python-visible term of a traced basis: raw words and a unit count.
+    A traced basis term for Python. It has raw words and a unit count.
 
     Equal terms have equal words. Words beyond the unit count must be zero.
     """
@@ -760,7 +912,7 @@ class Term:
     def __hash__(self) -> builtins.int: ...
     def __new__(cls, words: typing.Sequence[builtins.int], n_units: builtins.int) -> Term:
         r"""
-        A term from raw words. `words` may be shorter than the full key; it is zero-extended.
+        A term from raw words. `words` may be shorter than the full key. Missing words are zero.
 
         Arguments:
             words: The key words, bit `u * b + j` is bit `j` of unit `u`.
@@ -773,10 +925,19 @@ class TermBudget:
     Term-count floor, below which truncation is suppressed.
     """
     @property
-    def min_terms(self) -> typing.Optional[builtins.int]: ...
+    def min_terms(self) -> typing.Optional[builtins.int]:
+        r"""
+        Live-term floor below which lossy truncation is disabled.
+        """
     @min_terms.setter
-    def min_terms(self, value: typing.Optional[builtins.int]) -> None: ...
-    def __new__(cls, min_terms: typing.Optional[builtins.int] = None) -> TermBudget: ...
+    def min_terms(self, value: typing.Optional[builtins.int]) -> None:
+        r"""
+        Live-term floor below which lossy truncation is disabled.
+        """
+    def __new__(cls, min_terms: typing.Optional[builtins.int] = None) -> TermBudget:
+        r"""
+        Create a live-term floor for lossy truncation.
+        """
     def __repr__(self) -> builtins.str: ...
 
 class TruncationPolicy:
@@ -790,17 +951,35 @@ class TruncationPolicy:
         min_terms: Live-term floor below which truncation is suppressed.
     """
     @property
-    def weight_cutoff(self) -> typing.Optional[builtins.int]: ...
+    def weight_cutoff(self) -> typing.Optional[builtins.int]:
+        r"""
+        Maximum weight. `None` disables this limit.
+        """
     @weight_cutoff.setter
-    def weight_cutoff(self, value: typing.Optional[builtins.int]) -> None: ...
+    def weight_cutoff(self, value: typing.Optional[builtins.int]) -> None:
+        r"""
+        Maximum weight. `None` disables this limit.
+        """
     @property
-    def coeff_cutoff(self) -> builtins.float: ...
+    def coeff_cutoff(self) -> builtins.float:
+        r"""
+        Minimum admitted coefficient magnitude.
+        """
     @coeff_cutoff.setter
-    def coeff_cutoff(self, value: builtins.float) -> None: ...
+    def coeff_cutoff(self, value: builtins.float) -> None:
+        r"""
+        Minimum admitted coefficient magnitude.
+        """
     @property
-    def min_terms(self) -> typing.Optional[builtins.int]: ...
+    def min_terms(self) -> typing.Optional[builtins.int]:
+        r"""
+        Live-term floor below which lossy truncation is disabled.
+        """
     @min_terms.setter
-    def min_terms(self, value: typing.Optional[builtins.int]) -> None: ...
+    def min_terms(self, value: typing.Optional[builtins.int]) -> None:
+        r"""
+        Live-term floor below which lossy truncation is disabled.
+        """
     def __new__(cls, weight_cutoff: typing.Optional[builtins.int] = None, coeff_cutoff: builtins.float = 0.0, min_terms: typing.Optional[builtins.int] = None) -> TruncationPolicy:
         r"""
         Initialize the truncation policy.
@@ -817,15 +996,21 @@ class TruncationPolicy:
 
 class UniformNoiseModel:
     r"""
-    Exponential damping noise: each term of weight w is scaled by \(\exp(-\gamma w)\), where \(w\) is the term's Pauli weight.
+    Exponential damping noise scales each term of weight `w` by \(\exp(-\gamma w)\). Here `w` is the term's Pauli weight.
 
     Arguments:
         damping: Damping rate \(\gamma\).
     """
     @property
-    def damping(self) -> builtins.float: ...
+    def damping(self) -> builtins.float:
+        r"""
+        Rate used in the weight-dependent exponential damping factor.
+        """
     @damping.setter
-    def damping(self, value: builtins.float) -> None: ...
+    def damping(self, value: builtins.float) -> None:
+        r"""
+        Rate used in the weight-dependent exponential damping factor.
+        """
     def __new__(cls, damping: builtins.float) -> UniformNoiseModel:
         r"""
         Initialize the uniform noise model.
@@ -835,11 +1020,11 @@ class UniformNoiseModel:
         """
     def damping_factor(self, term_weight: builtins.int, active_modes: builtins.int) -> builtins.float:
         r"""
-        Return \(\exp(-\gamma w)\): the multiplicative factor applied to a term's coefficient.
+        Return the factor \(\exp(-\gamma w)\) applied to a term's coefficient.
 
         Arguments:
             term_weight: Pauli weight of the term.
-            active_modes: Unused for uniform noise; present for API compatibility.
+            active_modes: Unused for uniform noise. Present for API compatibility.
         """
     def apply_noise(self, term_sum: typing.Any) -> None:
         r"""
@@ -854,15 +1039,23 @@ class WeightTruncator:
     Drop whole Pauli/Majorana terms whose operator weight exceeds `weight`.
     Applies to both propagators.
 
-    A term with weight `w` is exponentially unlikely in `w` to
-    contribute to the final state, which is why this is a useful
-    truncation criterion for larger circuits!
+    This is an approximation. A weight limit alone gives no general bound on
+    the expectation error.
     """
     @property
-    def weight(self) -> typing.Optional[builtins.int]: ...
+    def weight(self) -> typing.Optional[builtins.int]:
+        r"""
+        Maximum basis-defined weight. `None` disables this limit.
+        """
     @weight.setter
-    def weight(self, value: typing.Optional[builtins.int]) -> None: ...
-    def __new__(cls, weight: typing.Optional[builtins.int] = None) -> WeightTruncator: ...
+    def weight(self, value: typing.Optional[builtins.int]) -> None:
+        r"""
+        Maximum basis-defined weight. `None` disables this limit.
+        """
+    def __new__(cls, weight: typing.Optional[builtins.int] = None) -> WeightTruncator:
+        r"""
+        Create a basis-weight limit. `None` keeps all weights.
+        """
     def __repr__(self) -> builtins.str: ...
 
 def compiled_runtime_abi() -> tuple[builtins.int, builtins.int]:
@@ -872,33 +1065,61 @@ def compiled_runtime_abi() -> tuple[builtins.int, builtins.int]:
 
 def hybrid_expectation(observable: PauliTermSum, mps_arrays: typing.Sequence[numpy.typing.NDArray[numpy.complex128]]) -> builtins.float:
     r"""
-    Computes \(\sum_i c_i \langle\Psi|P_i|\Psi\rangle\) over every term in `observable`,
-    given \(|\Psi\rangle\) as a list of MPS site tensors (each rank-3, shape
-    `(bond_left, 2, bond_right)`, with dummy size-1 bonds at the open
-    boundaries
+    Compute the normalized expectation value of a Pauli observable.
+
+    The result is \(\sum_i c_i \langle\Psi|P_i|\Psi\rangle / \langle\Psi|\Psi\rangle\)
+    over every term of `observable`. Each MPS site tensor is rank 3 with shape
+    `(bond_left, 2, bond_right)`. The open boundaries use bonds of size 1.
 
     Arguments:
-        observable: A Heisenberg-propagated `PauliTermSum` (e.g. the result
-            of `PauliPropagator.propagate(observable, circuit1)`).
-        mps_arrays: \(|\Psi\rangle\)'s site tensors in left-to-right qubit order,
-            complex128, rank-3, contiguous.
+        observable: A `PauliTermSum` that Heisenberg propagation produced, for
+            example by `PauliPropagator.propagate(observable, circuit1)`.
+        mps_arrays: The site tensors of \(|\Psi\rangle\) in left-to-right
+            qubit order. Each array is complex128 and rank 3.
+
+    Returns:
+        The real part of the expectation value.
+
+    Raises:
+        ValueError: The site count differs from the qubit count of the
+            observable, the tensor dimensions are inconsistent, or the state
+            has zero or nonfinite norm.
     """
 
 def hybrid_expectation_raw(words: numpy.typing.NDArray[numpy.uint64], coeffs: numpy.typing.NDArray[numpy.complex128], bits_per_unit: builtins.int, local_dim: builtins.int, local_table: numpy.typing.NDArray[numpy.complex128], mps_arrays: typing.Sequence[numpy.typing.NDArray[numpy.complex128]]) -> builtins.complex:
     r"""
-    Computes \(\langle\Psi|\Theta|\Psi\rangle / \langle\Psi|\Psi\rangle\) for
-    an observable of any basis, given as raw words, and returns the complex
-    value. The basis supplies one matrix for each unit label (`local_table`).
+    Compute the normalized expectation value of an observable in any basis.
+
+    The observable is a set of raw term keys with coefficients. The result is
+    \(\langle\Psi|\Theta|\Psi\rangle / \langle\Psi|\Psi\rangle\) as a
+    complex number. The basis supplies one matrix for each unit label in
+    `local_table`.
 
     Arguments:
-        words: Term keys, `uint64` array of shape `(n_terms, stride)`. Unit `u`
-            owns the bits `u * bits_per_unit` to `(u + 1) * bits_per_unit - 1`.
-        coeffs: Complex coefficients, one per term.
-        bits_per_unit: Bits of one unit label. Divides 64 and is at most 8.
+        words: Term keys as a `uint64` array with shape `(n_terms, stride)`.
+            Unit `u` owns the bits from `u * bits_per_unit` to
+            `(u + 1) * bits_per_unit - 1`.
+        coeffs: One complex coefficient for each term.
+        bits_per_unit: Bits of one unit label. The value divides 64 and is at
+            most 8.
         local_dim: Physical dimension of one unit.
-        local_table: Flat complex array of shape `(2 ** bits_per_unit * local_dim ** 2,)`;
-            matrix `[label][sigma * local_dim + sigma_p]`. Label 0 is the identity.
-        mps_arrays: Site tensors `(bond_left, local_dim, bond_right)`, complex128.
+        local_table: Flat complex array with `2 ** bits_per_unit * local_dim ** 2`
+            entries. The matrix of a label is stored at index
+            `[label][sigma * local_dim + sigma_p]`. Label 0 is the identity.
+        mps_arrays: Site tensors with shape `(bond_left, local_dim, bond_right)`
+            and dtype complex128.
+
+    Returns:
+        The complex expectation value.
+
+    Raises:
+        ValueError: An argument has an inconsistent shape or an invalid value.
     """
 
-def rust_available() -> builtins.bool: ...
+def rust_available() -> builtins.bool:
+    r"""
+    Report whether the native extension is available.
+
+    Returns:
+        Always True. The function exists only in the compiled module.
+    """

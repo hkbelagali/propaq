@@ -16,7 +16,7 @@ off the propagator's `noise` property.
 ## Uniform depolarizing noise
 
 [`UniformNoiseModel`][propaq.noise.UniformNoiseModel] is the built-in
-depolarizing-style model: a term of weight \(w\) is scaled by
+depolarizing-style model. It scales a term of weight \(w\) by the factor below.
 
 \[
 \exp(-\gamma w)
@@ -43,8 +43,8 @@ Subclass [`GateNoiseModel`][propaq.noise.GateNoiseModel] and define the appropri
 ### Weight-only noise
 
 Implement `damping_factor(term_weight, active_modes) -> float` for a model
-whose damping depends only on a term's Pauli/Majorana weight (like
-[`UniformNoiseModel`][propaq.noise.UniformNoiseModel]):
+whose damping depends only on a term's Pauli/Majorana weight, as in
+[`UniformNoiseModel`][propaq.noise.UniformNoiseModel].
 
 ```python
 import math
@@ -68,8 +68,8 @@ We precompute the values for each weight and cache them, so these models
 are effectively zero overhead.
 
 ### Key-aware noise
-In general, a noise model will need the actual operator's string representation, 
-not just its weight. For these cases, implement `damping_factor_term(basis_kind, words, n_units, weight) -> float`.
+Some noise models need the full operator string and not only its weight.
+For these models, implement `damping_factor_term(basis_kind, words, n_units, weight) -> float`.
 
 ```python
 class BoundaryQubitNoise(GateNoiseModel):
@@ -98,7 +98,7 @@ prop = PauliPropagator(noise=BoundaryQubitNoise())
 ## Native plugins
 
 [`NativeNoiseModel`][propaq.noise.NativeNoiseModel] loads a noise model from a
-C, Rust or AOT-compiled Julia shared library:
+C, Rust or AOT-compiled Julia shared library.
 
 ```python
 from propaq.noise import NativeNoiseModel

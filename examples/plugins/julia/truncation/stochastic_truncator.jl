@@ -1,5 +1,5 @@
 # Example propaq truncator plugin, implemented in Julia (AOT-compiled via
-# PackageCompiler.jl into a C-ABI shared library; see the plugins README).
+# PackageCompiler.jl into a C-ABI shared library). See the plugins README.
 #
 # Importance-sampling truncation, instead of a deterministic cutoff, keep
 # each term with probability min(1, coeff_magnitude / threshold).

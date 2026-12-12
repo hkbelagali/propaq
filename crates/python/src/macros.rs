@@ -1,15 +1,22 @@
-/// Defines the Python term-sum class of one basis. The caller needs `pyo3` and
+/// Define the Python term-sum class for one basis. Add `pyo3` and
 /// `pyo3-stub-gen` as dependencies.
 ///
-/// ```ignore
-/// propaq_python::define_basis_module! {
-///     codec: MyCodec,           // implements BasisCodec
-///     term: MyTerm,             // the Python term class (== MyCodec::Term)
-///     coeff: f64,               // Python coefficient type: f64, or `Cx` for complex sums
+/// Replace the placeholder types and docs with project values.
+///
+/// ```text
+/// propaq_python::define_basis_classes! {
+///     codec: MyCodec,
+///     term: MyTerm,
+///     coeff: f64,
 ///     termsum: MyTermSum,
 ///     streamer: MyTermStreamer,
 ///     streamer_repr: "MyTermStreamer",
-///     termsum_docs: { /// Class doc lines. },
+///     add_doc: "Add terms to this sum.",
+///     item_doc: "Return terms in this sum.",
+///     sum_doc: "Return a term sum.",
+///     file_item_doc: "Read a term file.",
+///     streamer_doc: "Stream terms from a file.",
+///     termsum_docs: { #[doc = "A term sum."] },
 /// }
 /// ```
 #[macro_export]
@@ -32,10 +39,12 @@ macro_rules! define_basis_classes {
         #[::pyo3_stub_gen::derive::gen_stub_pyclass]
         #[::pyo3::pyclass(subclass, module = "propaq._rust_core")]
         pub struct $S {
+            /// Owned typed storage and its decoded-term index.
             pub core: $crate::terms::GenericTermSum<$B>,
         }
 
         impl $S {
+            /// Wrap owned f64 storage and build its decoded-term index.
             pub fn from_store(inner: ::propaq_core::storage::terms::TermSum<f64>) -> Self {
                 $S { core: $crate::terms::GenericTermSum::from_store(inner) }
             }
@@ -60,10 +69,11 @@ macro_rules! define_basis_classes {
         #[::pyo3::pymethods]
         impl $S {
             /// Initialize a term sum.
+            /// All supplied terms must have the same system size.
             ///
             /// Arguments:
             ///     terms: Optional initial mapping of term to real coefficient.
-            ///     dtype: Coefficient precision, "float64" (default) or "float32".
+            ///     dtype: Use coefficient precision "float64" (default) or "float32".
             #[new]
             #[pyo3(signature = (terms=None, dtype=None))]
             fn new(
@@ -73,7 +83,7 @@ macro_rules! define_basis_classes {
                 Ok($S { core: $crate::terms::GenericTermSum::from_dict::<$K>(terms, dtype)? })
             }
 
-            /// Coefficient precision: "float64" or "float32".
+            /// Coefficient precision is "float64" or "float32".
             #[getter]
             fn dtype(&self) -> &str {
                 self.core.dtype()
@@ -85,6 +95,7 @@ macro_rules! define_basis_classes {
             }
 
             #[doc = $adddoc]
+            /// A populated sum requires a term with the same system size.
             pub fn add(&mut self, term: $T, coeff: $K) -> ::pyo3::PyResult<()> {
                 self.core.add(term, coeff)
             }
@@ -95,13 +106,14 @@ macro_rules! define_basis_classes {
             }
 
             /// Add all terms from *other* into this sum. Both sums must share the same dtype.
+            /// Populated sums must also have the same system size.
             pub fn merge(&mut self, other: &$S) -> ::pyo3::PyResult<()> {
                 self.core.merge(&other.core, stringify!($S))
             }
 
             /// Stream terms from a file and merge them into this sum one at a time,
             #[doc = concat!("accumulating coefficients for ", $fitem, " already present. The file is")]
-            /// always f64; values are cast down if this sum is float32.
+            /// always f64. Values are cast down if this sum is float32.
             ///
             /// Arguments:
             #[doc = concat!("    streamer: A ", $stname, " opened with ", $stname, ".from_file().")]
@@ -128,7 +140,7 @@ macro_rules! define_basis_classes {
 
             /// Bytes of resident sparse key storage held by this term sum.
             ///
-            /// Keys only: coefficients and merge metadata are excluded.
+            /// Return keys only. Coefficients and merge metadata are excluded.
             #[getter]
             fn sparse_key_bytes(&self) -> usize {
                 self.core.sparse_key_bytes()
@@ -167,8 +179,11 @@ macro_rules! define_basis_classes {
             /// Arguments:
             ///     path: Path to the file written by the `filename` parameter.
             #[staticmethod]
-            fn from_file(path: &str) -> ::pyo3::PyResult<$S> {
-                Ok($S { core: $crate::terms::GenericTermSum::from_file(path, <$K as $crate::codec::PyCoeff>::COMPLEX)? })
+            fn from_file(py: ::pyo3::Python<'_>, path: &str) -> ::pyo3::PyResult<$S> {
+                let core = py.detach(|| {
+                    $crate::terms::GenericTermSum::from_file(path, <$K as $crate::codec::PyCoeff>::COMPLEX)
+                })?;
+                Ok($S { core })
             }
 
             /// Save this term sum to a gzip-compressed binary file. Real coefficients
@@ -176,8 +191,8 @@ macro_rules! define_basis_classes {
             ///
             /// Arguments:
             ///     path: Destination file path.
-            fn save(&self, path: &str) -> ::pyo3::PyResult<()> {
-                self.core.save(path)
+            fn save(&self, py: ::pyo3::Python<'_>, path: &str) -> ::pyo3::PyResult<()> {
+                py.detach(|| self.core.save(path))
             }
         }
     };
@@ -191,6 +206,7 @@ macro_rules! define_basis_streamer {
         #[::pyo3_stub_gen::derive::gen_stub_pyclass]
         #[::pyo3::pyclass(module = "propaq._rust_core")]
         pub struct $St {
+            /// Owned lazy file reader for this basis.
             pub inner: $crate::streamer::TermStreamer<$B>,
         }
 

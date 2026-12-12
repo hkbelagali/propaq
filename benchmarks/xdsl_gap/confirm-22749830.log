@@ -1,0 +1,6 @@
+amr-061
+Model name:                              AMD EPYC 7H12 64-Core Processor
+Core(s) per socket:                      64
+Socket(s):                               2
+Cpus_allowed_list:	0-15,80-127
+[2026-12-11T12:23:07.018] error: *** JOB 22749830 ON amr-061 CANCELLED AT 2026-12-11T12:23:07 DUE to SIGNAL Terminated ***

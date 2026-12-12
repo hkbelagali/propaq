@@ -3,11 +3,14 @@
 //!
 use pyo3::prelude::*;
 
+/// Expectation, term counts and storage statistics from one propagation.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(module = "propaq._rust_core")]
 pub struct PropagationResult {
+    /// Live term count after each gate, in execution order.
     #[pyo3(get)]
     pub n_terms: Vec<usize>,
+    /// Real expectation value in the selected computational state.
     #[pyo3(get)]
     pub expectation_value: f64,
     /// Bytes of resident sparse term keys held by the evolved term sum at the

@@ -1,0 +1,56 @@
+{
+  "scope": "Saved-result comparison, not a new same-node competitor rerun",
+  "sources": {
+    "propaq": "/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/paired_summary.json",
+    "monoprop": "/mnt/ffs24/home/belagal1/propaq-benchmark-suite/bench/results/trotter_scan.jsonl",
+    "julia_main": "/mnt/ffs24/home/belagal1/propaq-benchmark-suite/bench/experiments/ising_trotter/results_pauli_propagation_jl.jsonl"
+  },
+  "n_threads_reported": 64,
+  "coefficient_cutoff": 1e-06,
+  "rows": [
+    {
+      "label": "6x6_steps1",
+      "propaq_expectation_api_seconds": 0.006810289341956377,
+      "propaq_terms": 9,
+      "monoprop_seconds": 0.008692190051078796,
+      "monoprop_terms": 9,
+      "julia_seconds": 0.0015740394592285156,
+      "julia_terms": 9
+    },
+    {
+      "label": "6x6_steps5",
+      "propaq_expectation_api_seconds": 0.05018263077363372,
+      "propaq_terms": 4148,
+      "monoprop_seconds": 0.03822595067322254,
+      "monoprop_terms": 4197,
+      "julia_seconds": 0.017179012298583984,
+      "julia_terms": 4143
+    },
+    {
+      "label": "6x6_steps18",
+      "propaq_expectation_api_seconds": 1.9938236391171813,
+      "propaq_terms": 19415436,
+      "monoprop_seconds": null,
+      "monoprop_terms": null,
+      "julia_seconds": 3.462786912918091,
+      "julia_terms": 17107380
+    },
+    {
+      "label": "6x6_steps20",
+      "propaq_expectation_api_seconds": 6.008580612950027,
+      "propaq_terms": 46662112,
+      "monoprop_seconds": null,
+      "monoprop_terms": null,
+      "julia_seconds": 11.693169832229614,
+      "julia_terms": 40461733
+    }
+  ],
+  "qualifications": [
+    "Competitor JSON records do not identify host or CPU.",
+    "Propaq expectation_value API includes input packing and readout; competitor timers enclose propagation only.",
+    "Same cutoff does not yield identical retained terms or energies.",
+    "The main saved Julia results are used; v090_warmfix_verify is a distinct run, 27.949244 s at step20.",
+    "Monoprop archive samples odd steps only, so step18 and20 have no matching record.",
+    "Latest xDSL measurements cover selected Ising cases, not the full suite."
+  ]
+}

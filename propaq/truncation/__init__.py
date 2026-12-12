@@ -15,9 +15,10 @@ from .base import Truncator as Truncator
 
 
 class _RustBackedMeta(type):
-    """Metaclass making ``isinstance()`` also match the bare Rust instance"""
+    """Metaclass making ``isinstance()`` also match the bare Rust instance."""
 
     def __instancecheck__(cls, instance: object) -> bool:
+        # Every class that uses this metaclass defines `_rust_base`. A metaclass cannot declare it.
         return type.__instancecheck__(cls, instance) or isinstance(instance, cls._rust_base)  # type: ignore[attr-defined]
 
 
@@ -34,19 +35,18 @@ class CoefficientTruncator(_RustCoefficientTruncator, metaclass=_RustBackedMeta)
 
 
 class WeightTruncator(_RustWeightTruncator, metaclass=_RustBackedMeta):
-    """Drop whole Pauli/Majorana terms whose operator weight exceeds ``weight``.
+    """Drop operator terms whose basis-defined weight exceeds ``weight``.
     Applies to both propagators.
 
-    A term with weight ``w`` is exponentially unlikely in ``w`` to contribute to
-    the final state, which is why this is a useful truncation criterion for
-    larger circuits.
+    This is a heuristic with no universal error bound. Its effect depends on the
+    observable, circuit, and initial state.
     """
 
     _rust_base = _RustWeightTruncator
 
 
 class TermBudget(_RustTermBudget, metaclass=_RustBackedMeta):
-    """Live-term floor: below ``min_terms`` terms, all other lossy truncators
+    """Set a live-term floor. Below ``min_terms`` terms, all other lossy truncators
     (``WeightTruncator``/``CoefficientTruncator``/``NativeTruncator``) are
     suppressed, keeping propagation exact until the operator has had room to
     grow. ``None`` disables the floor.

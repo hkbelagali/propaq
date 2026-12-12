@@ -1,8 +1,8 @@
 # Truncation
 
 Every non-Clifford rotation can split a term in two, so the term count of a
-back-propagated observable grows exponentially with circuit depth. Two
-mechanisms hold that in check:
+back-propagated observable grows exponentially with circuit depth. Merging and
+truncation help control the term count.
 
 - **Merging** - distinct branches that arrive at the same basis operator have
   their coefficients summed.
@@ -12,8 +12,7 @@ The truncator pipeline is applied after every gate, unless the live term count i
 below a floor set by the user. 
 ## The truncator pipeline
 
-A propagator takes a list of truncators, all of which are applied after each
-gate:
+A propagator applies each truncator after every gate.
 
 ```python
 from propaq.propagators import PauliPropagator
@@ -48,10 +47,10 @@ property, and replaceable with `set_truncation`.
 ```python
 WeightTruncator(weight=12)
 ```
-A term of weight \(w\) is exponentially unlikely
-in \(w\) to contribute to an expectation value against a computational-basis
-state, so cutting the tail of high-weight terms removes a large fraction of the
-work for a small error.
+`WeightTruncator` removes terms above the selected weight and can reduce the
+amount of work. This is a heuristic and gives no universal error bound. The
+effect on the result depends on the observable, circuit, and initial state.
+Compare against a suitable reference when you need an error estimate.
 
 ### Coefficient
 
@@ -62,6 +61,14 @@ CoefficientTruncator(coefficient=1e-6)
 Drops contributions whose magnitude has fallen below the cutoff. Pairs naturally
 with a noise model, which drives coefficients down as depth increases, and so
 lets this truncator do progressively more work deeper into the circuit.
+
+For numerical binary rotations, the emit cutoff applies to newly emitted sine
+branches. If both branches are below the cutoff, both are declined. If one
+branch is admitted, the backend can also retain its below-cutoff partner when
+that partner's key already exists. The source term follows its cosine branch,
+even if its coefficient falls below the cutoff. The backend does not apply a
+global coefficient sweep after this rotation. The initial term sum is filtered
+before propagation. A later reclaim can remove retained low coefficients.
 
 ### Budget
 
@@ -75,7 +82,7 @@ so that we don't truncate too aggressively when it's unnecessary.
 
 ## Choosing a pipeline
 
-A reasonable starting point for a numerical run:
+A reasonable numerical starting point is the following pipeline.
 
 ```python
 truncation = [
@@ -85,20 +92,21 @@ truncation = [
 ]
 ```
 
-Truncations are heuristic, and the right cutoffs must be tailored to your problem. The following strategies help:
+Truncations are heuristic, and the right cutoffs must be tailored to your
+problem. These strategies can help.
 
 1. Enable a [`Logger`](logging.md) and look at `terms_before`/`terms_after` and
    `discarded_coeff_l1` for each truncation event. A large discarded \(L^1\)
-    norm indicates that the truncation is generally aggressive, however note that 
-    the \(L^1\) norm is often a pessimistic estimate of the actual error in the expectation value.
-2. If you need to *quantify* the truncation error rather than just bound it,
+   norm indicates aggressive truncation. The \(L^1\) norm is often a pessimistic
+   estimate of the actual error in the expectation value.
+2. If you need to *quantify* the truncation error rather than only bound it,
    sweep the cutoff and extrapolate to zero. See
    [extrapolation](extrapolation.md).
 
 ## Legacy `TruncationPolicy`
 
 Older code configures truncation with a single
-[`TruncationPolicy`][propaq.truncation.TruncationPolicy] object:
+[`TruncationPolicy`][propaq.truncation.TruncationPolicy] object.
 
 ```python
 from propaq.truncation import TruncationPolicy

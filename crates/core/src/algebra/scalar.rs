@@ -5,6 +5,10 @@ use std::sync::Arc;
 
 use num_complex::Complex64;
 
+/// Symbolic complex scalar, stored as a shared expression tree.
+///
+/// Operations on two constants fold to a constant. Each node keeps an upper
+/// bound on its magnitude.
 #[derive(Clone)]
 pub struct Scalar(Arc<Node>);
 
@@ -54,23 +58,39 @@ impl Drop for Node {
     }
 }
 
+/// One step of a compiled scalar [`Program`].
+///
+/// An operand is the index of an earlier instruction.
 #[derive(Clone, Debug)]
 pub enum Instruction {
+    /// Constant value.
     Constant(Complex64),
+    /// Value of the parameter with this index.
     Parameter(usize),
+    /// Sum of two values.
     Add(usize, usize),
+    /// Product of two values.
     Mul(usize, usize),
+    /// Quotient of two values.
     Div(usize, usize),
+    /// Complex conjugate.
     Conj(usize),
+    /// Sine.
     Sin(usize),
+    /// Cosine.
     Cos(usize),
+    /// Square root of a real value.
     Sqrt(usize),
+    /// Integer power.
     Pow(usize, i64),
 }
 
+/// Straight-line program that evaluates a list of scalars together.
 #[derive(Clone, Debug)]
 pub struct Program {
+    /// Instructions in evaluation order. Shared subexpressions appear once.
     pub instructions: Vec<Instruction>,
+    /// Index of the instruction that gives each requested scalar.
     pub roots: Vec<usize>,
 }
 
@@ -93,6 +113,7 @@ fn power(mut value: Complex64, exponent: i64) -> Complex64 {
 }
 
 impl Scalar {
+    /// Returns the constant scalar `value`.
     pub fn constant(value: Complex64) -> Self {
         Self(Arc::new(Node {
             op: Op::Constant(value),
@@ -101,10 +122,12 @@ impl Scalar {
         }))
     }
 
+    /// Returns the real constant scalar `value`.
     pub fn real(value: f64) -> Self {
         Self::constant(Complex64::new(value, 0.0))
     }
 
+    /// Returns the real parameter with index `index`.
     pub fn parameter(index: usize) -> Self {
         Self(Arc::new(Node {
             op: Op::Parameter(index),
@@ -113,6 +136,7 @@ impl Scalar {
         }))
     }
 
+    /// Returns the value if the scalar is a constant.
     pub fn value(&self) -> Option<Complex64> {
         match self.0.op {
             Op::Constant(value) => Some(value),
@@ -120,6 +144,12 @@ impl Scalar {
         }
     }
 
+    /// Returns the real constant that this scalar holds.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the scalar is not a constant or if its imaginary part is not
+    /// zero.
     pub fn real_value(&self) -> f64 {
         let value = self
             .value()
@@ -128,9 +158,14 @@ impl Scalar {
         value.re
     }
 
+    /// Returns an upper bound on the magnitude for all parameter values.
+    ///
+    /// The bound is infinite for an expression that holds a parameter outside
+    /// a bounded function such as sine or cosine.
     pub fn bound(&self) -> f64 {
         self.0.bound
     }
+    /// Returns true if the scalar is the constant zero.
     pub fn is_zero(&self) -> bool {
         self.value() == Some(Complex64::new(0.0, 0.0))
     }
@@ -146,7 +181,7 @@ impl Scalar {
                     if value.im == 0.0 { 0.0 } else { f64::NAN },
                 ),
                 9 => power(value, exponent),
-                _ => unreachable!(),
+                _ => unreachable!("unary opcodes run from 5 to 9"),
             };
             return Self::constant(result);
         }
@@ -173,34 +208,44 @@ impl Scalar {
             7 => Op::Cos(self),
             8 => Op::Sqrt(self),
             9 => Op::Pow(self, exponent),
-            _ => unreachable!(),
+            _ => unreachable!("unary opcodes run from 5 to 9"),
         };
         Self(Arc::new(Node { op, bound, real }))
     }
 
+    /// Return a symbolic real projection, or its constant value when known.
     pub fn real_part(self) -> Self {
         (self.clone() + self.conj()) * Self::real(0.5)
     }
+    /// Return a symbolic imaginary projection, or its constant value when known.
     pub fn imag_part(self) -> Self {
         (self.clone() - self.conj()) * Self::constant(Complex64::new(0.0, -0.5))
     }
 
+    /// Returns the complex conjugate.
     pub fn conj(self) -> Self {
         self.unary(5, 0)
     }
+    /// Returns the sine.
     pub fn sin(self) -> Self {
         self.unary(6, 0)
     }
+    /// Returns the cosine.
     pub fn cos(self) -> Self {
         self.unary(7, 0)
     }
+    /// Returns the square root. The evaluated value is NaN for a value that
+    /// is not real.
     pub fn sqrt(self) -> Self {
         self.unary(8, 0)
     }
+    /// Returns the integer power `self^exponent`.
     pub fn powi(self, exponent: i64) -> Self {
         self.unary(9, exponent)
     }
 
+    /// Compiles `values` into one program. Shared subexpressions are
+    /// evaluated once.
     pub fn compile(values: &[Self]) -> Program {
         let mut instructions = Vec::new();
         let mut memo = HashMap::new();
@@ -326,35 +371,61 @@ impl std::ops::Div for Scalar {
 }
 
 impl Program {
+    /// Evaluates the program for the parameter values `parameters`.
+    ///
+    /// Returns one value for each root, in root order.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the program reads a parameter index outside
+    /// `parameters`, if an instruction or root index is invalid, or if an
+    /// intermediate value is not finite.
     pub fn evaluate(&self, parameters: &[f64]) -> Result<Vec<Complex64>, String> {
         let mut values: Vec<Complex64> = Vec::with_capacity(self.instructions.len());
         for op in &self.instructions {
+            let at = |index: usize| {
+                values.get(index).copied().ok_or_else(|| {
+                    "scalar instruction must refer to an earlier instruction".to_owned()
+                })
+            };
             let value = match *op {
                 Instruction::Constant(c) => c,
                 Instruction::Parameter(i) => {
                     Complex64::new(*parameters.get(i).ok_or("missing angle parameter")?, 0.0)
                 }
-                Instruction::Add(a, b) => values[a] + values[b],
-                Instruction::Mul(a, b) => values[a] * values[b],
-                Instruction::Div(a, b) => values[a] / values[b],
-                Instruction::Conj(a) => values[a].conj(),
-                Instruction::Sin(a) => values[a].sin(),
-                Instruction::Cos(a) => values[a].cos(),
-                Instruction::Sqrt(a) => Complex64::new(
-                    values[a].re.sqrt(),
-                    if values[a].im == 0.0 { 0.0 } else { f64::NAN },
-                ),
-                Instruction::Pow(a, n) => power(values[a], n),
+                Instruction::Add(a, b) => at(a)? + at(b)?,
+                Instruction::Mul(a, b) => at(a)? * at(b)?,
+                Instruction::Div(a, b) => at(a)? / at(b)?,
+                Instruction::Conj(a) => at(a)?.conj(),
+                Instruction::Sin(a) => at(a)?.sin(),
+                Instruction::Cos(a) => at(a)?.cos(),
+                Instruction::Sqrt(a) => {
+                    let value = at(a)?;
+                    Complex64::new(
+                        value.re.sqrt(),
+                        if value.im == 0.0 { 0.0 } else { f64::NAN },
+                    )
+                }
+                Instruction::Pow(a, n) => power(at(a)?, n),
             };
             if !value.re.is_finite() || !value.im.is_finite() {
                 return Err("non-finite symbolic scalar".into());
             }
             values.push(value);
         }
-        Ok(self.roots.iter().map(|i| values[*i]).collect())
+        self.roots
+            .iter()
+            .map(|index| {
+                values
+                    .get(*index)
+                    .copied()
+                    .ok_or_else(|| "invalid scalar root index".to_owned())
+            })
+            .collect()
     }
 }
 
+/// Expansion of compiled terms with symbolic coefficients.
 pub type Expansion<const W: usize> = super::expansion::Expansion<Scalar, W>;
 pub use super::expansion::{add, adjoint, product, scale, term};
 
@@ -367,6 +438,20 @@ impl std::ops::AddAssign for Scalar {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn malformed_program_indices_return_errors() {
+        let forward = Program {
+            instructions: vec![Instruction::Add(0, 0)],
+            roots: vec![0],
+        };
+        assert!(forward.evaluate(&[]).is_err());
+        let missing_root = Program {
+            instructions: vec![],
+            roots: vec![0],
+        };
+        assert!(missing_root.evaluate(&[]).is_err());
+    }
 
     #[test]
     fn complex_expressions_share_parameters_and_match_arithmetic() {

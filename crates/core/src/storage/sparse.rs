@@ -4,7 +4,7 @@
 //!
 //! [1]: https://github.com/Algorithmiq/monoprop
 //!
-//! Copyright and license from [1]:
+//! Copyright and license from [1].
 //!
 //! Copyright 2026 Algorithmiq
 //!
@@ -19,6 +19,8 @@
 //! WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 //! See the License for the specific language governing permissions and
 //! limitations under the License.
+
+use crate::error::{Error, Result};
 
 /// One set bit of a term key, encoded as `plane * stride * 64 + word * 64 + bit`.
 pub type Position = u32;
@@ -85,23 +87,28 @@ pub struct SparseRows {
 
 impl SparseRows {
     /// Creates an empty store for terms of `stride` words per plane.
-    pub fn new(stride: usize) -> Self {
-        let plane_span = stride
-            .checked_mul(64)
-            .expect("term stride overflows a usize");
-        let span = plane_span
-            .checked_mul(2)
-            .expect("term stride overflows a usize");
-        assert!(
-            span <= MAX_SPAN,
-            "term width ({span} positions) exceeds the sparse position representation"
-        );
-        SparseRows {
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::Value`] if `stride` is so large that the term width
+    /// overflows `usize` or exceeds the sparse position representation.
+    pub fn new(stride: usize) -> Result<Self> {
+        let oversized = || {
+            Error::Value(format!(
+                "term width of {stride} words per plane exceeds the sparse position representation"
+            ))
+        };
+        let plane_span = stride.checked_mul(64).ok_or_else(oversized)?;
+        let span = plane_span.checked_mul(2).ok_or_else(oversized)?;
+        if span > MAX_SPAN {
+            return Err(oversized());
+        }
+        Ok(SparseRows {
             row_offsets: vec![0],
             positions: Vec::new(),
             stride,
             plane_span,
-        }
+        })
     }
 
     /// Number of `u64` words per plane a decoded row occupies.
@@ -162,7 +169,7 @@ impl SparseRows {
         decode_row_into(self.row(i), self.plane_span, out);
     }
 
-    /// Bytes of resident key storage: offsets plus positions, excluding scratch.
+    /// Bytes of resident key storage for offsets and positions, excluding scratch.
     pub fn memory_bytes(&self) -> usize {
         self.row_offsets.capacity() * std::mem::size_of::<usize>()
             + self.positions.capacity() * std::mem::size_of::<Position>()

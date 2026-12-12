@@ -3,11 +3,11 @@
 //! The trait is defined over `BasisString<W>` bitset whose width
 //! `W` is a compile-time constant.
 //!
-//! The Basis<W> trait was adopted from monoprop [1].
+//! The `Basis<W>` trait was adopted from monoprop [1].
 //!
 //! [1]: https://github.com/Algorithmiq/monoprop
 //!
-//! Copyright and license from [1]:
+//! Copyright and license from [1].
 //!
 //! Copyright 2026 Algorithmiq
 //!
@@ -32,7 +32,9 @@ use crate::algebra::strings::BasisString;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 #[repr(u32)]
 pub enum BasisKind {
+    /// Pauli strings.
     Pauli = 0,
+    /// Majorana monomials.
     Majorana = 1,
     /// A basis compiled from Python instance methods. See docs/architecture/compiler.md.
     Custom = 2,
@@ -46,23 +48,40 @@ impl BasisKind {
     }
 }
 
+/// Trait for a basis-specific algebra.
 ///
-/// Trait for a basis-specific algebra
-///
+/// A basis defines the key layout, the weight, the diagonal trace and the
+/// action of a rotation on one term. The engine is generic over this trait.
 pub trait Basis<const W: usize>: Send + Sync + 'static {
+    /// Key bits for each unit.
     const BITS_PER_UNIT: usize;
+    /// Bound on the number of positions that a term of one weight can set.
     const MAX_POSITIONS_PER_WEIGHT: Option<usize> = None;
+    /// True if the basis supports deferred Clifford frames.
     const SUPPORTS_FRAME: bool = Self::Rotation::SUPPORTS_FRAME;
+    /// State bits for each unit in a diagonal state.
     const STATE_BITS_PER_UNIT: usize = 1;
+    /// True if rotations go through [`Basis::action`] and not the rotation
+    /// specialization.
     const HAS_ACTION: bool = !Self::Rotation::ENABLED;
+    /// True if a generator can carry a phase other than one.
     const HAS_GENERATOR_PHASE: bool = false;
+    /// True if [`Basis::symbolic_action`] is defined.
     const HAS_SYMBOLIC_ACTION: bool = false;
+    /// True if [`Basis::noise_action`] is defined.
     const HAS_NOISE_ACTION: bool = false;
 
+    /// Builds the context for a noise action of the given strength.
     fn prepare_noise_action(n_units: usize, strength: f64) -> Self::GenContext {
         Self::prepare_action(&BasisString::zero(), n_units, strength, 0)
     }
 
+    /// Applies the noise action to `_term` and passes each branch to `_emit`.
+    ///
+    /// # Panics
+    ///
+    /// The default implementation always panics. Bases with
+    /// `HAS_NOISE_ACTION` set override it.
     fn noise_action(
         _ctx: &Self::GenContext,
         _term: &BasisString<W>,
@@ -71,10 +90,14 @@ pub trait Basis<const W: usize>: Send + Sync + 'static {
         unreachable!("this basis has no noise action")
     }
 
+    /// Maps a term to the canonical key of its equivalence class.
+    ///
+    /// The default implementation returns the term unchanged.
     fn canonical_key(term: &BasisString<W>, _n_units: usize) -> BasisString<W> {
         *term
     }
 
+    /// Builds the per-gate context of a rotation action.
     fn prepare_action(
         gen: &BasisString<W>,
         _n_units: usize,
@@ -84,6 +107,12 @@ pub trait Basis<const W: usize>: Send + Sync + 'static {
         Self::Rotation::make_gen_context(gen)
     }
 
+    /// Builds the per-gate context of a rotation action with a generator phase.
+    ///
+    /// # Panics
+    ///
+    /// The default implementation panics if `phase` is not one. Bases with
+    /// `HAS_GENERATOR_PHASE` set override it.
     fn prepare_phased_action(
         gen: &BasisString<W>,
         n_units: usize,
@@ -95,10 +124,17 @@ pub trait Basis<const W: usize>: Send + Sync + 'static {
         Self::prepare_action(gen, n_units, theta, n_terms)
     }
 
+    /// A linear fold that selects the terms the action changes, if one exists.
     fn action_fold(_ctx: &Self::GenContext) -> Option<&LinearFold<W>> {
         None
     }
 
+    /// Applies the rotation action to `_term` and passes each branch to `_emit`.
+    ///
+    /// # Panics
+    ///
+    /// The default implementation always panics. Bases with `HAS_ACTION` set
+    /// override it.
     fn action(
         _ctx: &Self::GenContext,
         _term: &BasisString<W>,
@@ -107,6 +143,13 @@ pub trait Basis<const W: usize>: Send + Sync + 'static {
         unreachable!("this basis uses the rotation specialization")
     }
 
+    /// Applies the symbolic rotation action to `_term` and passes each branch
+    /// to `_emit`.
+    ///
+    /// # Panics
+    ///
+    /// The default implementation always panics. Bases with
+    /// `HAS_SYMBOLIC_ACTION` set override it.
     fn symbolic_action(
         _ctx: &Self::GenContext,
         _angle: &crate::algebra::scalar::Scalar,
@@ -116,6 +159,7 @@ pub trait Basis<const W: usize>: Send + Sync + 'static {
         unreachable!("this basis has no symbolic action")
     }
 
+    /// Applies the rotation action to a term that a fold already selected.
     fn selected_action(
         ctx: &Self::GenContext,
         term: &BasisString<W>,
@@ -124,6 +168,7 @@ pub trait Basis<const W: usize>: Send + Sync + 'static {
         Self::action(ctx, term, emit)
     }
 
+    /// The overlap of a term with a state. The default uses [`Basis::trace`].
     fn overlap(term: &BasisString<W>, n_units: usize, state: &[u64]) -> Complex64 {
         Complex64::new(Self::trace(term, n_units, state), 0.0)
     }
@@ -131,9 +176,10 @@ pub trait Basis<const W: usize>: Send + Sync + 'static {
     /// Which algebra this is, for models that read a term's raw words.
     const KIND: BasisKind;
 
-    /// GenContext caches generator information, that way we can compute it once
-    /// and reuse it for every term in storage.
+    /// Generator data that the basis computes once per gate and reuses for
+    /// every term in storage.
     type GenContext: Send + Sync;
+    /// The rotation specialization, or [`NoRotation`] if the basis has none.
     type Rotation: RotationKernel<W, Context = Self::GenContext>;
 
     /// The generator this context was built from.
@@ -148,7 +194,7 @@ pub trait Basis<const W: usize>: Send + Sync + 'static {
     /// with `diag_state` holding one bit per unit.
     fn trace(mono: &BasisString<W>, n_units: usize, diag_state: &[u64]) -> f64;
 
-    // ---- Per-term noise and truncation programs (spec 12.2) ----
+    // Per-term noise and truncation programs.
 
     /// True if the basis defines `noise_key`. The engine then lets a keyed
     /// noise model map each key to a damping factor.
@@ -163,16 +209,20 @@ pub trait Basis<const W: usize>: Send + Sync + 'static {
         0
     }
 
-    /// Zero means: drop this term. Other values keep it.
+    /// Zero means the term is dropped. Other values keep it.
     #[inline]
     fn keep(_mono: &BasisString<W>, _n_units: usize) -> i64 {
         1
     }
 }
 
+/// Rotation specialization of a basis for generators with two branches.
 pub trait RotationKernel<const W: usize>: Send + Sync {
+    /// False for [`NoRotation`], which routes rotations through actions.
     const ENABLED: bool = true;
+    /// True if rotations of this kernel can be deferred into a Clifford frame.
     const SUPPORTS_FRAME: bool = true;
+    /// Per-gate context that the kernel builds from a generator.
     type Context: Send + Sync;
     /// Builds the per-gate context.
     fn make_gen_context(gen: &BasisString<W>) -> Self::Context {
@@ -183,6 +233,7 @@ pub trait RotationKernel<const W: usize>: Send + Sync {
     /// parameter. Since we can't negate the symbolic angle, we fold the
     /// sign into the product phase.
     fn make_signed_gen_context(gen: &BasisString<W>, sign: f64) -> Self::Context;
+    /// Like [`RotationKernel::make_signed_gen_context`], with the unit count.
     fn make_sized_gen_context(gen: &BasisString<W>, sign: f64, _n_units: usize) -> Self::Context {
         Self::make_signed_gen_context(gen, sign)
     }
@@ -199,10 +250,10 @@ pub trait RotationKernel<const W: usize>: Send + Sync {
     fn fold_needs_odd_correction(_ctx: &Self::Context) -> bool {
         false
     }
-    /// The product `G * mono`: its key and its phase factor.
+    /// The product `G * mono` gives its key and phase factor.
     fn product(ctx: &Self::Context, mono: &BasisString<W>) -> (BasisString<W>, Complex64);
-    #[inline]
     /// Sine-branch phase encoding, which need not equal the algebra product.
+    #[inline]
     fn action_product(ctx: &Self::Context, mono: &BasisString<W>) -> (BasisString<W>, Complex64) {
         Self::product(ctx, mono)
     }
@@ -217,6 +268,10 @@ pub trait RotationKernel<const W: usize>: Send + Sync {
     }
 }
 
+/// Placeholder rotation kernel for bases that define a general action.
+///
+/// Every method panics. The engine never calls them because `ENABLED` is
+/// false.
 pub struct NoRotation<C>(std::marker::PhantomData<C>);
 impl<C: Send + Sync, const W: usize> RotationKernel<W> for NoRotation<C> {
     const ENABLED: bool = false;

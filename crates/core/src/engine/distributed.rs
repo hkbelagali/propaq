@@ -4,11 +4,11 @@
 //! workers, and routes them to the appropriate worker after each
 //! rotation.
 //!
-//! While Propaq had a similar partitioning idea before [2], this current version was adopted from monoprop [1].
+//! Propaq had a similar partitioning idea before [2]. The current version was adopted from monoprop [1].
 //!
-//! [1]: https://github.com/Algorithmiq/monoprop
+//! [1]: <https://github.com/Algorithmiq/monoprop>
 //!
-//! Copyright and license from [1]:
+//! Copyright and license from [1].
 //!
 //! Copyright 2026 Algorithmiq
 //!
@@ -24,7 +24,7 @@
 //! See the License for the specific language governing permissions and
 //! limitations under the License.
 //!
-//! [2] https://github.com/hkbelagali/propaq/commit/36e8a779d3ad6e85f6cb46eef6e1abd62ae76661
+//! [2]: <https://github.com/hkbelagali/propaq/commit/36e8a779d3ad6e85f6cb46eef6e1abd62ae76661>
 //!
 
 use num_complex::Complex64;
@@ -36,7 +36,7 @@ use crate::algebra::compiled::{CompiledBasis, RuntimeScalar, ACTION_NOISE, ACTIO
 use crate::algebra::strings::BasisString;
 use crate::algebra::tableau::CliffordTableau;
 use crate::engine::noise_action::NoiseAction;
-use crate::engine::partition::{partition_of, EmitCutoff, Routed, TermSum};
+use crate::engine::partition::{partition_of, ActionGate, EmitCutoff, Outbox, Routed, TermSum};
 use crate::policy::term_kernel::{LayerContext, NoiseKernel};
 use crate::storage::operator_index::{Pos, TermIndexCeilingReached};
 
@@ -48,30 +48,62 @@ const PHASE_ONLY_EPS: f64 = 1e-9;
 const PREFETCH_GROUP: usize = 16;
 
 /// Disjoint mutable access to a slice, one element per broadcast worker.
-struct WorkerSlots<T> {
+///
+/// The lifetime ties the value to the mutable borrow of the slice. The slice
+/// stays exclusively borrowed while any `WorkerSlots` exists.
+struct WorkerSlots<'a, T> {
     ptr: *mut T,
     len: usize,
+    _slice: std::marker::PhantomData<&'a mut [T]>,
 }
 
-// We ensure that no two threads can access the same index.
-unsafe impl<T: Send> Sync for WorkerSlots<T> {}
-unsafe impl<T: Send> Send for WorkerSlots<T> {}
+// SAFETY: `WorkerSlots` only hands out `&mut T` to distinct elements, as
+// required by the contract of `take`. `T: Send` lets those exclusive
+// references move to other threads. Sharing `&WorkerSlots` is then no more
+// permissive than sharing disjoint `&mut T`.
+unsafe impl<T: Send> Sync for WorkerSlots<'_, T> {}
+// SAFETY: the raw pointer is the only field that blocks `Send`. It points into
+// a slice of `T: Send` that stays mutably borrowed for `'a`.
+unsafe impl<T: Send> Send for WorkerSlots<'_, T> {}
 
-impl<T> WorkerSlots<T> {
-    fn new(slice: &mut [T]) -> Self {
+impl<'a, T> WorkerSlots<'a, T> {
+    fn new(slice: &'a mut [T]) -> Self {
         WorkerSlots {
             ptr: slice.as_mut_ptr(),
             len: slice.len(),
+            _slice: std::marker::PhantomData,
         }
     }
 
     /// Exclusive reference to element `index`.
-    #[allow(clippy::mut_from_ref)]
+    ///
+    /// # Panics
+    ///
+    /// Panics if `index` is not below the slice length.
+    ///
+    /// # Safety
+    ///
+    /// No other reference to element `index` may exist while the returned
+    /// reference is live. Callers on different threads must use different
+    /// indices. The returned reference must not outlive the work item that
+    /// took it.
+    #[allow(
+        clippy::mut_from_ref,
+        reason = "callers on different threads take disjoint indices, see the Safety section"
+    )]
     unsafe fn take(&self, index: usize) -> &mut T {
-        debug_assert!(index < self.len);
-        &mut *self.ptr.add(index)
+        assert!(index < self.len, "worker index out of range");
+        // SAFETY: `ptr` and `len` come from one live `&'a mut [T]`, and the
+        // assert above puts `index` inside it. The caller guarantees that no
+        // other reference to this element exists (see `# Safety`).
+        unsafe { &mut *self.ptr.add(index) }
     }
 }
+
+/// Generation context and rescue outboxes that the absorb phase drains claims into.
+///
+/// The slice holds one row of buckets for each partition.
+type DrainTarget<'a, Ctx, C, const W: usize> = (&'a Ctx, &'a mut [Vec<Vec<Routed<C, W>>>]);
 
 /// True when partitions and pool workers correspond one to one.
 fn broadcast_applies(n_partitions: usize) -> bool {
@@ -155,7 +187,11 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
             rescue_outboxes: (0..s)
                 .map(|_| (0..s).map(|_| Vec::new()).collect())
                 .collect(),
-            frame: CliffordTableau::new(n_units),
+            // The basis is not known yet. A runtime descriptor replaces this
+            // identity frame with its exact width before any conjugation.
+            frame: CliffordTableau::with_bits(
+                n_units.saturating_mul(2).min(BasisString::<W>::num_bits()),
+            ),
             defer_cliffords: true,
             scan_seconds: 0.0,
             absorb_seconds: 0.0,
@@ -182,7 +218,11 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
             rescue_outboxes: (0..s)
                 .map(|_| (0..s).map(|_| Vec::new()).collect())
                 .collect(),
-            frame: CliffordTableau::new(n_units),
+            // One-bit bases can have more units than half the storage width.
+            // The runtime descriptor sets their exact frame width later.
+            frame: CliffordTableau::with_bits(
+                n_units.saturating_mul(2).min(BasisString::<W>::num_bits()),
+            ),
             defer_cliffords: true,
             scan_seconds: 0.0,
             absorb_seconds: 0.0,
@@ -196,6 +236,11 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
         }
     }
 
+    /// Install a descriptor and reset the frame to its basis-defined identity.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the descriptor key width exceeds this store's width.
     pub fn set_runtime_basis(
         &mut self,
         basis: Option<std::sync::Arc<CompiledBasis>>,
@@ -210,10 +255,12 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
         }
     }
 
+    /// Returns true if the term sum holds a compiled basis descriptor.
     pub fn has_runtime_basis(&self) -> bool {
         self.runtime_basis.is_some()
     }
 
+    /// Returns the compiled basis descriptor, if the term sum holds one.
     pub fn runtime_basis(&self) -> Option<&std::sync::Arc<CompiledBasis>> {
         self.runtime_basis.as_ref()
     }
@@ -242,6 +289,16 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
         }
     }
 
+    /// Drops the terms above `max_weight` or below `min_coeff` in magnitude,
+    /// with the weight query of the compiled basis.
+    ///
+    /// Returns the number of dropped terms. A term sum without a compiled
+    /// basis drops nothing.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TermIndexCeilingReached`] if a partition cannot rebuild its
+    /// index for the kept terms.
     pub fn reclaim_runtime_bounds<A: Basis<W>>(
         &mut self,
         max_weight: Option<u32>,
@@ -303,7 +360,8 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
             .fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1))
     }
 
-    /// `(cumulative discarded |coeff| sum
+    /// Returns the cumulative sum and the maximum of the discarded
+    /// coefficient magnitudes across all partitions.
     pub fn discard_stats(&self) -> (f64, f64) {
         self.partitions
             .iter()
@@ -317,6 +375,11 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
     }
 
     /// Adds `coeff` to `key`'s term, routing it to the owning partition.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TermIndexCeilingReached`] if a new term does not fit in the
+    /// owning partition.
     pub fn add(&mut self, key: &BasisString<W>, coeff: C) -> Result<(), TermIndexCeilingReached> {
         let owner = partition_of(key, self.partitions.len());
         self.partitions[owner].add(key, coeff)
@@ -334,6 +397,13 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
 
     /// Applies the rotation generated by `gen`, returning the number of new
     /// terms created across all partitions.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`PropagationError`](crate::engine::partition::PropagationError)
+    /// if a compiled numeric action gets no real angle, if a gate produces a
+    /// complex factor for real coefficients, if a batch kernel fails, or if a
+    /// new term does not fit in a partition.
     pub fn apply_rotation<A: Basis<W>>(
         &mut self,
         gen: &BasisString<W>,
@@ -343,6 +413,12 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
         self.apply_phased_rotation::<A>(gen, param, Complex64::new(1.0, 0.0), cutoff)
     }
 
+    /// Apply a rotation with an explicit generator phase.
+    ///
+    /// # Errors
+    ///
+    /// Returns a propagation error for a failed kernel, an invalid coefficient
+    /// representation or a full partition index.
     pub fn apply_phased_rotation<A: Basis<W>>(
         &mut self,
         gen: &BasisString<W>,
@@ -425,17 +501,13 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
 
         let (gen, sign) = self.conjugate_key::<A>(gen, true);
         let ctx = if A::HAS_ACTION {
-            A::prepare_phased_action(
-                &gen,
-                self.n_units,
-                if C::SYMBOLIC_ACTION && A::HAS_SYMBOLIC_ACTION {
-                    0.0
-                } else {
-                    C::real_angle(param).expect("a compiled action needs a numerical angle")
-                },
-                self.len(),
-                phase,
-            )
+            let angle = if C::SYMBOLIC_ACTION && A::HAS_SYMBOLIC_ACTION {
+                0.0
+            } else {
+                C::real_angle(param)
+                    .ok_or(crate::engine::partition::PropagationError::MissingRealAngle)?
+            };
+            A::prepare_phased_action(&gen, self.n_units, angle, self.len(), phase)
         } else {
             A::Rotation::make_sized_gen_context(&gen, sign, self.n_units)
         };
@@ -510,19 +582,54 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
     ) -> Result<usize, crate::engine::partition::PropagationError> {
         let s = self.partitions.len();
 
+        // The compiled fold depends only on the gate, not on the partition.
+        let mut prepared;
+        let cutoff = if action_kind == ACTION_ROTATION && !C::SYMBOLIC_ACTION {
+            if let Some(basis) = cutoff.runtime_basis.as_ref().filter(|basis| {
+                // A direct binary rotation needs its fold even on small stores
+                // so declined branches can avoid the sign call and key read.
+                // The previous threshold amortized one query per partition.
+                // this query is now shared once for the entire gate.
+                (basis.rotation_sign.is_some()
+                    && basis.has_flag(crate::algebra::compiled::FLAG_BINARY_ROTATION)
+                    && phase == Complex64::new(1.0, 0.0)
+                    && cutoff.batch_kernel.is_none())
+                    || self.partitions.iter().any(|p| {
+                        p.len()
+                            >= basis
+                                .bits_per_unit()
+                                .saturating_mul(self.n_units)
+                                .saturating_mul(2)
+                    })
+            }) {
+                let fold = basis
+                    .action_fold(A::generator(ctx))
+                    .map_err(|_| crate::engine::partition::PropagationError::BatchKernelFailure)?;
+                prepared = cutoff.clone();
+                prepared.prepared_fold = Some(fold.map(|f| f.masks[0].words().to_vec()));
+                &prepared
+            } else {
+                cutoff
+            }
+        } else {
+            cutoff
+        };
+
         let mut outboxes = std::mem::take(&mut self.outboxes);
         let scan_busy = &self.scan_busy_nanos;
         let t_scan = std::time::Instant::now();
+        let gate = ActionGate {
+            angle: runtime_angle,
+            phase,
+            kind: action_kind,
+        };
         Self::scan_phase::<A>(
             &mut self.partitions,
             &mut outboxes,
             ctx,
             param,
             cutoff,
-            runtime_angle.as_ref(),
-            phase,
-            action_kind,
-            s,
+            &gate,
             scan_busy,
         );
         self.scan_seconds += t_scan.elapsed().as_secs_f64();
@@ -565,10 +672,25 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
 
         self.rescue_outboxes = rescues;
         self.outboxes = outboxes;
-        if cutoff.batch_kernel.is_some() && self.partitions.iter().any(TermSum::batch_failed) {
+        if (cutoff.batch_kernel.is_some() || cutoff.runtime_basis.is_some())
+            && self.partitions.iter().any(TermSum::batch_failed)
+        {
             return Err(crate::engine::partition::PropagationError::BatchKernelFailure);
         }
-        if A::HAS_ACTION {
+        // These rows already use native rotation emission/claim semantics.
+        // reclaim_action is a no-op unless cosine is exactly zero. Avoid a
+        // third worker-pool synchronization for that no-op on every gate.
+        let direct_binary = !C::SYMBOLIC_ACTION
+            && action_kind == ACTION_ROTATION
+            && phase == Complex64::new(1.0, 0.0)
+            && cutoff.batch_kernel.is_none()
+            && cutoff.runtime_basis.as_ref().is_some_and(|basis| {
+                basis.rotation_sign.is_some()
+                    && basis.has_flag(crate::algebra::compiled::FLAG_BINARY_ROTATION)
+            })
+            && matches!(&gate.angle, Some(RuntimeScalar::Numeric(z))
+                if z.im == 0.0 && z.re.is_finite() && z.re.cos() != 0.0);
+        if A::HAS_ACTION && !direct_binary {
             let t_reclaim = std::time::Instant::now();
             self.partitions
                 .par_iter_mut()
@@ -578,19 +700,16 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
         Ok(added)
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn scan_phase<A: Basis<W>>(
         partitions: &mut [TermSum<C, P, W>],
         outboxes: &mut [Vec<Vec<Routed<C, W>>>],
         ctx: &A::GenContext,
         param: Option<&C::GateParam>,
         cutoff: &EmitCutoff,
-        runtime_angle: Option<&RuntimeScalar>,
-        phase: Complex64,
-        action_kind: u32,
-        s: usize,
+        gate: &ActionGate,
         busy_nanos: &std::sync::atomic::AtomicU64,
     ) {
+        let s = partitions.len();
         let body = |partition: &mut TermSum<C, P, W>, outbox: &mut Vec<Vec<Routed<C, W>>>| {
             let t = std::time::Instant::now();
             for bucket in outbox.iter_mut() {
@@ -601,17 +720,17 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
                     ctx,
                     param,
                     cutoff,
-                    runtime_angle.cloned(),
-                    phase,
-                    action_kind,
-                    s,
-                    outbox,
+                    gate.clone(),
+                    &mut Outbox::new(s, outbox),
                 );
             } else {
-                partition.scan_into::<A>(ctx, param.unwrap(), cutoff, s, outbox);
+                let param = param.expect(
+                    "only noise actions pass no parameter, and they always take the action path",
+                );
+                partition.scan_into::<A>(ctx, param, cutoff, s, outbox);
             }
             busy_nanos.fetch_add(
-                t.elapsed().as_nanos() as u64,
+                u64::try_from(t.elapsed().as_nanos()).unwrap_or(u64::MAX),
                 std::sync::atomic::Ordering::Relaxed,
             );
         };
@@ -620,6 +739,10 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
             let (ps, obs) = (WorkerSlots::new(partitions), WorkerSlots::new(outboxes));
             rayon::broadcast(|worker| {
                 let i = worker.index();
+                // SAFETY: `rayon::broadcast` runs this closure once per pool thread and `i`
+                // is the unique `worker.index()`. No other invocation takes index `i` from
+                // `ps` or `obs`. `take` checks the bound. The mutable borrows behind `ps`
+                // and `obs` last until the broadcast returns.
                 let (partition, outbox) = unsafe { (ps.take(i), obs.take(i)) };
                 body(partition, outbox);
             });
@@ -631,13 +754,12 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
             .for_each(|(p, o)| body(p, o));
     }
 
-    #[allow(clippy::type_complexity)]
     fn absorb_exchange<A: Basis<W>>(
         partitions: &mut [TermSum<C, P, W>],
         outboxes: &[Vec<Vec<Routed<C, W>>>],
         s: usize,
         busy_nanos: &std::sync::atomic::AtomicU64,
-        drain_into: Option<(&A::GenContext, &mut [Vec<Vec<Routed<C, W>>>])>,
+        drain_into: Option<DrainTarget<'_, A::GenContext, C, W>>,
     ) -> Result<usize, TermIndexCeilingReached> {
         let drain = drain_into.map(|(ctx, rows)| (ctx, WorkerSlots::new(rows)));
         let body = |dst: usize,
@@ -660,6 +782,9 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
                 }
             }
             if let Some((ctx, rows)) = &drain {
+                // SAFETY: each call of `body` uses its own `dst`. The broadcast path passes
+                // the unique worker index. The fallback path passes the enumeration index of
+                // one partition. So no other call takes row `dst`. `take` checks the bound.
                 let outbox = unsafe { rows.take(dst) };
                 for bucket in outbox.iter_mut() {
                     bucket.clear();
@@ -667,7 +792,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
                 partition.drain_claims::<A>(ctx, s, outbox);
             }
             busy_nanos.fetch_add(
-                t.elapsed().as_nanos() as u64,
+                u64::try_from(t.elapsed().as_nanos()).unwrap_or(u64::MAX),
                 std::sync::atomic::Ordering::Relaxed,
             );
             Ok(added)
@@ -678,6 +803,10 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
             let counts = rayon::broadcast(|worker| {
                 let dst = worker.index();
 
+                // SAFETY: `rayon::broadcast` runs this closure once per pool thread and
+                // `worker.index()` is unique per thread. No other invocation takes this
+                // index. `take` checks the bound. The mutable borrow behind `ps` lasts until
+                // the broadcast returns.
                 body(dst, unsafe { ps.take(dst) })
             });
             let mut total = 0usize;
@@ -726,7 +855,10 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
         if broadcast_applies(self.partitions.len()) {
             let ps = WorkerSlots::new(&mut self.partitions);
             rayon::broadcast(|worker| {
-                // Sound by the one-invocation-per-worker contract.
+                // SAFETY: `rayon::broadcast` runs this closure once per pool thread and
+                // `worker.index()` is unique per thread. No other invocation takes this
+                // index. `take` checks the bound. The mutable borrow behind `ps` lasts until
+                // the broadcast returns.
                 body(unsafe { ps.take(worker.index()) })
             });
             return;
@@ -752,7 +884,10 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
         if broadcast_applies(self.partitions.len()) {
             let ps = WorkerSlots::new(&mut self.partitions);
             rayon::broadcast(|worker| {
-                // Sound by the one-invocation-per-worker contract.
+                // SAFETY: `rayon::broadcast` runs this closure once per pool thread and
+                // `worker.index()` is unique per thread. No other invocation takes this
+                // index. `take` checks the bound. The mutable borrow behind `ps` lasts until
+                // the broadcast returns.
                 body(unsafe { ps.take(worker.index()) })
             });
             return;
@@ -787,12 +922,19 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
         let body = |partition: &mut TermSum<C, P, W>| partition.with_coeffs_mut(&f);
         if broadcast_applies(self.partitions.len()) {
             let ps = WorkerSlots::new(&mut self.partitions);
-            rayon::broadcast(|worker| body(unsafe { ps.take(worker.index()) }));
+            rayon::broadcast(|worker| {
+                // SAFETY: `rayon::broadcast` runs this closure once per pool thread and
+                // `worker.index()` is unique per thread. No other invocation takes this
+                // index. `take` checks the bound. The mutable borrow behind `ps` lasts until
+                // the broadcast returns.
+                body(unsafe { ps.take(worker.index()) })
+            });
             return;
         }
         self.partitions.par_iter_mut().for_each(body);
     }
 
+    /// Sums `measure` over every live coefficient in all partitions.
     pub fn sum_coeffs(&self, measure: impl Fn(&C) -> u128 + Sync) -> u128 {
         self.partitions
             .par_iter()
@@ -801,6 +943,11 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
     }
 
     /// Drops every term `keep` rejects, returning how many went.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TermIndexCeilingReached`] if a partition cannot rebuild its
+    /// index for the kept terms.
     pub fn retain<A: Basis<W>>(
         &mut self,
         keep: impl Fn(&BasisString<W>, &C) -> bool + Sync,
@@ -809,7 +956,10 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
         if broadcast_applies(self.partitions.len()) {
             let ps = WorkerSlots::new(&mut self.partitions);
             let counts = rayon::broadcast(|worker| {
-                // Sound by the one-invocation-per-worker contract.
+                // SAFETY: `rayon::broadcast` runs this closure once per pool thread and
+                // `worker.index()` is unique per thread. No other invocation takes this
+                // index. `take` checks the bound. The mutable borrow behind `ps` lasts until
+                // the broadcast returns.
                 body(unsafe { ps.take(worker.index()) })
             });
             let mut total = 0usize;
@@ -824,6 +974,13 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
     }
 
     /// Drops every term the cutoff no longer admits, across every partition.
+    ///
+    /// Returns the number of dropped terms.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TermIndexCeilingReached`] if a partition cannot rebuild its
+    /// index for the kept terms.
     pub fn reclaim<A: Basis<W>>(
         &mut self,
         cutoff: &EmitCutoff,
@@ -858,7 +1015,13 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
 
         if broadcast_applies(self.partitions.len()) {
             let ps = WorkerSlots::new(&mut self.partitions);
-            let counts = rayon::broadcast(|worker| body(unsafe { ps.take(worker.index()) }));
+            let counts = rayon::broadcast(|worker| {
+                // SAFETY: `rayon::broadcast` runs this closure once per pool thread and
+                // `worker.index()` is unique per thread. No other invocation takes this
+                // index. `take` checks the bound. The mutable borrow behind `ps` lasts until
+                // the broadcast returns.
+                body(unsafe { ps.take(worker.index()) })
+            });
             let mut total = 0usize;
             for c in counts {
                 total += c?;
@@ -885,14 +1048,17 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
 
     /// Everything the kernel already counted, gathered for the run's log.
     pub fn phase_stats(&self, inline_positions: usize) -> PhaseStats {
+        // `PROPAQ_ENGINE_DEBUG` is a documented diagnostic interface (see
+        // docs/architecture/compiler.md). It writes one JSON line to stderr.
         if std::env::var_os("PROPAQ_ENGINE_DEBUG").is_some() {
             let (folded, unfolded) = self
                 .partitions
                 .iter()
                 .map(TermSum::fold_gate_counts)
                 .fold((0, 0), |(a, b), (c, d)| (a + c, b + d));
+            let claimed: u64 = self.partitions.iter().map(TermSum::claimed_count).sum();
             eprintln!(
-                "{{\"propaq_engine_debug\":{{\"folded_partition_gates\":{folded},\"unfolded_partition_gates\":{unfolded},\"reclaim_action_s\":{:.6}}}}}",
+                "{{\"propaq_engine_debug\":{{\"folded_partition_gates\":{folded},\"unfolded_partition_gates\":{unfolded},\"claimed_rows\":{claimed},\"reclaim_action_s\":{:.6}}}}}",
                 self.reclaim_action_seconds
             );
         }
@@ -968,6 +1134,9 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
             .sum()
     }
 
+    /// Sum complex overlaps with a computational state across all partitions.
+    ///
+    /// Compiled-query failures set the shared runtime failure flag.
     pub fn expectation_complex<A: Basis<W>>(&self, state: &[u64]) -> num_complex::Complex64 {
         if let Some(basis) = self.runtime_basis.as_ref() {
             let result = self

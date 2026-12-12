@@ -1,4 +1,4 @@
-//! Compile test: `define_basis_streamer!` expands for a minimal codec.
+//! Compile test for `define_basis_streamer!` expansion with a minimal codec.
 
 use num_complex::Complex64;
 

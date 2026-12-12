@@ -50,7 +50,7 @@ def make_circuit(name, n, layers):
 
 
 def make_termsum(name, n, terms):
-    """terms: {words: real coeff}."""
+    """Build a term sum. `terms` is a dict that maps words to real coeff."""
     if name == "pauli":
         from propaq.datatypes import PauliTermSum
 
@@ -79,7 +79,7 @@ def make_propagator(name, **kw):
 
 
 def dense_run(name, n, terms, layers, diag=0, gamma=0.0):
-    """Dense reference: (evolved matrix, expectation value in basis state `diag`)."""
+    """Return the dense reference as (evolved matrix, expectation value in basis state `diag`)."""
     basis = BASES[name]
     o = heisenberg(basis, n, assemble(basis, n, terms), layers, gamma)
     return o, expectation(basis, n, o, diag)

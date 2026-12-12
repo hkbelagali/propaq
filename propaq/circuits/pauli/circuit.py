@@ -9,50 +9,26 @@ from propaq.circuits.adapters.gates import PAULI, gate_terms
 from propaq.circuits.pauli.rotations import PauliRotation
 from propaq.datatypes.pauli import PauliString
 
-from .._utils import compound_gate_reversed as _compound_gate_reversed
+from ..abstract import AbstractCircuit
 
 if TYPE_CHECKING:
     import cirq
 
 
-class PauliCircuit:
-    """
-    Class representing a circuit in the Pauli representation.
+class PauliCircuit(AbstractCircuit[PauliRotation]):
+    """Class representing a circuit in the Pauli representation.
 
     The circuit is represented as a list of layers, where each layer is a list of
-    gates that can be applied in parallel.
+    gates that can be applied in parallel. `AbstractCircuit` provides the layers,
+    the flat rotation list, `append` and `inverse`.
     """
-
-    def __init__(
-        self,
-        rotations_or_layers: list[PauliRotation] | list[list[PauliRotation]],
-    ):
-        """
-        Construct a PauliCircuit from a list of rotations or a list of layers of rotations.
-        """
-        if rotations_or_layers and isinstance(rotations_or_layers[0], list):
-            self._layers: list[list[PauliRotation]] = rotations_or_layers
-        else:
-            self._layers = [[r] for r in rotations_or_layers]  # type: ignore[arg-type]
-
-    @property
-    def layers(self) -> list[list[PauliRotation]]:
-        """
-        The layers of the circuit, where each layer is a list of parameterized gates that can be applied in parallel.
-        """
-        return self._layers
-
-    @property
-    def rotations(self) -> list[PauliRotation]:
-        """The flat list of all rotations in the circuit, in the order they are applied."""
-        return [r for layer in self._layers for r in layer]
 
     @classmethod
     def from_generators_and_angles(
         cls,
         generators: list[PauliString],
         angles: list[float],
-    ):
+    ) -> "PauliCircuit":
         """
         Construct a PauliCircuit from lists of generators and angles.
 
@@ -63,6 +39,8 @@ class PauliCircuit:
         Returns:
             A PauliCircuit initialized with the given generators and angles.
         """
+        if len(generators) != len(angles):
+            raise ValueError("generators and angles must have equal length")
         rotations = [PauliRotation(gen, angle) for gen, angle in zip(generators, angles)]
         return cls(rotations)
 
@@ -118,9 +96,7 @@ class PauliCircuit:
             if layer_rots:
                 all_layers.append(layer_rots)
 
-        circ = cls.__new__(cls)
-        circ._layers = all_layers
-        return circ
+        return cls(all_layers)
 
     @classmethod
     def from_cirq(cls, circuit: "cirq.Circuit") -> "PauliCircuit":
@@ -132,7 +108,7 @@ class PauliCircuit:
         decomposed via Cirq's own decomposition protocol into that basis first (see
         `propaq.circuits.adapters.cirq`), which works for arbitrary unitary gates.
 
-        Requires the optional `cirq` dependency: `pip install propaq[cirq]`.
+        Install the optional `cirq` extra with `pip install propaq[cirq]`.
 
         Arguments:
             circuit: A Cirq Circuit to convert. Qubits are indexed by their sorted
@@ -181,13 +157,4 @@ class PauliCircuit:
             if layer_rots:
                 all_layers.append(layer_rots)
 
-        circ = cls.__new__(cls)
-        circ._layers = all_layers
-        return circ
-
-    def inverse(self) -> "PauliCircuit":
-        """Return a new PauliCircuit with reversed order and negated angles (U-dagger)."""
-        reversed_layers = [_compound_gate_reversed(layer) for layer in reversed(self._layers)]
-        circ = PauliCircuit.__new__(PauliCircuit)
-        circ._layers = reversed_layers
-        return circ
+        return cls(all_layers)

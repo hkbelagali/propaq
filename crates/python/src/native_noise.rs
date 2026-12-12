@@ -1,17 +1,18 @@
 //!
-//! Dynamically loaded noise models!
+//! Dynamically loaded noise models.
+//!
 //! Lets a user supply a noise model compiled from C, Rust, or (AOT-compiled)
 //! Julia as a shared library.
 //!
 //! ## ABI contract
 //!
-//! There is one entry point. A plugin declares *what it reads* through
-//! `propaq_noise_depends`, and that declaration is
-//! what picks the engine's evaluation strategy.
+//! The ABI has required version and factor entry points. A plugin can also
+//! declare what it reads through `propaq_noise_depends`. That declaration
+//! selects the engine's evaluation strategy.
 //!
 //! ```c
 //! uint32_t propaq_noise_abi_version(void);                 // required, must equal 1
-//! uint32_t propaq_noise_depends(void);                     // optional; absent => 0
+//! uint32_t propaq_noise_depends(void);                     // optional, absent => 0
 //! void*    propaq_noise_create(const char* config_json);   // optional
 //! void     propaq_noise_destroy(void* ctx);                // required iff create is present
 //!
@@ -27,15 +28,16 @@
 //!                                    double* out, size_t n_terms);          // optional
 //! ```
 //!
-//! `depends` is a bitmask: `PROPAQ_DEPENDS_KEY` (1) if the model reads `words`,
-//! `PROPAQ_DEPENDS_LAYER` (2) if it reads the circuit position. Declaring
+//! `depends` is a bitmask. `PROPAQ_DEPENDS_KEY` (1) means the model reads `words`.
+//! `PROPAQ_DEPENDS_LAYER` (2) means it reads the circuit position. Declaring
 //! nothing means "a function of weight alone", which lets the engine collapse
 //! the model into a table indexed by weight and never call it again. See
 //! [`propaq_core::policy::term_kernel::Depends`].
 //!
-//! `basis_kind` is `0` for Pauli and `1` for Majorana. `words` holds two bits per
-//! unit, interleaved; see [`propaq_core::policy::term_kernel::TermView`] for the layout. In the
-//! batch form the terms are contiguous, `n_words_per_term` words each.
+//! `basis_kind` uses `0` for Pauli, `1` for Majorana, and `2` for a custom basis.
+//! Built-in bases use two interleaved bits per unit. A custom basis uses its
+//! declared key layout, which the plugin must know. In a batch, terms are
+//! contiguous, with `n_words_per_term` words each.
 //!
 //! **`words` is `NULL` for a plugin that did not declare `PROPAQ_DEPENDS_KEY`.**
 //!
@@ -45,30 +47,33 @@
 //! many terms.
 //!
 //! ## Safety contract
-//! Loading and calling a native plugin is unsandboxed arbitrary code
-//! execution. A key-reading plugin's functions are called concurrently from
-//! arbitrary rayon worker threads with a shared `ctx` pointer. The plugin
-//! author is responsible for making `ctx` safe under concurrent read access,
-//! and for never panicking/unwinding/longjmp-ing across the FFI boundary.
-//!
-//!
-use std::ffi::{c_void, CString};
-use std::os::raw::c_char;
+//! Loading and calling a native plugin runs arbitrary code without a sandbox.
+//! Factor callbacks can run concurrently on rayon worker threads with the
+//! same `ctx` pointer. The plugin author must make callback access to `ctx`
+//! safe under concurrent use. The plugin must not panic, unwind, or longjmp
+//! across the FFI boundary.
+//! The shared loading steps and their `unsafe` operations live in
+//! the private `plugin` module.
 
-use libloading::{Library, Symbol};
+use std::ffi::c_void;
+
 use pyo3::prelude::*;
 
-use crate::native_truncator::{basis_kind_from_u32, depends_from_bits};
-use propaq_core::algebra::basis::BasisKind;
-use propaq_core::policy::term_kernel::{Depends, LayerContext, NoiseKernel, TermView};
+use crate::plugin::{
+    basis_kind_from_u32, callback_units, checked_plugin_units, PluginContext, PluginFamily,
+    PluginLibrary,
+};
+use propaq_core::policy::term_kernel::{BatchView, Depends, LayerContext, NoiseKernel, TermView};
 
 /// The only ABI version.
 pub const PROPAQ_NOISE_ABI_VERSION: u32 = 1;
 
-type AbiVersionFn = unsafe extern "C" fn() -> u32;
-type DependsFn = unsafe extern "C" fn() -> u32;
-type CreateFn = unsafe extern "C" fn(*const c_char) -> *mut c_void;
-type DestroyFn = unsafe extern "C" fn(*mut c_void);
+const FAMILY: PluginFamily = PluginFamily {
+    kind: "noise",
+    symbol_prefix: "propaq_noise_",
+    abi_version: PROPAQ_NOISE_ABI_VERSION,
+};
+
 type FactorFn =
     unsafe extern "C" fn(*mut c_void, u32, *const u64, usize, u32, u32, u32, u32) -> f64;
 type FactorBatchFn = unsafe extern "C" fn(
@@ -84,31 +89,35 @@ type FactorBatchFn = unsafe extern "C" fn(
     usize,
 ) -> i32;
 
-/// Wraps the resolved plugin entry points and its `ctx` pointer so they
-/// can cross into a rayon parallel closure.
-#[derive(Clone, Copy)]
-pub struct NativeNoiseHandle {
-    ctx: *mut c_void,
+/// Owns the plugin context and the entry points resolved from its library.
+struct NativeNoiseInner {
+    /// Owns the library, so every function pointer below stays valid while
+    /// this value lives.
+    context: PluginContext,
     /// What the plugin declared it reads.
     depends: Depends,
     factor_fn: FactorFn,
     factor_batch_fn: Option<FactorBatchFn>,
 }
-unsafe impl Send for NativeNoiseHandle {}
-unsafe impl Sync for NativeNoiseHandle {}
+
+/// Keeps native noise callbacks and their plugin owner alive together.
+#[derive(Clone)]
+pub struct NativeNoiseHandle {
+    inner: std::sync::Arc<NativeNoiseInner>,
+}
 
 impl NativeNoiseHandle {
     /// What the plugin declared it reads.
     #[inline]
     pub fn depends(&self) -> Depends {
-        self.depends
+        self.inner.depends
     }
 
-    /// The key pointer to hand the plugin: real only when it declared it reads
+    /// The key pointer passed to the plugin is real only when it declared that it reads
     /// keys, `NULL` otherwise.
     #[inline]
     fn key_ptr(&self, words: &[u64]) -> (*const u64, usize) {
-        if self.depends.key() {
+        if self.inner.depends.key() {
             (words.as_ptr(), words.len())
         } else {
             (std::ptr::null(), 0)
@@ -119,19 +128,23 @@ impl NativeNoiseHandle {
 impl NoiseKernel for NativeNoiseHandle {
     #[inline]
     fn depends(&self) -> Depends {
-        self.depends
+        self.inner.depends
     }
 
     #[inline]
     fn factor(&self, term: TermView<'_>) -> f64 {
         let (words, n_words) = self.key_ptr(term.words);
+        // SAFETY: `factor_fn` was resolved as `FactorFn` from the library that
+        // `inner.context` owns, so the code stays loaded during the call.
+        // `words` is null or points into `term.words`, with `n_words` as its
+        // length. Both outlive the call. The ABI allows concurrent calls.
         unsafe {
-            (self.factor_fn)(
-                self.ctx,
+            (self.inner.factor_fn)(
+                self.inner.context.as_ptr(),
                 term.basis_kind.as_u32(),
                 words,
                 n_words,
-                term.n_units as u32,
+                callback_units(term.n_units),
                 term.weight,
                 term.layer.index,
                 term.layer.total,
@@ -139,32 +152,34 @@ impl NoiseKernel for NativeNoiseHandle {
         }
     }
 
-    fn factor_batch(
-        &self,
-        basis_kind: BasisKind,
-        words: &[u64],
-        stride: usize,
-        weights: &[u32],
-        n_units: usize,
-        layer: LayerContext,
-        out: &mut [f64],
-    ) {
-        let n = weights.len();
-        debug_assert_eq!(words.len(), n * stride);
-        debug_assert_eq!(out.len(), n);
-        if let Some(batch_fn) = self.factor_batch_fn {
-            let (wptr, wstride) = if self.depends.key() {
+    fn factor_batch(&self, batch: &BatchView<'_>, out: &mut [f64]) {
+        let n = batch.len();
+        // `BatchView::new` checked the key buffer length. This check guards
+        // the output pointer below, so it must hold in release builds. It
+        // runs once per batch.
+        assert_eq!(out.len(), n, "batch output length");
+        let (basis_kind, words, stride) = (batch.basis_kind(), batch.words(), batch.stride());
+        let (weights, n_units, layer) = (batch.weights(), batch.n_units(), batch.layer());
+        if let Some(batch_fn) = self.inner.factor_batch_fn {
+            let (wptr, wstride) = if self.inner.depends.key() {
                 (words.as_ptr(), stride)
             } else {
                 (std::ptr::null(), 0)
             };
+            // SAFETY: `batch_fn` was resolved as `FactorBatchFn` from the
+            // library that `inner.context` owns. `BatchView` shows that
+            // `words` holds `n` keys of `stride` words and that `weights`
+            // holds `n` items. The assert above shows that `out` holds `n`
+            // items. When the key pointer is null the stride
+            // passed is zero. The slices outlive the call and `out` is
+            // exclusively borrowed, so the plugin writes only to it.
             let rc = unsafe {
                 batch_fn(
-                    self.ctx,
+                    self.inner.context.as_ptr(),
                     basis_kind.as_u32(),
                     wptr,
                     wstride,
-                    n_units as u32,
+                    callback_units(n_units),
                     weights.as_ptr(),
                     layer.index,
                     layer.total,
@@ -176,34 +191,136 @@ impl NoiseKernel for NativeNoiseHandle {
                 return;
             }
         }
-        for (i, &weight) in weights.iter().enumerate() {
-            out[i] = self.factor(TermView {
-                basis_kind,
-                words: &words[i * stride..(i + 1) * stride],
-                n_units,
-                weight,
-                layer,
-            });
+        // The plugin has no batch entry point or reported a failure, so the
+        // scalar entry point computes every factor.
+        for (i, slot) in out.iter_mut().enumerate() {
+            *slot = self.factor(batch.term(i));
         }
     }
 }
 
-/// Noise model backed by a dynamically loaded native (C/Rust/AOT-Julia)
-/// plugin.
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use propaq_core::algebra::basis::BasisKind;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    static DESTROY_CALLS: AtomicUsize = AtomicUsize::new(0);
+
+    unsafe extern "C" fn test_factor(
+        _ctx: *mut c_void,
+        _basis_kind: u32,
+        _words: *const u64,
+        _n_words: usize,
+        _n_units: u32,
+        _weight: u32,
+        _layer_index: u32,
+        _n_layers: u32,
+    ) -> f64 {
+        2.5
+    }
+
+    unsafe extern "C" fn test_destroy(_ctx: *mut c_void) {
+        DESTROY_CALLS.fetch_add(1, Ordering::SeqCst);
+    }
+
+    #[test]
+    fn cloned_handle_keeps_plugin_loaded_and_destroys_context_once() {
+        let before = DESTROY_CALLS.load(Ordering::SeqCst);
+        let model_handle = NativeNoiseHandle {
+            inner: std::sync::Arc::new(NativeNoiseInner {
+                context: PluginContext::for_test(std::ptr::null_mut(), Some(test_destroy)),
+                depends: Depends::NONE,
+                factor_fn: test_factor,
+                factor_batch_fn: None,
+            }),
+        };
+        let retained_handle = model_handle.clone();
+        drop(model_handle);
+
+        assert_eq!(
+            retained_handle.factor(TermView {
+                basis_kind: BasisKind::Pauli,
+                words: &[],
+                n_units: 1,
+                weight: 1,
+                layer: LayerContext::default(),
+            }),
+            2.5
+        );
+        assert_eq!(DESTROY_CALLS.load(Ordering::SeqCst), before);
+
+        drop(retained_handle);
+        assert_eq!(DESTROY_CALLS.load(Ordering::SeqCst), before + 1);
+    }
+
+    fn scalar_only_handle() -> NativeNoiseHandle {
+        NativeNoiseHandle {
+            inner: std::sync::Arc::new(NativeNoiseInner {
+                context: PluginContext::for_test(std::ptr::null_mut(), None),
+                depends: Depends::NONE,
+                factor_fn: test_factor,
+                factor_batch_fn: None,
+            }),
+        }
+    }
+
+    #[test]
+    fn batch_without_batch_entry_point_uses_the_scalar_entry_point() {
+        let mut out = [0.0; 3];
+        let batch = BatchView::new(
+            BasisKind::Pauli,
+            &[],
+            0,
+            &[1, 2, 3],
+            1,
+            LayerContext::default(),
+        );
+        scalar_only_handle().factor_batch(&batch, &mut out);
+        assert_eq!(out, [2.5; 3]);
+    }
+
+    #[test]
+    #[should_panic(expected = "batch output length")]
+    fn batch_rejects_an_output_buffer_of_the_wrong_length() {
+        let mut out = [0.0; 2];
+        let batch = BatchView::new(
+            BasisKind::Pauli,
+            &[],
+            0,
+            &[1, 2, 3],
+            1,
+            LayerContext::default(),
+        );
+        scalar_only_handle().factor_batch(&batch, &mut out);
+    }
+}
+
+/// Noise model backed by a native plugin library.
+///
+/// The plugin is a shared library built from C, Rust, or AOT-compiled Julia.
+/// Loading it runs its code in this process with no sandbox. Load only
+/// trusted libraries. Propagation can call the plugin from several threads at
+/// the same time.
 ///
 /// Arguments:
-///     path: Filesystem path to the plugin shared library (.so/.dylib/.dll).
-///     config: Optional JSON string passed once to the plugin's
-///             `propaq_noise_create`, if it exports one.
+///     path: Path to the plugin shared library (.so, .dylib, or .dll).
+///     config: Optional JSON string. The constructor passes it once to
+///         `propaq_noise_create`. The plugin ignores it when it does not
+///         export that function.
+///
+/// Raises:
+///     OSError: The library cannot be loaded.
+///     ValueError: The library does not follow the plugin ABI, or `config`
+///         contains a NUL character.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(subclass, module = "propaq._rust_core")]
 pub struct NativeNoiseModel {
     handle: NativeNoiseHandle,
-    destroy_fn: Option<DestroyFn>,
-    _lib: Library,
 }
 
 impl NativeNoiseModel {
+    /// Borrow the plugin handle. Clone it to retain independent ownership.
     pub fn handle(&self) -> &NativeNoiseHandle {
         &self.handle
     }
@@ -215,75 +332,26 @@ impl NativeNoiseModel {
     #[new]
     #[pyo3(signature = (path, config=None))]
     fn new(path: String, config: Option<String>) -> PyResult<Self> {
-        let lib = unsafe { Library::new(&path) }.map_err(|e| {
-            pyo3::exceptions::PyOSError::new_err(format!(
-                "failed to load noise plugin '{path}': {e}"
-            ))
-        })?;
-
-        let abi_version: Symbol<AbiVersionFn> = unsafe { lib.get(b"propaq_noise_abi_version\0") }
-            .map_err(|e| {
-            pyo3::exceptions::PyValueError::new_err(format!(
-                "noise plugin '{path}' does not export propaq_noise_abi_version: {e}"
-            ))
-        })?;
-        let version = unsafe { abi_version() };
-        if version != PROPAQ_NOISE_ABI_VERSION {
-            return Err(pyo3::exceptions::PyValueError::new_err(format!(
-                "noise plugin '{path}' targets ABI version {version}, expected {PROPAQ_NOISE_ABI_VERSION}"
-            )));
-        }
-
-        let depends = match unsafe { lib.get::<DependsFn>(b"propaq_noise_depends\0") } {
-            Ok(f) => depends_from_bits(unsafe { f() }, "noise", &path)?,
-            Err(_) => Depends::NONE,
-        };
-
-        let factor: Symbol<FactorFn> =
-            unsafe { lib.get(b"propaq_noise_factor\0") }.map_err(|e| {
-                pyo3::exceptions::PyValueError::new_err(format!(
-                    "noise plugin '{path}' does not export propaq_noise_factor: {e}"
-                ))
-            })?;
-        let factor_fn = *factor;
-        let factor_batch_fn = unsafe { lib.get::<FactorBatchFn>(b"propaq_noise_factor_batch\0") }
-            .ok()
-            .map(|s| *s);
-
-        let create_fn: Option<Symbol<CreateFn>> = unsafe { lib.get(b"propaq_noise_create\0") }.ok();
-        let destroy_fn: Option<Symbol<DestroyFn>> =
-            unsafe { lib.get(b"propaq_noise_destroy\0") }.ok();
-        if create_fn.is_some() != destroy_fn.is_some() {
-            return Err(pyo3::exceptions::PyValueError::new_err(format!(
-                "noise plugin '{path}' must export both propaq_noise_create and propaq_noise_destroy, or neither"
-            )));
-        }
-
-        let ctx = match &create_fn {
-            Some(create) => {
-                let config_c = match &config {
-                    Some(s) => Some(
-                        CString::new(s.as_str())
-                            .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))?,
-                    ),
-                    None => None,
-                };
-                let config_ptr = config_c.as_ref().map_or(std::ptr::null(), |c| c.as_ptr());
-                unsafe { create(config_ptr) }
-            }
-            None => std::ptr::null_mut(),
-        };
-        let destroy_fn = destroy_fn.map(|s| *s);
-
+        let plugin = PluginLibrary::open(&path, FAMILY)?;
+        plugin.check_abi_version()?;
+        let depends = plugin.depends()?;
+        // SAFETY: The ABI defines `propaq_noise_factor` with the signature of
+        // `FactorFn`. The pointer is stored next to the context that owns the
+        // library, so the library stays loaded while the pointer is in use.
+        let factor_fn = unsafe { plugin.required::<FactorFn>("factor") }?;
+        // SAFETY: The ABI defines `propaq_noise_factor_batch` with the
+        // signature of `FactorBatchFn`. The same ownership argument applies.
+        let factor_batch_fn = unsafe { plugin.optional::<FactorBatchFn>("factor_batch") };
+        let context = plugin.into_context(config.as_deref())?;
         Ok(NativeNoiseModel {
             handle: NativeNoiseHandle {
-                ctx,
-                depends,
-                factor_fn,
-                factor_batch_fn,
+                inner: std::sync::Arc::new(NativeNoiseInner {
+                    context,
+                    depends,
+                    factor_fn,
+                    factor_batch_fn,
+                }),
             },
-            destroy_fn,
-            _lib: lib,
         })
     }
 
@@ -293,26 +361,35 @@ impl NativeNoiseModel {
         PROPAQ_NOISE_ABI_VERSION
     }
 
-    /// The dependency bitmask the plugin declared: 1 = reads the term's key,
-    /// 2 = reads the layer index. 0 means a function of weight alone.
+    /// The dependency bitmask of the plugin.
+    ///
+    /// Bit value 1 means the plugin reads the term key. Bit value 2 means it
+    /// reads the layer index. The value 0 means the factor depends on the
+    /// weight alone.
     #[getter(depends)]
     fn get_depends(&self) -> u32 {
-        self.handle.depends.bits()
+        self.handle.inner.depends.bits()
     }
 
-    /// Delegate to the plugin's `propaq_noise_factor`.
+    /// Call `propaq_noise_factor` of the plugin for one term.
     ///
-    /// Exposed so a plugin can be exercised from Python without running a
-    /// circuit; propagation calls the same entry point directly from the pool.
+    /// Use this method to test a plugin from Python without a circuit.
+    /// Propagation calls the same entry point from the worker pool.
     ///
     /// Arguments:
-    ///     basis_kind: 0 for Pauli, 1 for Majorana.
-    ///     words: The term's raw basis-string words, two bits per unit. Ignored
-    ///         (and passed as NULL) unless the plugin declared it reads keys.
-    ///     n_units: Qubits (Pauli) or modes (Majorana) of the register.
-    ///     weight: The term's weight.
+    ///     basis_kind: 0 for Pauli, 1 for Majorana, and 2 for a custom basis.
+    ///     words: The raw key words in the basis's declared layout.
+    ///         The call passes NULL instead when the plugin does not read keys.
+    ///     n_units: Number of basis units. Each Majorana unit has two Majorana operators.
+    ///     weight: Weight of the term.
     ///     layer_index: Zero-based circuit layer.
-    ///     n_layers: Layers in the circuit.
+    ///     n_layers: Number of layers in the circuit.
+    ///
+    /// Returns:
+    ///     The damping factor that the plugin returns.
+    ///
+    /// Raises:
+    ///     ValueError: `basis_kind` is unknown or `n_units` exceeds the ABI limit.
     #[pyo3(signature = (basis_kind, words, n_units, weight, layer_index=0, n_layers=0))]
     fn factor_term(
         &self,
@@ -323,6 +400,7 @@ impl NativeNoiseModel {
         layer_index: u32,
         n_layers: u32,
     ) -> PyResult<f64> {
+        checked_plugin_units(n_units)?;
         Ok(self.handle.factor(TermView {
             basis_kind: basis_kind_from_u32(basis_kind)?,
             words: &words,
@@ -335,15 +413,7 @@ impl NativeNoiseModel {
     fn __repr__(&self) -> String {
         format!(
             "NativeNoiseModel(<native plugin, depends={}>)",
-            self.handle.depends.bits()
+            self.handle.inner.depends.bits()
         )
-    }
-}
-
-impl Drop for NativeNoiseModel {
-    fn drop(&mut self) {
-        if let Some(destroy) = self.destroy_fn {
-            unsafe { destroy(self.handle.ctx) };
-        }
     }
 }

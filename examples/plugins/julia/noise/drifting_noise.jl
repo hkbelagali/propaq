@@ -1,7 +1,7 @@
 # Example propaq noise plugin, implemented in Julia (AOT-compiled via
-# PackageCompiler.jl into a C-ABI shared library; see the plugins README).
+# PackageCompiler.jl into a C-ABI shared library). See the plugins README.
 #
-# A demonstration of *stateful ctx*: damping grows with the number of calls
+# This plugin demonstrates *stateful ctx*. Damping grows with the number of calls
 # already made through this ctx, rather than staying fixed like
 # UniformNoiseModel.
 #

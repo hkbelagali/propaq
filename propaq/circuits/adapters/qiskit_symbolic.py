@@ -3,26 +3,28 @@ Helpers for qiskit conversion
 """
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Generic, TypeVar
 
 from qiskit.circuit import Parameter
 from qiskit.circuit.parameterexpression import ParameterExpression
 
+ParameterT = TypeVar("ParameterT")
+
 
 @dataclass(frozen=True)
-class ParamSource:
+class ParamSource(Generic[ParameterT]):
     """Describes how one propaq surrogate parameter slot is evaluated.
 
     If `parameter` is not None, the slot's value at evaluate time is
     `scale * value_of(parameter)`. If `parameter` is None, the slot is a fixed
-    constant equal to `scale`, independent of any Qiskit Parameter.
+    constant equal to `scale`, independent of any framework parameter.
 
     Attributes:
-        parameter: The Qiskit Parameter this slot tracks, or None for a fixed constant.
+        parameter: The framework parameter this slot tracks, or None for a fixed constant.
         scale: The affine coefficient applied to `parameter`'s value (or the constant itself).
     """
 
-    parameter: "Parameter | None"
+    parameter: ParameterT | None
     scale: float
 
 
@@ -37,8 +39,9 @@ def affine_components(
             affine (real-linear) in each of its free Parameters.
 
     Returns:
-        (terms, offset): `terms` holds one `(Parameter, slope)` pair per free
-        parameter with nonzero slope; `offset` is the residual constant term.
+        Returns `(terms, offset)`. `terms` holds one `(Parameter, slope)` pair
+        per free parameter with nonzero slope. `offset` is the residual constant
+        term.
 
     Raises:
         ValueError: If `expr` is not affine in one of its free parameters.
@@ -52,7 +55,7 @@ def affine_components(
         grad = expr.gradient(p)
         if isinstance(grad, ParameterExpression) and grad.parameters:
             raise ValueError(
-                f"Gate angle is not affine in parameter '{p.name}'; propaq's surrogate "
+                f"Gate angle is not affine in parameter '{p.name}'. propaq's surrogate "
                 "propagator only supports rotation angles that are affine (real-linear) "
                 "combinations of Parameters."
             )
@@ -75,7 +78,7 @@ class ParamIndexPool:
     def __init__(self) -> None:
         """Start an empty angle-slot table."""
         self._index_of: dict[tuple[Parameter | None, float], int] = {}
-        self.sources: list[ParamSource] = []
+        self.sources: list[ParamSource[Parameter]] = []
 
     def index_for(self, parameter: "Parameter | None", scale: float) -> int:
         """Reuse a slot for an affine angle component."""

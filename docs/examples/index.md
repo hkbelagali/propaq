@@ -14,8 +14,8 @@ notebooks and Python examples serially under the memory guard. Pass individual
 paths to select examples. Logs and executed notebooks are saved in `target/examples`.
 The runner uses one CPU and one Cargo job to keep memory use predictable.
 Plugin notebooks additionally require their C, Rust, or Julia toolchains.
-Julia AOT image generation exceeded the default 1500 MiB guard during validation;
-that notebook remains unverified within this budget. Run cold AOT builds with a
+Julia AOT image generation exceeded the default 1500 MiB guard during validation.
+That notebook remains unverified within this budget. Run cold AOT builds with a
 memory guard sized for an adequately provisioned build node.
 
 <div class="grid cards" markdown>
@@ -24,7 +24,7 @@ memory guard sized for an adequately provisioned build node.
 
     ---
 
-    The basics end to end: build a circuit, choose an observable, propagate,
+    The basics end to end. Build a circuit, choose an observable, propagate,
     read off an expectation value.
 
 -   __[2. Pauli vs Majorana propagation](usage/02_pauli_vs_majorana.ipynb)__
@@ -82,7 +82,7 @@ memory guard sized for an adequately provisioned build node.
     Replace the transpile-based fallback for a gate with a hand-written
     generator decomposition, and let propaq validate it.
 
--   __[10. Hybrid Schrödinger–Heisenberg](usage/10_hybrid_schrodinger_heisenberg.ipynb)__
+-   __[10. Hybrid Schrodinger-Heisenberg](usage/10_hybrid_schrodinger_heisenberg.ipynb)__
 
     ---
 
@@ -93,7 +93,7 @@ memory guard sized for an adequately provisioned build node.
 
     ---
 
-    Define the qudit Weyl–Heisenberg basis with ordinary Python methods, compile
+    Define the qudit Weyl-Heisenberg basis with ordinary Python methods, compile
     its IR to native kernels, and check it against exact dense simulation, a
     closed-form solution, and propaq's own Pauli propagator.
 
@@ -118,7 +118,7 @@ Writing noise models and truncation policies against the
 
     ---
 
-    The Rust counterpart: each plugin is a standalone `cdylib` crate.
+    The Rust counterpart. Each plugin is a standalone `cdylib` crate.
 
 -   __[Julia AOT plugins](plugins/03_julia_aot_plugins.ipynb)__
 

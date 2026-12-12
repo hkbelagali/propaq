@@ -1,6 +1,9 @@
 """Hermitian Majorana monomials in Jordan-Wigner mode order."""
 
-from propaq.basis import Basis
+from __future__ import annotations
+
+from propaq.basis import Basis, Expansion
+from propaq.bits import BitMask
 from propaq.math import cos, sin
 
 from .pauli import Pauli
@@ -14,7 +17,7 @@ class Majorana(Basis):
     clifford_frame = True
     local_matrix = staticmethod(Pauli.local_matrix)
 
-    def tensor_product(self):
+    def tensor_product(self) -> tuple[tuple[int, ...], complex]:
         """Convert the monomial to local Pauli labels and a phase."""
         labels, _ = super().tensor_product()
         output = [0] * len(labels)
@@ -33,15 +36,15 @@ class Majorana(Basis):
         return tuple(output), phase
 
     @property
-    def n_bits(self):
+    def n_bits(self) -> int:
         """Logical width of the term key."""
         return 2 * self.n_units
 
-    def product(self, other):
+    def product(self, other: Majorana) -> Expansion:
         """Multiply Hermitian monomials with fermionic reordering signs."""
         return (1j ** (self._phase_exponent(other) % 4)) * self.with_bits(self.bits ^ other.bits)
 
-    def _phase_exponent(self, other):
+    def _phase_exponent(self, other: Majorana) -> int:
         """Exponent of i in the product phase."""
         result = self.with_bits(self.bits ^ other.bits)
         crossings = (self.bits & other.bits.prefix_parity()).count()
@@ -52,15 +55,15 @@ class Majorana(Basis):
             + 2 * crossings
         )
 
-    def commutes(self, other):
+    def commutes(self, other: Majorana) -> bool:
         """Test fermionic commutation."""
         return (self.bits.count() * other.bits.count() + (self.bits & other.bits).count()) % 2 == 0
 
-    def adjoint(self):
+    def adjoint(self) -> Majorana:
         """Hermitian conjugate."""
         return self
 
-    def weight(self):
+    def weight(self) -> int:
         """Pauli weight of the Jordan-Wigner image."""
         even = self.bits[0::2]
         odd = self.bits[1::2]
@@ -71,7 +74,7 @@ class Majorana(Basis):
             string = ~string
         return (single | (occupied ^ string)).count()
 
-    def overlap(self, state):
+    def overlap(self, state: BitMask) -> complex:
         """Diagonal matrix element in a Fock state."""
         even = self.bits[0::2]
         odd = self.bits[1::2]
@@ -79,9 +82,9 @@ class Majorana(Basis):
             return 0
         paired = even & odd
         empty = (paired & ~state.bits).count()
-        return (-1) ** ((paired.count() >> 1) + empty)
+        return (-1) ** ((paired.count() >> 1) + empty)  # type: ignore[no-any-return]  # typeshed types int ** int as Any
 
-    def conjugate(self, generator, angle):
+    def conjugate(self, generator: Majorana, angle: float) -> Majorana | Expansion:
         """Apply exp(-i angle generator / 2) in the Heisenberg picture."""
         if self.commutes(generator):
             return self

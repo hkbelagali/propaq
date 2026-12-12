@@ -24,9 +24,9 @@ flowchart LR
     B --> C["PauliSurrogatePropagator.build()"]
     O["observable"] --> C
     C -->|"expensive, once"| D["PauliSurrogateModel"]
-    D -->|"cheap, many times"| E1["evaluate(params₁)"]
-    D --> E2["evaluate(params₂)"]
-    D --> E3["evaluate(…)"]
+    D -->|"cheap, many times"| E1["evaluate(params_1)"]
+    D --> E2["evaluate(params_2)"]
+    D --> E3["evaluate(...)"]
     D -->|save / load| F[("model file")]
 ```
 
@@ -57,7 +57,7 @@ print(model.n_terms, "terms /", model.n_monomials, "monomials")
 print(model.evaluate([0.1] * 6))
 ```
 
-[`build`][propaq._rust_core.PauliSurrogatePropagator.build] returns a
+[`build`][propaq.propagators.SurrogatePropagator.build] returns a
 [`PauliSurrogateModel`][propaq.models.PauliSurrogateModel]. The Majorana
 counterpart is [`MajoranaSurrogatePropagator`][propaq.propagators.MajoranaSurrogatePropagator]
 producing a [`MajoranaSurrogateModel`][propaq.models.MajoranaSurrogateModel].
@@ -73,7 +73,7 @@ see the difference.
 [`VariationalSurrogateModel`][propaq.models.VariationalSurrogateModel] wraps a
 compiled model together with the circuit's parameter mapping, so you can
 evaluate it in terms of the Qiskit parameters directly. That makes it usable
-as a cost function without any manual index bookkeeping:
+as a cost function without any manual index bookkeeping.
 
 ```python
 import numpy as np
@@ -101,12 +101,12 @@ circuit is a `dict(zip(...))`.
 ## Truncation in the surrogate
 
 Surrogate builds accept the same truncator pipeline as numerical propagators,
-plus two surrogate-only truncators:
+plus two surrogate-only truncators.
 
 | Truncator | Effect |
 | --- | --- |
 | [`FrequencyTruncator`][propaq.truncation.FrequencyTruncator] | drops paths that have branched more than `frequency` times |
-| [`Simplify`][propaq.truncation.Simplify] | lossless: collapses monomials sharing a canonical path into one |
+| [`Simplify`][propaq.truncation.Simplify] | lossless. Collapses monomials sharing a canonical path into one |
 
 ```python
 from propaq.truncation import CoefficientTruncator, FrequencyTruncator, Simplify
@@ -124,7 +124,7 @@ The two axes to watch are terms and monomials (symbolic coefficients). Frequency
 
 ## Persistence
 
-Compiling is the expensive step, whereas evaluating is comparatively cheap. Save the model and reuse it:
+Compiling is the expensive step, whereas evaluating is comparatively cheap. Save the model and reuse it.
 
 ```python
 model.save("ansatz.surrogate")

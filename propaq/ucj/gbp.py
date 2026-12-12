@@ -9,8 +9,8 @@ spin-balanced orbital rotation and J_mu = 1/2 sum_{uv} j_uv n_u n_v is a Jastrow
 operator on the 2*norb spin orbitals (index u = sigma*norb + p, alpha first).
 
 The last Jastrow layer is handled exactly in the Heisenberg picture
-(arXiv:2607.21337, Lemmas 1-3). The earlier layers are handled in the Schrodinger
-picture: each Jastrow layer is split into Gaussian branches with the exact rule
+(arXiv:2607.21337, Lemmas 1-3). The earlier layers use Schrodinger-picture
+propagation. Each Jastrow layer is split into Gaussian branches by the rule
 
     exp(i t n_u n_v) = exp(i t/4) exp(-i t/4 Z_u) exp(-i t/4 Z_v)
                        [cos(t/4) + i sin(t/4) Z_u Z_v],      Z = 1 - 2n = exp(i pi n).
@@ -25,9 +25,15 @@ every cutoff, and it is exact when no branch is dropped.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 import numpy as np
+from numpy.typing import ArrayLike
+
+if TYPE_CHECKING:
+    import ffsim
 
 __all__ = [
     "DetExpansion",
@@ -48,7 +54,7 @@ __all__ = [
 
 @dataclass(frozen=True)
 class UCJLayer:
-    """One UCJ layer: orbital rotation u (norb x norb) and spin-orbital Jastrow j (2norb x 2norb)."""
+    """One UCJ layer with orbital rotation u and spin-orbital Jastrow j."""
 
     orbital_rotation: np.ndarray
     jastrow: np.ndarray
@@ -75,11 +81,14 @@ class UCJCircuit:
     final_orbital_rotation: np.ndarray | None = None
 
     @classmethod
-    def from_ffsim(cls, op, nelec: tuple[int, int]) -> "UCJCircuit":
-        """Build from an ffsim.UCJOpSpinBalanced (duck-typed, so ffsim is not imported)."""
+    def from_ffsim(cls, op: ffsim.UCJOpSpinBalanced, nelec: tuple[int, int]) -> UCJCircuit:
+        """Build from an ffsim.UCJOpSpinBalanced without importing ffsim.
+
+        Orbital arrays can share memory with `op`. The Jastrow arrays are new.
+        """
         norb = op.norb
         layers = []
-        for (aa, ab), u in zip(op.diag_coulomb_mats, op.orbital_rotations):
+        for (aa, ab), u in zip(op.diag_coulomb_mats, op.orbital_rotations, strict=True):
             # ffsim reads only the upper triangle of the same-spin matrix.
             aa = np.triu(aa) + np.triu(aa, 1).T
             jso = np.block([[aa, ab], [ab.T, aa]]).astype(float)
@@ -116,6 +125,7 @@ class JastrowBranches:
 
     @property
     def l1(self) -> float:
+        """Return the sum of the absolute branch coefficients."""
         return float(np.abs(self.coeffs).sum())
 
 
@@ -175,7 +185,9 @@ def jastrow_branches(
         order = order[:max_branches]
     keys = [keys[i] for i in order]
     coeffs = coeffs[order]
-    masks = np.array([[(k >> b) & 1 for b in range(m)] for k in keys], dtype=bool).reshape(len(keys), m)
+    masks = np.array([[(k >> b) & 1 for b in range(m)] for k in keys], dtype=bool).reshape(
+        len(keys), m
+    )
     return JastrowBranches(scalar, diag, masks, coeffs, dropped, len(t))
 
 
@@ -193,7 +205,8 @@ class DetExpansion:
     orbs_b: np.ndarray  # (M, norb, n_beta)
 
     @classmethod
-    def hartree_fock(cls, norb: int, nelec: tuple[int, int]) -> "DetExpansion":
+    def hartree_fock(cls, norb: int, nelec: tuple[int, int]) -> DetExpansion:
+        """Build the Hartree-Fock determinant for the given electron counts."""
         na, nb = nelec
         eye = np.eye(norb, dtype=complex)
         return cls(np.ones(1, complex), eye[None, :, :na].copy(), eye[None, :, :nb].copy())
@@ -201,7 +214,8 @@ class DetExpansion:
     def __len__(self) -> int:
         return len(self.coeffs)
 
-    def rotate(self, u: np.ndarray) -> "DetExpansion":
+    def rotate(self, u: np.ndarray) -> DetExpansion:
+        """Return a copy with each orbital matrix multiplied by ``u``."""
         return DetExpansion(
             self.coeffs.copy(),
             np.einsum("pq,mqi->mpi", u, self.orbs_a),
@@ -212,15 +226,19 @@ class DetExpansion:
         """S_ab = <a|b> (without coefficients)."""
         sa = np.einsum("api,bpj->abij", self.orbs_a.conj(), self.orbs_a)
         sb = np.einsum("api,bpj->abij", self.orbs_b.conj(), self.orbs_b)
-        return np.linalg.det(sa) * np.linalg.det(sb)
+        overlaps: np.ndarray = np.linalg.det(sa) * np.linalg.det(sb)
+        return overlaps
 
     def norm2(self) -> float:
+        """Return the squared norm of the determinant expansion."""
         s = self.overlap_matrix()
         return float(np.real(self.coeffs.conj() @ s @ self.coeffs))
 
 
 @dataclass
 class LayerStats:
+    """Branch counts and discarded coefficient magnitude for one layer."""
+
     layer: int
     n_in: int
     n_branches: int
@@ -237,7 +255,11 @@ def _apply_jastrow_branches(
     eps: float,
     max_dets: int | None,
 ) -> tuple[DetExpansion, int, float]:
-    """Apply exp(i J) as branches to every determinant; keep |c| > eps (and the max_dets largest)."""
+    """Apply exp(i J) as branches to every determinant.
+
+    Keep coefficients with magnitude above ``eps`` and at most ``max_dets``
+    of the largest determinants.
+    """
     c_new = state.coeffs[:, None] * (br.scalar * br.coeffs)[None, :]  # (M, B)
     mag = np.abs(c_new)
     sel = np.argwhere(mag > eps)
@@ -263,20 +285,27 @@ def propagate_layers(
 ) -> tuple[DetExpansion, list[LayerStats]]:
     """Propagate the Hartree-Fock determinant through layers 1..L-1 (all but the last).
 
-    eps: drop determinants with |coefficient| <= eps after each Jastrow layer.
-    max_dets: keep at most this many determinants per layer (largest |coefficient|).
-    branch_eps / max_branches: truncation of each layer's branch list (default eps).
+    Drop determinants with coefficient magnitude at most `eps` after each Jastrow
+    layer. Keep at most `max_dets` determinants with the largest magnitudes.
+    `branch_eps` and `max_branches` truncate each layer's branch list.
+    The default of `branch_eps` is `eps`.
     """
     state = DetExpansion.hartree_fock(circuit.norb, circuit.nelec)
     stats: list[LayerStats] = []
     for k, layer in enumerate(circuit.layers[:-1]):
         u = layer.orbital_rotation
         state = state.rotate(u.conj().T)
-        br = jastrow_branches(layer.jastrow, eps=eps if branch_eps is None else branch_eps, max_branches=max_branches)
+        br = jastrow_branches(
+            layer.jastrow, eps=eps if branch_eps is None else branch_eps, max_branches=max_branches
+        )
         n_in = len(state)
         state, cand, dropped = _apply_jastrow_branches(state, br, circuit.norb, eps, max_dets)
         state = state.rotate(u)
-        stats.append(LayerStats(k + 1, n_in, len(br.coeffs), br.l1, cand, len(state), dropped + br.dropped_l1))
+        stats.append(
+            LayerStats(
+                k + 1, n_in, len(br.coeffs), br.l1, cand, len(state), dropped + br.dropped_l1
+            )
+        )
     return state, stats
 
 
@@ -285,8 +314,12 @@ def propagate_layers(
 # --------------------------------------------------------------------------------------
 
 
-def _dress(eta: np.ndarray, theta: np.ndarray, ops: list[tuple[bool, np.ndarray]]):
-    """Conjugate a ladder-operator string by exp(i J): exp(-iJ) X exp(iJ) = exp(i a0) X exp(i a.n).
+def _dress(
+    eta: np.ndarray, theta: np.ndarray, ops: list[tuple[bool, np.ndarray]]
+) -> tuple[np.ndarray, np.ndarray]:
+    """Conjugate a ladder-operator string by exp(i J).
+
+    The result is ``exp(-iJ) X exp(iJ) = exp(i a0) X exp(i a.n)``.
 
     Uses exp(-iJ) a^dag_u exp(iJ) = exp(-i L_u) a^dag_u and exp(-iJ) a_u exp(iJ) = a_u exp(i L_u),
     L_u = eta_u + sum_v theta_uv n_v, and moves every diagonal factor to the right with
@@ -311,16 +344,29 @@ def _dress(eta: np.ndarray, theta: np.ndarray, ops: list[tuple[bool, np.ndarray]
 class FinalLayerEvaluator:
     """Matrix elements <A| U_L^dag H U_L |B> for the exact last layer U_L = F u_L exp(iJ_L) u_L^dag.
 
-    h1: (norb, norb) one-body integrals; eri: (norb,)*4 chemist-notation two-body integrals,
+    h1 contains `(norb, norb)` one-body integrals. eri contains `(norb,)*4`
+    chemist-notation two-body integrals.
     H = sum h_pq a^dag_{p s} a_{q s} + 1/2 sum (pq|rs) a^dag_{p s} a^dag_{r t} a_{s t} a_{q s} + ecore.
     """
 
-    def __init__(self, circuit: UCJCircuit, h1, eri, ecore: float = 0.0, tol: float = 1e-14):
+    def __init__(
+        self,
+        circuit: UCJCircuit,
+        h1: ArrayLike,
+        eri: ArrayLike,
+        ecore: float = 0.0,
+        tol: float = 1e-14,
+    ) -> None:
+        """Prepare one-body and two-body matrix terms for the circuit's final layer."""
         n = circuit.norb
         self.norb, self.nelec, self.ecore = n, circuit.nelec, float(ecore)
         last = circuit.layers[-1]
         self.u_last = last.orbital_rotation
-        w = self.u_last if circuit.final_orbital_rotation is None else circuit.final_orbital_rotation @ self.u_last
+        w = (
+            self.u_last
+            if circuit.final_orbital_rotation is None
+            else circuit.final_orbital_rotation @ self.u_last
+        )
         h1r = w.conj().T @ np.asarray(h1) @ w
         g = np.asarray(eri, dtype=complex)
         g = np.einsum("pa,pqrs->aqrs", w.conj(), g, optimize=True)
@@ -329,18 +375,21 @@ class FinalLayerEvaluator:
         g = np.einsum("sd,abcs->abcd", w, g, optimize=True)
         eta, theta = last.eta_theta()
 
-        # one-body terms: a^dag_P a_Q, P, Q same spin
+        # One-body terms use creation and annihilation indices with the same spin.
         p, q = np.nonzero(np.abs(h1r) > tol)
         cs, P1, Q1 = [], [], []
         for s in (0, 1):
-            cs.append(h1r[p, q]); P1.append(p + s * n); Q1.append(q + s * n)
+            cs.append(h1r[p, q])
+            P1.append(p + s * n)
+            Q1.append(q + s * n)
         self.c1 = np.concatenate(cs)
         self.P1, self.Q1 = np.concatenate(P1), np.concatenate(Q1)
         a0, a = _dress(eta, theta, [(True, self.P1), (False, self.Q1)])
         self.c1 = self.c1 * np.exp(1j * a0)
         self.a1 = a
 
-        # two-body terms: 1/2 (pq|rs) a^dag_P a^dag_R a_S a_Q, P,Q spin s; R,S spin t
+        # Two-body terms use one half times (pq|rs) for a^dag_P a^dag_R a_S a_Q.
+        # P and Q have spin s. R and S have spin t.
         p, q, r, s_ = np.nonzero(np.abs(g) > tol)
         coef = 0.5 * g[p, q, r, s_]
         C, P, Q, R, S = [], [], [], [], []
@@ -348,16 +397,22 @@ class FinalLayerEvaluator:
             for sb in (0, 1):
                 Pi, Qi, Ri, Si = p + sa * n, q + sa * n, r + sb * n, s_ + sb * n
                 ok = (Pi != Ri) & (Qi != Si)
-                C.append(coef[ok]); P.append(Pi[ok]); Q.append(Qi[ok]); R.append(Ri[ok]); S.append(Si[ok])
+                C.append(coef[ok])
+                P.append(Pi[ok])
+                Q.append(Qi[ok])
+                R.append(Ri[ok])
+                S.append(Si[ok])
         self.c2 = np.concatenate(C)
         self.P2, self.Q2, self.R2, self.S2 = (np.concatenate(x) for x in (P, Q, R, S))
-        a0, a = _dress(eta, theta, [(True, self.P2), (True, self.R2), (False, self.S2), (False, self.Q2)])
+        a0, a = _dress(
+            eta, theta, [(True, self.P2), (True, self.R2), (False, self.S2), (False, self.Q2)]
+        )
         self.c2 = self.c2 * np.exp(1j * a0)
         self.a2 = a
         self.n_terms = len(self.c1) + len(self.c2)
 
     def prepare(self, state: DetExpansion) -> DetExpansion:
-        """Move determinants into the frame of the last Jastrow: |B'> = u_L^dag |B>."""
+        """Move determinants into the last Jastrow frame using ``|B'> = u_L^dag |B>``."""
         return state.rotate(self.u_last.conj().T)
 
     def _blocks(self, Aa, Ab, Ba, Bb, a):
@@ -371,13 +426,15 @@ class FinalLayerEvaluator:
 
     @staticmethod
     def _upd(S, A, B2, t, p, q):
-        """Rank-one update of the overlap for the Gaussian I + E_pq: A^dag (I + E_pq) B2 = S + conj(A[p]) B2[q]^T."""
+        """Update the overlap for Gaussian ``I + E_pq`` using its rank-one form."""
         return np.einsum("ti,tj->tij", A[p].conj(), B2[t, q])
 
-    def pair(self, Aa, Ab, Ba, Bb) -> tuple[complex, complex, float]:
+    def pair(
+        self, Aa: np.ndarray, Ab: np.ndarray, Ba: np.ndarray, Bb: np.ndarray
+    ) -> tuple[complex, complex, float]:
         """Return (<A|H'|B>, <A|B>, min |det S| over terms) for determinants in the last-layer frame.
 
-        Matrix elements use Gaussian determinant differences, with no matrix inverse:
+        Matrix elements use Gaussian determinant differences, with no matrix inverse.
           1 + a^dag_p a_q = Gamma(I + E_pq), so <a^dag_p a_q> = f(I + E_pq) - f(I),
           a^dag_p a^dag_r a_s a_q = X Y - delta_qr a^dag_p a_s with X = a^dag_p a_q, Y = a^dag_r a_s,
           <X Y> = f((I+E_pq)(I+E_rs)) - f(I+E_pq) - f(I+E_rs) + f(I),
@@ -402,9 +459,10 @@ class FinalLayerEvaluator:
             Sm = S[sg][m] + self._upd(None, A[sg], B2[sg], T[m], p[m], q[m])
             val[m] = np.linalg.det(Sm) * dS[1 - sg][m] - f_i[m]
         e1 = np.sum(self.c1 * val)
-        dmin = float(np.abs(f_i).min())
+        dmin = float(np.min(np.abs(f_i), initial=np.inf))
 
-        # two-body: a^dag_P a^dag_R a_S a_Q, (P,Q) spin s1, (R,S) spin s2
+        # These two-body terms use a^dag_P a^dag_R a_S a_Q.
+        # P and Q have spin s1. R and S have spin s2.
         a = self.a2
         _, B2, S = self._blocks(Aa, Ab, Ba, Bb, a)
         T = np.arange(len(a))
@@ -414,7 +472,7 @@ class FinalLayerEvaluator:
         f_i = dS[0] * dS[1]
         val = np.empty(len(a), complex)
         for sg in (0, 1):
-            # same spin: everything in block sg, other block contributes det
+            # Same-spin terms use block sg. The other block contributes a determinant.
             m = (s1 == sg) & (s2 == sg)
             if m.any():
                 t, pm, qm, rm, sm = T[m], p[m], q[m], r[m], s_[m]
@@ -431,19 +489,23 @@ class FinalLayerEvaluator:
                 fi = f_i[m]
                 val[m] = f_xy - f_x - f_y + fi - dqr[:, 0, 0] * (f_ps - fi)
         for sg in (0, 1):
-            # opposite spins: X in block sg, Y in block 1 - sg; delta_QR = 0
+            # Opposite-spin terms use separate blocks. delta_QR equals zero.
             m = (s1 == sg) & (s2 == 1 - sg)
             if m.any():
                 t = T[m]
                 dx = np.linalg.det(S[sg][m] + self._upd(None, A[sg], B2[sg], t, p[m], q[m]))
-                dy = np.linalg.det(S[1 - sg][m] + self._upd(None, A[1 - sg], B2[1 - sg], t, r[m], s_[m]))
+                dy = np.linalg.det(
+                    S[1 - sg][m] + self._upd(None, A[1 - sg], B2[1 - sg], t, r[m], s_[m])
+                )
                 ds_, do_ = dS[sg][m], dS[1 - sg][m]
                 val[m] = dx * dy - dx * do_ - ds_ * dy + ds_ * do_
         e2 = np.sum(self.c2 * val)
-        dmin = min(dmin, float(np.abs(f_i).min()))
+        dmin = min(dmin, float(np.min(np.abs(f_i), initial=np.inf)))
         return e1 + e2 + self.ecore * s0, s0, dmin
 
-    def matrices(self, state: DetExpansion, progress=None) -> tuple[np.ndarray, np.ndarray, float]:
+    def matrices(
+        self, state: DetExpansion, progress: Callable[[int, int], None] | None = None
+    ) -> tuple[np.ndarray, np.ndarray, float]:
         """Hamiltonian and overlap matrices over the determinants (after the last layer)."""
         st = self.prepare(state)
         m = len(st)
@@ -472,36 +534,45 @@ def _noci_energy(H: np.ndarray, S: np.ndarray, lin_tol: float = 1e-10) -> float:
 
 @dataclass
 class GBPResult:
+    """Energies, state norm, and approximation diagnostics of a GBP run."""
+
     energy: float
     noci_energy: float
     norm2: float
     n_dets: int
-    layer_stats: list = field(default_factory=list)
+    layer_stats: list[LayerStats] = field(default_factory=list)
     min_abs_det: float = np.nan
+    """Smallest term-overlap determinant magnitude, or infinity if none was evaluated."""
 
 
 def gbp_energy(
     circuit: UCJCircuit,
-    h1,
-    eri,
+    h1: ArrayLike,
+    eri: ArrayLike,
     ecore: float = 0.0,
     eps: float = 0.0,
     max_dets: int | None = None,
     branch_eps: float | None = None,
     max_branches: int | None = None,
 ) -> GBPResult:
-    """Energy of the truncated multi-layer UCJ state (Rayleigh quotient), plus its NOCI re-diagonalisation."""
+    """Return the Rayleigh quotient and NOCI energy of the truncated UCJ state.
+
+    Raises:
+        ValueError: If truncation leaves a state with zero or nonfinite norm.
+    """
     state, stats = propagate_layers(circuit, eps, max_dets, branch_eps, max_branches)
     ev = FinalLayerEvaluator(circuit, h1, eri, ecore)
     H, S, dmin = ev.matrices(state)
     c = state.coeffs
     norm2 = float(np.real(c.conj() @ S @ c))
+    if not np.isfinite(norm2) or norm2 <= 0:
+        raise ValueError("the truncated state must have a positive finite norm")
     e = float(np.real(c.conj() @ H @ c) / norm2)
     return GBPResult(e, _noci_energy(H, S), norm2, len(state), stats, dmin)
 
 
 # --------------------------------------------------------------------------------------
-# Variant: branch every layer (no exact last layer)
+# Branch every layer without an exact final layer.
 # --------------------------------------------------------------------------------------
 
 
@@ -521,11 +592,17 @@ def propagate_all_layers(
     for k, layer in enumerate(circuit.layers):
         u = layer.orbital_rotation
         state = state.rotate(u.conj().T)
-        br = jastrow_branches(layer.jastrow, eps=eps if branch_eps is None else branch_eps, max_branches=max_branches)
+        br = jastrow_branches(
+            layer.jastrow, eps=eps if branch_eps is None else branch_eps, max_branches=max_branches
+        )
         n_in = len(state)
         state, cand, dropped = _apply_jastrow_branches(state, br, circuit.norb, eps, max_dets)
         state = state.rotate(u)
-        stats.append(LayerStats(k + 1, n_in, len(br.coeffs), br.l1, cand, len(state), dropped + br.dropped_l1))
+        stats.append(
+            LayerStats(
+                k + 1, n_in, len(br.coeffs), br.l1, cand, len(state), dropped + br.dropped_l1
+            )
+        )
     if circuit.final_orbital_rotation is not None:
         state = state.rotate(circuit.final_orbital_rotation)
     return state, stats
@@ -539,7 +616,7 @@ class DeterminantPairEvaluator:
     nullity <= 2 in total, which covers one- and two-body operators.
     """
 
-    def __init__(self, norb, h1, eri, ecore: float = 0.0):
+    def __init__(self, norb: int, h1: ArrayLike, eri: ArrayLike, ecore: float = 0.0) -> None:
         self.norb = norb
         self.h1 = np.asarray(h1, dtype=complex)
         self.eri = np.asarray(eri, dtype=complex)
@@ -547,10 +624,12 @@ class DeterminantPairEvaluator:
 
     @staticmethod
     def _spin_parts(A, B, tol=1e-10):
-        """Return (det S, rho, [W_k]) for one spin: S = A^dag B = U diag(s) V^dag.
+        """Return ``(det S, rho, [W_k])`` for one spin.
+
+        Here ``S = A^dag B = U diag(s) V^dag``.
 
         rho_qp = <a^dag_p a_q> / <A|B> when nonsingular. With zero singular values we return the
-        co-density pieces needed by the generalised Wick theorem: for each zero singular
+        co-density pieces needed by the generalised Wick theorem. For each zero singular
         value k, W_k = B v_k (u_k^dag A^dag) (rank one), and the reduced overlap det.
         """
         S = A.conj().T @ B
@@ -563,14 +642,16 @@ class DeterminantPairEvaluator:
         red = phase * np.prod(s_nz)  # product of non-zero singular values times phase
         Bv = B @ Vh.conj().T  # (n, ne)
         Au = A @ U  # (n, ne)
-        # M = sum over non-zero k of (B v_k)(A u_k)^dag / s_k ; rho_xy = M[x, y]
+        # Build M from nonzero singular modes. rho_xy is the matrix entry M[x, y].
         inv = np.where(zero, 0.0, 1.0 / s_nz)
         M = (Bv * inv[None, :]) @ Au.conj().T
         W = [np.outer(Bv[:, k], Au[:, k].conj()) for k in np.nonzero(zero)[0]]
         full = red if not zero.any() else 0.0 + 0j
         return full, M, W, red
 
-    def pair(self, Aa, Ab, Ba, Bb) -> tuple[complex, complex]:
+    def pair(
+        self, Aa: np.ndarray, Ab: np.ndarray, Ba: np.ndarray, Bb: np.ndarray
+    ) -> tuple[complex, complex]:
         h1, g = self.h1, self.eri
         pa = self._spin_parts(Aa, Ba)
         pb = self._spin_parts(Ab, Bb)
@@ -584,7 +665,7 @@ class DeterminantPairEvaluator:
         def one(P):  # sum_pq h_pq P[q, p]
             return np.einsum("pq,qp->", h1, P)
 
-        def coul(P, Q):  # 1/2 sum (pq|rs) P[q,p] Q[s,r]
+        def coulomb(P, Q):  # 1/2 sum (pq|rs) P[q,p] Q[s,r]
             return 0.5 * np.einsum("pqrs,qp,sr->", g, P, Q, optimize=True)
 
         def exch(P, Q):  # 1/2 sum (pq|rs) P[s,p] Q[q,r]
@@ -592,24 +673,31 @@ class DeterminantPairEvaluator:
 
         if nz == 0:
             e1 = one(Ma) + one(Mb)
-            e2 = coul(Ma + Mb, Ma + Mb) - exch(Ma, Ma) - exch(Mb, Mb)
+            e2 = coulomb(Ma + Mb, Ma + Mb) - exch(Ma, Ma) - exch(Mb, Mb)
             return red * (e1 + e2) + self.ecore * s0, s0
-        # generalized Wick with zero overlaps: each zero mode must be contracted exactly once
+        # The generalized Wick expansion handles zero overlaps.
+        # Contract each zero mode exactly once.
         Ws = [(0, w) for w in pa[2]] + [(1, w) for w in pb[2]]
         if nz == 1:
             sp, W = Ws[0]
             M_same = Ma if sp == 0 else Mb
             M_other = Mb if sp == 0 else Ma
             e1 = one(W)
-            e2 = coul(W, M_same + M_other) + coul(M_same + M_other, W) - exch(W, M_same) - exch(M_same, W)
+            e2 = (
+                coulomb(W, M_same + M_other)
+                + coulomb(M_same + M_other, W)
+                - exch(W, M_same)
+                - exch(M_same, W)
+            )
             return red * (e1 + e2), s0
         (s1, W1), (s2, W2) = Ws
-        e2 = coul(W1, W2) + coul(W2, W1)
+        e2 = coulomb(W1, W2) + coulomb(W2, W1)
         if s1 == s2:
             e2 -= exch(W1, W2) + exch(W2, W1)
         return red * e2, s0
 
     def matrices(self, state: DetExpansion) -> tuple[np.ndarray, np.ndarray]:
+        """Return Hamiltonian and overlap matrices for the determinant expansion."""
         m = len(state)
         H = np.zeros((m, m), complex)
         S = np.zeros((m, m), complex)

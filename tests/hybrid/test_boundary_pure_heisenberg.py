@@ -1,4 +1,4 @@
-"""circuit2 = identity: hybrid_expectation_value must match plain PauliPropagator.expectation_value."""
+"""With circuit2 = identity, hybrid_expectation_value must match PauliPropagator.expectation_value."""
 
 import numpy as np
 import pytest

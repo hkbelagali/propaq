@@ -1,0 +1,186 @@
+xDSL/LLVM runtime regression investigation
+=========================================
+
+Hardware and method
+-------------------
+The archived Slurm job 22747102 used amr-008 (amd20), 64 CPUs and 450 GiB.
+This investigation uses amr-061, AMD EPYC 7H12, the same amd20 constraint,
+64 CPUs, four requested sockets x sixteen cores, one thread per core and
+450 GiB. The allocation's actual allowed CPUs are recorded in the Slurm logs.
+The dev-amd24-h200 node was used for builds and functional checks only after
+the user clarified that the comparison should use amr hardware.
+
+All variants use the saved Ising circuits, coefficient cutoff 1e-6, 64 workers,
+and one BLAS/OMP thread. LLVM JIT and reference Rust compilation are warmed
+outside timing. Each variant runs in its own process. The original xDSL wheel
+is the immutable fixvenv install corresponding to 926a6ec0. The reference is
+candsrc (3cb39d0d plus the archived stash) with its Python API and freshly built
+amd20 action libraries. The updated source is f0fdd3cb plus this working diff.
+Native library hashes and paths are saved in provenance.json.
+Paired-sample follow-ups also use amd20/amr EPYC 7H12 hardware and 64 CPUs;
+their 96 GiB (intermediate) and 32 GiB (final) allocation caps and exact CPU
+affinities are recorded in the Slurm logs. Physical node memory and CPU type
+are unchanged; the final job peaked at 8,585,116 KiB RSS, below its 32 GiB allocation. They alternate two isolated workers to reduce time-order bias.
+
+profile_gap.py reproduces the original profiler's measurement structure.
+compare.py additionally measures whole _run calls and repeated propagation
+with only one explicitly referenced propagator at a time. The subsequent
+lifetime experiment showed why that alone did not guarantee pool cleanup. Small cases use nine repetitions;
+large cases use three propagation repetitions. Both minimum and median and all
+raw samples are retained. final.sbatch runs the reference and final code in the
+same allocation; its separate whole-run large measurement is one sample and
+is not used for the large runtime comparison. Shared-node scheduling variation
+is visible in the raw samples; small differences should not be overinterpreted.
+
+Implemented fixes
+-----------------
+H1: Cache the traced module, analyses and digest per basis/options. The native
+module adapter receives the initial trace instead of tracing a second time.
+A lightweight signature invalidates the cache on changes to inherited methods,
+class scalar constants and referenced global scalar constants. Invalid options
+are checked before returning a cached module. Per-system-width LLVM programs
+remain separate.
+
+H2/H3: For a proven real binary XOR rotation, LLVM exports a pure scalar
+rotation_sign(source, generator), returning zero when unchanged and +/-1 for
+the sine branch. Rust walks the selected rows once, applies real sin/cos factors
+directly and forms the child by XOR. It no longer builds a second work vector,
+copies keys into batch buffers, decodes two full output branches or applies a
+complex multiply to real rotation factors. The key-policy fast path is selected
+once per partition/gate; custom keep, weight and truncation policies still run
+when configured. Explicit batch_size requests and unrecognized/general actions
+retain the checked batch/arena paths. This optimization derives from the
+algebra proof and also applies to custom bases; it is not a basis-name dispatch.
+
+H4: Claimed branches use XOR and, when needed, the same pure sign function.
+They do not replay the full batch action. PROPAQ_ENGINE_DEBUG now includes
+claimed_rows. The 20-step case has 196,800,022 claimed rows, so the removed
+claim-kernel work is substantial. Emission and declined counts remain identical.
+Compiled failures during the claim drain are checked before returning success.
+
+H5: The compiled fold mask is computed once per gate and shared across partitions.
+The direct path avoids allocating a new Arc<BatchKernel> per partition/gate.
+A further measured fixed cost was a parallel reclaim collective that returned
+immediately for every binary rotation but still synchronized the worker pool.
+The direct path skips this collective when cosine is nonzero. General,
+symbolic, explicitly batched and zero-cosine actions retain their reclaim path.
+The regression test checks zero direct reclaim time and identical claimed-row
+counts/results against the batch path. It accumulates 100 no-op gates to avoid
+rounding a sub-microsecond batch timer down to zero.
+
+Small-partition follow-up: a per-partition fold threshold still prevented the
+early coefficient precheck on small stores. Once the mask is prepared once
+for the gate, every partition can use it without another query. Direct rotations
+now prepare and use the shared fold at every size, matching native row selection.
+Explicit batch and general action fallbacks retain their existing eligibility.
+
+Additional confirmed cause: worker-pool lifetime
+------------------------------------------------
+The per-instance nested Backend class captured the native propagator in its
+method closures. Python's class/MRO cycle retained it after the backend instance
+was deleted. The native worker pool therefore stayed alive until cyclic GC.
+This created unpredictable pool overlap and collection costs in repeated runs.
+The adapter is now a module-level class with instance-owned state; factory
+classes are cached per compiled module. Neither change adds an explicit close
+requirement to the public API.
+
+The resource experiment in owner-lifetime.log disables cyclic GC, constructs
+and deletes five four-thread propagators, then counts /proc/self/task:
+                     before    after deletion    after cyclic GC
+  previous adapter      1             21                1
+  fixed adapter         1              1                1
+Weak-reference regression checks cover both numerical and symbolic adapters.
+This was a real backend lifetime bug, not just an A/B harness artifact. The
+final alternating harness additionally pauses the inactive worker process so
+intentionally retained pools cannot compete within the same 64-CPU allocation.
+
+Measurements and final validation
+---------------------------------
+Final isolated measurements are recorded in paired_summary.json/.txt and the
+associated Slurm job logs. summary.json records the earlier sequential trial;
+intermediate paired jobs retain their raw samples separately.
+The initial amr profile, before the last no-op-collective fix, showed:
+  original xDSL constructor: 53-70 ms; cached constructor: 1.9-2.7 ms.
+  20-step Pauli: original 7.383 s, reference 6.377 s, intermediate 6.584 s.
+  20-step Majorana: original 9.597 s, reference 9.361 s, intermediate 8.900 s.
+These are minima of three large runs in job 22749085, before the final fix.
+The intermediate and original xDSL visits match exactly. Reference visits differ
+by about 0.04% because of early per-partition fold thresholds. Emitted branches,
+declined branches and final retained terms match exactly: 699,362,243 emitted,
+1,477,069,536 declined and 46,662,112 final terms at 20 steps. Pauli and Majorana
+expectations agree with their respective reference values exactly in this run.
+
+A targeted amd20 microbenchmark compared BMI2 bit compaction and the portable
+shift implementation: 8.947 and 8.944 ns/row respectively in one representative
+Pauli batch. No CPU-specific bit-compaction policy change was justified.
+
+The final compiler run passed 350 tests with 7 skips, covering the new cache,
+owner-lifetime checks and
+scalar rotation tests, phased/symbolic actions, noise, policies and frames.
+The final collective-specific checks and final build results are included in
+the final validation logs. Rust core tests pass 135 unit + 2 term-identity +
+4 z2-loop + 5 z4-Weyl tests (146 total). Workspace all-features/all-targets
+checking passes. Core all-target Clippy passes with the two pre-existing Rust
+1.100 lint categories chunks_exact_to_as_chunks and function_casts_as_integer
+allowed. Ruff, formatting and diff checks are recorded alongside these logs.
+
+One historical file, tests/compiler/test_generic_scaling.py, still imports the
+removed Rust source generator and cannot collect on the xDSL backend. It was
+excluded from the compiler runs. The pre-existing default-rotation persistence
+test was updated from ModuleOp.digest to stable_digest, the xDSL inspection API.
+
+Final isolated matched run: job 22752942, amr-194
+------------------------------------------------
+AMD EPYC 7H12; 64 CPUs (64-127, one physical socket); 32 GiB cap.
+Reference and final samples alternate within this same allocation; the inactive
+worker is paused. JIT/build warmup is excluded. Numbers below are minima; all
+samples and medians are in paired_summary.json.
+
+End-to-end _run, including conversion and constructor (milliseconds):
+basis      case           reference      fixed
+Pauli     3x3_steps10        41.147     33.545
+Pauli     6x6_steps1         26.085     19.132
+Pauli     6x6_steps5         89.724     84.791
+Majorana  3x3_steps10        32.714     29.564
+Majorana  6x6_steps1         16.960     10.982
+Majorana  6x6_steps5         46.936     45.659
+
+Large propagation only (seconds):
+basis      case           reference      fixed
+Pauli     6x6_steps18      1.928211   1.993824
+Pauli     6x6_steps20      5.691898   6.008581
+Majorana  6x6_steps18      2.699519   2.707560
+Majorana  6x6_steps20      7.850090   7.954777
+
+20-step approximate busy thread-nanoseconds per visited/emitted row:
+basis      phase            reference       fixed
+Pauli     scan/visited         60.729     61.317
+Pauli     absorb/emitted      229.743    229.337
+Majorana  scan/visited         85.049     89.497
+Majorana  absorb/emitted      293.431    290.708
+
+All compared results have equal final term counts and exactly equal energies.
+At 20 steps, visited rows also match exactly: 1,979,631,757 in both bases.
+Emitted/declined/final counts are 699,362,243 / 1,477,069,536 / 46,662,112.
+The former scan/absorb excess per row is largely removed; the remaining
+large-case overhead is about 0.3-5.6% by minimum runtime (0.7-5.7% by median).
+
+Remaining limitation: propagation-only small cases still have overhead. In
+this isolated run, minima range from 13% to 35% slower than the reference,
+roughly 0.8-13 ms in absolute terms. End-to-end small cases are faster because
+the constructor/tracing cost and delayed resource cleanup have been removed.
+These results establish a substantial regression fix, not zero overhead for
+every dynamic-runtime call. To close the residual gap, time Python _inputs/lower_circuit, native
+parse_layers and the prepared engine run separately on the short cases. Then
+measure cached gate metadata and a generator-prepared scalar sign context,
+retaining the exact row/branch-count checks as acceptance criteria. These are
+follow-up measurements, not unmeasured speedup claims. No numerical or
+truncation mismatch is hidden.
+
+Validation: final Python compiler run 350 passed, 7 skipped; Rust 146 passed.
+Workspace all-features/all-targets check, formatting, Ruff and core Clippy
+passed (the two pre-existing Rust 1.100 lint categories noted above are allowed).
+Final wheel matches the tested native binary and Python adapter source.
+The legacy Rust-codegen test file exclusion noted above remains.
+
+No results from this run establish scaling beyond the saved 18-/20-step cases.

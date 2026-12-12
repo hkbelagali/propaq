@@ -18,7 +18,7 @@ use std::collections::HashMap;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyTuple};
 
-/// Exponential damping noise: each term of weight w is scaled by \(\exp(-\gamma w)\), where \(w\) is the term's Pauli weight.
+/// Exponential damping noise scales each term of weight `w` by \(\exp(-\gamma w)\). Here `w` is the term's Pauli weight.
 ///
 /// Arguments:
 ///     damping: Damping rate \(\gamma\).
@@ -26,6 +26,7 @@ use pyo3::types::{PyDict, PyTuple};
 #[pyclass(subclass, module = "propaq._rust_core")]
 #[derive(Clone)]
 pub struct UniformNoiseModel {
+    /// Rate used in the weight-dependent exponential damping factor.
     #[pyo3(get, set)]
     pub damping: f64,
 }
@@ -42,15 +43,18 @@ impl UniformNoiseModel {
         UniformNoiseModel { damping }
     }
 
-    /// Return \(\exp(-\gamma w)\): the multiplicative factor applied to a term's coefficient.
+    /// Return the factor \(\exp(-\gamma w)\) applied to a term's coefficient.
     ///
     /// Arguments:
     ///     term_weight: Pauli weight of the term.
-    ///     active_modes: Unused for uniform noise; present for API compatibility.
+    ///     active_modes: Unused for uniform noise. Present for API compatibility.
     // `active_modes` is unused by uniform damping but is part of the documented
     // noise-model interface, and pyo3 exposes the parameter name to Python, so
     // renaming it would break `damping_factor(w, active_modes=0)`.
-    #[allow(unused_variables)]
+    #[allow(
+        unused_variables,
+        reason = "active_modes is part of the Python noise-model signature and renaming it breaks keyword callers"
+    )]
     fn damping_factor(&self, term_weight: u32, active_modes: u32) -> f64 {
         (-self.damping * term_weight as f64).exp()
     }
@@ -115,6 +119,7 @@ pub use propaq_core::policy::noise::{KeyTable, KeyedFactors};
 #[derive(Clone)]
 pub struct KeyedNoiseModel {
     entries: Vec<(i64, Vec<f64>)>,
+    /// Factor for a noise key absent from the explicit mapping.
     #[pyo3(get)]
     pub default: f64,
 }
@@ -141,7 +146,7 @@ impl KeyedNoiseModel {
         Self::from_dict(factors, default)
     }
 
-    /// The factors as a dict: key to a list with one factor per layer entry.
+    /// Return the factors as a dict from each key to one factor per layer.
     #[getter]
     fn factors(&self) -> HashMap<i64, Vec<f64>> {
         self.entries.iter().cloned().collect()
@@ -163,11 +168,12 @@ impl KeyedNoiseModel {
 }
 
 impl KeyedNoiseModel {
+    /// Copy the sorted key-to-layer-factor mapping.
     pub fn entries(&self) -> Vec<(i64, Vec<f64>)> {
         self.entries.clone()
     }
 
-    /// Reads `{key: factor or [factor per layer]}`.
+    /// Read `{key: factor or [factor per layer]}`.
     pub fn from_dict(factors: &Bound<'_, PyDict>, default: f64) -> PyResult<Self> {
         let mut entries = Vec::with_capacity(factors.len());
         for (k, v) in factors.iter() {
@@ -177,11 +183,14 @@ impl KeyedNoiseModel {
         Ok(KeyedNoiseModel { entries, default })
     }
 
+    /// Resolve factors for a layer, repeating each key's last factor as needed.
     pub fn table_for(&self, layer: usize) -> KeyTable {
-        KeyedFactors {
-            entries: self.entries.clone(),
-            default: self.default,
-        }
-        .table_for(layer)
+        self.resolved().table_for(layer)
+    }
+
+    /// Copy the factors into the engine's validated representation.
+    pub fn resolved(&self) -> KeyedFactors {
+        KeyedFactors::try_new(self.entries.clone(), self.default)
+            .expect("from_dict sorts unique dictionary keys and rejects empty factor lists")
     }
 }

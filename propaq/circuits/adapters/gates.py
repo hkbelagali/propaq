@@ -96,6 +96,12 @@ def _unit_pauli_term(
     return gen, float(coeff.real)
 
 
+def _unit_term(rep: _Rep, label: str) -> tuple[Any, float]:
+    """Return the cached unit term of `label` in the term sum class of `rep`."""
+    # The term sum classes are hashable. Mypy cannot see this for the native base classes.
+    return _unit_pauli_term(rep.termsum_cls, label)  # type: ignore[arg-type]
+
+
 def pauli_rotation_generator(rep: _Rep, label: str) -> tuple[Any, float]:
     """
     Build the (generator, unit coefficient) pair for an n-qubit Pauli label, for
@@ -103,8 +109,8 @@ def pauli_rotation_generator(rep: _Rep, label: str) -> tuple[Any, float]:
     Works for both the Pauli and Majorana representations.
 
     Arguments:
-        rep: The representation to build the generator in; should be the `rep`
-            argument `terms_fn` itself was called with.
+        rep: The representation to build the generator in. This should be the
+            `rep` argument passed to `terms_fn`.
         label: An n-qubit Pauli label, e.g. `"XIZ"`.
 
     Returns:
@@ -112,7 +118,7 @@ def pauli_rotation_generator(rep: _Rep, label: str) -> tuple[Any, float]:
         `rep.termsum_cls` and `unit_coefficient` is its coefficient for a unit
         rotation angle.
     """
-    return _unit_pauli_term(rep.termsum_cls, label)  # type: ignore[arg-type]
+    return _unit_term(rep, label)
 
 
 def _single_pauli_terms(
@@ -122,7 +128,7 @@ def _single_pauli_terms(
     n_qubits = rep.qubits_in_width(width)
     label = ["I"] * n_qubits
     label[n_qubits - 1 - qubit] = axis
-    gen, unit_coeff = _unit_pauli_term(rep.termsum_cls, "".join(label))  # type: ignore[arg-type]
+    gen, unit_coeff = _unit_term(rep, "".join(label))
     return [(gen, angle * unit_coeff)]
 
 
@@ -134,7 +140,7 @@ def _two_pauli_terms(
     label = ["I"] * n_qubits
     label[n_qubits - 1 - i] = axis_i
     label[n_qubits - 1 - j] = axis_j
-    gen, unit_coeff = _unit_pauli_term(rep.termsum_cls, "".join(label))  # type: ignore[arg-type]
+    gen, unit_coeff = _unit_term(rep, "".join(label))
     return [(gen, angle * unit_coeff)]
 
 
@@ -156,9 +162,16 @@ _decompose_cache: dict[tuple, list[tuple[Instruction, list[int]]]] = {}
 def _decompose(instr: Instruction) -> list[tuple[Instruction, list[int]]]:
     """Transpile a single instruction into FALLBACK_BASIS, returning (sub_instr, local_qubits)."""
     key = None
+    cached = None
     try:
-        key = (instr.name, instr.num_qubits, tuple(instr.params))
-        cached = _decompose_cache.get(key)
+        # Custom instructions can share a name and parameters but have different
+        # definitions. Only standard gate classes have a cacheable identity here.
+        gate_class = instr.base_class
+        if not instr.mutable and gate_class.__module__.startswith(
+            "qiskit.circuit.library.standard_gates."
+        ):
+            key = (gate_class, instr.name, instr.num_qubits, tuple(instr.params))
+            cached = _decompose_cache.get(key)
     except TypeError:
         key = None
         cached = None
@@ -175,7 +188,7 @@ def _decompose(instr: Instruction) -> list[tuple[Instruction, list[int]]]:
     ]
     warnings.warn(
         f"propaq: gate {instr.name!r} is not natively supported and was decomposed into "
-        f"{len(ops)} native rotation(s) via Qiskit transpilation; this can be expensive to "
+        f"{len(ops)} native rotation(s) via Qiskit transpilation. This can be expensive to "
         "repeat inside a hot loop or a surrogate build.",
         GateDecompositionWarning,
         stacklevel=5,

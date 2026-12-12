@@ -5,9 +5,11 @@
 //!
 //! [1]: https://github.com/Algorithmiq/monoprop
 //!
-//! Based on <https://github.com/Algorithmiq/monoprop/blob/main/cpp/monoprop/detail/operator/InvertedIndex.h> [2].
+//! Based on monoprop's inverted-index implementation [2].
 //!
-//! Copyright and license from [1-2]:
+//! [2]: <https://github.com/Algorithmiq/monoprop/blob/main/cpp/monoprop/detail/operator/InvertedIndex.h>
+//!
+//! Copyright and license from [1] and [2].
 //!
 //! Copyright 2026 Algorithmiq
 //!
@@ -311,7 +313,7 @@ impl InvertedIndex {
         }
     }
 
-    /// Allocated containers; coefficients and the operator store are separate.
+    /// Allocated containers. Coefficients and the operator store are separate.
     pub fn memory_bytes(&self) -> usize {
         self.columns.capacity() * std::mem::size_of::<Column>()
             + self.row_parity.capacity() * 8

@@ -1,6 +1,6 @@
 """UniformNoiseModel against a dense reference.
 
-Convention, found by experiment on v0.1.8 and fixed here (exact to 1e-9):
+The convention was found by experiment on v0.1.8 and is fixed here (exact to 1e-9).
 
 * The propagator walks the layers last to first.
 * Before it conjugates a layer, it multiplies every term by exp(-gamma * w).
@@ -60,7 +60,7 @@ def test_uniform_noise_vs_dense(name):
 
 @pytest.mark.parametrize("name", ["pauli", "majorana"])
 def test_noise_without_gates_damps_once_per_layer(name):
-    """Exact hand check: one layer, one damping of the observable."""
+    """Check by hand. One layer gives one damping of the observable."""
     from propaq.noise import UniformNoiseModel
 
     n, gamma = 3, 0.2

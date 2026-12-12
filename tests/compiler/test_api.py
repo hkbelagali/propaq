@@ -120,15 +120,17 @@ def test_compiler_errors_name_the_method_and_line(basis, message):
         basis.ir()
 
 
-def test_complex_overlaps_use_both_coefficient_components():
+@pytest.mark.parametrize("n_units", [1, 64, 65])
+def test_complex_overlaps_use_both_coefficient_components(n_units):
     prop = Propagator(basis=Imaginary, n_threads=1, pin_threads=False)
-    observable = -1j * Imaginary(1, n_units=1)
+    key = 1 << (n_units - 1)
+    observable = -1j * Imaginary(key, n_units=n_units)
     assert prop.expectation_value(observable, Circuit([])).expectation_value == pytest.approx(1)
     assert prop.expectation_value(
-        observable, Circuit([]), initial_state=1
+        observable, Circuit([]), initial_state=key
     ).expectation_value == pytest.approx(-1)
     with pytest.raises(ValueError, match="real expectation"):
-        prop.expectation_value(Imaginary(1, n_units=1), Circuit([]))
+        prop.expectation_value(Imaginary(key, n_units=n_units), Circuit([]))
 
 
 def test_loaded_module_is_reused_without_rebuilding(monkeypatch):

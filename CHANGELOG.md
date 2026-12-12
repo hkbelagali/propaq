@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Basis classes enforce all six required term operations. Generator and angle
+  factories reject lists with different lengths.
+- Cache traced xDSL modules across propagator construction and share fold masks
+  across partitions. Proven binary rotations use a scalar LLVM sign entry point
+  with direct Rust coefficient updates and XOR routing, including claim drains.
+- Release compiled propagator worker pools promptly instead of retaining them
+  in per-instance Python class cycles until cyclic garbage collection.
 - CPU-selected BMI2 mask packing and portable fallbacks in LLVM kernels.
 - LLVM batch actions using structured IR generation, with the existing Rust
   storage, indexing, routing, and truncation engine.
@@ -50,21 +57,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   across key widths, circuit sizes, and worker counts, validating expectations
   and live term counts before reporting timings.
 - Generic actions support float64, float32, and complex128 coefficient storage.
-  Pauli and Majorana default to float64 and promote complex observables;
+  Pauli and Majorana default to float64 and promote complex observables.
   real storage rejects imaginary inputs and action coefficients.
 - Compiled actions cache generator and angle values per gate, with shape and
-  integer-bound checks before hoisting. Proven affine unchanged predicates use
-  the backend's inverted index and skip their guard in selected term kernels.
+  integer-bound checks before hoisting. Proven binary rotation folds use the
+  inverted index. General actions retain full row scans.
 - Word-level mask slicing and interleaving, with portable and BMI2 paths.
-- Instance-method algebra compiler: typed control-flow IR, streaming emission
-  lowering, and cached LLVM kernels for `product`, `adjoint`, `weight`,
+- Instance-method algebra compiler. It uses typed control-flow IR and streaming
+  emission lowering, with cached LLVM kernels for `product`, `adjoint`, `weight`,
   `overlap`, and `conjugate`, with optional `keep` and `noise_key` methods.
 - `propaq.bits.BitMask` preserves logical width and supports cross-word shifts,
   slices, parity scans, interleaving, and submask iteration. Sized masks infer
-  `n_units`; integer masks require it as a keyword-only argument.
+  `n_units`. Integer masks require it as a keyword-only argument.
 - `propaq.bases.Pauli`, `Majorana`, and `Dirac` use the instance-method API.
   Dirac includes canonical expansion-valued multiplication and interacting
-  gate actions from arXiv:2611.32902.
+  gate actions from `arXiv:2611.32902`.
 - `Circuit`, `Rotation`, `Expansion`, and a basis-independent `Propagator`
   connect the new API to backend storage, routing, noise damping, truncation,
   logging, term persistence, and streaming.
@@ -79,19 +86,38 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   with aggregate RSS monitoring and bounded Cargo parallelism.
 - Hypothesis in the development extra so the existing property tests run
   after installing development dependencies.
-- `hybrid_expectation_value(..., basis=module)`: hybrid MPS contraction for any
+- `hybrid_expectation_value(..., basis=module)`. Hybrid MPS contraction works for any
   basis with per-unit local matrices (`LocalTable`).
-- Term file format v2: versioned header, basis id, complex coefficients.
+- Term file format v2. It uses a versioned header, basis id, and complex coefficients.
   Legacy files are still read.
+
+### Fixed
+- LLVM integer true division, boolean arithmetic and mask-to-integer overflow
+  now preserve the public numerical contracts.
+- Native term containers reject mixed system sizes before changing a populated
+  sum. Real Pauli and Majorana term-sum factories reject imaginary coefficients.
+- Mutable Qiskit instructions with the same name keep separate decompositions.
+- Compiled owners participate in Python garbage collection. Native policy reuse
+  retains the supplied plugin context.
+- Term files and saved surrogate models validate their dimensions and references.
+  File writers and gate loggers propagate final flush failures.
+- Hybrid and UCJ expectations reject zero or nonfinite normalization. Empty
+  Hamiltonian contribution groups are valid in UCJ evaluation.
+- Generic one-bit bases can initialize partition frames at machine-word boundaries.
+- Rotation references use independent pair algebra and preserve the current
+  branch-admission cutoff policy. Archived golden data is retained.
+- Existing Rust exports and storage inspection helpers retain their visibility.
+  The review in `docs/architecture/compliance.md` records the remaining
+  Rust construction and ownership migrations.
 
 ### Changed
 - Basis compilation now lowers verified xDSL to LLVM and uses the shared runtime
   descriptor without generating per-basis Rust source. Numerical actions retain
-  fixed-kernel fast paths; all symbolic actions use the general scalar tape.
+  fixed-kernel fast paths. All symbolic actions use the general scalar tape.
 - Replaced the custom algebra tree and JSON compiler artifacts with verified
   xDSL SSA modules, typed operations, native attributes, and readable assembly.
   Numerical and symbolic kernels share the xDSL frontend and analysis passes.
-- Verified xDSL modules compile in memory; LLVM programs are reused by basis,
+- Verified xDSL modules compile in memory. LLVM programs are reused by basis,
   system size, and target fingerprint.
 - Raised the minimum Python version to 3.11 and pinned xDSL 0.79.0.
 - The guarded example runner limits allocator arenas and global library thread
@@ -99,12 +125,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Plugin notebooks isolate build outputs, respect Cargo target directories, and
   stage Julia AOT builds with bounded compilation settings.
 - Julia AOT image generation remains unverified within the default 1500 MiB
-  development guard; numerical propagation and the C/Rust plugin examples pass.
+  development guard. Numerical propagation and the C/Rust plugin examples pass.
 - Notebook comparisons now assert persistence, streaming, batch evaluation,
   representation agreement, and dense-reference results. Tutorial workloads use
   smaller worker pools and a bounded molecular comparison.
 - Organized Python circuits, backend conversion, and propagators into their
-  owning packages; grouped framework adapters, compiler passes, and code generation.
+  owning packages. Framework adapters, compiler passes, and code generation use grouped packages.
 - Consolidated compiled runtime exports, term exports, and rotation definitions,
   removing the redundant wrapper modules and updating examples and imports.
 - Reorganized the Rust workspace into `core`, `bases`, `surrogate`, `hybrid`,
@@ -114,7 +140,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Consolidated native and JIT streamers, surrogate bindings, circuit lowering,
   execution configuration, expansion operations, and phase-event logging.
 - Replaced flattened core exports with algebra, engine, storage, policy, and IO
-  namespaces; compiled bases use the shared Python boundary crate.
+  namespaces. Compiled bases use the shared Python boundary crate.
 - Separated optional binary rotation and Clifford capabilities from general
   basis actions, retaining static dispatch and independent Weyl references.
 - Python fallback propagation uses live-term floors for initial and noise
@@ -131,8 +157,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   virtual-memory ceiling to 4 GiB at that budget, retaining stricter limits.
 - Renamed the algebra crate to `propaq-bases`, removing the historical tracer
   crate name from native wrappers.
-- General expansion accumulation promotes to indexed merging for larger expansions;
-  final symbolic readout compilation shares scalar subexpressions automatically.
+- General expansion accumulation promotes to indexed merging for larger
+  expansions. Final symbolic readout compilation shares scalar subexpressions
+  automatically.
 - Noise-only and native-plugin updates respect standard cutoff policies, including
   live-term floors after merging duplicate initial terms.
 - Initial observable truncation respects the live-term floor. Storage sizing
@@ -145,7 +172,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Pauli and Majorana wrappers and surrogate propagators use the same compiled
   Python basis definitions and shared runtime as custom bases.
 - Numerical, symbolic, and tableau compilation variants share term-file
-  identities; built-in identities recognize the new IR hashes.
+  identities. Built-in identities recognize the new IR hashes.
 - Cached gate masks with proven widths store their words and reconstruct their
   metadata from the gate layout, allowing redundant width checks to disappear.
 - Pauli and Majorana actions emit real rotation signs from the integer exponent
@@ -167,7 +194,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The top-level `Basis` now represents an immutable operator term with ordinary
   instance methods.
 - Compiled-action expectations combine complex overlaps with complex coefficients
-  before returning a real result; non-negligible imaginary results raise an error.
+  before returning a real result. Non-negligible imaginary results raise an error.
 - `NOTICE` lists the current monoprop-derived source files.
 - Dead code removed. `TermBasis` in `propaq-core` now holds storage only
   (word planes, stride, weight of a row). The algebra methods that only tests
@@ -176,7 +203,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   trace_with_diag_state}` and the unused `hashbrown` dependency.
 - `PauliString.commutes_with`, `@` and `trace_with_diag_state` (and the
   `MajoranaMonomial` twins) call the traced programs. Results are unchanged.
-- Native storage codecs live in `propaq_python::builtin`; compiled algebra types
+- Native storage codecs live in `propaq_python::builtin`. Compiled algebra types
   live in `propaq_bases::pauli::Pauli` and `propaq_bases::majorana::Majorana`.
 - `PauliPropagator` and `MajoranaPropagator` run the traced programs. The
   hand-written `PauliAlgebra` and `MajoranaAlgebra` are removed. The Python API
@@ -185,14 +212,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   is removed).
 
 ### Removed
-- Mixed `propaq.runtime` and top-level surrogate implementation modules; public
+- Mixed `propaq.runtime` and top-level surrogate implementation modules. Public
   circuits and propagators now live in their respective packages.
 - Separate Pauli/Majorana binding crates, unused layout converters and absorption
   wrappers, obsolete sparse-row mutation machinery, and character-table propagation.
 - Unused storage constructors that assumed two key bits per unit or two key
   positions per unit of weight. Storage uses declared layouts and proven bounds.
 - Prototype `propaq.tracer` DSL, its surrogate adapter, and its separate Rust Z4
-  implementation. Custom bases use the instance-method compiler; file, wheel,
+  implementation. Custom bases use the instance-method compiler. File, wheel,
   dense algebra, propagation, surrogate, and hybrid checks exercise that API.
 
 ## [0.1.5] - 2026-09-08
@@ -210,7 +237,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `PropagationResult` (Rust) can now be constructed directly from Python.
 
 ### Changed
-- The qudit Weyl–Heisenberg custom-basis notebook now uses the new 
+- The qudit Weyl-Heisenberg custom-basis notebook now uses the new
   abstract interface.
 
 ## [0.1.4] - 2026-09-01
@@ -265,8 +292,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 - Arbitrary Qiskit gate support in `PauliCircuit.from_qiskit`, `MajoranaCircuit.from_qiskit`, `SurrogatePauliCircuit.from_qiskit`, and `SurrogateMajoranaCircuit.from_qiskit`. Gates outside the native rotation basis (`xx_plus_yy`, `p`, `rz`, `rx`, `ry`, `cp`, `x`, `swap`) are now decomposed via Qiskit's transpiler into that basis instead of raising, via a new shared dispatch module `propaq/circuits/_gates.py`. Emits a `UserWarning` naming the gate and the resulting rotation count, since decomposition cost varies a lot by gate.
 - `rx`/`ry` added to the native rotation basis, closing the basis under Qiskit's standard ZXZ Euler decomposition and letting the transpiler-based fallback reach essentially any 1- or 2-qubit gate, and multi-qubit `UnitaryGate`s, without it.
-- Random-Qiskit-gate test coverage: `tests/circuits/test_arbitrary_gates.py`, `tests/propagator/test_loschmidt_random_gates.py`, and random-arbitrary-gate coverage added to `tests/circuits/test_surrogate_from_qiskit.py`.
-- Optional Cirq support, mirroring the Qiskit architecture: `from_cirq` on `PauliCircuit`, `MajoranaCircuit`, `SurrogatePauliCircuit`, and `SurrogateMajoranaCircuit`, gated behind a new `cirq` extra (`pip install propaq[cirq]`).
+- Random-Qiskit-gate test coverage now includes `tests/circuits/test_arbitrary_gates.py`, `tests/propagator/test_loschmidt_random_gates.py`, and random-arbitrary-gate coverage in `tests/circuits/test_surrogate_from_qiskit.py`.
+- Optional Cirq support mirrors the Qiskit architecture. It adds `from_cirq` to `PauliCircuit`, `MajoranaCircuit`, `SurrogatePauliCircuit`, and `SurrogateMajoranaCircuit`. Install the `cirq` extra with `pip install propaq[cirq]`.
 - Persistent, open-addressed hash table for merging
 - Hybrid Schrodinger-Heisenberg simulation of expectation values via `hybrid_expectation_value`.
 - Custom gate registry for user-defined gates, with internal validation against native decomposition.
@@ -277,7 +304,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 - Add hydrogen chain benchmarks and remove old stale benchmarks.
-- `.github/workflows/benchmarks.yml`: the ASV (Python) benchmark job now runs unconditionally on every PR push, instead of only when the PR is labeled `benchmark`. The Criterion (Rust) job now also runs automatically on every push to `main` (post-merge tracking), in addition to its existing PR label.
+- `.github/workflows/benchmarks.yml` runs the ASV Python benchmark job on every PR push, instead of only when the PR is labeled `benchmark`. The Criterion Rust job also runs on every push to `main` for post-merge tracking, as well as when its existing PR label is set.
 
 ## [0.1.1] - 2026-06-29
 
@@ -293,7 +320,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 - BMI2 PEXT optimization for `compress_to_qubits` in `MajoranaMonomial`, we can use `_pext_u64` via runtime CPU feature detection, extracting qubit bits from mode bitsets in ~2 instructions per 64-qubit word instead of a scalar bit-loop. Falls back to the scalar path on non-BMI2 hardware. 
 - Replaced XOR-fold `partition_key` with FxHash in `MajoranaMonomial` and `PauliString`. The XOR-fold produced high collision rates for large workloads, permanently pinning terms to the same partition regardless of thread count.
-- Parallelized `initialize_from` in `AbstractPropagator`: a sequential pass buckets each term by its owner partition, then each Rayon worker fills its own `FxHashMap` in parallel. Each worker first touches its own map, which helps for NUMA locality.
+- Parallelized `initialize_from` in `AbstractPropagator`. A sequential pass buckets each term by its owner partition, then each Rayon worker fills its own `FxHashMap` in parallel. Each worker first touches its own map, which helps with NUMA locality.
 
 ## [0.1.0] - 2026-06-26
 

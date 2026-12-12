@@ -1,14 +1,23 @@
 """Prove conservative storage and weight bounds from xDSL."""
 
+from xdsl.dialects.builtin import ModuleOp
 from xdsl.ir import OpResult
 
-from propaq.compiler.dialects import INT, bits_per_unit, functions, literal, opcode, operands
+from propaq.compiler.dialects import (
+    INT,
+    bits_per_unit,
+    function_name,
+    functions,
+    literal,
+    opcode,
+    operands,
+)
 from propaq.compiler.passes.analysis import _expand
 
 
-def positions_per_weight(algebra):
+def positions_per_weight(algebra: ModuleOp) -> int | None:
     """Return a proven position/weight ratio, or leave storage adaptive."""
-    definitions = {fn.sym_name.data: fn for fn in functions(algebra)}
+    definitions = {function_name(fn): fn for fn in functions(algebra)}
     weight = definitions["weight"]
     block = weight.body.block
     returns = [op for op in block.ops if op.name == "propaq.return"]
@@ -45,9 +54,9 @@ def positions_per_weight(algebra):
     return 2 if projections == {0, 1} else None
 
 
-def weight_bounded_by_units(algebra):
+def weight_bounded_by_units(algebra: ModuleOp) -> bool:
     """Prove that every weight result is in ``0..=n_units``."""
-    definitions = {fn.sym_name.data: fn for fn in functions(algebra)}
+    definitions = {function_name(fn): fn for fn in functions(algebra)}
     function = definitions.get("weight")
     if function is None:
         return False

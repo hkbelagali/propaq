@@ -1,0 +1,2751 @@
+{
+  "date": "2026-12-12",
+  "scope": "Python, Rust, C, Julia and Slurm source files plus TOML and root build and CI configuration. Archived results, notebooks and generated build products are separate artifacts.",
+  "interpretation": "Each entry records the review or validation method. It is not a line-by-line or formal controlled-language certification. Optional toolchains and dependencies retain the limits stated in the compliance report.",
+  "files": [
+    {
+      "path": ".github/workflows/benchmarks.yml",
+      "sha256": "4edddc47667a86003a661201b47c856873d41f805d4b2bb574d71a4a17b07fd1",
+      "lines": 55,
+      "method": "configuration_review",
+      "notes": "Reviewed configured checks, dependencies and build or documentation roles. ASV build requirements match package requirements. Full CI and MkDocs execution remain environment-limited."
+    },
+    {
+      "path": ".github/workflows/docs.yml",
+      "sha256": "835a1d5254cc7bcb5e44dec1dc251d3e3a0a272a2ce0298ba2aea3f9fb893553",
+      "lines": 95,
+      "method": "configuration_review",
+      "notes": "Reviewed configured checks, dependencies and build or documentation roles. ASV build requirements match package requirements. Full CI and MkDocs execution remain environment-limited."
+    },
+    {
+      "path": ".github/workflows/workflow.yml",
+      "sha256": "b00f0800159e7301e58b2e0bd95fc9723ba5b3d1a59491ebdaff9a92f21ba2bc",
+      "lines": 145,
+      "method": "configuration_review",
+      "notes": "Reviewed configured checks, dependencies and build or documentation roles. ASV build requirements match package requirements. Full CI and MkDocs execution remain environment-limited."
+    },
+    {
+      "path": ".pre-commit-config.yaml",
+      "sha256": "6312bd5b0ddb0fd358e1593eb461828b95f197cef8f92a9ed9073c7ff9a06ece",
+      "lines": 29,
+      "method": "configuration_review",
+      "notes": "Reviewed configured checks, dependencies and build or documentation roles. ASV build requirements match package requirements. Full CI and MkDocs execution remain environment-limited."
+    },
+    {
+      "path": "Cargo.toml",
+      "sha256": "4d82fd12f6211edae37272970fecd5a8a15c6310d2906c7b862882b88503a24f",
+      "lines": 20,
+      "method": "configuration_validation",
+      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
+    },
+    {
+      "path": "asv.conf.json",
+      "sha256": "aad265ff27a17f85835be47b2cda8c5bb26f5c5e74b495fe33ca002ce79e0b18",
+      "lines": 17,
+      "method": "configuration_review",
+      "notes": "Reviewed configured checks, dependencies and build or documentation roles. ASV build requirements match package requirements. Full CI and MkDocs execution remain environment-limited."
+    },
+    {
+      "path": "benchmarks/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": 0,
+      "method": "implementation_review",
+      "notes": "Reviewed workload construction, timing boundaries, result checks and import side effects. Explicit-file Ruff and Python syntax checks cover the operational CLI. No fresh benchmark measurements are claimed."
+    },
+    {
+      "path": "benchmarks/bench_llvm.py",
+      "sha256": "0232d0b7bfa8076110779d7bf47b40e947fe07977016ee67378a3969e180dc7a",
+      "lines": 242,
+      "method": "implementation_review",
+      "notes": "Reviewed workload construction, timing boundaries, result checks and import side effects. Explicit-file Ruff and Python syntax checks cover the operational CLI. No fresh benchmark measurements are claimed."
+    },
+    {
+      "path": "benchmarks/bench_ucj.py",
+      "sha256": "513037deba884f8de76e552c50e97bc1ba375a6a4ce6c771c6dc378b5ce1e39e",
+      "lines": 135,
+      "method": "implementation_review",
+      "notes": "Reviewed workload construction, timing boundaries, result checks and import side effects. Explicit-file Ruff and Python syntax checks cover the operational CLI. No fresh benchmark measurements are claimed."
+    },
+    {
+      "path": "benchmarks/core_timing.py",
+      "sha256": "b5f356fb106d51246ff9412ecc7133d59cde6fa0f7ff5c08cf95011ac61244fd",
+      "lines": 77,
+      "method": "implementation_review",
+      "notes": "Reviewed workload construction, timing boundaries, result checks and import side effects. Explicit-file Ruff and Python syntax checks cover the operational CLI. No fresh benchmark measurements are claimed."
+    },
+    {
+      "path": "benchmarks/xdsl_gap/compare.py",
+      "sha256": "843a9a270c2fafcc0683d52e2052c1a98d435dd80b6503cb34331862fcb9c0fb",
+      "lines": 101,
+      "method": "implementation_review",
+      "notes": "Reviewed workload construction, timing boundaries, result checks and import side effects. Explicit-file Ruff and Python syntax checks cover the operational CLI. No fresh benchmark measurements are claimed."
+    },
+    {
+      "path": "benchmarks/xdsl_gap/confirm.sbatch",
+      "sha256": "71e777151af871a66b0620b7aeaf21d2b652c3bfa9299115208ea01fc526c042",
+      "lines": 35,
+      "method": "operational_review",
+      "notes": "Reviewed allocation, environment setup and launch commands. Bash syntax checks pass. No Slurm job was submitted."
+    },
+    {
+      "path": "benchmarks/xdsl_gap/final.sbatch",
+      "sha256": "de47d1ee87217b29ebb60a0382b68d63130e69a83d35e8fdcfaa6cbe61e029cc",
+      "lines": 37,
+      "method": "operational_review",
+      "notes": "Reviewed allocation, environment setup and launch commands. Bash syntax checks pass. No Slurm job was submitted."
+    },
+    {
+      "path": "benchmarks/xdsl_gap/micro_bitplanes.py",
+      "sha256": "1cd8cf7bdaee232927d7515ae54ea6ac69e1be921604f4034627a958e32a4fdd",
+      "lines": 66,
+      "method": "implementation_review",
+      "notes": "Reviewed workload construction, timing boundaries, result checks and import side effects. Explicit-file Ruff and Python syntax checks cover the operational CLI. No fresh benchmark measurements are claimed."
+    },
+    {
+      "path": "benchmarks/xdsl_gap/paired.py",
+      "sha256": "3c439b531f26cf7b9efaf4d84f6a728579ba23c2c823a5e59f9a0563823cb566",
+      "lines": 195,
+      "method": "implementation_review",
+      "notes": "Reviewed workload construction, timing boundaries, result checks and import side effects. Explicit-file Ruff and Python syntax checks cover the operational CLI. No fresh benchmark measurements are claimed."
+    },
+    {
+      "path": "benchmarks/xdsl_gap/paired.sbatch",
+      "sha256": "464aeacbfb0accd52e3d608b76357df5751ae1753b5ddafc36c68d142be84221",
+      "lines": 33,
+      "method": "operational_review",
+      "notes": "Reviewed allocation, environment setup and launch commands. Bash syntax checks pass. No Slurm job was submitted."
+    },
+    {
+      "path": "benchmarks/xdsl_gap/profile_gap.py",
+      "sha256": "3bcb7a0362ad9f8ae2a3a856afa17cc103f6d1dcb2ce4467959357c966936a94",
+      "lines": 138,
+      "method": "implementation_review",
+      "notes": "Reviewed workload construction, timing boundaries, result checks and import side effects. Explicit-file Ruff and Python syntax checks cover the operational CLI. No fresh benchmark measurements are claimed."
+    },
+    {
+      "path": "benchmarks/xdsl_gap/run.sbatch",
+      "sha256": "0c20d878ef7c2ff77475566d1c63d00a11eb7c30d03c13d8bfb9ba70b3ef199e",
+      "lines": 40,
+      "method": "operational_review",
+      "notes": "Reviewed allocation, environment setup and launch commands. Bash syntax checks pass. No Slurm job was submitted."
+    },
+    {
+      "path": "benchmarks/xdsl_gap/summarize.py",
+      "sha256": "2bc0ec1025250955f01f45f9f212644388fcec8665f320cb64364767f8fb0889",
+      "lines": 54,
+      "method": "implementation_review",
+      "notes": "Reviewed workload construction, timing boundaries, result checks and import side effects. Explicit-file Ruff and Python syntax checks cover the operational CLI. No fresh benchmark measurements are claimed."
+    },
+    {
+      "path": "benchmarks/xdsl_gap/summarize_paired.py",
+      "sha256": "5264069c340297cfc28be55c32b292c1922aa7cb58b5ec32db5a2cce5225b2d9",
+      "lines": 60,
+      "method": "implementation_review",
+      "notes": "Reviewed workload construction, timing boundaries, result checks and import side effects. Explicit-file Ruff and Python syntax checks cover the operational CLI. No fresh benchmark measurements are claimed."
+    },
+    {
+      "path": "crates/bases/Cargo.toml",
+      "sha256": "f79f32ad1a68631e2999f77b1bc11fee18a939aa2de19b227bb5e92f62827b9a",
+      "lines": 9,
+      "method": "configuration_validation",
+      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
+    },
+    {
+      "path": "crates/bases/examples/bench.rs",
+      "sha256": "80fd271dff620b0d712bfd17feb90e9be8b1f64ee039431e2a6f29be846069d2",
+      "lines": 64,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed complete deterministic microbenchmark construction and timing boundaries. No new timing results produced."
+    },
+    {
+      "path": "crates/bases/src/lib.rs",
+      "sha256": "ccce8922bd661e1e2ce895972f9f6191e8abc190abacf8be188b5826f88f3b2f",
+      "lines": 8,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/bases/src/majorana.rs",
+      "sha256": "f99beaa88cfffbf54909cd83d627f74d847799d35a37163a1ff419680bf7c81f",
+      "lines": 908,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed generated-code changes, public bridge types and native callers. Generated numerical formulas were retained and independently matrix-tested. Specific generated-code lint exceptions replace the blanket allowance."
+    },
+    {
+      "path": "crates/bases/src/pauli.rs",
+      "sha256": "6b69c1bf114e3b91a44743daadc81d2a3dfbbd5cb9ab0c523968d0a464c55fee",
+      "lines": 921,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed generated-code changes, public bridge types and native callers. Generated numerical formulas were retained and independently matrix-tested. Specific generated-code lint exceptions replace the blanket allowance."
+    },
+    {
+      "path": "crates/bases/src/runtime.rs",
+      "sha256": "cc3357fa4d53dd08ce1a663583f91fb1adca831bad48a529b5e596ed511c50d0",
+      "lines": 49,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/bases/tests/common/mod.rs",
+      "sha256": "91fd9d7841ea572c99620918760827f7d2618155b112dd062e88ccf5798eb13a",
+      "lines": 45,
+      "method": "test_and_static_validation",
+      "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
+    },
+    {
+      "path": "crates/bases/tests/dense.rs",
+      "sha256": "6dc5a15d34d702f16c4c1334f533343acdcdddbb7a4ab1ab7658d8a4650ad9a4",
+      "lines": 243,
+      "method": "test_and_static_validation",
+      "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
+    },
+    {
+      "path": "crates/core/Cargo.toml",
+      "sha256": "66d6e30dea784554508cb06f178e3e94f17f0cd2ec5a0b40fd646ffb9e511a42",
+      "lines": 12,
+      "method": "configuration_validation",
+      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
+    },
+    {
+      "path": "crates/core/src/algebra/action.rs",
+      "sha256": "bab4e5ee2b97820a543a7a28450ba7194115fc9244a46334358424c71d12afe3",
+      "lines": 431,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed fixed-width masks, shifts, slices, canonical padding, subset traversal and raw term records. Preserved explicit raw record compatibility."
+    },
+    {
+      "path": "crates/core/src/algebra/basis.rs",
+      "sha256": "12ebb912109f787e598fcf3e92cbb6a0f291da79ccc592b25400fb83c712af89",
+      "lines": 292,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed nominal basis/rotation extension contracts, capability-gated default panics and generator contexts."
+    },
+    {
+      "path": "crates/core/src/algebra/bitset.rs",
+      "sha256": "28b7c90e55d90736a5aa6ecbf4efb24e00176655973a28198267647f345e6844",
+      "lines": 246,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed whole implementation, checked mask operations and dimensional contracts."
+    },
+    {
+      "path": "crates/core/src/algebra/coeff.rs",
+      "sha256": "54c1a3d76face9daa36cff8a5cd373621cd37233fd88d523fe312fd18aefa4f0",
+      "lines": 483,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed numeric implementations and capability defaults. Kept documented optional-operation panic defaults for external implementations."
+    },
+    {
+      "path": "crates/core/src/algebra/compiled.rs",
+      "sha256": "c5f689c9feb515c3dacd1f9b69458035f24a15558546821975330df4f1445bd0",
+      "lines": 1778,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed production descriptor construction, callbacks, ownership obligations, query errors, and boundary tests. Test helpers reviewed through targeted changes."
+    },
+    {
+      "path": "crates/core/src/algebra/expansion.rs",
+      "sha256": "9319659b85043541d390237edf52e720a154344653ca9f2d2b1cd266fd34ca41",
+      "lines": 182,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed generic factor operations and small/dictionary accumulators. Fixed duplicate terms in the left input of addition."
+    },
+    {
+      "path": "crates/core/src/algebra/fold.rs",
+      "sha256": "b23d18ba5b5cf3f1180c096aa31655f5b2114a83ab51c1e193a936aae075c609",
+      "lines": 54,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/core/src/algebra/mod.rs",
+      "sha256": "616d9b5f08a80c799440159e60a1ce8b2d641d5f42270e7e82a85810b61faccb",
+      "lines": 14,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/core/src/algebra/scalar.rs",
+      "sha256": "f231bcf45a8ae87b92b56b66da75419cdad6af0778f913072d7043c463c23e74",
+      "lines": 507,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed iterative compile/drop, real-domain bounds and public program evaluation. Invalid instruction/root references now return errors."
+    },
+    {
+      "path": "crates/core/src/algebra/strings.rs",
+      "sha256": "d6082de6a19284dea05d969020d97a3a9b818bc09dcb81ef7db8a86ef26100e6",
+      "lines": 260,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed whole implementation, fixed width storage and bit conventions."
+    },
+    {
+      "path": "crates/core/src/algebra/tableau.rs",
+      "sha256": "80d8fbedad15e78391e24f0256c419d10509d8d53f801f415000d9ab34c73a54",
+      "lines": 479,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed row construction, forward and inverse composition, compiled products and key-width checks. Added overflow and out-of-width regressions."
+    },
+    {
+      "path": "crates/core/src/algebra/traits.rs",
+      "sha256": "3ce48900c8726b821f3a15f34ea5b4c44779cbc5a469d177565de8cea9de7592",
+      "lines": 14,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/core/src/engine/affinity.rs",
+      "sha256": "c72867aedbfd78b328c7d9cb7931649af4814f54c39f6069c84538e9dfd48e9d",
+      "lines": 114,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed Linux CPU-set bounds, portable no-op behavior and provenance notice exceptions."
+    },
+    {
+      "path": "crates/core/src/engine/distributed.rs",
+      "sha256": "9f86e74fd2be12935c835b3866f289d5298c7ac0d896dfcc425ebadbdcc9fc46",
+      "lines": 1194,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed ownership of worker slots, scan/absorb/claim routing, compiled fold selection, frame initialization and failure propagation. Added one-bit frame regression."
+    },
+    {
+      "path": "crates/core/src/engine/mod.rs",
+      "sha256": "a44b93aa97558be45673f83396185cf5ed7a5d3fdfbe68182ce0a777ae54daa6",
+      "lines": 11,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/core/src/engine/noise_action.rs",
+      "sha256": "dd0e28fd4106e3148b88ec026bf98047b6c445b706010dccd04c5e7a98ea1e6d",
+      "lines": 47,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/core/src/engine/partition.rs",
+      "sha256": "b924db6d4b4b062220cfa209b72fd01c8b14e6b0bae2fe65131b2aa067985ed1",
+      "lines": 2745,
+      "method": "implementation_or_targeted_review",
+      "notes": "Targeted review of parameter records, native ABI layouts, scan dispatch, binary admission and rescue, incremental deletion, query failure flags and post-action pruning. Numerical paths validated by independent references and workspace tests."
+    },
+    {
+      "path": "crates/core/src/engine/progress.rs",
+      "sha256": "9dfd9b3ba2b222061aab6ff858f03fe8018fcf6b5e11ec4e9ed886be82478168",
+      "lines": 15,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/core/src/engine/reporting.rs",
+      "sha256": "0776e12b74f7888d151ce7ec11fdf1c7edd380040c313e6be07dbd1d851ad79f",
+      "lines": 36,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/core/src/engine/results.rs",
+      "sha256": "39f0659ff3ef07ae92b4be1028e86232fb12c55bea979722ab4cc8097104c74d",
+      "lines": 17,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/core/src/engine/run.rs",
+      "sha256": "6f35140e2582ed9e436c5f8e2deac350e6bdf13ea0c5a6d0338380f61689ccce",
+      "lines": 696,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed construction, layer ordering, noise batching, gate hooks, pruning, query failure propagation and width dispatch."
+    },
+    {
+      "path": "crates/core/src/error.rs",
+      "sha256": "09cdb9fd89e5bc3c5fb554b25bf87631e31ac60fabd8a5decc7c01a28cb45523",
+      "lines": 57,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/core/src/io/intrinsic_hashes.rs",
+      "sha256": "71348c85aaa56868bea2f664ab2943f38d3d7ccd0812a331cd4cd50485760191",
+      "lines": 10,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed fixed legacy fingerprints and identity normalization callers. Historical hash data retained."
+    },
+    {
+      "path": "crates/core/src/io/mod.rs",
+      "sha256": "2dd38713982a206bfab69aa4297d3ee206363a86a8372e8953e8cbf1ce6a993c",
+      "lines": 3,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/core/src/io/terms.rs",
+      "sha256": "5c01d72a5889f91a93607921469129aea6ea27829b57dd4311e32afad0b1508d",
+      "lines": 586,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed whole reader and writer. Added checked dimensions, explicit final flush, complex-to-real rejection and deferred key buffers."
+    },
+    {
+      "path": "crates/core/src/lib.rs",
+      "sha256": "3567601e0bc0f8f310c562b4a62ed85100d78a532d5ca10bd7c39a35d21e1d7f",
+      "lines": 29,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full definitions and relevant construction, layout, ownership or conversion contracts. Cross-file ABI and ownership checks applied where relevant; final verification pending."
+    },
+    {
+      "path": "crates/core/src/policy/mod.rs",
+      "sha256": "50f3cb8bdb4e52d82f23f691955ab1606437a33b9d04f345cff66038947239bb",
+      "lines": 6,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/core/src/policy/noise.rs",
+      "sha256": "0b4afd9fc87e7afb550747c02e659751ab0c76151f2e6229f2bd9fd649b28e20",
+      "lines": 118,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/core/src/policy/noise_resolver.rs",
+      "sha256": "9b4abcbf5d56d11d4cab6c9e4d8982a99d59b8c751b14befaa4fc0e20252463a",
+      "lines": 64,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/core/src/policy/term_kernel.rs",
+      "sha256": "275682c34f9e90c263858ed180a3c01586da87f50108ac068e080945407028a7",
+      "lines": 267,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed whole view and trait contracts, checked batch dimensions, dependency bits and borrowed slice lifetimes. Existing public dependency constants retained."
+    },
+    {
+      "path": "crates/core/src/policy/truncation.rs",
+      "sha256": "38b8503c20ea95488ae40e82ed4c22d21cc5049868ce0f9615a579e6b4d6ebf2",
+      "lines": 19,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/core/src/storage/inverted_index.rs",
+      "sha256": "138e84879ad3ba3be494c15fdb671311a3852a75d82dfb4deb8ac4bdee2cd9dc",
+      "lines": 372,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed whole implementation, bitmap construction, fold evaluation, sparse promotion and swap-removal repair."
+    },
+    {
+      "path": "crates/core/src/storage/mod.rs",
+      "sha256": "4d7a32369421c7d891835c7b2f6a28c3fcc5397b82359e0d479de6ee00ced358",
+      "lines": 8,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/core/src/storage/operator_index.rs",
+      "sha256": "360014e6256513dc1716d52f1bf0c9b7f63091ef78bd898d2860bb9a60eb5bc0",
+      "lines": 518,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed whole implementation, allocation, collision probes, overflow rows, deletion and prefetch."
+    },
+    {
+      "path": "crates/core/src/storage/overflow.rs",
+      "sha256": "023ff681d4ab056f23f37dcbdc32d28ec0ebd87380be5451ba4069b8ae6cf728",
+      "lines": 126,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed sparse/dense state transitions, zero-key sentinel invariant and demotion thresholds."
+    },
+    {
+      "path": "crates/core/src/storage/sparse.rs",
+      "sha256": "9da35af074cc22f1c81a7b28dc7e0ed01e3e9f4d5562ba1d5afaf136341e44bc",
+      "lines": 192,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed checked sparse width construction, sorted row contracts and owned decoding."
+    },
+    {
+      "path": "crates/core/src/storage/terms.rs",
+      "sha256": "ca235ef0d6be010b2f8f9dfb3d783ab28e9d13934d34caeb4bbd69ae3896c582",
+      "lines": 176,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed owned rows/coefficient storage, conversion trait and copy/map ownership. Public storage records retain existing mutation contract."
+    },
+    {
+      "path": "crates/core/tests/term_identity.rs",
+      "sha256": "572aa6f0fd914bb531551bd7caaed949400addef2f12162526db1a3450353f3c",
+      "lines": 33,
+      "method": "test_and_static_validation",
+      "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
+    },
+    {
+      "path": "crates/core/tests/unit/algebra/action.rs",
+      "sha256": "623d914fbe6cd4b723d7cd4ab5db3ffbcf35942d14b545a97bc2868c37c7507f",
+      "lines": 161,
+      "method": "test_and_static_validation",
+      "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
+    },
+    {
+      "path": "crates/core/tests/unit/algebra/bitset.rs",
+      "sha256": "40c7314514be444c9034de72af6d0ed54460ff963942ba5739ca52d6e155f588",
+      "lines": 156,
+      "method": "test_and_static_validation",
+      "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
+    },
+    {
+      "path": "crates/core/tests/unit/algebra/coeff.rs",
+      "sha256": "40c118a07d0d1a7e98794d311b9a2b0748815c181e93d363a9545746e8350212",
+      "lines": 31,
+      "method": "test_and_static_validation",
+      "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
+    },
+    {
+      "path": "crates/core/tests/unit/algebra/strings.rs",
+      "sha256": "ba20ceb69243b2844faa24eae1f6bbcbff69bfbe72454e962b364589f8dff413",
+      "lines": 127,
+      "method": "test_and_static_validation",
+      "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
+    },
+    {
+      "path": "crates/core/tests/unit/algebra/tableau.rs",
+      "sha256": "a315f87b50434526c17c9d6384c07b1968948de25eb49d20db53f9e9e4e7cd83",
+      "lines": 249,
+      "method": "test_and_static_validation",
+      "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
+    },
+    {
+      "path": "crates/core/tests/unit/engine/partitioned_termsum.rs",
+      "sha256": "fd93b966b72fed49c0e5302a1dea1eee07da044350718b844767d3bc470cef9b",
+      "lines": 744,
+      "method": "test_and_static_validation",
+      "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
+    },
+    {
+      "path": "crates/core/tests/unit/engine/termsum.rs",
+      "sha256": "d65a32107677060dd6b6ff64622d10726f3450a3125b94d58bed709644c6a2a9",
+      "lines": 632,
+      "method": "test_and_static_validation",
+      "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
+    },
+    {
+      "path": "crates/core/tests/unit/storage/inverted_index.rs",
+      "sha256": "a8c53a348cb2c3647df5e94747b9e3085258adbf4e600f28c089dfacb71c32a8",
+      "lines": 291,
+      "method": "test_and_static_validation",
+      "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
+    },
+    {
+      "path": "crates/core/tests/unit/storage/operator_index.rs",
+      "sha256": "a00abd6b60cbf4be3dc33b7ba271855a72d852c15e2fbd2cc81fcbf53142e434",
+      "lines": 294,
+      "method": "test_and_static_validation",
+      "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
+    },
+    {
+      "path": "crates/core/tests/unit/storage/sparse.rs",
+      "sha256": "ec772debd0b9db53f581df43a221478b63fb9527187b0985f0d5f4db82b0f4d0",
+      "lines": 80,
+      "method": "test_and_static_validation",
+      "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
+    },
+    {
+      "path": "crates/core/tests/unit/storage/store.rs",
+      "sha256": "66ad23c3772009ea29128dab6a0c0c44d6ad8448a4ea967f742c6bdefac43fb7",
+      "lines": 36,
+      "method": "test_and_static_validation",
+      "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
+    },
+    {
+      "path": "crates/core/tests/z2_loop.rs",
+      "sha256": "819c5e3aedec9262c127ebea2fefc248d7725eaa3808a0a3b4f437244436dcc1",
+      "lines": 264,
+      "method": "test_and_static_validation",
+      "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
+    },
+    {
+      "path": "crates/core/tests/z4_weyl.rs",
+      "sha256": "0805ab0a35d2c3ef937b1675512f49ec4048f510be5c152e9c50a2618346b446",
+      "lines": 587,
+      "method": "test_and_static_validation",
+      "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
+    },
+    {
+      "path": "crates/ext/Cargo.toml",
+      "sha256": "b8fb4cb20f911df0bc0257c0e94d1e9bd5a902b9c557734925c66a3046b224cb",
+      "lines": 17,
+      "method": "configuration_validation",
+      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
+    },
+    {
+      "path": "crates/ext/src/bin/stub_gen.rs",
+      "sha256": "a081f84836cb282c4aefb0f1e41b8f7978086c3bd95e2c23e0854b01566c1340",
+      "lines": 22,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed configured module output and reproducible generated whitespace normalization."
+    },
+    {
+      "path": "crates/ext/src/lib.rs",
+      "sha256": "7d10f09578bf8b0d83ea3242b4c8568636359df2f9ebf464335e1b45fd3e6681",
+      "lines": 112,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed registration and feature gates for all exposed classes."
+    },
+    {
+      "path": "crates/hybrid/Cargo.toml",
+      "sha256": "1af5a55b5b1911c5510d5948e973f988979f318553f826370d34537bb4c60e77",
+      "lines": 10,
+      "method": "configuration_validation",
+      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
+    },
+    {
+      "path": "crates/hybrid/src/contract.rs",
+      "sha256": "e1725e3ec8a07ee407e88c5aa66e85bcd10b8b844e85a6d2e0881c844bd3f078",
+      "lines": 304,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed local table validation, identity convention, sparse site decoding, contraction boundaries and parallel summation. Added checked dimension multiplication."
+    },
+    {
+      "path": "crates/hybrid/src/lib.rs",
+      "sha256": "5ac92e55c5f33e834fc0b7745f870e57f6926d788323763fd21e3a241a3b3733",
+      "lines": 9,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/hybrid/src/mps.rs",
+      "sha256": "a6df7c15739ce0b71016208a168fc1667cc23c76f529be412be4bc62592e847a",
+      "lines": 306,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed owned tensor dimensions, validating MPS construction, boundary environments and normalized contraction callers. Private dimensions enforce construction invariants."
+    },
+    {
+      "path": "crates/hybrid/tests/unit/contract.rs",
+      "sha256": "44353d47f008f2fe15192b118b67a18d250e1ed552690bae63f09f68ca40291d",
+      "lines": 274,
+      "method": "test_and_static_validation",
+      "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
+    },
+    {
+      "path": "crates/hybrid/tests/unit/mps.rs",
+      "sha256": "a43a0f4404d471a95db524dcabc7fb8aaf1b286f766113fe7819f40c712e8f75",
+      "lines": 85,
+      "method": "test_and_static_validation",
+      "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
+    },
+    {
+      "path": "crates/python/Cargo.toml",
+      "sha256": "ab4b8da4a3c24678e1eac753f7a5f298cad966832ef000cab8e9b9ebff253441",
+      "lines": 37,
+      "method": "configuration_validation",
+      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
+    },
+    {
+      "path": "crates/python/benches/majorana_bench.rs",
+      "sha256": "20beebebc0ead62f45cc4b78fae765e129dade2f1a26b9a012a9ed0bcf6e1bb7",
+      "lines": 131,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed complete benchmark setup, dtype construction and measurements. Merge failure now aborts the benchmark."
+    },
+    {
+      "path": "crates/python/benches/pauli_bench.rs",
+      "sha256": "9da1108d90f246817c629da867b8384820ca488d705fdf5038ec5e97c96808ec",
+      "lines": 112,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed complete benchmark setup, dtype construction and measurements. Merge failure now aborts the benchmark."
+    },
+    {
+      "path": "crates/python/src/builtin/majorana/engine.rs",
+      "sha256": "b2f9c5a46076d300cf38f4c3e8e9a20c5a4c38a23b745ab4bc5104e347b54d05",
+      "lines": 79,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full definitions and relevant construction, layout, ownership or conversion contracts. Cross-file ABI and ownership checks applied where relevant; final verification pending."
+    },
+    {
+      "path": "crates/python/src/builtin/majorana/mod.rs",
+      "sha256": "de4b4084372a57912bdf9cc2be9612399daad0f2c0a9905aba7b1e1bc4d7cb93",
+      "lines": 6,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/python/src/builtin/majorana/monomial.rs",
+      "sha256": "641c26da53945e9d78e7cc3ecff0e651cd3f75efaeeb096485ca8ff083cf9629",
+      "lines": 461,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed changed code, native field conventions, storage bridge and BMI2 safety contract. Numerical definitions retained and exercised by matrix and term tests."
+    },
+    {
+      "path": "crates/python/src/builtin/majorana/termsum.rs",
+      "sha256": "14727d56fb346dfb618d4e80d8cc0fe23bdec11fc8fde356ffae368f4c8a1caf",
+      "lines": 27,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/python/src/builtin/mod.rs",
+      "sha256": "4276949054d49bd23cada62cb88c9d0ead376189393d908827d6fea12ecb3816",
+      "lines": 4,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed module exports and documented their basis responsibilities."
+    },
+    {
+      "path": "crates/python/src/builtin/pauli/engine.rs",
+      "sha256": "118d8b9c1bc18011b39255b4407eca9dae2272592a52d2f5bec8bb3e2c4166a9",
+      "lines": 194,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full definitions and relevant construction, layout, ownership or conversion contracts. Cross-file ABI and ownership checks applied where relevant; final verification pending."
+    },
+    {
+      "path": "crates/python/src/builtin/pauli/mod.rs",
+      "sha256": "4bf470237a1171335c0fc8ae4e50018402e4538957a9d6f8bcf2977272bbe852",
+      "lines": 6,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/python/src/builtin/pauli/string.rs",
+      "sha256": "15861e8768615c485d6026841fe5ac080c9bd8b43dc12e6123500d9545b5bc94",
+      "lines": 236,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed construction, bit conventions and native algebra bridge. Existing public Rust fields retained and documented."
+    },
+    {
+      "path": "crates/python/src/builtin/pauli/termsum.rs",
+      "sha256": "8f21ae91935a8c268ee03b50c16ba99b3c89590385c77f9c651e6d5732a7642f",
+      "lines": 27,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/python/src/codec.rs",
+      "sha256": "7661f265da599bdbac1c58ddac2821a0b2554e0efac911e16c4b244226388423",
+      "lines": 190,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed native storage/runner codecs, coefficient precision and explicit representation conversion."
+    },
+    {
+      "path": "crates/python/src/compiled.rs",
+      "sha256": "14f0f014c25a64d211642b5ed1fe3ac7ff4c8150e66f5485ed05c69d319c1b11",
+      "lines": 194,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full definitions and relevant construction, layout, ownership or conversion contracts. Cross-file ABI and ownership checks applied where relevant; final verification pending."
+    },
+    {
+      "path": "crates/python/src/error.rs",
+      "sha256": "dc350ca556cff67dd9aedbcd04798af5923d7293aaa23fadc4d3cce304d85272",
+      "lines": 19,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/python/src/helpers.rs",
+      "sha256": "eb8419d82ca6646caa49b83475608018e96f85c66848c286bb9e1e3a61c739e6",
+      "lines": 35,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/python/src/hybrid.rs",
+      "sha256": "d94401bf368dedcd9c19c32f4167a502b16b17a4368146247e2d45a7f4f579a1",
+      "lines": 197,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed entire binding, copy ownership, detached execution, key bounds, shape validation and finite positive normalization."
+    },
+    {
+      "path": "crates/python/src/lib.rs",
+      "sha256": "e4e4f39f6cc5376616598e08d5d8b90a27039ead8c4424ad7fca43f50dd4f7ce",
+      "lines": 60,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full definitions and relevant construction, layout, ownership or conversion contracts. Cross-file ABI and ownership checks applied where relevant; final verification pending."
+    },
+    {
+      "path": "crates/python/src/logger.rs",
+      "sha256": "ebefd1c9fc979d04b4e757f29ccf88df325114b45f556dbc996165941939d3be",
+      "lines": 49,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/python/src/lowering.rs",
+      "sha256": "7d2541220756c0b7a7b17ab4f25b37a4833b1d5f7aa241e0c3633e160f072105",
+      "lines": 64,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/python/src/macros.rs",
+      "sha256": "29736c641d0531a380270a6610f4d2a071a55046a997bb88c24d28a96c5f4c45",
+      "lines": 277,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed changed code and generated API signatures, detached IO and named constructors."
+    },
+    {
+      "path": "crates/python/src/native_noise.rs",
+      "sha256": "18e770d186b998e8ff4a8d33973adee8ffa59f4dfbce1b594fe095d7b3e4d339",
+      "lines": 419,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed trusted library ABI, Arc ownership and scalar/batch buffer/lifetime contracts. Existing scalar fallback on batch decline retained."
+    },
+    {
+      "path": "crates/python/src/native_truncator.rs",
+      "sha256": "8812831bf8ba42565b7b9e4cf9aa798308c9cd187bca73f4c0a624ba7d2068e5",
+      "lines": 436,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed trusted ABI, shared context ownership, batch preconditions and explicit fallback contract."
+    },
+    {
+      "path": "crates/python/src/noise.rs",
+      "sha256": "2e158b19f08c9a6bc5a4753c94f73184f95df34774d51607776ea6ff8dcb7f7a",
+      "lines": 196,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed changed code and factor construction invariants. Shared checked engine constructor replaces record literals."
+    },
+    {
+      "path": "crates/python/src/noise_resolver.rs",
+      "sha256": "5988ae01d4e7ee359ecbe7166e5dfe9b72c65382368e0bcf0923d95bf2c6bd97",
+      "lines": 206,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed changed code and callers, plugin owner cloning and hook priority."
+    },
+    {
+      "path": "crates/python/src/parameter.rs",
+      "sha256": "4a94eba4d3c652866378ee7e364c08fd7221b40671edca498918afc593e65c5b",
+      "lines": 76,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/python/src/plugin.rs",
+      "sha256": "1e654901a9bb8d3f4d1c46b91a0ab93ce49378758da602e7069f7dfbdbc97c10",
+      "lines": 303,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed symbol ABI, dependency validation, RAII create/destroy/library ownership and Send/Sync obligations."
+    },
+    {
+      "path": "crates/python/src/progress.rs",
+      "sha256": "a732a9182ef074eb6691993856c104a29b283230acdb4e6efe289b99be1ede05",
+      "lines": 194,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed bounded display frequency, detached Python callbacks and documented cosmetic-failure handling."
+    },
+    {
+      "path": "crates/python/src/propagation.rs",
+      "sha256": "028aff312b4cda42f87595f4295fdab620853c0b4dd5b055429b475efa5e830c",
+      "lines": 401,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed streamed logging, typed run construction, dtype dispatch, saved outputs and error propagation."
+    },
+    {
+      "path": "crates/python/src/raw_basis.rs",
+      "sha256": "b122a94ef431cf496437d5a956ec99a6a4babc0d182a12586e33c606ecf770d1",
+      "lines": 466,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed changed code, dispatch preconditions, codecs and boundary callers."
+    },
+    {
+      "path": "crates/python/src/results.rs",
+      "sha256": "1939c875de848bbd4c863cd1609b74f1bfee55cdc2561ec71ba3c8e400cb4de7",
+      "lines": 65,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/python/src/run.rs",
+      "sha256": "8ccabfed663b91b53b911d9ab4f827bb95bca10657b3ca7047894cbc29d00f51",
+      "lines": 201,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed construction records, gate metadata extraction and engine call. Invalid optional metadata now propagates errors."
+    },
+    {
+      "path": "crates/python/src/run_config.rs",
+      "sha256": "f720b7956847072a5892c556c3a8d5e033e02c73e687557a68ff0b009e44a73d",
+      "lines": 130,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full definitions and relevant construction, layout, ownership or conversion contracts. Cross-file ABI and ownership checks applied where relevant; final verification pending."
+    },
+    {
+      "path": "crates/python/src/runtime.rs",
+      "sha256": "46b0985dae0804969c8eeb13841237800d94ede39a50ed438b81f3e403abe3f9",
+      "lines": 951,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed entire runtime binding, input validation, optional gate metadata, descriptor ownership, garbage collection and numeric/symbolic dispatch."
+    },
+    {
+      "path": "crates/python/src/streamer.rs",
+      "sha256": "6d38521a55a0ced0f9d0c053e209a3faa6fb7d6b6efe186a133e04de9793f739",
+      "lines": 59,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/python/src/surrogate/general.rs",
+      "sha256": "c1b4cdff6d987344cfb72a6e04562481c4767277b95c08fef08ecf54dd474f52",
+      "lines": 69,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/python/src/surrogate/logging.rs",
+      "sha256": "0c0bce60f450c2f6692aae41f37b0ba85546ef2b0c9c819419dab9103354bd8f",
+      "lines": 118,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed whole implementation and flush-error regression. Symbolic records remain post-run logging."
+    },
+    {
+      "path": "crates/python/src/surrogate/mod.rs",
+      "sha256": "6e0876f1a37f69f36373dc2eb5268a26bcad69e60ff29aedf651364731b0e924",
+      "lines": 7,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/python/src/surrogate/truncation.rs",
+      "sha256": "23b534d77aca924d6f4a421d3d55c69b8c97f32a227a5404a7020b7bb53e52ab",
+      "lines": 76,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/python/src/term_io.rs",
+      "sha256": "40773b0d84327c93c7afe286922e382d6d5889a6066806b537998d6431d3b4ee",
+      "lines": 121,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/python/src/terms.rs",
+      "sha256": "5f16d5630e0917703f4b8d2113d444901c02cb8c4c281f6d73f9b72a6493558f",
+      "lines": 816,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed changed construction and callers, error propagation and real coefficient checks. Shared insertion checks now reject mixed system sizes before mutating populated native sums."
+    },
+    {
+      "path": "crates/python/src/truncators.rs",
+      "sha256": "9c24b85553ab72aae72e4ace9a355b35c001a2bf843de929bd2f55f47726c7d5",
+      "lines": 382,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed all policy constructors, ordered resolution, legacy decomposition, feature restrictions and Python error paths. Removed unsupported general error-bound prose."
+    },
+    {
+      "path": "crates/python/tests/streamer_macro.rs",
+      "sha256": "f16ab63510264dbe8d0d4370c216ab833cfa34e46fa0d53902fa587b6ef7c9a5",
+      "lines": 56,
+      "method": "test_and_static_validation",
+      "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
+    },
+    {
+      "path": "crates/python/tests/unit/majorana.rs",
+      "sha256": "eadad83c26411b85a7e622b6c195b4e6f821a9b721f8d780c7e7ff790b07ed0e",
+      "lines": 415,
+      "method": "test_and_static_validation",
+      "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
+    },
+    {
+      "path": "crates/python/tests/unit/pauli.rs",
+      "sha256": "98e39caff02208820e2055445049ab84384359b29bdb77692b44148f87a6a4c3",
+      "lines": 262,
+      "method": "test_and_static_validation",
+      "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
+    },
+    {
+      "path": "crates/python/tests/unit/truncators.rs",
+      "sha256": "04d154cd1ee535653c4f71ee23df70781269d71cd0da2637be9b4e5daf10a261",
+      "lines": 196,
+      "method": "test_and_static_validation",
+      "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
+    },
+    {
+      "path": "crates/surrogate/Cargo.toml",
+      "sha256": "2be41e8fc4dcf982f3e8516c89119f319ea9d453ac7bf115e3562da7842051d2",
+      "lines": 15,
+      "method": "configuration_validation",
+      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
+    },
+    {
+      "path": "crates/surrogate/src/build.rs",
+      "sha256": "959f02cd37aeee10861098d3bac02bc23795c631b38bd2345732f60cc66e3968",
+      "lines": 370,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed whole implementation, input records, truncation, hooks and compilation. Removed discarded retain result."
+    },
+    {
+      "path": "crates/surrogate/src/general.rs",
+      "sha256": "f9ecb668382e76e42c9bdd3d195389d39129406dfb222b761b8085754eb22123",
+      "lines": 538,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed whole implementation, compilation, independent parameter validation, checked file decoding and execution hooks."
+    },
+    {
+      "path": "crates/surrogate/src/lib.rs",
+      "sha256": "3dedadb7e4ef0842dcc4caed1b6af27f9d5b5793cabe9cbf36f56e626bf52250",
+      "lines": 8,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
+    },
+    {
+      "path": "crates/surrogate/src/model.rs",
+      "sha256": "c63d3d78b58ca14d4bfc5b4b04920629ebb43bb4839f65f8ac3c5d2cd6cb2681",
+      "lines": 341,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed whole implementation. Validate global tape, term roots, parameters and trailing data on load."
+    },
+    {
+      "path": "crates/surrogate/src/scalar_policy.rs",
+      "sha256": "7b1798f767f086b63cc6053243fcdae19d06c657094ee91199106910331b0a82",
+      "lines": 200,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed whole implementation and embedded numerical tests. Existing lossless sharing and frequency grading retained."
+    },
+    {
+      "path": "crates/surrogate/src/symcoeff.rs",
+      "sha256": "0378de151039c4ca81993349a2ec0a654497be21a564e0b717c96d4d3618b73c",
+      "lines": 1143,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed graph construction and iterative destruction, changed compile/prune/evaluate interfaces, serialized tape validation and restored public exports. Shared algebra checked by deep-chain and analytical tests."
+    },
+    {
+      "path": "crates/surrogate/tests/unit/model.rs",
+      "sha256": "93e0a27bf50c9144039004e6c1d696e4819af77157e719067e9f3dea6bb58804",
+      "lines": 152,
+      "method": "test_and_static_validation",
+      "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
+    },
+    {
+      "path": "crates/surrogate/tests/unit/symcoeff.rs",
+      "sha256": "c9f63f7cdbd02123ebb630cfea8e4dbd6491c5259ac66c5b7339d9c282842b3a",
+      "lines": 918,
+      "method": "test_and_static_validation",
+      "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
+    },
+    {
+      "path": "examples/plugins/c/noise/depth_dependent_noise.c",
+      "sha256": "3c2c6106c0e75ac05a211c37a991678b39f46b46ce4e29e5aadfe44e99ccbc62",
+      "lines": 76,
+      "method": "syntax_validation",
+      "notes": "The example passes gcc C11 syntax checks with warnings treated as errors. This is not a formal C safety audit."
+    },
+    {
+      "path": "examples/plugins/c/noise/drifting_noise.c",
+      "sha256": "70a1011d55d3f01cdb62b4f85e4da7ca804a52806ce8448b84ba85aedec1fabc",
+      "lines": 78,
+      "method": "syntax_validation",
+      "notes": "The example passes gcc C11 syntax checks with warnings treated as errors. This is not a formal C safety audit."
+    },
+    {
+      "path": "examples/plugins/c/noise/qubit_local_noise.c",
+      "sha256": "feae97cc165c64c956833bfb9ebbefd9fce4177d342b398ee276859b844a02b6",
+      "lines": 96,
+      "method": "syntax_validation",
+      "notes": "The example passes gcc C11 syntax checks with warnings treated as errors. This is not a formal C safety audit."
+    },
+    {
+      "path": "examples/plugins/c/noise/thermal_decay_noise.c",
+      "sha256": "e9d07ce57df46b152f41c873ffda5022e5f3430c3221147d160f6d074ed93efd",
+      "lines": 68,
+      "method": "syntax_validation",
+      "notes": "The example passes gcc C11 syntax checks with warnings treated as errors. This is not a formal C safety audit."
+    },
+    {
+      "path": "examples/plugins/c/noise/uniform_noise.c",
+      "sha256": "054df3abc5584f41e95c15b65df3c38e214f3e6f2ef2d7f6dbc04a16bed01509",
+      "lines": 61,
+      "method": "syntax_validation",
+      "notes": "The example passes gcc C11 syntax checks with warnings treated as errors. This is not a formal C safety audit."
+    },
+    {
+      "path": "examples/plugins/c/truncation/pareto_truncator.c",
+      "sha256": "0ff98f7da267b3372ed944b035b14532a18d401f7f73757a5fac5ee7880b4e26",
+      "lines": 77,
+      "method": "syntax_validation",
+      "notes": "The example passes gcc C11 syntax checks with warnings treated as errors. This is not a formal C safety audit."
+    },
+    {
+      "path": "examples/plugins/c/truncation/stochastic_truncator.c",
+      "sha256": "ebc52acef7177ca20f42e2ce50244ded518bd086686980748253d7ee62dec4a5",
+      "lines": 101,
+      "method": "syntax_validation",
+      "notes": "The example passes gcc C11 syntax checks with warnings treated as errors. This is not a formal C safety audit."
+    },
+    {
+      "path": "examples/plugins/c/truncation/support_truncator.c",
+      "sha256": "53d1023eb8c1d74ae715697d392468222c59b0a5776d30270aafd0e37b7ae5b1",
+      "lines": 104,
+      "method": "syntax_validation",
+      "notes": "The example passes gcc C11 syntax checks with warnings treated as errors. This is not a formal C safety audit."
+    },
+    {
+      "path": "examples/plugins/c/truncation/weight_truncator.c",
+      "sha256": "822204efad788e965ff6484519d0a9353d72b515c179c071b197694e65561ee2",
+      "lines": 59,
+      "method": "syntax_validation",
+      "notes": "The example passes gcc C11 syntax checks with warnings treated as errors. This is not a formal C safety audit."
+    },
+    {
+      "path": "examples/plugins/julia/noise/depth_dependent_noise.jl",
+      "sha256": "8ca9725158f6221479390d6807905e272379e39ae76320aafc0e78260033e39e",
+      "lines": 80,
+      "method": "inventory_only",
+      "notes": "Optional Julia example. No Julia toolchain was available for execution or syntax validation. No compliance certification is claimed for this file."
+    },
+    {
+      "path": "examples/plugins/julia/noise/drifting_noise.jl",
+      "sha256": "c03da7410765041ce4cab86ed09270ff4b3c329b0b20f069819fccc5f2768dc6",
+      "lines": 79,
+      "method": "inventory_only",
+      "notes": "Optional Julia example. No Julia toolchain was available for execution or syntax validation. No compliance certification is claimed for this file."
+    },
+    {
+      "path": "examples/plugins/julia/noise/thermal_decay_noise.jl",
+      "sha256": "b45db224c42e9f4c381fa651ac96a806c301668cb7293b6fba94a1c984045d9d",
+      "lines": 68,
+      "method": "inventory_only",
+      "notes": "Optional Julia example. No Julia toolchain was available for execution or syntax validation. No compliance certification is claimed for this file."
+    },
+    {
+      "path": "examples/plugins/julia/noise/uniform_noise.jl",
+      "sha256": "8f55510d13401f1b39164bc6da317da6e58df021d0dcb8fceac6c59472937058",
+      "lines": 63,
+      "method": "inventory_only",
+      "notes": "Optional Julia example. No Julia toolchain was available for execution or syntax validation. No compliance certification is claimed for this file."
+    },
+    {
+      "path": "examples/plugins/julia/truncation/pareto_truncator.jl",
+      "sha256": "b6e83a4eaf7c8a0f441a2d84c74ff67715bf0a02dc041cf842b31e8ba6f7e48f",
+      "lines": 78,
+      "method": "inventory_only",
+      "notes": "Optional Julia example. No Julia toolchain was available for execution or syntax validation. No compliance certification is claimed for this file."
+    },
+    {
+      "path": "examples/plugins/julia/truncation/stochastic_truncator.jl",
+      "sha256": "e24bc6af63e526f870476f12df58f36e8a2617e2215019d38b8a6f8082a8b233",
+      "lines": 104,
+      "method": "inventory_only",
+      "notes": "Optional Julia example. No Julia toolchain was available for execution or syntax validation. No compliance certification is claimed for this file."
+    },
+    {
+      "path": "examples/plugins/julia/truncation/weight_truncator.jl",
+      "sha256": "d71d97c9e955007a846260edd58fe67da822eb5859bc2b1413c9c558ef64c693",
+      "lines": 64,
+      "method": "inventory_only",
+      "notes": "Optional Julia example. No Julia toolchain was available for execution or syntax validation. No compliance certification is claimed for this file."
+    },
+    {
+      "path": "examples/plugins/rust/noise/depth_dependent_noise/Cargo.toml",
+      "sha256": "72b15a51b7b0500a5f8ec0d69b29d9fd2787d506fce48a463192088fda0cd55d",
+      "lines": 14,
+      "method": "configuration_validation",
+      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
+    },
+    {
+      "path": "examples/plugins/rust/noise/depth_dependent_noise/src/lib.rs",
+      "sha256": "9ca20dc381690f3ba722581c1989eac2da08d7c29b27289c019a9cd03ead7a22",
+      "lines": 162,
+      "method": "implementation_review",
+      "notes": "Reviewed complete plugin context and buffer ownership. Added exported safety contracts and adjacent unsafe-operation explanations. The standalone crate passes strict Clippy."
+    },
+    {
+      "path": "examples/plugins/rust/noise/drifting_noise/Cargo.toml",
+      "sha256": "5a818b0e662c32e78dfc2e576f42c41a8ac35de6529737943e17ca7d9803d25e",
+      "lines": 14,
+      "method": "configuration_validation",
+      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
+    },
+    {
+      "path": "examples/plugins/rust/noise/drifting_noise/src/lib.rs",
+      "sha256": "25066eebda05006fe82c132d0f5b7f0390f57fd2930d622bbf02cd1a3844b93e",
+      "lines": 153,
+      "method": "implementation_review",
+      "notes": "Reviewed complete plugin context and buffer ownership. Added exported safety contracts and adjacent unsafe-operation explanations. The standalone crate passes strict Clippy."
+    },
+    {
+      "path": "examples/plugins/rust/noise/qubit_local_noise/Cargo.toml",
+      "sha256": "8c95359a5dc4f71e42c8477a974e052772b95856a15e5612bd4713f2a92c0d31",
+      "lines": 14,
+      "method": "configuration_validation",
+      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
+    },
+    {
+      "path": "examples/plugins/rust/noise/qubit_local_noise/src/lib.rs",
+      "sha256": "8396360c0cfd61336900bc06bfbab40eb311bb74d7923a17e17e718ec266ec85",
+      "lines": 207,
+      "method": "implementation_review",
+      "notes": "Reviewed complete plugin context and buffer ownership. Added exported safety contracts and adjacent unsafe-operation explanations. The standalone crate passes strict Clippy."
+    },
+    {
+      "path": "examples/plugins/rust/noise/thermal_decay_noise/Cargo.toml",
+      "sha256": "4661c31b5530b894d61d6d15d7fed39051347a56f2037818bda12e110009eea2",
+      "lines": 14,
+      "method": "configuration_validation",
+      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
+    },
+    {
+      "path": "examples/plugins/rust/noise/thermal_decay_noise/src/lib.rs",
+      "sha256": "a7e0d7fe6b332729edc20d5f1c1ba637c4e34b952d7256ea5925dc6035587db4",
+      "lines": 139,
+      "method": "implementation_review",
+      "notes": "Reviewed complete plugin context and buffer ownership. Added exported safety contracts and adjacent unsafe-operation explanations. The standalone crate passes strict Clippy."
+    },
+    {
+      "path": "examples/plugins/rust/noise/uniform_noise/Cargo.toml",
+      "sha256": "40c16120e804be76db5a1895a2297ffea7c6a13ceb2987aa4b57cdd31ca084a7",
+      "lines": 14,
+      "method": "configuration_validation",
+      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
+    },
+    {
+      "path": "examples/plugins/rust/noise/uniform_noise/src/lib.rs",
+      "sha256": "3b3fb3ca03070ca7d2416681507786f2c716d19dd7ec4e6735aec2e06aff2a0a",
+      "lines": 132,
+      "method": "implementation_review",
+      "notes": "Reviewed complete plugin context and buffer ownership. Added exported safety contracts and adjacent unsafe-operation explanations. The standalone crate passes strict Clippy."
+    },
+    {
+      "path": "examples/plugins/rust/truncation/pareto_truncator/Cargo.toml",
+      "sha256": "2c4db08726bef350f45278670eba45f85e456af2ade5866a59c39ff24213d4a0",
+      "lines": 14,
+      "method": "configuration_validation",
+      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
+    },
+    {
+      "path": "examples/plugins/rust/truncation/pareto_truncator/src/lib.rs",
+      "sha256": "28de0b6ffc5381f73d662fb81d4226f8453b51ddfea574ca0606c9ab0e180ce3",
+      "lines": 149,
+      "method": "implementation_review",
+      "notes": "Reviewed complete plugin context and buffer ownership. Added exported safety contracts and adjacent unsafe-operation explanations. The standalone crate passes strict Clippy."
+    },
+    {
+      "path": "examples/plugins/rust/truncation/stochastic_truncator/Cargo.toml",
+      "sha256": "a8a370c7e84831683c2cba5e498dfbdb6ab18869abf8f33c884a085d4d35d3a3",
+      "lines": 14,
+      "method": "configuration_validation",
+      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
+    },
+    {
+      "path": "examples/plugins/rust/truncation/stochastic_truncator/src/lib.rs",
+      "sha256": "ac6c7960c8c29e7d949fafaa9c8fbd4ac4f0dd78452607c15209fb14d9f81960",
+      "lines": 193,
+      "method": "implementation_review",
+      "notes": "Reviewed complete plugin context and buffer ownership. Added exported safety contracts and adjacent unsafe-operation explanations. The standalone crate passes strict Clippy."
+    },
+    {
+      "path": "examples/plugins/rust/truncation/support_truncator/Cargo.toml",
+      "sha256": "62daa4d558ae9373e1c3f39fe3ae78d337b35665b1a126204f1bfc3b81ff146b",
+      "lines": 14,
+      "method": "configuration_validation",
+      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
+    },
+    {
+      "path": "examples/plugins/rust/truncation/support_truncator/src/lib.rs",
+      "sha256": "71811d6a5c45c3491b4aeb0fe12a699a0b769ded97fdd19afc4774d19b8ce632",
+      "lines": 219,
+      "method": "implementation_review",
+      "notes": "Reviewed complete plugin context and buffer ownership. Added exported safety contracts and adjacent unsafe-operation explanations. The standalone crate passes strict Clippy."
+    },
+    {
+      "path": "examples/plugins/rust/truncation/weight_truncator/Cargo.toml",
+      "sha256": "7b4a490fba21c022fcfbb7afd2e88d85b6bb38a048f9b15d41aeee9c3bf16170",
+      "lines": 14,
+      "method": "configuration_validation",
+      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
+    },
+    {
+      "path": "examples/plugins/rust/truncation/weight_truncator/src/lib.rs",
+      "sha256": "679446f4732dc6d781160783c17de92c9768813d1969685e7b1426ebb288efda",
+      "lines": 134,
+      "method": "implementation_review",
+      "notes": "Reviewed complete plugin context and buffer ownership. Added exported safety contracts and adjacent unsafe-operation explanations. The standalone crate passes strict Clippy."
+    },
+    {
+      "path": "examples/usage/dirac_hubbard.py",
+      "sha256": "b6632aa6175617fe4a7f74daff46a31b3ee7450813e15fc7db4b2eebada6d94a",
+      "lines": 112,
+      "method": "implementation_review",
+      "notes": "Reviewed complete executable example. A reduced interacting Hubbard case and the particle-cutoff example pass independent numerical checks."
+    },
+    {
+      "path": "examples/usage/dirac_propagation.py",
+      "sha256": "41672bb42c0a71b4034abbce77b8f8ef4ef6fa395a9865831537b1472be749d3",
+      "lines": 36,
+      "method": "implementation_review",
+      "notes": "Reviewed complete executable example. A reduced interacting Hubbard case and the particle-cutoff example pass independent numerical checks."
+    },
+    {
+      "path": "mkdocs.yml",
+      "sha256": "3d51204560ce6b49e8a0b2e807d0c389db80e9122b0f3eb760323806922648af",
+      "lines": 229,
+      "method": "configuration_review",
+      "notes": "Reviewed configured checks, dependencies and build or documentation roles. ASV build requirements match package requirements. Full CI and MkDocs execution remain environment-limited."
+    },
+    {
+      "path": "propaq/__init__.py",
+      "sha256": "0df1ad34233df869786afb44de90d063dbed8d7b81de728fc8b5fcb58e54e2cd",
+      "lines": 93,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed explicit public reexports and installed-package metadata initialization."
+    },
+    {
+      "path": "propaq/_rust_core/__init__.pyi",
+      "sha256": "47a5ce35f925534f679630256570938471d5054f517a253ebcbb0dc553db299a",
+      "lines": 1125,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed generation workflow and native API contracts. Stub generation and clean whitespace are reproducible. GC internals stay out of public stubs."
+    },
+    {
+      "path": "propaq/bases/__init__.py",
+      "sha256": "12d758e2b102f5ec2d81c347e63cbfb44dda02560c2f0c2dec74df6681ab5ad1",
+      "lines": 7,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full source, exports, constructor or pass contract, and dependency direction. ABI declarations independently match the Rust vtable where applicable."
+    },
+    {
+      "path": "propaq/bases/dirac.py",
+      "sha256": "fd5ace7e7e394bd4625346218c025f63477ec98296a44e4feb9d985961dd7648",
+      "lines": 130,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed contractions, Jordan-Wigner parity, adjoint phases and Hermitian-completion conjugation."
+    },
+    {
+      "path": "propaq/bases/majorana.py",
+      "sha256": "489ab6ed85b68c68a5190c2b8066a34b6a893df6916721448b230575cbafd416",
+      "lines": 92,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full definitions and relevant construction, layout, ownership or conversion contracts. Cross-file ABI and ownership checks applied where relevant; final verification pending."
+    },
+    {
+      "path": "propaq/bases/pauli.py",
+      "sha256": "47826eeceb3a2d7c7d804ac57feddf995397e662fb677ecc455e6087ce22bd1a",
+      "lines": 79,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full definitions and relevant construction, layout, ownership or conversion contracts. Cross-file ABI and ownership checks applied where relevant; final verification pending."
+    },
+    {
+      "path": "propaq/basis.py",
+      "sha256": "7a683fb7e31cb84fa0ee9961d54cf9480d2fe87931fefc079c1100b6562f8c14",
+      "lines": 371,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full definitions and relevant construction, layout, ownership or conversion contracts. Cross-file ABI and ownership checks applied where relevant; final verification pending."
+    },
+    {
+      "path": "propaq/bits.py",
+      "sha256": "c2f900b7870fdebe9a20f7c446e08f33945af362d765e86651d3c677dbb10cb9",
+      "lines": 140,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full definitions and relevant construction, layout, ownership or conversion contracts. Cross-file ABI and ownership checks applied where relevant; final verification pending."
+    },
+    {
+      "path": "propaq/circuits/__init__.py",
+      "sha256": "5339be0d4ec11b41e9dd2cc3863e2ae0a8486e4bae0e97102b79e04823d09962",
+      "lines": 49,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full source, exports, constructor or pass contract, and dependency direction. ABI declarations independently match the Rust vtable where applicable."
+    },
+    {
+      "path": "propaq/circuits/_utils.py",
+      "sha256": "1c3dd1bb5302365a988111f909a0420574cc7722c408d8cbc0da340fd17313b7",
+      "lines": 44,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full source, exports, constructor or pass contract, and dependency direction. ABI declarations independently match the Rust vtable where applicable."
+    },
+    {
+      "path": "propaq/circuits/abstract.py",
+      "sha256": "847cde13a61421ed85730fd95f1770e34a18e9793320b5665102f70ead2d2582",
+      "lines": 151,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed concrete layer/copy behavior, structural parameter interface and surrogate base lifecycle."
+    },
+    {
+      "path": "propaq/circuits/adapters/__init__.py",
+      "sha256": "a4a0586f7d6d5a734d82dc82d0b76e2fd9b446e997a3b6afa19ef296b5f582cf",
+      "lines": 1,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full source, exports, constructor or pass contract, and dependency direction. ABI declarations independently match the Rust vtable where applicable."
+    },
+    {
+      "path": "propaq/circuits/adapters/cirq.py",
+      "sha256": "c238a7253098802aefd429fb140a48a033c58de98845faafed6ccb56231b9c04",
+      "lines": 198,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed native gate dispatch, trusted equality cache and optional decomposition."
+    },
+    {
+      "path": "propaq/circuits/adapters/cirq_symbolic.py",
+      "sha256": "92251f867ae8fa4be0083295921e106e02c81b4a69b488635f9f18457623f718",
+      "lines": 124,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed affine decomposition and slot reuse with correct SymPy parameter typing."
+    },
+    {
+      "path": "propaq/circuits/adapters/ffsim.py",
+      "sha256": "d2c44344c6be6ffc3d8413bece34d0fec38231f9af7c6095507d9c259d2353e7",
+      "lines": 193,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed optional imports, orbital/Jastrow/UCCSD generator conventions and declared approximations."
+    },
+    {
+      "path": "propaq/circuits/adapters/gates.py",
+      "sha256": "ab9091ae7ef669f4710338bd1c8471a2e5abf76f38c465a5c6f934ddb3977f17",
+      "lines": 290,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed native decompositions and discovered custom-instruction cache collision. Added public regression coverage and restricted cache to immutable standard gates."
+    },
+    {
+      "path": "propaq/circuits/adapters/lowering.py",
+      "sha256": "910f97a91a8730f3eb01484b4672f99524e244443126380508d75ac7042528a5",
+      "lines": 215,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed closed framework factory table, optional structural adapters, phases and symbolic bindings."
+    },
+    {
+      "path": "propaq/circuits/adapters/qiskit_symbolic.py",
+      "sha256": "adef17d05c3af11d3b053129b0711094160ce2652782b13c10152ce7f233e95e",
+      "lines": 137,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed affine decomposition and slot reuse. Parameter sources now generic over framework parameter type."
+    },
+    {
+      "path": "propaq/circuits/adapters/registry.py",
+      "sha256": "0beffc93aa90778767e23caa52baba83b8fbe912be6a45a69ecff85e070777ff",
+      "lines": 136,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed exact-type registration, native override rejection and per-representation validation invalidation."
+    },
+    {
+      "path": "propaq/circuits/adapters/validation.py",
+      "sha256": "0677e9c0fb8cc2f3dc6261f05ccb627fa46add69aab0c52f666afd7d4cdb3b56",
+      "lines": 178,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed independent decomposition checks, deterministic sampling and observable spanning set."
+    },
+    {
+      "path": "propaq/circuits/circuit.py",
+      "sha256": "b87b5a37580bfe2cf7b1b0c21c45fa47af74a0e8893328b5e5331f7b37e1fb4b",
+      "lines": 161,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed constructor and interface contracts, policy or parameter transitions, and associated error and lifetime boundaries. Regression checks pending final suite."
+    },
+    {
+      "path": "propaq/circuits/majorana/__init__.py",
+      "sha256": "2c85f3547de64cac1b1256650618cf42a77c0794b751355fbf18a2a607768a13",
+      "lines": 13,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full source, exports, constructor or pass contract, and dependency direction. ABI declarations independently match the Rust vtable where applicable."
+    },
+    {
+      "path": "propaq/circuits/majorana/circuit.py",
+      "sha256": "564fc8ab80f35b61576dd144fcaa23a13759eb2fa8dd20bf770f163f989fab0e",
+      "lines": 346,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed named constructors, ffsim dependency boundaries and inverse metadata preservation."
+    },
+    {
+      "path": "propaq/circuits/majorana/rotations.py",
+      "sha256": "c6b13e6c4cfafcc1e3fc21c056f784fcb03beb23ec121d0b44817bdb96158b02",
+      "lines": 79,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed constructor and interface contracts, policy or parameter transitions, and associated error and lifetime boundaries. Regression checks pending final suite."
+    },
+    {
+      "path": "propaq/circuits/majorana/surrogate_circuit.py",
+      "sha256": "87934e3a396793f8674d885867d89bcb3dd45d60793a17ce34ad95d1353ecaff",
+      "lines": 265,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed named constructor lengths, affine parameter bindings and mode metadata."
+    },
+    {
+      "path": "propaq/circuits/pauli/__init__.py",
+      "sha256": "6560984b7426eb348893b9a8957ab652f941ed86977bc82403c2fd89b221a40e",
+      "lines": 6,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full source, exports, constructor or pass contract, and dependency direction. ABI declarations independently match the Rust vtable where applicable."
+    },
+    {
+      "path": "propaq/circuits/pauli/circuit.py",
+      "sha256": "622f9cd4aee3ab8dddd3b93e61b1ab700957442609b9675e201056b17a7691da",
+      "lines": 160,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed length checking, layer grouping and optional framework construction."
+    },
+    {
+      "path": "propaq/circuits/pauli/rotations.py",
+      "sha256": "cc58094133908c82f109563c400b570a9f1224f786c62ff8ecc797bd7689e472",
+      "lines": 83,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed constructor and interface contracts, policy or parameter transitions, and associated error and lifetime boundaries. Regression checks pending final suite."
+    },
+    {
+      "path": "propaq/circuits/pauli/surrogate_circuit.py",
+      "sha256": "b9d71690e5084e68897ccea36c9af791ef1ca4225b4fca1a5f013f1145442951",
+      "lines": 253,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed named constructor lengths, affine parameter bindings and layer/parameter metadata."
+    },
+    {
+      "path": "propaq/compiler/__init__.py",
+      "sha256": "f1011b46084b337957c7f604e69f94ad1501df4cf01c8734aa1635085b4ef272",
+      "lines": 5,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed explicit compiler exports and import direction."
+    },
+    {
+      "path": "propaq/compiler/basis_kind.py",
+      "sha256": "4ecb46ed0199164344dd5578bcda050520be2cb177cf14249644f91ff84d3646",
+      "lines": 32,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed identity-based basis classification and deferred imports for the basis cycle."
+    },
+    {
+      "path": "propaq/compiler/build.py",
+      "sha256": "e462b71f03f125bb916e2c5600ec7b4e2d4588db37a74c861d20b6ebc06f4f17",
+      "lines": 146,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed option-keyed cache, inherited-source invalidation and delegation through the validated record."
+    },
+    {
+      "path": "propaq/compiler/codegen/__init__.py",
+      "sha256": "f4362500da698dd5feb47778855465db49926e65e11795822d060d27494050d1",
+      "lines": 1,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed package marker with no import side effects."
+    },
+    {
+      "path": "propaq/compiler/codegen/abi.py",
+      "sha256": "da01e6298a16970c53705205c528997dfc552c4b368a5f691c0e93e1cb9c9cad",
+      "lines": 28,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full source, exports, constructor or pass contract, and dependency direction. ABI declarations independently match the Rust vtable where applicable."
+    },
+    {
+      "path": "propaq/compiler/codegen/bitmask.py",
+      "sha256": "d88ee357953199e297219e8a61381691e250b6ef668ad292d525367899b51c38",
+      "lines": 186,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed dynamic width checks, slice bounds, bounded shifts and poison avoidance. Retained runtime callback mixin."
+    },
+    {
+      "path": "propaq/compiler/codegen/jit.py",
+      "sha256": "21935242a035825af3afc0356263364e37b7d023a3c0339e8c61df8daa61f32b",
+      "lines": 66,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed host target, verification before and after optimization, and executable-owner retention."
+    },
+    {
+      "path": "propaq/compiler/codegen/llvm.py",
+      "sha256": "d7d55143714bead2749a5f5a4ee7c635936e328ef6c281ce23071555dab9ff13",
+      "lines": 1024,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed batch normalization, fixed-capacity allocation, bit operations, coefficient lowering, and retained JIT ownership. Fixed integer true division and strict input conversion."
+    },
+    {
+      "path": "propaq/compiler/codegen/lowering.py",
+      "sha256": "599dae67b3b07fc83565caad5a16a7528069461e963f935e6ce27067257bade4",
+      "lines": 1793,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed numeric and symbolic SSA lowering, dynamic checks, callback wrappers, query outputs, fold masks, target fingerprint and JIT lifetime. Shared integer division fix applies here."
+    },
+    {
+      "path": "propaq/compiler/dialects/__init__.py",
+      "sha256": "aec278caf06537890cebb40b3c14f8d6ce53f79ffdb0f27f37179ebe4ace2e5b",
+      "lines": 114,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed typed dialect registration and intentional dynamic export of generated operation classes."
+    },
+    {
+      "path": "propaq/compiler/dialects/module.py",
+      "sha256": "ac3859e2e2346b637afdab966fb034361b763de0b2bf024acd14b42ae9a67f97",
+      "lines": 168,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed typed module factories, deterministic assembly identity, and region visibility verification."
+    },
+    {
+      "path": "propaq/compiler/dialects/ops.py",
+      "sha256": "282333e1358f8f743d1f355b0ca6af9c82ebcc77665b8dab7cee39d53ccd80dc",
+      "lines": 786,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed all expression and structured-region verifiers, construction factories and SSA identity helpers. Fixed boolean negation and boolean any validation."
+    },
+    {
+      "path": "propaq/compiler/dialects/types.py",
+      "sha256": "afdc8a2262f2e61dcf5fd4b1a7f019543072e8d3b71c117c3a5e587d0643ac1d",
+      "lines": 35,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full source, exports, constructor or pass contract, and dependency direction. ABI declarations independently match the Rust vtable where applicable."
+    },
+    {
+      "path": "propaq/compiler/frontend.py",
+      "sha256": "50d227f8939cc0d2177617ff04a1a38cf1d91a1972ed6ca34dcb8c4f8af50915",
+      "lines": 672,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed AST signatures, scope and control flow, coercions, numeric operators, helper recursion, source identity, and capability checks."
+    },
+    {
+      "path": "propaq/compiler/guard.py",
+      "sha256": "d0a71610cb5068065b934ac59f204f310e4c9875227d78fc2eef3c3d5325f4c0",
+      "lines": 73,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed standalone Linux CLI limits, isolated process group ownership, procfs race handling and cleanup."
+    },
+    {
+      "path": "propaq/compiler/options.py",
+      "sha256": "61811d4a96993600eab1e24a13bdde76c253e022ca247f0ea679b322130e2c81",
+      "lines": 39,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed immutable option record, boolean validation, cross-field rules and public construction contract."
+    },
+    {
+      "path": "propaq/compiler/passes/__init__.py",
+      "sha256": "42c9eb07a24815a0574a8b10a07d979fab024d33177ce5552440eb81835cfb1e",
+      "lines": 1,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed package marker with no import side effects."
+    },
+    {
+      "path": "propaq/compiler/passes/analysis.py",
+      "sha256": "d05317e1f011429f247717fe0b9f10b13d8de074e6356bff17e6a01914004b04",
+      "lines": 516,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed conservative expansion, eager-use checks, binary degree and affine bounds, projection rewrites and gate hoisting."
+    },
+    {
+      "path": "propaq/compiler/passes/fold.py",
+      "sha256": "951dc7363c9eb0c91dc768dc1ad59216fa6eaa791c8df0f72c62513bf62fd570",
+      "lines": 185,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed transposed GF(2) mask construction and fallback conditions."
+    },
+    {
+      "path": "propaq/compiler/passes/kernel.py",
+      "sha256": "5d962d4f11549d72caa65c361c1b469fab2e4946f665ac383feb98fd0774d5fb",
+      "lines": 32,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full source, exports, constructor or pass contract, and dependency direction. ABI declarations independently match the Rust vtable where applicable."
+    },
+    {
+      "path": "propaq/compiler/passes/pipeline.py",
+      "sha256": "3434e2cb229e6d8b46d248a97c3fa6feeae521fc894b201b218bc179436421fe",
+      "lines": 32,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed nominal xDSL ModulePass, independent snapshots, replacement order and final verification."
+    },
+    {
+      "path": "propaq/compiler/passes/rotation.py",
+      "sha256": "a303c926d039631be8aff11c51042efeab1d790a1d7f83b2ea9b8843d788f91c",
+      "lines": 192,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed guard/sign, unit phase and Hermitian proofs before enabling binary rotation."
+    },
+    {
+      "path": "propaq/compiler/passes/storage.py",
+      "sha256": "f90d4f424eeb7316e8ab0d39d931817d8e73d58a63801e5c2252a7bbe916f31e",
+      "lines": 250,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed exact storage ratios and conservative bounded-weight proofs. Unsupported shapes retain adaptive storage."
+    },
+    {
+      "path": "propaq/compiler/passes/symbolic.py",
+      "sha256": "0c13a88882bce9667ca2d3f79675a03628012650fa825499f1fe1d6723c1ccf8",
+      "lines": 155,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed conservative angle-dependency propagation through calls, branches and loop fixed points."
+    },
+    {
+      "path": "propaq/compiler/runtime.py",
+      "sha256": "784ed7cb3537b0ed424dec2c5c3919bc63ac682aa32ff8a313feb1c30dcff05d",
+      "lines": 463,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed cached callable factories, native and executable ownership, width binding, batch bounds and shared file identity. Fixed the direct-construction option-validation bypass."
+    },
+    {
+      "path": "propaq/datatypes/__init__.py",
+      "sha256": "998d5bf98001373d81d3722ed0d31d8d0da3a171b18a00d899b774b045de238b",
+      "lines": 27,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full source, exports, constructor or pass contract, and dependency direction. ABI declarations independently match the Rust vtable where applicable."
+    },
+    {
+      "path": "propaq/datatypes/abstract.py",
+      "sha256": "10983fb83a098aaad3d198034f8c1b814bd2800bc83d4715aa5693ff675e1547",
+      "lines": 147,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed required nominal term/container contracts and optional Hermitian and file input hooks."
+    },
+    {
+      "path": "propaq/datatypes/dict_termsum.py",
+      "sha256": "58c238642f807805c5594393593da99d10254d3581199bcf1ed1aa38693ff773",
+      "lines": 145,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed container copy, cutoff resolution, serialization and Hermitian construction."
+    },
+    {
+      "path": "propaq/datatypes/majorana/__init__.py",
+      "sha256": "04d51b068f0faad11f74a5b2977df393cf493bd07b6e19c9ab33be1d790214db",
+      "lines": 5,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full source, exports, constructor or pass contract, and dependency direction. ABI declarations independently match the Rust vtable where applicable."
+    },
+    {
+      "path": "propaq/datatypes/majorana/termsum.py",
+      "sha256": "c19322fee99da5d2a7d4ff7a8c7ee8c886323553083502ec6ad4777975cd9e03",
+      "lines": 555,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed Jordan-Wigner phases, ladder expansions and optional chemistry adapters. Rejected silent loss of imaginary Pauli coefficients."
+    },
+    {
+      "path": "propaq/datatypes/pauli/__init__.py",
+      "sha256": "dcd4f3d03499f8a308796a1328593283f93162cc22df834355dc83107a507c13",
+      "lines": 5,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full source, exports, constructor or pass contract, and dependency direction. ABI declarations independently match the Rust vtable where applicable."
+    },
+    {
+      "path": "propaq/datatypes/pauli/termsum.py",
+      "sha256": "9493932a2c5c1f45851c584976b1ffaabeb2148f2f9118a8d115a68e5bb6743a",
+      "lines": 306,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed term conversion and constructors. Rejected silent loss of imaginary Pauli coefficients."
+    },
+    {
+      "path": "propaq/datatypes/term_io.py",
+      "sha256": "28e3664fb54ccc706f6a933d638b748ca8ec247a5188be11a84de10d370c78f6",
+      "lines": 124,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed legacy/v2 representation and added invalid coefficient/header and truncated-record validation."
+    },
+    {
+      "path": "propaq/extrapolators/__init__.py",
+      "sha256": "26a16e550100cc726edd67024d0a5899ea4cf5a1025ecd2d3ce059183271b0f0",
+      "lines": 8,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full source, exports, constructor or pass contract, and dependency direction. ABI declarations independently match the Rust vtable where applicable."
+    },
+    {
+      "path": "propaq/extrapolators/zce.py",
+      "sha256": "a6a5729794ab166b66b1cdfbc008c8236aaf3720c36e2ae8283d98fc012bd011",
+      "lines": 167,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed constructor and interface contracts, policy or parameter transitions, and associated error and lifetime boundaries. Regression checks pending final suite."
+    },
+    {
+      "path": "propaq/extrapolators/zne.py",
+      "sha256": "de9a6dc35cb6a389a0807c93732611a6a45f6e3aebd73b8104fac4b961563a62",
+      "lines": 115,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed constructor and interface contracts, policy or parameter transitions, and associated error and lifetime boundaries. Regression checks pending final suite."
+    },
+    {
+      "path": "propaq/hybrid.py",
+      "sha256": "6648e10a47bbe4bdba1797997252fe581c7a0c5a29a52c08b4efaecbb62e6b92",
+      "lines": 222,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed optional MPS construction, native tensor layout, generic local tables and real expectation contract."
+    },
+    {
+      "path": "propaq/log_parser.py",
+      "sha256": "0ffd620e10b01113d19a446a6e24ad50eaaaa918dc6e24e8e0f597d5065daf95",
+      "lines": 335,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed JSONL event compatibility, metadata definitions and explicit UTF-8 reads. Corrected prose punctuation."
+    },
+    {
+      "path": "propaq/math.py",
+      "sha256": "4c7bcd16141393d0f20149256413198fc435a08c298fa75a45ad621a7cd7706d",
+      "lines": 5,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full source, exports, constructor or pass contract, and dependency direction. ABI declarations independently match the Rust vtable where applicable."
+    },
+    {
+      "path": "propaq/models/__init__.py",
+      "sha256": "b9101036d671627972221eb8ef252865eec7ad101c75881a7b45fd735924477f",
+      "lines": 12,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full source, exports, constructor or pass contract, and dependency direction. ABI declarations independently match the Rust vtable where applicable."
+    },
+    {
+      "path": "propaq/models/variational.py",
+      "sha256": "75d52dced875fb027e1eb38d907144a63740b5a70413cba354b50b813a75149b",
+      "lines": 88,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed positional/mapping affine binding and native batch delegation."
+    },
+    {
+      "path": "propaq/noise/__init__.py",
+      "sha256": "71b4d6f6d8172de0c13bb290d3f786856af2e7fdab2df1ea9228b536cf7bea49",
+      "lines": 21,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full source, exports, constructor or pass contract, and dependency direction. ABI declarations independently match the Rust vtable where applicable."
+    },
+    {
+      "path": "propaq/noise/base.py",
+      "sha256": "e8b41c5ac5c91e96d9dbd0a2423acf5350b050bf6e22c5ea64edaa7b3ed6e2d2",
+      "lines": 76,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed nominal marker and three distinct structural callback contracts."
+    },
+    {
+      "path": "propaq/noise/basis.py",
+      "sha256": "834f9a52ae57f9d40a1f03847ecd350caca597654677f5eee05c776ffe5e80bb",
+      "lines": 16,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full source, exports, constructor or pass contract, and dependency direction. ABI declarations independently match the Rust vtable where applicable."
+    },
+    {
+      "path": "propaq/noise/gate.py",
+      "sha256": "e6f9755e9ae67b332a26d4befcbf43e4b20f9912f713465d2455ad1a5f5afaa2",
+      "lines": 18,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full source, exports, constructor or pass contract, and dependency direction. ABI declarations independently match the Rust vtable where applicable."
+    },
+    {
+      "path": "propaq/noise/native.py",
+      "sha256": "389701ca62c12f1ab525cc3d5bcc5fbd0989ba38a90c7c7e5ed74a32e974fb80",
+      "lines": 28,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full source, exports, constructor or pass contract, and dependency direction. ABI declarations independently match the Rust vtable where applicable."
+    },
+    {
+      "path": "propaq/noise/uniform.py",
+      "sha256": "a56520c6f80cb6463b729fd18d09bc5eab14b258c6cc7ceda7cf40b7596d57e8",
+      "lines": 19,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full source, exports, constructor or pass contract, and dependency direction. ABI declarations independently match the Rust vtable where applicable."
+    },
+    {
+      "path": "propaq/propagators/__init__.py",
+      "sha256": "1abacac4d0b034e0e8dee356ad2ac986ebad663fc40300dc054443da54f678fb",
+      "lines": 29,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed public exports and native propagator virtual registration."
+    },
+    {
+      "path": "propaq/propagators/_backend.py",
+      "sha256": "907a654b9073fa0eb1a06484ea201ee7269adc44a5d31b7f36046f62aa3fb508",
+      "lines": 145,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed basis/state/size validation, dtype promotion, term conversion and numeric versus symbolic circuit lowering."
+    },
+    {
+      "path": "propaq/propagators/_policies.py",
+      "sha256": "6b8da9c6b4e03ee444cf014402175ded4ced3882b2502e1cdb3bd9c13a5d1620",
+      "lines": 107,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed policy lowering, native-plugin recreation and dictionary/list normalization."
+    },
+    {
+      "path": "propaq/propagators/abstract.py",
+      "sha256": "99103bfd79bf0b8d0904ea7f70a451f69957c9601b3fade670003afbaa3e1859",
+      "lines": 463,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed nominal and structural contracts, policy admission order, exception restoration and container construction. Clarified hook priority and contribution-level truncation; updates adopt resolved state together."
+    },
+    {
+      "path": "propaq/propagators/generic.py",
+      "sha256": "eac6afede7d51556f13fd2cc1f9eca1eff5cdca5340b6c652439a667abefeca6",
+      "lines": 202,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed constructor and interface contracts, policy or parameter transitions, and associated error and lifetime boundaries. Regression checks pending final suite."
+    },
+    {
+      "path": "propaq/propagators/native.py",
+      "sha256": "1fdc09aa7bfa5e12be501a7dd8f885b3baad3b654c9d8df10f35dad55f441356",
+      "lines": 258,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed legacy-to-generic term conversions, size padding, dtype and policy delegation, results and factory compatibility."
+    },
+    {
+      "path": "propaq/propagators/surrogate.py",
+      "sha256": "4c6316c58d16f373c278545849c787be4859b8413b6767872b0347557fa2b81f",
+      "lines": 160,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed constructor and interface contracts, policy or parameter transitions, and associated error and lifetime boundaries. Regression checks pending final suite."
+    },
+    {
+      "path": "propaq/truncation/__init__.py",
+      "sha256": "56aaf6c59db0ed1d9eb6393768f5b6a4215cffbfca31e8d9b8c3b9951835f7ed",
+      "lines": 105,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed constructor and interface contracts, policy or parameter transitions, and associated error and lifetime boundaries. Regression checks pending final suite."
+    },
+    {
+      "path": "propaq/truncation/_apply.py",
+      "sha256": "0fc9cbfe73d81b058ee67dea07b95f9df68bfba10d3d9bb5c5e426fc86e37b1a",
+      "lines": 133,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed nominal and structural contracts, policy admission order, exception restoration and container construction. Clarified hook priority and contribution-level truncation; updates adopt resolved state together."
+    },
+    {
+      "path": "propaq/truncation/base.py",
+      "sha256": "1e47f1c38b2db32c1865255170b283686dc092e4a259850b7c7d0ea73fe4f243",
+      "lines": 14,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed marker registration and restriction to native-supported policies."
+    },
+    {
+      "path": "propaq/ucj/__init__.py",
+      "sha256": "032a5386a1528fa62e6ccd91d9e032390d4ef7c6f86c701b6a0786129efd82e7",
+      "lines": 23,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed full source, exports, constructor or pass contract, and dependency direction. ABI declarations independently match the Rust vtable where applicable."
+    },
+    {
+      "path": "propaq/ucj/gbp.py",
+      "sha256": "5e0cdf87e6a861d79a7cd83880301d94551a8d107720a4bf8d2902461fc0a4ea",
+      "lines": 709,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed branch enumeration, determinants, exact last layer, singular-overlap Wick formulas and Rayleigh normalization. Added public annotations, empty Hamiltonian handling and zero-norm errors with analytical tests."
+    },
+    {
+      "path": "pyproject.toml",
+      "sha256": "2523a12c2056405f0920d708d4a47800fac9685ce91a9ee27b718990a65dd581",
+      "lines": 146,
+      "method": "configuration_validation",
+      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
+    },
+    {
+      "path": "scripts/check_notebooks.py",
+      "sha256": "8b9f8ddd7f2dbd6d234b84212833def1ad519b8ccc17e2a029218c9c8a74b307",
+      "lines": 355,
+      "method": "implementation_review",
+      "notes": "Reviewed complete script, construction and side effects. Ruff and syntax checks pass. Notebook API validation runs without executing notebook workloads."
+    },
+    {
+      "path": "scripts/memory_guard.py",
+      "sha256": "572b84d8912a78fe13db1606dfa86de40a49e56de4751592a6648ad12ef10986",
+      "lines": 9,
+      "method": "implementation_review",
+      "notes": "Reviewed complete script, construction and side effects. Ruff and syntax checks pass. Notebook API validation runs without executing notebook workloads."
+    },
+    {
+      "path": "scripts/mkdocs_hooks.py",
+      "sha256": "febc78eb2318f893b657289a839e1f058457dfaeae9b207a6763db16cc2fbf58",
+      "lines": 84,
+      "method": "implementation_review",
+      "notes": "Reviewed complete script, construction and side effects. Ruff and syntax checks pass. Notebook API validation runs without executing notebook workloads."
+    },
+    {
+      "path": "scripts/run_examples.py",
+      "sha256": "b416fba57ab7950f53c0a4e955e493bc388922ea692355f1b5766af3aba69d64",
+      "lines": 142,
+      "method": "implementation_review",
+      "notes": "Reviewed complete script, construction and side effects. Ruff and syntax checks pass. Notebook API validation runs without executing notebook workloads."
+    },
+    {
+      "path": "tests/api/test_contracts.py",
+      "sha256": "69909b739247d11f4370482602324e9ad565e2c7336951de01488ff5f6b03e2d",
+      "lines": 228,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/api/test_lifetimes.py",
+      "sha256": "7f18b0c21f96aaff39bc9bed5136747597cd00619de07bbd87b1e9e1bfb65120",
+      "lines": 32,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/api/test_native_termsum_sizes.py",
+      "sha256": "5928be097f6a42382b420d738b535d35ef7f5f9caa29d79f98109de3b8cc2fcc",
+      "lines": 59,
+      "method": "implementation_review",
+      "notes": "Public constructor, insertion, assignment, merging and streaming regressions for both native bases and real dtypes. Twenty invalid-size cases fail before the fix. All 24 cases, including empty-container adoption, pass after it."
+    },
+    {
+      "path": "tests/basis_examples.py",
+      "sha256": "fac7f2e4d53dfd28d2079d83f4ac1661bb1f8b5fc6fbe63efc7ef791e184fd62",
+      "lines": 121,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/circuits/test_arbitrary_gates.py",
+      "sha256": "6fa08905648c943e86c29fe67c499570469add6ab0cdcf050ad752d846126919",
+      "lines": 206,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/circuits/test_arbitrary_gates_cirq.py",
+      "sha256": "ee67001d2c2fa76562a832f4b32524312b30d2248d14e15eceff354b88afd492",
+      "lines": 171,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/circuits/test_circuit_construction.py",
+      "sha256": "8226ce9bddf1a355abbe8dc47634e3e25e5c329e20eba97edcc4276159afeb3b",
+      "lines": 48,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/circuits/test_ffsim_gates.py",
+      "sha256": "4e76c14dbd588ac1958b159799d22f464710ed7b8e5831510d1aaafd7de312c1",
+      "lines": 149,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/circuits/test_ffsim_uccsd.py",
+      "sha256": "93c7bf4e16050ad2ae20c56ec8a1f06b3692b5d891728db6c46b96396b3c031f",
+      "lines": 59,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/circuits/test_ffsim_ucj.py",
+      "sha256": "3bf52ce5dc007e23077b7bbea878a3ca434cfcc0e20d0f3b2d983be080e4cbac",
+      "lines": 92,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/circuits/test_gate_registry.py",
+      "sha256": "457aa848c294f90bd31958a9ef8478c7d6ce1523275d287859a3afed3a8e2e9a",
+      "lines": 158,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/circuits/test_gate_registry_cirq.py",
+      "sha256": "67c1ab6f47a7470236623fe1e801ad90a2d5b2b1ee3a7309d66f4aeac40d1e46",
+      "lines": 146,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/circuits/test_majorana_circuit.py",
+      "sha256": "76712137c4073235643259c51b61b46f6ec2e0133bf3f489b767568ea23b5a55",
+      "lines": 106,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/circuits/test_surrogate_from_cirq.py",
+      "sha256": "c6b6a8fddc97c7166f487334bfe7fbff43a411dcd67fdef8d88f45e3b3008e90",
+      "lines": 265,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/circuits/test_surrogate_from_qiskit.py",
+      "sha256": "0878579ab56c57cbaf7855e6f611a624947200bccabc7a0a44f37101492b9ca7",
+      "lines": 246,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_actions.py",
+      "sha256": "0811a4df64fc0483fc93fe885c4a33a0d967a18581ad2393ead2a5943359ea60",
+      "lines": 236,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_analysis.py",
+      "sha256": "c80e906b99b8c3b97a4bd7613a1b8682f7fd3f7f76fa97a6f170056facfb68a4",
+      "lines": 79,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_api.py",
+      "sha256": "562d68385c12c12c875c4202722082e9856a5064dba46ae87529171945750945",
+      "lines": 284,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_build.py",
+      "sha256": "a8b74ca57db24a90c000c9c7c7ece56b078aba22640c4709e9c93655ff1042e2",
+      "lines": 123,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_build_options.py",
+      "sha256": "c8940fec25a330a94282e94191fcdfbcc7a7b6fd8e845d8717dc56b030f4b996",
+      "lines": 126,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed frozen option/cache/JIT contracts. Added invalid direct-module and named-factory regression cases."
+    },
+    {
+      "path": "tests/compiler/test_default_rotations.py",
+      "sha256": "45620ebe9175692a484103db94fb391e64850fcbf27f36014b41b82d56bfbab2",
+      "lines": 130,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_dirac_hubbard.py",
+      "sha256": "3bb7eec6c81f2381f28661610f301e5417db8a90f3b400734d31b920ea9d8feb",
+      "lines": 19,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_dirac_phases.py",
+      "sha256": "5239495f915cda0659617752b4b3d637cb585a43379ffd443e66132b26664697",
+      "lines": 86,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_emission.py",
+      "sha256": "f0f30477b24bdf0ca174d3322dc634742ff8dc8f430ea24ccf92d469cf78a082",
+      "lines": 36,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_fold.py",
+      "sha256": "b3c9e5aa99604942f77a8baeacc5dfb0125dbf5d72fbd5b61248c21c7e944dd9",
+      "lines": 60,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_frame_convention.py",
+      "sha256": "703cece673c69b06926a8a3761ba2f5f14d68c791712045e280f6b062a6a5715",
+      "lines": 35,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_frame_files.py",
+      "sha256": "dfb189135fca14ba501b4f1844f87fd40503d8c214537e1f5d691f4ef1e7a389",
+      "lines": 22,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_framework_lowering.py",
+      "sha256": "7eaa3825b04b2d14ffeaf7c4c06a3482cb8ff5fb107d5a0598cad2b3f45d053e",
+      "lines": 63,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_gate_shapes.py",
+      "sha256": "78681aefec34af4fbc144835c59bbb05d1a89dbe427673976187c2af29861041",
+      "lines": 33,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_general_surrogate.py",
+      "sha256": "5e659a22e4e6166890069843921dd2dff82c7c1b355d38346caa60a5710e470a",
+      "lines": 204,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_generic_scaling.py",
+      "sha256": "93a8c6d15cbfc86cc1df1fadb9da81889807fa2500abac9bf6e320af72462f78",
+      "lines": 190,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_llvm_kernel.py",
+      "sha256": "838a840e538e59ca18d390c9f7cc947a48683c1045f1a6867ca1e271ceeadf78",
+      "lines": 274,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_llvm_propagator.py",
+      "sha256": "1e429f5e61915b189fb4d423753e112603a34223f8dd6c3be853c4fbd5645fbd",
+      "lines": 241,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_mutation.py",
+      "sha256": "f2f3ec1c2a92efd8e9e90dd0279edcb3136aebe66639f7c9abd4d091c59ddcb3",
+      "lines": 58,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_noise_actions.py",
+      "sha256": "88089993f2fb9729046d062bd6bc85f7b114d2247e673d61e440a763646930ed",
+      "lines": 215,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_noise_dirac.py",
+      "sha256": "16db47efbc25bc6de3e279c5c0ff0364ffa0bfb71a36408414e10c5c99235fe8",
+      "lines": 67,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_optimization.py",
+      "sha256": "95f99c9d47eba9084fddf40c94a7ad26e7d5525b57a8e9d33b68adccab340494",
+      "lines": 131,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_plugin_identity.py",
+      "sha256": "612010b98f3ebe81f35cb1d00c13bc8973fdf4321936f0c1197527235680a3c4",
+      "lines": 33,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_projection.py",
+      "sha256": "72d75a998c8b7ba49bf5099e52cf5888ba2af84c6bdd44c2a3d7c5b085ccc9f5",
+      "lines": 68,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_rotation_runtime.py",
+      "sha256": "33cf906e4189ffe26b88b4cd2bf268f53cc2d9ff5262e6626653cc4a94bf9805",
+      "lines": 116,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_runtime_policies.py",
+      "sha256": "93708473c41c3e84b2272b8ac241aff1f22104ca4a4f90a7951fbf60bfea18f6",
+      "lines": 72,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_state_layout.py",
+      "sha256": "723ca76d41185e3417284e5dd011d51b58c51191856c8a556159d56b847cc00f",
+      "lines": 65,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_storage.py",
+      "sha256": "1e043d7d7ddfbc06694d9bbd9fb676c805194406f6fc11ffce0a915355caa5af",
+      "lines": 111,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_storage_bounds.py",
+      "sha256": "49e0e0e0e1eedae5f5d98c59ce11f3a175b3462309432b44c91434cd4f3d5061",
+      "lines": 42,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_surrogate_api.py",
+      "sha256": "a7cf492ea2f1ffb41c18ae7835eab0a9ab60835792d1e06cec82bd156c0ca1bc",
+      "lines": 208,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_surrogate_noise.py",
+      "sha256": "0931b74ba6ec8bf9b24e9d5eeae638da20406584caadec6044365195db2e16d5",
+      "lines": 57,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_symbolic_validation.py",
+      "sha256": "fc45071a98586e7d501513d49539fefff2d7278a2c9c4397479047cac7adb5e6",
+      "lines": 44,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_xdsl_codegen.py",
+      "sha256": "b2b8ba3129574b068fef5c4b3a11df230ffa2227222bd8ce32e1a5a990a6e8ba",
+      "lines": 36,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_xdsl_dialect.py",
+      "sha256": "a8d3cbc1785708b52ad29d4c96d5ee805b211ae198e9c7f67ede3e4a3a5a293e",
+      "lines": 250,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_xdsl_frontend.py",
+      "sha256": "b695561f46ce13f0cd4e77032305d2e0acb94eadc8d11d245948eb03f9f458c0",
+      "lines": 182,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/compiler/test_xdsl_passes.py",
+      "sha256": "7364d2c76a1f8d91c60ce6308fbe20b60b25f9ef172670f23f1465bbee110223",
+      "lines": 55,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/datatypes/test_basis_contract.py",
+      "sha256": "9cfbd43987faa14aca9fe1cf15b6887efc022b88e92a2d04bcb4101896822578",
+      "lines": 50,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/datatypes/test_dict_termsum.py",
+      "sha256": "a0c4d9de60d7e90ac4d500d6eecfc72b48a98efc8747c572335fd35942248dd8",
+      "lines": 173,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/datatypes/test_majorana.py",
+      "sha256": "22c93a8001fee2484d484bf54c241821efa65a4d88baf3cdafcf2ee2b9a410a0",
+      "lines": 227,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/datatypes/test_majorana_termsum.py",
+      "sha256": "7b47686398e567d98117da60a98daa9429745d9fa0eacf24b21dc8e76c77ef22",
+      "lines": 407,
+      "method": "test_and_static_validation",
+      "notes": "Reviewed and strengthened the zero-weight-cutoff assertion to require an empty result. All 48 tests in this file pass against the final extension."
+    },
+    {
+      "path": "tests/datatypes/test_majorana_termsum_ffsim.py",
+      "sha256": "a9845c93fa8706bb6a0ab04c7c76728f9d3dc9fbdeb7e43449e45b63a14843d7",
+      "lines": 62,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/datatypes/test_majorana_termsum_openfermion.py",
+      "sha256": "934e7737f0c599c3293cd6ad13b6460e15be706d794f4acdd54b03a9664ea527",
+      "lines": 72,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/datatypes/test_pauli.py",
+      "sha256": "60fec0e8fe74992db8b79ab279db664a41dec7ab34c3681ce4eeffdbfdef8019",
+      "lines": 150,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/datatypes/test_pauli_termsum.py",
+      "sha256": "0701f009bea8b8986a1ae7e8958dd32b6c951af356e5a7259d10fca09059c6b3",
+      "lines": 171,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/extrapolators/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": 0,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/extrapolators/test_zce.py",
+      "sha256": "4eb21cc597e67224d91b8642a4da97af9444c9afcafa3b6a0df866f9c020ff6f",
+      "lines": 189,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/extrapolators/test_zne.py",
+      "sha256": "24f661afdc7c26f341bcad68a5d484094d4b7530335e7d75511205773eebbbee",
+      "lines": 155,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/golden/__init__.py",
+      "sha256": "36f487215df3ca5eaadb5fedb8086bb5931a35fc9185a596471dfc637128d813",
+      "lines": 1,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/golden/generate_golden.py",
+      "sha256": "17c483cb569ea4bcc85e675b58c7944ef49de7639e4c0de7ae00f6c800d5b143",
+      "lines": 208,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/golden/test_golden.py",
+      "sha256": "aa99ae55ad7a4542dc1821ccfb3abb38ebe335e3a1d143d07692adf9423d7ecf",
+      "lines": 258,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/golden/test_golden_mt.py",
+      "sha256": "d2b5df2e503ac9499d4af0082aae797ff8d9bfad3ac48898f5eda81bf10750c2",
+      "lines": 27,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/hybrid/test_boundary_pure_heisenberg.py",
+      "sha256": "5661dbe9d2230dbe537fdc58ab9a10e500fea52b76a713f6ebef4a8dd481ab4a",
+      "lines": 64,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/hybrid/test_boundary_pure_schrodinger.py",
+      "sha256": "43db63d77feabf580e92ffe2403ed2338786549fc2e87d84420528817ccbb4c6",
+      "lines": 54,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/hybrid/test_direct_mps.py",
+      "sha256": "09e7fa0d95bdf7a512dddb3b9f7b91eb64fc964504dc62a753b8d633cc48c306",
+      "lines": 68,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/hybrid/test_hybrid_majorana.py",
+      "sha256": "fdae129fe37e10be528587690e473b988c1032d2740b12bdcbeae37a6e9dc099",
+      "lines": 69,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/hybrid/test_mixed.py",
+      "sha256": "b77f50e72dba0bad39c01e8b07bc21e26d9e318d9835297600daaaa801135903",
+      "lines": 58,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/hybrid/test_native_boundaries.py",
+      "sha256": "ab2811686dfc6f534b0fe38a6840ef55f3f2b522f35da0f54e8f2fd34644f1b5",
+      "lines": 55,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/io/conftest.py",
+      "sha256": "035c9afdf07d32507115ca109ddc6f77b96b180fbdc55d79546744adddc335c9",
+      "lines": 16,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/io/io_helpers.py",
+      "sha256": "46c7fcd523c624601324b8e8ac70cce963c099e535b529b574124c23d3d1c4f8",
+      "lines": 61,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/io/legacy_terms.py",
+      "sha256": "e44673000b8ad6fa4bb87866c66214a6561b63351887431917b49a159dbba5c1",
+      "lines": 19,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/io/make_legacy_fixtures.py",
+      "sha256": "85e67ef3d0e60618aeb5cf812e99cb4afca7b4630313dbdc3882ab2cca7a9973",
+      "lines": 36,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/io/test_sources.py",
+      "sha256": "555ee3a70d4ce1d4f1379a91bfb096927c265bf8c016dfa06ce0015509a8f599",
+      "lines": 47,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/io/test_term_files.py",
+      "sha256": "2d5a5d0455f828eb77f58584da3778967ee182e3558034518121618c6cd21611",
+      "lines": 472,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/io/test_wheel_install.py",
+      "sha256": "bee8f26a2bf4ab9970d6e1cee6ddb82648c36e61adf53ab4f6eede88e7f7b5d0",
+      "lines": 131,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/log/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": 0,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/log/test_logger.py",
+      "sha256": "05df7bd2ce242f92236a5eca4ba21dbfbabecaffd9c49862009079ac9458c912",
+      "lines": 94,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/noise/test_dephasing_qiskit.py",
+      "sha256": "8b3151ad96b2bb23080af855c94731cc32ab9758ee1e5efc1fd980a5e16467e6",
+      "lines": 103,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/noise/test_gate.py",
+      "sha256": "88ff2d5391a56cc1586c471cde6e59d4267b5ce9971aae447cb0eecefab4b69c",
+      "lines": 26,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/noise/test_native_plugins.py",
+      "sha256": "1dcdb564114d957dad17aeb92e84003c521b525c9fa3f7aebf3e39e9dcb35d8e",
+      "lines": 416,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/noise/test_plugin_loader_errors.py",
+      "sha256": "1e6b9fc03c141de16b4114615c06f06fc76c459643b46553544ecd6e52d74022",
+      "lines": 209,
+      "method": "implementation_or_targeted_review",
+      "notes": "Reviewed constructor and interface contracts, policy or parameter transitions, and associated error and lifetime boundaries. Regression checks pending final suite."
+    },
+    {
+      "path": "tests/noise/test_term_aware_python.py",
+      "sha256": "650e3ae95aa870bdc55f5bc5a921bd206c15bda84b9af97c530ef9d9910676cd",
+      "lines": 197,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/noise/test_uniform.py",
+      "sha256": "25729e344d35b7b4bf0f8820e01e8dd9468c39a10307157863b8e15cffb29213",
+      "lines": 29,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/propagator/test_abstract_propagator.py",
+      "sha256": "102f25679ce1e8445d11f9fb273fc4311bdbd464ad29ef13df75f91c2383aa46",
+      "lines": 262,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/propagator/test_composable_truncation.py",
+      "sha256": "8f2a644eb62f6e8c05f47f03b09a9d21883f7c29377f5b8456514ef98c436f6e",
+      "lines": 156,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/propagator/test_cross_propagator.py",
+      "sha256": "12a382bd7fe65257ff9ece892782f29f0e69982ad98602f37e03d5524fb1cd0c",
+      "lines": 152,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/propagator/test_logging.py",
+      "sha256": "77b9cc5923280c2ff05bfd8c8d27a716567ff2c01213a7905cd44a19ddf09e21",
+      "lines": 337,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/propagator/test_loschmidt.py",
+      "sha256": "bf191aa9945f1b26c244ca801b3ffc392ffb0f2066d2e65aa96fe7732a8b232f",
+      "lines": 44,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/propagator/test_loschmidt_random_gates.py",
+      "sha256": "945b608585d0ec1bdcb859b479bdd23685aafe3f247f51f1213ca2a30c6ecda6",
+      "lines": 144,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/propagator/test_loschmidt_random_gates_cirq.py",
+      "sha256": "f5c7200eb80040a51df8ed293f97289545f1f3ee4796d28e017430e91d6a57b3",
+      "lines": 137,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/propagator/test_pauli_loschmidt.py",
+      "sha256": "e0e1f40b437bb20bdeab491dd8e9e0a612132b05978815669f835d84ac9d570c",
+      "lines": 49,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/propagator/test_pauli_propagator.py",
+      "sha256": "f7f4a10983b916bb121c805a9fb719ed06ce2ffd1f9df852ef0ae9cbdc25d0a4",
+      "lines": 227,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/propagator/test_pauli_random.py",
+      "sha256": "9f232767960b200558b6b6184987633961677278824e3db3d2d2ea58c4e1fd12",
+      "lines": 60,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/propagator/test_progress_bar.py",
+      "sha256": "e3a57c684c51cd162144d7432400c950eb264775f4a308e13ced0e8a6856c51d",
+      "lines": 206,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/propagator/test_propagator.py",
+      "sha256": "9c2ee18c75899beb81181d6abf5be22a5d875941d61709f1dbf6e736bb4b07bf",
+      "lines": 222,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/propagator/test_random.py",
+      "sha256": "45fe53fc61fbdb859143337a239fcca7f0768bbe27479f578d0a4cc64c07d81e",
+      "lines": 46,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/property/__init__.py",
+      "sha256": "2799be81213e7deaaf80ea21df8204b8b43a253cc055dc93461ec246bfe450ae",
+      "lines": 1,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/property/conformance.py",
+      "sha256": "6014cfef07743c372ef0bfb48fe0fec645546a112fd9390239ddb5d71772557f",
+      "lines": 203,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/property/dense.py",
+      "sha256": "0915d48293f47fc34bbcc55a5696507230178734ba3cfcd8c6f10ea7d9341c5f",
+      "lines": 255,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/property/helpers.py",
+      "sha256": "35aa732f42bec53ca5850ecca207bbf59d9901c149fc938016da2fb111656cbb",
+      "lines": 132,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/property/test_algebra_laws.py",
+      "sha256": "bc43e38b7aacb2634ec1057bcce0de421c38b6f79a7a1e77bc86c5fc558da637",
+      "lines": 143,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/property/test_custom_weyl.py",
+      "sha256": "d1915eaf40aa272abf687ccfec6b3978a6d7643e317c0afa82398da26e69d611",
+      "lines": 80,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/property/test_end_to_end.py",
+      "sha256": "48168c6972cffc8409321f1dacff7226bd7daf85d6835403bd54e2df27e180e3",
+      "lines": 60,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/property/test_noise.py",
+      "sha256": "52cf4e859d0f9768a63bb8791c49a9d154a5b154e616f57018219388f081b669",
+      "lines": 76,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/property/test_threads.py",
+      "sha256": "ed5afe731b3a37832aeb414f43c01db16de14f2ff8ede382bffef29d79e4c576",
+      "lines": 87,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/surrogate/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": 0,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/surrogate/test_evaluate_batch.py",
+      "sha256": "ae4a1310df9783adc4b27e5c1f94185f40fc08196a969e8daa17d983d94c58a2",
+      "lines": 84,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/surrogate/test_surrogate_majorana.py",
+      "sha256": "fbaf58a74784d43fdeaef9baf99f6372edb1d9d68e478b3f3e2df677b49fd191",
+      "lines": 350,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/surrogate/test_surrogate_pauli.py",
+      "sha256": "743bc19941d4f288343bed93c5d3a4a6cd1e7c4d1a18ef628239bbcddbf796e8",
+      "lines": 596,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/truncation/test_apply.py",
+      "sha256": "58d6b865094b5d982177aefb406cb8927b22a8d7e6af9256147204688bde0139",
+      "lines": 100,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/truncation/test_truncation.py",
+      "sha256": "c3013c4b39c5922aa8cd79c2a82a856746975db0d3c48bec72213405452c2191",
+      "lines": 21,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/ucj/test_gbp.py",
+      "sha256": "f768717e012085624f709d52237ec306c52e4f9be0b4f6f2fa393831f1cd12af",
+      "lines": 209,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "tests/ucj/test_gbp_boundaries.py",
+      "sha256": "08efb572643c861094c31ada39a0d0180d9fb7b841c093cf2bce8d8a9e2fd7e0",
+      "lines": 24,
+      "method": "test_and_static_validation",
+      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
+    },
+    {
+      "path": "typos.toml",
+      "sha256": "17f665d42853dcf5fdaa8774580765a9beb183144a64981bc698b15637c4d223",
+      "lines": 26,
+      "method": "configuration_validation",
+      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
+    }
+  ]
+}

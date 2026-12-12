@@ -52,7 +52,7 @@ API reference for propaq, including the public modules, classes, and methods.
 
     ---
 
-    Hybrid Schrödinger–Heisenberg expectation values against a `quimb` MPS.
+    Hybrid Schrodinger-Heisenberg expectation values against a `quimb` MPS.
 
 -   __[`propaq.log_parser`](log_parser.md)__
 

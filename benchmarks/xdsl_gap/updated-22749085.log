@@ -1,0 +1,143 @@
+propaq /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/__init__.py
+host amr-061 affinity [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127]
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":6144,"claimed_rows":0,"reclaim_action_s":0.005952}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":6144,"claimed_rows":0,"reclaim_action_s":0.005834}}
+{"propaq_engine_debug":{"folded_partition_gates":8208,"unfolded_partition_gates":5232,"claimed_rows":149962,"reclaim_action_s":0.011951}}
+{"propaq_engine_debug":{"folded_partition_gates":8205,"unfolded_partition_gates":5235,"claimed_rows":149962,"reclaim_action_s":0.011494}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":6144,"claimed_rows":0,"reclaim_action_s":0.004708}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":6144,"claimed_rows":0,"reclaim_action_s":0.004490}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":6144,"claimed_rows":0,"reclaim_action_s":0.004670}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":6144,"claimed_rows":0,"reclaim_action_s":0.004696}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":6144,"claimed_rows":0,"reclaim_action_s":0.004675}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":6144,"claimed_rows":0,"reclaim_action_s":0.005208}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":6144,"claimed_rows":0,"reclaim_action_s":0.004484}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":6144,"claimed_rows":0,"reclaim_action_s":0.004492}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":6144,"claimed_rows":0,"reclaim_action_s":0.004724}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":6144,"claimed_rows":0,"reclaim_action_s":0.004353}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":6144,"claimed_rows":0,"reclaim_action_s":0.003433}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":6144,"claimed_rows":0,"reclaim_action_s":0.003988}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":6144,"claimed_rows":0,"reclaim_action_s":0.003968}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":6144,"claimed_rows":0,"reclaim_action_s":0.006906}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":6144,"claimed_rows":0,"reclaim_action_s":0.006442}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":6144,"claimed_rows":0,"reclaim_action_s":0.004940}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":6144,"claimed_rows":0,"reclaim_action_s":0.004400}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":6144,"claimed_rows":0,"reclaim_action_s":0.004545}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":6144,"claimed_rows":0,"reclaim_action_s":0.004138}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":6144,"claimed_rows":0,"reclaim_action_s":0.003811}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.020239}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.024824}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.022814}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.023898}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.023682}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.024444}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.020252}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.021421}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.026000}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.023902}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.024661}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.027401}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.019350}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.020673}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.023702}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.016640}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.031114}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.021637}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.023096}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.040686}}
+{"propaq_engine_debug":{"folded_partition_gates":8208,"unfolded_partition_gates":5232,"claimed_rows":149962,"reclaim_action_s":0.013832}}
+{"propaq_engine_debug":{"folded_partition_gates":8208,"unfolded_partition_gates":5232,"claimed_rows":149962,"reclaim_action_s":0.014478}}
+{"propaq_engine_debug":{"folded_partition_gates":8208,"unfolded_partition_gates":5232,"claimed_rows":149962,"reclaim_action_s":0.012448}}
+{"propaq_engine_debug":{"folded_partition_gates":8208,"unfolded_partition_gates":5232,"claimed_rows":149962,"reclaim_action_s":0.015696}}
+{"propaq_engine_debug":{"folded_partition_gates":8208,"unfolded_partition_gates":5232,"claimed_rows":149962,"reclaim_action_s":0.015157}}
+{"propaq_engine_debug":{"folded_partition_gates":8208,"unfolded_partition_gates":5232,"claimed_rows":149962,"reclaim_action_s":0.018821}}
+{"propaq_engine_debug":{"folded_partition_gates":8208,"unfolded_partition_gates":5232,"claimed_rows":149962,"reclaim_action_s":0.019380}}
+{"propaq_engine_debug":{"folded_partition_gates":8208,"unfolded_partition_gates":5232,"claimed_rows":149962,"reclaim_action_s":0.012931}}
+{"propaq_engine_debug":{"folded_partition_gates":8208,"unfolded_partition_gates":5232,"claimed_rows":149962,"reclaim_action_s":0.013990}}
+{"propaq_engine_debug":{"folded_partition_gates":8208,"unfolded_partition_gates":5232,"claimed_rows":149962,"reclaim_action_s":0.021385}}
+{"propaq_engine_debug":{"folded_partition_gates":8205,"unfolded_partition_gates":5235,"claimed_rows":149962,"reclaim_action_s":0.014901}}
+{"propaq_engine_debug":{"folded_partition_gates":8205,"unfolded_partition_gates":5235,"claimed_rows":149962,"reclaim_action_s":0.012357}}
+{"propaq_engine_debug":{"folded_partition_gates":8205,"unfolded_partition_gates":5235,"claimed_rows":149962,"reclaim_action_s":0.014831}}
+{"propaq_engine_debug":{"folded_partition_gates":8205,"unfolded_partition_gates":5235,"claimed_rows":149962,"reclaim_action_s":0.010309}}
+{"propaq_engine_debug":{"folded_partition_gates":8205,"unfolded_partition_gates":5235,"claimed_rows":149962,"reclaim_action_s":0.016508}}
+{"propaq_engine_debug":{"folded_partition_gates":8205,"unfolded_partition_gates":5235,"claimed_rows":149962,"reclaim_action_s":0.009085}}
+{"propaq_engine_debug":{"folded_partition_gates":8205,"unfolded_partition_gates":5235,"claimed_rows":149962,"reclaim_action_s":0.019584}}
+{"propaq_engine_debug":{"folded_partition_gates":8205,"unfolded_partition_gates":5235,"claimed_rows":149962,"reclaim_action_s":0.020259}}
+{"propaq_engine_debug":{"folded_partition_gates":8205,"unfolded_partition_gates":5235,"claimed_rows":149962,"reclaim_action_s":0.015431}}
+{"propaq_engine_debug":{"folded_partition_gates":8205,"unfolded_partition_gates":5235,"claimed_rows":149962,"reclaim_action_s":0.010843}}
+SMALL {"pauli/6x6_steps1": {"from_qiskit": 12.446, "observable": 0.355, "make_propagator": 2.407, "expectation_value": 17.289, "total_run": 33.297, "n_gates": 96}, "majorana/6x6_steps1": {"from_qiskit": 4.613, "observable": 0.425, "make_propagator": 2.676, "expectation_value": 15.286, "total_run": 23.251, "n_gates": 96}, "pauli/6x6_steps5": {"from_qiskit": 50.237, "observable": 0.268, "make_propagator": 1.943, "expectation_value": 71.045, "total_run": 186.835, "n_gates": 480}, "majorana/6x6_steps5": {"from_qiskit": 11.609, "observable": 0.27, "make_propagator": 2.232, "expectation_value": 142.838, "total_run": 161.257, "n_gates": 480}, "pauli/3x3_steps10": {"from_qiskit": 10.49, "observable": 0.349, "make_propagator": 2.265, "expectation_value": 73.157, "total_run": 82.144, "n_gates": 210}, "majorana/3x3_steps10": {"from_qiskit": 5.953, "observable": 0.225, "make_propagator": 2.17, "expectation_value": 71.645, "total_run": 88.425, "n_gates": 210}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.027063}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.036542}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.016950}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.023555}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.045046}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.017800}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.020655}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.021961}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.024425}}
+{"propaq_engine_debug":{"folded_partition_gates":0,"unfolded_partition_gates":30720,"claimed_rows":4012,"reclaim_action_s":0.050322}}
+{"propaq_engine_debug":{"folded_partition_gates":87447,"unfolded_partition_gates":35433,"claimed_rows":196800022,"reclaim_action_s":0.145058}}
+{"propaq_engine_debug":{"folded_partition_gates":87447,"unfolded_partition_gates":35433,"claimed_rows":196800022,"reclaim_action_s":0.128175}}
+{"propaq_engine_debug":{"folded_partition_gates":87447,"unfolded_partition_gates":35433,"claimed_rows":196800022,"reclaim_action_s":0.142132}}
+{"propaq_engine_debug":{"folded_partition_gates":87447,"unfolded_partition_gates":35433,"claimed_rows":196800022,"reclaim_action_s":0.124281}}
+{"propaq_engine_debug":{"folded_partition_gates":87422,"unfolded_partition_gates":35458,"claimed_rows":196800022,"reclaim_action_s":0.140800}}
+{"propaq_engine_debug":{"folded_partition_gates":87422,"unfolded_partition_gates":35458,"claimed_rows":196800022,"reclaim_action_s":0.135984}}
+{"propaq_engine_debug":{"folded_partition_gates":87422,"unfolded_partition_gates":35458,"claimed_rows":196800022,"reclaim_action_s":0.137533}}
+{"propaq_engine_debug":{"folded_partition_gates":87422,"unfolded_partition_gates":35458,"claimed_rows":196800022,"reclaim_action_s":0.134395}}
+RESULT {"tag": "updated-22749085", "threads": 64, "small": {"pauli/6x6_steps1": {"from_qiskit": 12.446, "observable": 0.355, "make_propagator": 2.407, "expectation_value": 17.289, "total_run": 33.297, "n_gates": 96}, "majorana/6x6_steps1": {"from_qiskit": 4.613, "observable": 0.425, "make_propagator": 2.676, "expectation_value": 15.286, "total_run": 23.251, "n_gates": 96}, "pauli/6x6_steps5": {"from_qiskit": 50.237, "observable": 0.268, "make_propagator": 1.943, "expectation_value": 71.045, "total_run": 186.835, "n_gates": 480}, "majorana/6x6_steps5": {"from_qiskit": 11.609, "observable": 0.27, "make_propagator": 2.232, "expectation_value": 142.838, "total_run": 161.257, "n_gates": 480}, "pauli/3x3_steps10": {"from_qiskit": 10.49, "observable": 0.349, "make_propagator": 2.265, "expectation_value": 73.157, "total_run": 82.144, "n_gates": 210}, "majorana/3x3_steps10": {"from_qiskit": 5.953, "observable": 0.225, "make_propagator": 2.17, "expectation_value": 71.645, "total_run": 88.425, "n_gates": 210}}, "phases": {"pauli/6x6_steps20": {"min_s": 6.584, "times": [6.757, 6.584, 6.874], "terms": 46662112, "expectation_value": 0.9772658802060312, "n_gate_events": 1920, "sum_ms_per_gate_s": 6.177, "engine_phases": {"event": "engine_phases", "partitions": 64, "scan_s": 2.253204, "absorb_s": 3.041812, "claims_s": 0.7355453, "scan_occupancy": 0.8619, "absorb_occupancy": 0.8438, "claims_occupancy": 0.7584, "terms": 46662112, "inline_positions": 24, "overflow_rows": 1596, "overflow_share": 0.0, "visited": 1980476996, "emitted": 699362243, "declined": 1477069536, "emitted_share": 0.3531, "declined_share": 0.7458, "exchange_hits": 652700132, "exchange_hit_share": 0.9333}}, "majorana/6x6_steps20": {"min_s": 8.9, "times": [9.22, 9.267, 8.9], "terms": 46662112, "expectation_value": 0.9772658802060308, "n_gate_events": 1920, "sum_ms_per_gate_s": 8.322, "engine_phases": {"event": "engine_phases", "partitions": 64, "scan_s": 3.248323, "absorb_s": 3.97838, "claims_s": 0.9269511, "scan_occupancy": 0.8663, "absorb_occupancy": 0.8291, "claims_occupancy": 0.7665, "terms": 46662112, "inline_positions": 24, "overflow_rows": 20125279, "overflow_share": 0.4313, "visited": 1980480794, "emitted": 699362243, "declined": 1477069536, "emitted_share": 0.3531, "declined_share": 0.7458, "exchange_hits": 652700132, "exchange_hit_share": 0.9333}}}}
+===== cProfile updated-22749085 pauli 6x6_steps5 x5 =====
+         353771 function calls (353741 primitive calls) in 1.263 seconds
+
+   Ordered by: internal time
+   List reduced from 226 to 18 due to restriction <18>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        5    0.833    0.167    0.833    0.167 {method 'expectation_value' of 'propaq._rust_core.RuntimePropagator' objects}
+    88800    0.231    0.000    0.231    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/circuits/adapters/lowering.py:16(<genexpr>)
+     2410    0.013    0.000    0.020    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/basis.py:51(bits_per_unit)
+     2400    0.013    0.000    0.244    0.000 {built-in method builtins.sum}
+        5    0.011    0.002    0.011    0.002 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/compiler/runtime.py:227(_propagator)
+        5    0.011    0.002    0.357    0.071 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/circuits/adapters/lowering.py:38(lower_framework)
+     2400    0.011    0.000    0.034    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/qiskit/circuit/quantumcircuit.py:2800(_append_standard_gate)
+        5    0.010    0.002    0.015    0.003 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/propagators/_backend.py:44(lower_circuit)
+        5    0.010    0.002    0.010    0.002 {method 'layers' of 'qiskit._accelerate.circuit.DAGCircuit' objects}
+    61235    0.009    0.000    0.009    0.000 {built-in method builtins.isinstance}
+     2405    0.008    0.000    0.037    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/basis.py:25(__init__)
+     2400    0.007    0.000    0.306    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/circuits/adapters/lowering.py:9(_builtin_terms)
+    22300    0.005    0.000    0.005    0.000 {method 'append' of 'list' objects}
+     2405    0.005    0.000    0.007    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/bits.py:13(__init__)
+     2400    0.004    0.000    0.008    0.000 <string>:2(__init__)
+     2400    0.004    0.000    0.010    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/circuits/adapters/gates.py:209(_dispatch_native)
+     2400    0.004    0.000    0.007    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/qiskit/circuit/gate.py:206(broadcast_arguments)
+     2400    0.003    0.000    0.015    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/circuits/adapters/gates.py:188(gate_terms)
+
+
+
+===== cProfile updated-22749085 majorana 6x6_steps5 x5 =====
+         265151 function calls (265121 primitive calls) in 1.022 seconds
+
+   Ordered by: internal time
+   List reduced from 230 to 18 due to restriction <18>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        5    0.848    0.170    0.848    0.170 {method 'expectation_value' of 'propaq._rust_core.RuntimePropagator' objects}
+     2410    0.014    0.000    0.020    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/basis.py:51(bits_per_unit)
+     2400    0.011    0.000    0.033    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/qiskit/circuit/quantumcircuit.py:2800(_append_standard_gate)
+        5    0.010    0.002    0.010    0.002 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/compiler/runtime.py:227(_propagator)
+        5    0.010    0.002    0.107    0.021 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/circuits/adapters/lowering.py:38(lower_framework)
+        5    0.009    0.002    0.014    0.003 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/propagators/_backend.py:44(lower_circuit)
+    61240    0.009    0.000    0.009    0.000 {built-in method builtins.isinstance}
+     2405    0.008    0.000    0.037    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/basis.py:25(__init__)
+     2400    0.007    0.000    0.062    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/circuits/adapters/lowering.py:9(_builtin_terms)
+        5    0.006    0.001    0.006    0.001 {method 'layers' of 'qiskit._accelerate.circuit.DAGCircuit' objects}
+    22295    0.005    0.000    0.005    0.000 {method 'append' of 'list' objects}
+     2405    0.005    0.000    0.007    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/bits.py:13(__init__)
+     2400    0.004    0.000    0.004    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/circuits/adapters/lowering.py:24(convert)
+     2400    0.004    0.000    0.007    0.000 <string>:2(__init__)
+     2400    0.003    0.000    0.007    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/qiskit/circuit/gate.py:206(broadcast_arguments)
+     2400    0.003    0.000    0.009    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/circuits/adapters/gates.py:209(_dispatch_native)
+     2400    0.003    0.000    0.014    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/circuits/adapters/gates.py:188(gate_terms)
+     2400    0.003    0.000    0.004    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/circuits/circuit.py:30(__post_init__)
+
+
+
+BITPLANES {"bmi2": {"seconds": [0.001813613949343562, 0.0017908486304804682, 0.0017909192014485598, 0.0018117754952982068, 0.0017936519579961896, 0.0020757238380610943, 0.001814625388942659, 0.0017894975841045379, 0.0017898767488077282], "min_ns_per_row": 8.94748792052269}, "shifts": {"seconds": [0.0017902470193803311, 0.0018006992060691119, 0.0018100232584401966, 0.0017896208446472883, 0.001788761210627854, 0.0018087913980707527, 0.001811061194166541, 0.0017977891955524683, 0.001802646811120212], "min_ns_per_row": 8.943806053139271}}

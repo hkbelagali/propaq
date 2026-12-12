@@ -26,9 +26,9 @@ class VariationalSurrogateModel:
     def __init__(
         self,
         model: "PauliSurrogateModel | MajoranaSurrogateModel",
-        parameter_sources: list[ParamSource],
+        parameter_sources: list[ParamSource[Parameter]],
         qiskit_parameters: tuple[Parameter, ...],
-    ):
+    ) -> None:
         """Construct a VariationalSurrogateModel from a compiled surrogate model and its Qiskit parameter sources."""
         self._model = model
         self._parameter_sources = parameter_sources

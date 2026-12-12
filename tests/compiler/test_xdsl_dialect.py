@@ -53,6 +53,19 @@ def _function(name="f", arg_name="value", location=None):
     return make_function(name, [arg_name], [INT], INT, block)
 
 
+def test_boolean_any_accepts_multiple_boolean_operands():
+    block = make_block([BOOL, BOOL])
+    result = make_value("any", BOOL, tuple(block.args))
+    result.owner.verify()
+
+
+def test_boolean_negation_has_integer_result():
+    argument = make_block([BOOL]).args[0]
+    make_value("neg", INT, (argument,)).owner.verify()
+    with pytest.raises(VerifyException, match="promoting bools"):
+        make_value("neg", BOOL, (argument,)).owner.verify()
+
+
 def test_dialect_uses_distinct_typed_ops_and_native_literal_attributes():
     assert Propaq.name == "propaq"
     assert len(VALUE_OPS) >= 40

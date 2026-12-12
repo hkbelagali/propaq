@@ -92,9 +92,9 @@ def test_resolved_truncation_at_size_suppresses_below_floor():
 
 def test_resolved_truncation_admits_matches_rust_boundary_semantics():
     resolved = ResolvedTruncation(weight_cutoff=2, coeff_cutoff=0.5, min_terms=None)
-    # weight: keep iff weight <= cutoff
+    # Weight rule. Keep iff weight <= cutoff
     assert resolved.admits(2, 1.0) is True
     assert resolved.admits(3, 1.0) is False
-    # coefficient: keep iff |c| >= cutoff (strict drop below)
+    # Coefficient rule. Keep iff |c| >= cutoff (strict drop below)
     assert resolved.admits(0, 0.5) is True
     assert resolved.admits(0, 0.4999999) is False

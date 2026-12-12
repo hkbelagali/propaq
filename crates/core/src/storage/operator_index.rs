@@ -3,11 +3,13 @@
 //! hash indices over the rows. This architecture was adopted from
 //! monoprop [1].
 //!
-//! [1] https://github.com/Algorithmiq/monoprop
+//! [1]: <https://github.com/Algorithmiq/monoprop>
 //!
-//! Based on <https://github.com/Algorithmiq/monoprop/blob/main/cpp/monoprop/detail/operator/OperatorIndex.h> [2].
+//! Based on monoprop's operator-index implementation [2].
 //!
-//! Copyright and license from [1-2]:
+//! [2]: <https://github.com/Algorithmiq/monoprop/blob/main/cpp/monoprop/detail/operator/OperatorIndex.h>
+//!
+//! Copyright and license from [1] and [2].
 //!
 //! Copyright 2026 Algorithmiq
 //!
@@ -86,10 +88,13 @@ fn prefetch<T>(p: *const T) {
     let _ = p;
 }
 
+/// A row index. The maximum value is reserved for an empty slot.
 pub type TermIndex = u32;
 
+/// Default number of set-bit positions stored in each row.
 pub const DEFAULT_INLINE_POSITIONS: usize = 11;
 
+/// Largest supported number of set-bit positions stored inline.
 pub const MAX_INLINE_POSITIONS: usize = 32;
 
 const EMPTY_SLOT: TermIndex = TermIndex::MAX;
@@ -111,6 +116,7 @@ impl Default for Slot {
     }
 }
 
+/// A partition cannot represent another row with its 32-bit term indices.
 #[derive(Debug)]
 pub struct TermIndexCeilingReached;
 
@@ -125,6 +131,7 @@ impl std::fmt::Display for TermIndexCeilingReached {
 
 impl std::error::Error for TermIndexCeilingReached {}
 
+/// Sparse key rows with an open-addressed index from keys to row numbers.
 pub struct OperatorIndex<P: Pos, const W: usize> {
     rows: Vec<P>,
     len: usize,
@@ -341,7 +348,9 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
     #[inline]
     pub fn prefetch_for_hash(&self, full: u64) {
         let s = Self::spread(Self::fold_from_full(full)) & self.mask;
-        prefetch(unsafe { self.slots.as_ptr().add(s) });
+        // `wrapping_add` is safe and never dereferences. The prefetch hint
+        // accepts any address, and `s` is below `slots.len()` here anyway.
+        prefetch(self.slots.as_ptr().wrapping_add(s));
     }
 
     /// Folds a full-width hash into the 32 bits a slot stores.
@@ -497,7 +506,7 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
         self.slots.capacity() * std::mem::size_of::<Slot>()
     }
 
-    /// The part of [`OperatorIndex::memory_bytes`] that is unused growth slack.
+    /// Unused growth capacity within the resident row storage.
     pub fn slack_bytes(&self) -> usize {
         let used = (self.len * self.stride).min(self.rows.capacity());
         (self.rows.capacity() - used) * std::mem::size_of::<P>()

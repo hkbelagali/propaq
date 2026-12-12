@@ -2,6 +2,7 @@
 
 from .abstract import AbstractCircuit as AbstractCircuit
 from .abstract import AbstractRotation as AbstractRotation
+from .abstract import AbstractSurrogateCircuit as AbstractSurrogateCircuit
 from .adapters.gates import GateDecompositionWarning as GateDecompositionWarning
 from .adapters.gates import GateRep as GateRep
 from .adapters.gates import pauli_rotation_generator as pauli_rotation_generator
@@ -29,6 +30,7 @@ __all__ = [
     "Parameter",
     "AbstractCircuit",
     "AbstractRotation",
+    "AbstractSurrogateCircuit",
     "GateDecompositionWarning",
     "GateValidationError",
     "GateRep",

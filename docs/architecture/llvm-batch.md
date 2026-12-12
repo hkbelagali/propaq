@@ -3,7 +3,7 @@
 This page records the initial LLVM prototype and its measurements. The
 [compiler architecture](compiler.md) describes the full replacement, including
 general expansion products and symbolic lowering. The current API uses
-`Propagator`; LLVM compilation is part of the ordinary compiler dependency set.
+`Propagator`. LLVM compilation is part of the ordinary compiler dependency set.
 
 ```python
 from propaq import Circuit, Pauli, Propagator, Rotation
@@ -36,10 +36,10 @@ units, and no debug information. These measurements compare LLVM actions with
 compiled Rust actions, with Clifford deferral disabled on both paths.
 
 Each case uses batch size 256 and three fresh-process rounds of 15 timed calls
-per backend. Ratios divide the median LLVM time by the median Rust time;
-values below one favor LLVM. Affinity matches the worker count.
+per backend. Ratios divide the median LLVM time by the median Rust time.
+Values below one favor LLVM. Affinity matches the worker count.
 
-The scale runs use 65 units and preserve complete, untruncated operators:
+The scale runs use 65 units and preserve complete, untruncated operators.
 
 | Basis | Gates | Workers | Final terms | Rust | LLVM | Ratio |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -49,12 +49,12 @@ The scale runs use 65 units and preserve complete, untruncated operators:
 | Majorana | 36 | 8 | 481,427 | 42.730 ms | 42.239 ms | 0.989 |
 | Pauli | 30 | 4 | 395,947 | 37.056 ms | 35.064 ms | 0.946 |
 
-The measured scale cases show comparable throughput, with LLVM about 1–5%
-faster. These are WSL measurements; the benchmark is ready to repeat on the
+The measured scale cases show comparable throughput, with LLVM about 1-5%
+faster. These are WSL measurements. The benchmark is ready to repeat on the
 target HPC machine. A 65-unit, 38-gate Majorana attempt exceeded the 1500 MiB
-aggregate memory budget and was terminated by the guard; it has no timing result.
+aggregate memory budget and was terminated by the guard. It has no timing result.
 
-The smaller-case matrix records latency overhead separately:
+The smaller-case matrix records latency overhead separately.
 
 | Basis | Units | Gates | One worker | Four workers |
 | --- | ---: | ---: | ---: | ---: |
@@ -72,13 +72,13 @@ The sparse four-worker Majorana outlier has only 525 final terms. Its original
 median times were 0.900 ms for Rust and 2.084 ms for LLVM. Small parallel cases
 have significant latency variation in this WSL environment. A separate repeat
 of this case with five rounds of 31 calls measured 1.365 ms versus 1.644 ms
-(ratio 1.204); the original 2.316 ratio was not reproduced.
+(ratio 1.204). The original 2.316 ratio was not reproduced.
 
 The prototype demonstrates direct LLVM actions running through the shared Rust
 engine with comparable throughput on these larger cases. It does not establish
-uniform performance parity: several small cases exceed a ten-percent slowdown.
-Small-case latency is accepted; throughput at scale is the priority.
-These measurements preceded the complete compiler replacement; its validation
+uniform performance parity. Several small cases exceed a ten-percent slowdown.
+Small-case latency is accepted. Throughput at scale is the priority.
+These measurements preceded the complete compiler replacement. Its validation
 is recorded separately in [the migration record](llvm-migration.md).
 
 Validation passed 26 Python kernel/integration tests, including eager custom-basis

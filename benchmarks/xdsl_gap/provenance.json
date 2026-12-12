@@ -1,0 +1,32 @@
+{
+  "source_commit": "f0fdd3cb5c77362ddf4456826aa430fdef111953",
+  "updated_rustflags": "-C target-cpu=znver2",
+  "libraries": {
+    "baseline": {
+      "path": "/mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/propaq/_rust_core.cpython-312-x86_64-linux-gnu.so",
+      "sha256": "0098c82d04af489fb86978e57fc1d39ee7229113b4c7880d30e1bcc13606f467"
+    },
+    "updated": {
+      "path": "/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/_rust_core.cpython-312-x86_64-linux-gnu.so",
+      "sha256": "1ad24919b077866a7d6a29e2c061ef14ce69c1335b57d6b44c3b757a01518923"
+    },
+    "reference_propaq_basis_1e718743a965dad9r": {
+      "path": "/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/cache-candidate-amd20/actions/1e718743a965dad9r/propaq_basis_1e718743a965dad9r.so",
+      "sha256": "2c80110816e63c034dda895ccece8eda7fc5436c3fbeada5a6dd9ab60dfa3cef"
+    },
+    "reference_propaq_basis_8c65fd0bdd1ef012r": {
+      "path": "/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/cache-candidate-amd20/actions/8c65fd0bdd1ef012r/propaq_basis_8c65fd0bdd1ef012r.so",
+      "sha256": "87db821852d2349ad5d9268f1790bd993c0725b1c246b4ed35e5c14156791db9"
+    },
+    "intermediate": {
+      "path": "/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/_rust_core.cpython-312-x86_64-linux-gnu.so",
+      "sha256": "0d1264ee8a7e481233ce6ea77529a052afec7b539c180588c0bf085683762308"
+    },
+    "before_small_fold": {
+      "path": "/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/_rust_core.cpython-312-x86_64-linux-gnu.so",
+      "sha256": "9aef16a9371761103dde94d627cf5a328a08f74be8fe0a8f07248663fc37a5f9"
+    }
+  },
+  "python_runtime_before_owner_fix_sha256": "b1ef3a0298dd849d05c97288bdbafa1bf31ec4788b0b97bf7f71a51d74dda7bb",
+  "python_runtime_sha256": "f01ea212825221159e30704510418f587205a96ef3ae8c014d58a28a59625156"
+}

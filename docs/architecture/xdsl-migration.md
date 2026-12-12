@@ -12,7 +12,7 @@
 Replace the custom compiler IR with xDSL throughout numerical and symbolic
 compilation. API hygiene and maintainability are the motivation. Preserve
 propagation behavior and keep steady execution within the acceptance bounds
-below; a speedup is not required.
+below. A speedup is not required.
 
 Python basis methods remain the frontend. `Basis.ir()` and `compile_basis()`
 return a verified xDSL `builtin.ModuleOp`. Users never construct IR operations
@@ -23,10 +23,10 @@ xDSL operations, regions, values, types, and attributes are the sole compiler
 program representation. Remove `Expr`, `Statement`, `Function`, `Algebra`,
 `Kernel`, `to_json()`, and the `algebra.json` cache artifact. Do not implement
 an xDSL wrapper around the old tree or an xDSL-to-old-IR compatibility path.
-Analysis result records are permitted; a second expression tree is not.
+Analysis result records are permitted. A second expression tree is not.
 
 Readable IR dumps use xDSL's printer and registered parser, saved as
-`algebra.mlir`. Text is a debugging and cache artifact; compilation consumes
+`algebra.mlir`. Text is a debugging and cache artifact. Compilation consumes
 the in-memory module directly. JSON remains appropriate for unrelated runtime
 logs and benchmark reports. This migration does not remove those formats.
 
@@ -46,13 +46,13 @@ changes. Preserve the existing `noise`, `keep`, and `noise_key` hooks completely
 
 Define `propaq` dialect operations with IRDL. Reuse `builtin`, `func`, `scf`,
 `arith`, `math`, and `complex` operations when their semantics match. Provide
-custom types for width-aware bitmasks, terms, and expansions; custom operations
+custom types for width-aware bitmasks, terms, and expansions. Custom operations
 cover term access/construction, mask transforms, algebra operations, and emissions.
 Keep lower-level emission operations in a separate module once necessary.
 Use explicit types and verifiers rather than an opaque operation carrying a
 serialized program or string-dispatched expression payload.
 
-Specify scalar semantics before lowering: signed integer bounds, Python floor
+Specify scalar semantics before lowering. Signed integer bounds, Python floor
 division/remainder, checked conversions, real/complex promotion, and negative
 shift/index handling. Generic arithmetic operations must not silently substitute
 LLVM undefined behavior or different overflow/division semantics.
@@ -60,7 +60,7 @@ LLVM undefined behavior or different overflow/division semantics.
 Represent assignments with SSA values and block/region arguments. Preserve
 branch joins, loop-carried values, bounded range/subset iteration, and early
 returns. Use structured control flow where possible and explicit function CFG
-where required; do not lose early-return semantics to simplify `scf` lowering.
+where required. Do not lose early-return semantics to simplify `scf` lowering.
 
 Bitmasks retain logical width independently of storage words and `n_units`.
 Preserve independent state layouts, cross-word operations, interleaving,
@@ -77,17 +77,17 @@ integer values, or iteration bounds.
 
 | Step | Owned files and work | Completion evidence |
 | --- | --- | --- |
-| 0. Baseline | Capture exact working-tree sources, installed extension hashes, dependencies, flags, generated Rust, and representative numerical/symbolic results under `target/xdsl-migration/baseline`. Preserve the dirty tree without resetting or committing it. | Independent baseline environment can run its own compiler and native paths; timings and build RSS recorded. |
-| 1. Foundation | Add `compiler/dialects/` and IR printing/fingerprinting support; define operation contracts and registration. Pin a tested xDSL release in `pyproject.toml`. | Positive/negative verifier tests; parser/printer round trips; deterministic fingerprints in fresh processes. |
-| 2. Frontend | Rewrite `compiler/frontend.py` to emit xDSL directly; update `Basis.ir()` and compiler exports. | Pauli, Majorana, Dirac, Weyl and custom test programs verify; source diagnostics and control-flow semantics preserved without Cargo. |
-| 3. Analyses | Port `passes/{analysis,fold,rotation,storage}.py` to SSA analyses and xDSL rewrite/pass APIs. | Existing proof/optimization cases ported; unsafe transforms rejected; supported capabilities and index folds retained. |
-| 4. Numerical kernels | Replace `passes/kernel.py` and `codegen/rust.py` consumers with xDSL emission lowering and Rust generation. | Numerical/custom noise hooks pass dense/reference tests; streaming cases retain allocation-free emission structure. |
+| 0. Baseline | Capture exact working-tree sources, installed extension hashes, dependencies, flags, generated Rust, and representative numerical/symbolic results under `target/xdsl-migration/baseline`. Preserve the dirty tree without resetting or committing it. | Independent baseline environment can run its own compiler and native paths. Timings and build RSS recorded. |
+| 1. Foundation | Add `compiler/dialects/` and IR printing/fingerprinting support. Define operation contracts and registration. Pin a tested xDSL release in `pyproject.toml`. | Positive/negative verifier tests. Parser/printer round trips. Deterministic fingerprints in fresh processes. |
+| 2. Frontend | Rewrite `compiler/frontend.py` to emit xDSL directly. Update `Basis.ir()` and compiler exports. | Pauli, Majorana, Dirac, Weyl and custom test programs verify. Source diagnostics and control-flow semantics preserved without Cargo. |
+| 3. Analyses | Port `passes/{analysis,fold,rotation,storage}.py` to SSA analyses and xDSL rewrite/pass APIs. | Existing proof/optimization cases ported. Unsafe transforms rejected. Supported capabilities and index folds retained. |
+| 4. Numerical kernels | Replace `passes/kernel.py` and `codegen/rust.py` consumers with xDSL emission lowering and Rust generation. | Numerical/custom noise hooks pass dense/reference tests. Streaming cases retain allocation-free emission structure. |
 | 5. Symbolic kernels | Port `codegen/symbolic.py`, angle-dependency checks, and general/rotation symbolic generation. | Complex actions, phases, frequency grading, surrogate noise, evaluation, gradients and persistence pass their existing coverage. |
-| 6. Integration | Replace cache identity/artifacts in `build.py`; update `regen.py`, generated built-ins, and intrinsic identities. Preserve mode selection and PyO3 interfaces. | Fresh/warm JIT, concurrency locks, native regeneration checks, wheel/sdist and installed-wheel custom JIT pass. |
-| 7. Cutover | Delete the old IR and obsolete visitors, update tests/docs/notebooks and CHANGELOG. Run correctness and performance gates. | All live compiler consumers use xDSL; no legacy fallback or serialized program remains. |
+| 6. Integration | Replace cache identity/artifacts in `build.py`. Update `regen.py`, generated built-ins, and intrinsic identities. Preserve mode selection and PyO3 interfaces. | Fresh/warm JIT, concurrency locks, native regeneration checks, wheel/sdist and installed-wheel custom JIT pass. |
+| 7. Cutover | Delete the old IR and obsolete visitors, update tests/docs/notebooks and CHANGELOG. Run correctness and performance gates. | All live compiler consumers use xDSL. No legacy fallback or serialized program remains. |
 
-Steps 1–2 establish a shared contract before parallel edits. Step 3 follows the
-frontend; numerical and symbolic work may overlap only after agreeing on the
+Steps 1 and 2 establish a shared contract before parallel edits. Step 3 follows the
+frontend. Numerical and symbolic work may overlap only after agreeing on the
 kernel operation contract. Build/cache integration follows stable codegen.
 Every merge-sized change must have focused validation before the next stage.
 Temporary migration comparisons use the isolated baseline, never a production
@@ -98,7 +98,7 @@ checkout, not merely its Git HEAD.
 
 Use deterministic generic xDSL assembly with stable SSA numbering and sorted
 metadata for the program fingerprint. Exclude source locations and incidental
-printer names; include all semantic attributes, layouts, constants, and declared
+printer names. Include all semantic attributes, layouts, constants, and declared
 capabilities. Test that semantic changes change the fingerprint while equivalent
 printing in fresh processes does not. This is cache identity, not a proof of
 mathematical equivalence.
@@ -113,7 +113,7 @@ subsequent `Basis.ir()` calls or another compilation mode.
 
 Regenerate native Pauli/Majorana implementations from xDSL, including their
 rotation aliases and intrinsic identities. Explicitly version changed algebra
-identities and test file behavior; compatibility aliases, if retained, are data
+identities and test file behavior. Compatibility aliases, if retained, are data
 identity mappings and never an old-IR implementation. Wheel Rust sources remain
 generated from canonical crates rather than becoming a maintained source mirror.
 
@@ -131,12 +131,12 @@ These are proposed migration thresholds, not measurements already achieved.
 | Area | Gate |
 | --- | --- |
 | Numerical behavior | Existing assertions and tolerances pass, with matching final term keys/counts on fixed comparison workloads. Retain each test's precision-specific tolerance, including the Dirac Hubbard absolute tolerance of 2e-11. |
-| Compiler behavior | Verifier failures, source diagnostics, guarded traps, mask bounds, branch joins, and symbolic restrictions pass; independent dense/Python references cover transformations. |
+| Compiler behavior | Verifier failures, source diagnostics, guarded traps, mask bounds, branch joins, and symbolic restrictions pass. Independent dense/Python references cover transformations. |
 | Backend coverage | General and rotation kernels, native/JIT, numerical/surrogate, real/complex storage, one/four workers, policies, wrappers, streaming, files, hybrid and extrapolation pass. |
-| Steady execution | Geometric mean candidate/baseline wall-time ratio <=1.05; no representative case >1.10 after repeat confirmation. Measure each compilation mode against the same baseline mode. |
+| Steady execution | Geometric mean candidate/baseline wall-time ratio <=1.05. No representative case may exceed 1.10 after repeat confirmation. Measure each compilation mode against the same baseline mode. |
 | Memory | Representative steady-runtime RSS <=1.10x baseline and all local build/test/example runs stay within the existing absolute guard. Record cold compiler/build RSS separately. |
-| Startup | Report Python import, frontend/passes/codegen, cold Cargo build, and warm-cache load separately. Investigate >1.5x frontend or >1.2x end-to-end startup regressions; these are review triggers, not promises that dependency import is free. |
-| Packaging | Fresh wheel compiles a custom basis; sdist contains all dialect/pass code and canonical Rust dependencies; regeneration is deterministic. |
+| Startup | Report Python import, frontend/passes/codegen, cold Cargo build, and warm-cache load separately. Investigate >1.5x frontend or >1.2x end-to-end startup regressions. These are review triggers, not promises that dependency import is free. |
+| Packaging | Fresh wheel compiles a custom basis. Sdist contains all dialect/pass code and canonical Rust dependencies. Regeneration is deterministic. |
 | Removal | No production imports of old node classes, `Algebra.to_json`, `algebra.json`, JSON round trips, or old-IR Rust/symbolic codegen. |
 
 Capture matching compiler flags, CPU, affinity, seeds, workloads, release profile,
@@ -145,46 +145,30 @@ fresh processes in alternating order, with three rounds of seven timing samples.
 Report dispersion and rerun threshold breaches with longer workloads before
 classifying a regression. Small noisy timings are insufficient evidence.
 
-Extend `benchmarks/scale/compare_actions.py` for action-to-action and
-rotation-to-rotation comparisons: its present default compares a native baseline
-against candidate actions, which cannot isolate this migration. Include native
-built-ins, plus bounded Dirac/Weyl, noise, truncation and surrogate evaluation
-cases missing from the Pauli/Majorana action matrix. Add an untimed phase-profile
-run to diagnose scan/emission/merge changes. Compilation and input conversion
-remain outside steady execution timings.
+The proposal extended a scale comparison script that is not part of the current
+tree. The script `benchmarks/bench_llvm.py` now compares LLVM and baseline
+backends. A complete comparison also needs bounded Dirac and Weyl cases, noise,
+truncation, and surrogate evaluation. An untimed phase-profile run diagnoses
+scan, emission, and merge changes. Compilation and input conversion remain
+outside steady execution timings.
 
 Start with compiler-only verifier/frontend/pass tests, then guarded Rust/JIT
 integration, full Python and Rust checks, fresh packaging, and examples. Existing
-coverage includes 1,121 Python and 260 Rust tests; counts may grow. Run all
+coverage includes 1,121 Python and 260 Rust tests. Counts may grow. Run all
 14 previously passing notebooks and both Dirac scripts. The Julia AOT notebook
-has an existing 1,500 MiB image-build limitation; report it separately and do not
+has an existing 1,500 MiB image-build limitation. Report it separately and do not
 declare it fixed or relax the guard as part of this migration.
 
-## Agent execution and resource budget
+## Resource budget
 
-Use `gpt-6-luna` for narrowly specified implementation/audit work where adequate.
-Each assignment receives only the approved dialect contract, exact owned paths,
-required checks, and a short dependency summary. Use `fork_turns="none"` and
-request a concise result listing changes, checks, and unresolved issues. No
-recursive delegation, broad unrelated cleanup, or duplicated repository audit.
-Escalate difficult semantic decisions to the coordinator before broad rewrites.
-
-Suggested agent assignments follow the work-package boundaries: dialect and
-verification; frontend; analyses; numerical lowering; symbolic lowering;
-build/cache/regen; validation and documentation. Schedule these sequentially
-where dependencies or file ownership overlap, rather than spawning seven agents
-at once. The coordinator owns interface decisions, shared edits, integration,
-performance acceptance, and final removal of the old implementation.
-
-Only one heavy build/test/benchmark job runs at a time across all agents. Agents
-request coordinator execution of heavy checks and never launch them independently.
-Use `python scripts/memory_guard.py --limit-mib 1500 -- COMMAND`, one Cargo job,
+Only one heavy build, test, or benchmark job runs at a time. Use
+`python scripts/memory_guard.py --limit-mib 1500 -- COMMAND`, one Cargo job,
 disabled Cargo incremental builds, one BLAS/OMP/Numba thread, and the inherited
 4 GiB per-process address-space ceiling. Retain the 768 MiB available-memory
-floor. Functional checks use one available CPU; performance runs use explicit
+floor. Functional checks use one available CPU. Performance runs use explicit
 one/four-worker affinity with the same 1,500 MiB aggregate RSS limit. Scale down
-workloads that exceed the budget; do not substitute the scale harness's larger
-default memory allowance. Record guard failures as incomplete validation.
+workloads that exceed the budget. Do not substitute a larger default memory
+allowance. Record guard failures as incomplete validation.
 
 ## References
 
@@ -192,4 +176,4 @@ default memory allowance. Record guard failures as incomplete validation.
 - [xDSL package and Python requirement](https://pypi.org/project/xdsl/)
 - [Optional MLIR interoperation](https://docs.xdsl.dev/guides/mlir_interoperation/)
 - [Current compiler architecture](compiler.md)
-- [Benchmark harness](../../benchmarks/scale/README.md)
+- [LLVM benchmark script](https://github.com/hkbelagali/propaq/blob/main/benchmarks/bench_llvm.py)

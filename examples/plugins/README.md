@@ -7,7 +7,7 @@ See `examples/plugins` for example implementations in C, Rust, and Julia.
 
 Each language directory is split into `noise/` and `truncation/`
 subdirectories. Rust plugins are each a standalone cdylib crate under
-`rust/{noise,truncation}/<name>/` (own `Cargo.toml`); Julia plugins are
+`rust/{noise,truncation}/<name>/` with its own `Cargo.toml`. Julia plugins are
 AOT-compiled via `PackageCompiler.jl`, and the resulting shared object is
 treated as a C ABI library by propaq.
 
@@ -141,10 +141,10 @@ propagator.set_truncation(trunc)
 ## What a plugin receives
 
 `basis_kind` is `0` for Pauli and `1` for Majorana. `words` is the term's
-key as raw storage words, two bits per unit, interleaved:
+key as raw storage words. Each unit uses two bits, interleaved. The layout depends on the basis.
 
-- Pauli: bit `2q` is qubit `q`'s X component, bit `2q + 1` its Z component.
-- Majorana: bit `2k` is mode `gamma_{2k}`, bit `2k + 1` is `gamma_{2k + 1}`.
+- For Pauli, bit `2q` is the X component of qubit `q`. Bit `2q + 1` is the Z component.
+- For Majorana, bit `2k` is mode `gamma_{2k}`. Bit `2k + 1` is mode `gamma_{2k + 1}`.
 
 `n_units` is the register size in qubits (Pauli) or fermionic *sites*
 (Majorana, so half the mode count). `weight` is the term's weight, passed

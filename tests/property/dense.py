@@ -4,16 +4,16 @@ Each reference builds the matrix of one basis element from raw words.
 Raw words are a tuple of Python ints. Each int holds 64 bits.
 The layouts and phase conventions are specified below.
 
-Conventions (all checked against the propaq v0.1.8 wheel):
+Conventions checked against the propaq v0.1.8 wheel.
 
 * Qubit q (or unit u) is the q-th bit of the basis-state index.
   The matrix is kron(op_{n-1}, ..., op_0).
-* Pauli: bit 2q is x, bit 2q+1 is z. P = i^(x.z) X^x Z^z on each qubit.
-* Majorana: bit i is gamma_i. gamma_{2k} = Z_0..Z_{k-1} X_k and
+* Pauli basis. Bit 2q is x and bit 2q+1 is z. P = i^(x.z) X^x Z^z on each qubit.
+* Majorana basis. Bit i is gamma_i. gamma_{2k} = Z_0..Z_{k-1} X_k and
   gamma_{2k+1} = Z_0..Z_{k-1} Y_k. The element for a set S of modes is
   i^r gamma_s1 ... gamma_sm in ascending order. r is 0 when |S| mod 4 is
   0 or 1, else 1. This makes every element Hermitian.
-* Z4 Weyl qudit: unit bits x0, x1, z0, z1 (digit = lo + 2 hi).
+* Z4 Weyl qudit basis. The unit bits are x0, x1, z0, z1 (digit = lo + 2 hi).
   W = X^x Z^z with X|j> = |j+1> and Z = diag(i^j). No extra phase.
 """
 
@@ -171,7 +171,7 @@ BASES = {b.name: b for b in (PauliDense(), MajoranaDense(), Z4Dense())}
 def support_size(m: np.ndarray, local_dim: int, n_units: int) -> int:
     """Count units where `m` is not a tensor factor of the identity."""
     d = local_dim
-    t = m.reshape([d] * (2 * n_units))  # axes: row units (high..low), col units
+    t = m.reshape([d] * (2 * n_units))  # The axes are row units (high..low), then col units
     count = 0
     for u in range(n_units):
         ax_r, ax_c = n_units - 1 - u, 2 * n_units - 1 - u
@@ -179,7 +179,7 @@ def support_size(m: np.ndarray, local_dim: int, n_units: int) -> int:
         # Put the traced unit back as an identity and compare.
         rest = reduced
         full = np.einsum("...,ij->...ij", rest, np.eye(d))
-        # Axes of `full` are: remaining axes, then (row u, col u). Move them back.
+        # The axes of `full` are the remaining axes, then (row u, col u). Move them back.
         order = list(range(2 * n_units))
         rem = [a for a in order if a not in (ax_r, ax_c)]
         target = np.empty_like(t)
@@ -191,7 +191,7 @@ def support_size(m: np.ndarray, local_dim: int, n_units: int) -> int:
 
 
 def expand(basis: DenseBasis, n_units: int, mat: np.ndarray, tol: float = 1e-12) -> dict:
-    """Expand `mat` in the basis: {words: complex coeff}. Uses orthogonality."""
+    """Expand `mat` in the basis and return a dict that maps words to complex coeff. Uses orthogonality."""
     d = basis.dim(n_units)
     out = {}
     for w in basis.all_words(n_units):

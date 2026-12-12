@@ -3,9 +3,9 @@
 //! The test basis is the Z_4 Weyl-Heisenberg group on qudits.
 //! Unit u owns bits 4u..4u+3 as (x0, x1, z0, z1). A digit is lo + 2 * hi.
 //! The Weyl operator is W(x, z) = X^x Z^z with X|j> = |j+1>, Z|j> = i^j |j>.
-//! The branch table comes from the spec: U = exp(-i theta H / 2), H = (W_g + W_g^dag) / 2.
+//! The branch table uses the specification U = exp(-i theta H / 2), H = (W_g + W_g^dag) / 2.
 //!
-//! Three references are used:
+//! The test uses three references.
 //!   * a dense matrix evolution (checks the table and the branch rule),
 //!   * a per-row dictionary evolution (checks the loop, noise and cutoffs),
 //!   * independent linear forms (check column evaluation).
@@ -34,7 +34,7 @@ fn ipow(e: u32) -> Complex64 {
     }
 }
 
-// ---------------------------------------------------------------- digits
+// Digits.
 
 type Digits = Vec<(u32, u32)>; // (x, z) per unit
 
@@ -59,7 +59,7 @@ fn key_of<const W: usize>(d: &Digits) -> BasisString<W> {
     s
 }
 
-// ---------------------------------------------------------------- the basis
+// The basis.
 
 const N_UNITS: usize = 2;
 
@@ -188,7 +188,7 @@ impl<const W: usize> Basis<W> for Z4 {
     }
 }
 
-// ------------------------------------------------------------ random + dense
+// Random + dense.
 
 struct Rng(u64);
 impl Rng {
@@ -306,7 +306,7 @@ fn nonzero_gen(rng: &mut Rng) -> Digits {
     }
 }
 
-// ---------------------------------------------------------------- tests
+// Tests.
 
 #[test]
 fn the_branch_rule_matches_dense_evolution_for_one_rotation() {
@@ -378,7 +378,6 @@ fn gates(rng: &mut Rng, n: usize) -> Vec<RunGate<Complex64>> {
         .collect()
 }
 
-#[allow(clippy::too_many_arguments)]
 fn run<A: Basis<1>>(
     obs: &[(Vec<u64>, f64)],
     layers: &[Vec<RunGate<Complex64>>],
@@ -453,7 +452,7 @@ fn weight_noise_and_a_weight_cutoff_match_a_dictionary_reference() {
     };
     let out = run::<Z4>(&obs, &layers, 2, &cutoff, Some(&noise));
 
-    // Reference: the same rules on a plain map.
+    // The reference applies the same rules to a plain map.
     let weight = |k: &Vec<u32>| {
         (0..N_UNITS)
             .filter(|&u| k[2 * u] != 0 || k[2 * u + 1] != 0)
@@ -509,7 +508,7 @@ fn weight_noise_and_a_weight_cutoff_match_a_dictionary_reference() {
     }
 }
 
-// ------------------------------------------------------- fold evaluation
+// Fold evaluation.
 
 fn random_fold(rng: &mut Rng, modulus: u32, use_parity: bool) -> LinearFold<1> {
     let mut masks = [BasisString::<1>::zero(); 3];

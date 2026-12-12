@@ -9,8 +9,12 @@ import time
 from pathlib import Path
 
 
-def main():
-    """Supervise a command and terminate its group if it exceeds the budget."""
+def main() -> int:
+    """Supervise a command and terminate its group if it exceeds the budget.
+
+    Returns:
+        The exit status of the command, or 137 if the guard stopped it.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--limit-mib", type=int, default=os.environ.get("PROPAQ_BUILD_MEMORY_MIB", "1500")
@@ -23,7 +27,7 @@ def main():
     if not command or args.limit_mib < 64:
         parser.error("provide a command and a memory budget of at least 64 MiB")
 
-    def limits():
+    def limits() -> None:
         budget = max(args.limit_mib * 2, 4096) * 1024**2
         _, inherited = resource.getrlimit(resource.RLIMIT_AS)
         if inherited != resource.RLIM_INFINITY:

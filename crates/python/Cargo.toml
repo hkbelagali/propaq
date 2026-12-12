@@ -14,7 +14,7 @@ propaq-core = { path = "../core" }
 propaq-bases = { path = "../bases", optional = true }
 propaq-surrogate = { path = "../surrogate", optional = true }
 propaq-hybrid = { path = "../hybrid", optional = true }
-pyo3 = { version = "0.27", features = ["num-complex"] }
+pyo3 = { version = "0.27", features = ["num-complex", "multiple-pymethods"] }
 pyo3-stub-gen = "0.23"
 num-complex = "0.4"
 rustc-hash = "2"

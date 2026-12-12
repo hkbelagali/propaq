@@ -1,0 +1,12 @@
+sss.................................................ss.................. [ 20%]
+........................................................................ [ 40%]
+........................................................................ [ 61%]
+........................................................................ [ 81%]
+..............................ss................................         [100%]
+=============================== warnings summary ===============================
+tests/compiler/test_api.py::test_qiskit_adapter_uses_public_basis_api
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/stage/propaq/circuits/adapters/lowering.py:73: GateDecompositionWarning: propaq: gate 'cx' is not natively supported and was decomposed into 5 native rotation(s) via Qiskit transpilation; this can be expensive to repeat inside a hot loop or a surrogate build.
+    else _builtin_terms(basis, framework, instruction, indices, n_units)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+345 passed, 7 skipped, 1 warning in 98.83s (0:01:38)

@@ -61,6 +61,9 @@ macro_rules! at_width {
                 const $W: usize = 64;
                 $body
             }
+            // Callers reach this macro only with keys that the term extractor
+            // accepted. The extractor rejects keys wider than `MAX_RAW_WORDS`
+            // words, so this arm marks a broken internal invariant.
             n => panic!("propaq: a raw term of {n} words is too wide"),
         }
     }};
@@ -83,7 +86,7 @@ pub fn raw_stride(n_units: usize, bits_per_unit: usize) -> usize {
     (n_units * bits_per_unit).div_ceil(64).max(1)
 }
 
-/// The python-visible term of a traced basis: raw words and a unit count.
+/// A traced basis term for Python. It has raw words and a unit count.
 ///
 /// Equal terms have equal words. Words beyond the unit count must be zero.
 #[::pyo3_stub_gen::derive::gen_stub_pyclass]
@@ -95,7 +98,7 @@ pub struct RawKey {
 }
 
 impl RawKey {
-    /// The canonical form: trailing zero words are dropped, one word stays.
+    /// Canonicalization drops trailing zero words and retains one word.
     pub(crate) fn canonical(mut words: Vec<u64>, n_units: usize) -> Self {
         while words.len() > 1 && words.last() == Some(&0) {
             words.pop();
@@ -110,7 +113,7 @@ impl RawKey {
 #[::pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl RawKey {
-    /// A term from raw words. `words` may be shorter than the full key; it is zero-extended.
+    /// A term from raw words. `words` may be shorter than the full key. Missing words are zero.
     ///
     /// Arguments:
     ///     words: The key words, bit `u * b + j` is bit `j` of unit `u`.
@@ -144,7 +147,9 @@ impl RawKey {
 
 /// A term of an algebra `A` with `B` bits per unit. Rust side of `RawKey`.
 pub struct RawTerm<A, const B: usize> {
+    /// Canonical little-endian key words with trailing zero words removed.
     pub words: Vec<u64>,
+    /// Number of basis units encoded by this key.
     pub n_units: usize,
     _alg: PhantomData<fn() -> A>,
 }
@@ -251,9 +256,12 @@ impl<A, const B: usize> PyStubType for RawTerm<A, B> {
 
 // ------------------------------------------------------- hybrid support
 
-/// The terms of a raw term sum for the hybrid contraction, as little-endian
-/// bytes: key words (`n_terms * stride` words of plane 0), the complex
-/// coefficients (`n_terms` pairs of `f64`), and the stride.
+/// Exports the terms of a raw term sum for the hybrid contraction.
+///
+/// The function returns little-endian bytes. The first buffer holds the key
+/// words (`n_terms * stride` words of plane 0). The second buffer holds the
+/// complex coefficients (`n_terms` pairs of `f64`). The last value is the
+/// stride.
 pub fn export_terms_bytes<B: crate::codec::BasisCodec>(
     sum: &crate::terms::GenericTermSum<B>,
 ) -> (Vec<u8>, Vec<u8>, usize)
@@ -289,7 +297,7 @@ where
     }
 }
 
-/// The flat `f64` form of a local table: real and imaginary part of each entry.
+/// The flat `f64` form of a local table stores the real and imaginary parts of each entry.
 pub fn local_table_floats(table: &[Complex64]) -> Vec<f64> {
     table.iter().flat_map(|c| [c.re, c.im]).collect()
 }
@@ -335,7 +343,7 @@ pub fn raw_commutes<A: BasisAll>(t: &[u64], g: &[u64]) -> bool {
     })
 }
 
-/// The product `g * t`: key words (length `t.len()`) and phase.
+/// The product `g * t` has key words of length `t.len()` and a phase.
 pub fn raw_product<A: BasisAll>(t: &[u64], g: &[u64]) -> (Vec<u64>, Complex64) {
     at_width!(t.len().max(g.len()), |W| {
         let ctx = <A as propaq_core::algebra::basis::Basis<W>>::Rotation::make_gen_context(

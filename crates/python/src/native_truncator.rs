@@ -1,18 +1,17 @@
+//! Dynamically loaded truncation policies.
 //!
-//! Dynamically loaded truncation policies!
-//! Lets a user supply a per-term keep/discard predicate
-//! compiled from C, Rust, or (AOT-compiled) Julia as a
-//! shared library.
+//! Lets a user supply a per-term keep or discard predicate as a shared
+//! library compiled from C, Rust, or AOT-compiled Julia.
 //!
 //! ## ABI contract
 //!
-//! One entry point, with the plugin declaring what it reads through
-//! `propaq_truncator_depends`, see [`propaq_core::policy::term_kernel::Depends`] and the
-//! noise counterpart in [`crate::native_noise`].
+//! The plugin declares what it reads through `propaq_truncator_depends`. See
+//! [`propaq_core::policy::term_kernel::Depends`]. The noise counterpart is in
+//! [`crate::native_noise`].
 //!
 //! ```c
 //! uint32_t propaq_truncator_abi_version(void);                 // required, must equal 1
-//! uint32_t propaq_truncator_depends(void);                     // optional; absent => 0
+//! uint32_t propaq_truncator_depends(void);                     // optional, absent => 0
 //! void*    propaq_truncator_create(const char* config_json);   // optional
 //! void     propaq_truncator_destroy(void* ctx);                // required iff create is present
 //!
@@ -21,7 +20,7 @@
 //!                                uint32_t n_units, uint32_t weight,
 //!                                double coeff_magnitude,
 //!                                uint32_t layer_index, uint32_t n_layers);
-//!                                                              // required; nonzero = keep
+//!                                                              // required, nonzero = keep
 //!
 //! int32_t  propaq_truncator_keep_batch(void* ctx, uint32_t basis_kind,
 //!                                      const uint64_t* words, size_t n_words_per_term,
@@ -29,7 +28,7 @@
 //!                                      const double* coeff_magnitudes,
 //!                                      uint32_t layer_index, uint32_t n_layers,
 //!                                      uint8_t* out_keep, size_t n_terms);
-//!                                                              // optional; returns 0 on success
+//!                                                              // optional, returns 0 on success
 //! ```
 //!
 //! **`words` is `NULL` for a plugin that did not declare `PROPAQ_DEPENDS_KEY`.**
@@ -39,23 +38,38 @@
 //! time, so there is nothing to batch there and the scalar entry point carries
 //! it.
 //!
-use std::ffi::{c_void, CString};
-use std::os::raw::c_char;
+//! ## Safety contract
+//!
+//! Loading and calling a native plugin runs arbitrary code without a sandbox.
+//! Keep callbacks can run concurrently on rayon worker threads with the same
+//! `ctx` pointer. The plugin author must make callback access to `ctx` safe
+//! under concurrent use. The plugin must not panic, unwind, or longjmp across
+//! the FFI boundary. The shared loading steps and their `unsafe` operations
+//! live in the private `plugin` module.
+
+use std::ffi::c_void;
 use std::sync::Arc;
 
-use libloading::{Library, Symbol};
 use pyo3::prelude::*;
 
-use propaq_core::algebra::basis::BasisKind;
-use propaq_core::policy::term_kernel::{Depends, LayerContext, TermView, TruncationKernel};
+use propaq_core::policy::term_kernel::{
+    BatchView, Depends, LayerContext, TermView, TruncationKernel,
+};
+
+use crate::plugin::{
+    basis_kind_from_u32, callback_units, checked_plugin_units, PluginContext, PluginFamily,
+    PluginLibrary,
+};
 
 /// The only ABI version.
 pub const PROPAQ_TRUNCATOR_ABI_VERSION: u32 = 1;
 
-type AbiVersionFn = unsafe extern "C" fn() -> u32;
-type DependsFn = unsafe extern "C" fn() -> u32;
-type CreateFn = unsafe extern "C" fn(*const c_char) -> *mut c_void;
-type DestroyFn = unsafe extern "C" fn(*mut c_void);
+const FAMILY: PluginFamily = PluginFamily {
+    kind: "truncator",
+    symbol_prefix: "propaq_truncator_",
+    abi_version: PROPAQ_TRUNCATOR_ABI_VERSION,
+};
+
 type KeepFn =
     unsafe extern "C" fn(*mut c_void, u32, *const u64, usize, u32, u32, f64, u32, u32) -> i32;
 type KeepBatchFn = unsafe extern "C" fn(
@@ -72,33 +86,154 @@ type KeepBatchFn = unsafe extern "C" fn(
     usize,
 ) -> i32;
 
+/// Owns the plugin context and the entry points resolved from its library.
 struct NativeTruncatorInner {
-    ctx: *mut c_void,
+    /// Owns the library, so every function pointer below stays valid while
+    /// this value lives.
+    context: PluginContext,
     /// What the plugin declared it reads.
     depends: Depends,
     keep_fn: KeepFn,
     keep_batch_fn: Option<KeepBatchFn>,
-    destroy_fn: Option<DestroyFn>,
-    _lib: Library,
 }
-unsafe impl Send for NativeTruncatorInner {}
-unsafe impl Sync for NativeTruncatorInner {}
 
-impl Drop for NativeTruncatorInner {
-    fn drop(&mut self) {
-        if let Some(destroy) = self.destroy_fn {
-            unsafe { destroy(self.ctx) };
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use propaq_core::algebra::basis::BasisKind;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    static DESTROY_CALLS: AtomicUsize = AtomicUsize::new(0);
+
+    unsafe extern "C" fn keep_even_weight(
+        _ctx: *mut c_void,
+        _basis_kind: u32,
+        _words: *const u64,
+        _n_words: usize,
+        _n_units: u32,
+        weight: u32,
+        _coeff_magnitude: f64,
+        _layer_index: u32,
+        _n_layers: u32,
+    ) -> i32 {
+        i32::from(weight.is_multiple_of(2))
+    }
+
+    unsafe extern "C" fn test_destroy(_ctx: *mut c_void) {
+        DESTROY_CALLS.fetch_add(1, Ordering::SeqCst);
+    }
+
+    fn handle(destroy: Option<unsafe extern "C" fn(*mut c_void)>) -> NativeTruncator {
+        NativeTruncator {
+            inner: Arc::new(NativeTruncatorInner {
+                context: PluginContext::for_test(std::ptr::null_mut(), destroy),
+                depends: Depends::NONE,
+                keep_fn: keep_even_weight,
+                keep_batch_fn: None,
+            }),
         }
+    }
+
+    fn view(weight: u32) -> TermView<'static> {
+        TermView {
+            basis_kind: BasisKind::Pauli,
+            words: &[],
+            n_units: 1,
+            weight,
+            layer: LayerContext::default(),
+        }
+    }
+
+    #[test]
+    fn scalar_entry_point_reports_the_plugin_decision() {
+        let truncator = handle(None);
+        assert!(truncator.keep(view(2), 1.0));
+        assert!(!truncator.keep(view(3), 1.0));
+    }
+
+    #[test]
+    fn clone_keeps_the_context_alive_and_destroys_it_once() {
+        let before = DESTROY_CALLS.load(Ordering::SeqCst);
+        let first = handle(Some(test_destroy));
+        let second = first.clone();
+        drop(first);
+        assert_eq!(DESTROY_CALLS.load(Ordering::SeqCst), before);
+        drop(second);
+        assert_eq!(DESTROY_CALLS.load(Ordering::SeqCst), before + 1);
+    }
+
+    #[test]
+    fn batch_without_batch_entry_point_asks_for_the_scalar_path() {
+        let mut out = [0u8; 2];
+        let batch = BatchView::new(
+            BasisKind::Pauli,
+            &[],
+            0,
+            &[1, 2],
+            1,
+            LayerContext::default(),
+        );
+        let handled = handle(None).keep_batch(&batch, &[1.0, 1.0], &mut out);
+        assert!(!handled);
+    }
+
+    #[test]
+    #[should_panic(expected = "batch output length")]
+    fn batch_rejects_an_output_buffer_of_the_wrong_length() {
+        let mut out = [0u8; 1];
+        let truncator = NativeTruncator {
+            inner: Arc::new(NativeTruncatorInner {
+                context: PluginContext::for_test(std::ptr::null_mut(), None),
+                depends: Depends::NONE,
+                keep_fn: keep_even_weight,
+                keep_batch_fn: Some(never_called_batch),
+            }),
+        };
+        let batch = BatchView::new(
+            BasisKind::Pauli,
+            &[],
+            0,
+            &[1, 2],
+            1,
+            LayerContext::default(),
+        );
+        truncator.keep_batch(&batch, &[1.0, 1.0], &mut out);
+    }
+
+    unsafe extern "C" fn never_called_batch(
+        _ctx: *mut c_void,
+        _basis_kind: u32,
+        _words: *const u64,
+        _n_words: usize,
+        _n_units: u32,
+        _weights: *const u32,
+        _coeff_magnitudes: *const f64,
+        _layer_index: u32,
+        _n_layers: u32,
+        _out_keep: *mut u8,
+        _n_terms: usize,
+    ) -> i32 {
+        unreachable!("the length checks must reject the call first")
     }
 }
 
-/// Truncation policy backed by a dynamically loaded native (C/Rust/AOT-Julia)
-/// plugin.
+/// Truncation policy backed by a native plugin library.
+///
+/// The plugin is a shared library built from C, Rust, or AOT-compiled Julia.
+/// Loading it runs its code in this process with no sandbox. Load only
+/// trusted libraries. Propagation can call the plugin from several threads at
+/// the same time.
 ///
 /// Arguments:
-///     path: Filesystem path to the plugin shared library (.so/.dylib/.dll).
-///     config: Optional JSON string passed once to the plugin's
-///             `propaq_truncator_create`, if it exports one.
+///     path: Path to the plugin shared library (.so, .dylib, or .dll).
+///     config: Optional JSON string. The constructor passes it once to
+///         `propaq_truncator_create`. The plugin ignores it when it does not
+///         export that function.
+///
+/// Raises:
+///     OSError: The library cannot be loaded.
+///     ValueError: The library does not follow the plugin ABI, or `config`
+///         contains a NUL character.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(subclass, module = "propaq._rust_core")]
 #[derive(Clone)]
@@ -113,13 +248,13 @@ impl NativeTruncator {
         self.inner.depends
     }
 
-    /// This policy as the engine's term kernel. Every plugin is one now; the
-    /// declaration decides what it is handed, not which trait it implements.
+    /// This policy as the engine's term kernel. Every plugin uses this type.
+    /// The declaration decides what data the engine passes to it.
     pub fn as_term_kernel(&self) -> Arc<dyn TruncationKernel> {
         Arc::new(self.clone()) as Arc<dyn TruncationKernel>
     }
 
-    /// The key pointer to hand the plugin: real only when it declared it reads
+    /// The key pointer passed to the plugin is real only when it declared that it reads
     /// keys, `NULL` otherwise.
     #[inline]
     fn key_ptr(&self, words: &[u64]) -> (*const u64, usize) {
@@ -140,13 +275,17 @@ impl TruncationKernel for NativeTruncator {
     #[inline]
     fn keep(&self, term: TermView<'_>, coeff_magnitude: f64) -> bool {
         let (words, n_words) = self.key_ptr(term.words);
+        // SAFETY: `keep_fn` was resolved as `KeepFn` from the library that
+        // `inner.context` owns, so the code stays loaded during the call.
+        // `words` is null or points into `term.words`, with `n_words` as its
+        // length. Both outlive the call. The ABI allows concurrent calls.
         unsafe {
             (self.inner.keep_fn)(
-                self.inner.ctx,
+                self.inner.context.as_ptr(),
                 term.basis_kind.as_u32(),
                 words,
                 n_words,
-                term.n_units as u32,
+                callback_units(term.n_units),
                 term.weight,
                 coeff_magnitude,
                 term.layer.index,
@@ -155,40 +294,39 @@ impl TruncationKernel for NativeTruncator {
         }
     }
 
-    fn keep_batch(
-        &self,
-        basis_kind: BasisKind,
-        words: &[u64],
-        stride: usize,
-        weights: &[u32],
-        n_units: usize,
-        coeff_magnitudes: &[f64],
-        layer: LayerContext,
-        out: &mut [u8],
-    ) -> bool {
+    fn keep_batch(&self, batch: &BatchView<'_>, coeff_magnitudes: &[f64], out: &mut [u8]) -> bool {
         let Some(batch_fn) = self.inner.keep_batch_fn else {
             return false;
         };
-        let n = weights.len();
-        debug_assert_eq!(words.len(), n * stride);
-        debug_assert_eq!(coeff_magnitudes.len(), n);
-        debug_assert_eq!(out.len(), n);
+        let n = batch.len();
+        // `BatchView::new` checked the key buffer length. These checks guard
+        // the raw pointers below, so they must hold in release builds. They
+        // run once per batch.
+        assert_eq!(coeff_magnitudes.len(), n, "batch magnitude length");
+        assert_eq!(out.len(), n, "batch output length");
         let (wptr, wstride) = if self.inner.depends.key() {
-            (words.as_ptr(), stride)
+            (batch.words().as_ptr(), batch.stride())
         } else {
             (std::ptr::null(), 0)
         };
+        // SAFETY: `batch_fn` was resolved as `KeepBatchFn` from the library
+        // that `inner.context` owns. `BatchView` shows that `words` holds `n`
+        // keys of `stride` words and that `weights` holds `n` items. The
+        // asserts above show that `coeff_magnitudes` and `out` hold `n`
+        // items. When the key pointer
+        // is null the stride passed is zero. The slices outlive the call and
+        // `out` is exclusively borrowed, so the plugin writes only to it.
         let rc = unsafe {
             batch_fn(
-                self.inner.ctx,
-                basis_kind.as_u32(),
+                self.inner.context.as_ptr(),
+                batch.basis_kind().as_u32(),
                 wptr,
                 wstride,
-                n_units as u32,
-                weights.as_ptr(),
+                callback_units(batch.n_units()),
+                batch.weights().as_ptr(),
                 coeff_magnitudes.as_ptr(),
-                layer.index,
-                layer.total,
+                batch.layer().index,
+                batch.layer().total,
                 out.as_mut_ptr(),
                 n,
             )
@@ -203,74 +341,23 @@ impl NativeTruncator {
     #[new]
     #[pyo3(signature = (path, config=None))]
     fn new(path: String, config: Option<String>) -> PyResult<Self> {
-        let lib = unsafe { Library::new(&path) }.map_err(|e| {
-            pyo3::exceptions::PyOSError::new_err(format!(
-                "failed to load truncator plugin '{path}': {e}"
-            ))
-        })?;
-
-        let abi_version: Symbol<AbiVersionFn> =
-            unsafe { lib.get(b"propaq_truncator_abi_version\0") }.map_err(|e| {
-                pyo3::exceptions::PyValueError::new_err(format!(
-                    "truncator plugin '{path}' does not export propaq_truncator_abi_version: {e}"
-                ))
-            })?;
-        let version = unsafe { abi_version() };
-        if version != PROPAQ_TRUNCATOR_ABI_VERSION {
-            return Err(pyo3::exceptions::PyValueError::new_err(format!(
-                "truncator plugin '{path}' targets ABI version {version}, expected {PROPAQ_TRUNCATOR_ABI_VERSION}"
-            )));
-        }
-
-        let depends = match unsafe { lib.get::<DependsFn>(b"propaq_truncator_depends\0") } {
-            Ok(f) => depends_from_bits(unsafe { f() }, "truncator", &path)?,
-            Err(_) => Depends::NONE,
-        };
-
-        let keep: Symbol<KeepFn> = unsafe { lib.get(b"propaq_truncator_keep\0") }.map_err(|e| {
-            pyo3::exceptions::PyValueError::new_err(format!(
-                "truncator plugin '{path}' does not export propaq_truncator_keep: {e}"
-            ))
-        })?;
-        let keep_fn = *keep;
-        let keep_batch_fn = unsafe { lib.get::<KeepBatchFn>(b"propaq_truncator_keep_batch\0") }
-            .ok()
-            .map(|s| *s);
-
-        let create_fn: Option<Symbol<CreateFn>> =
-            unsafe { lib.get(b"propaq_truncator_create\0") }.ok();
-        let destroy_fn: Option<Symbol<DestroyFn>> =
-            unsafe { lib.get(b"propaq_truncator_destroy\0") }.ok();
-        if create_fn.is_some() != destroy_fn.is_some() {
-            return Err(pyo3::exceptions::PyValueError::new_err(format!(
-                "truncator plugin '{path}' must export both propaq_truncator_create and propaq_truncator_destroy, or neither"
-            )));
-        }
-
-        let ctx = match &create_fn {
-            Some(create) => {
-                let config_c = match &config {
-                    Some(s) => Some(
-                        CString::new(s.as_str())
-                            .map_err(|e| pyo3::exceptions::PyValueError::new_err(e.to_string()))?,
-                    ),
-                    None => None,
-                };
-                let config_ptr = config_c.as_ref().map_or(std::ptr::null(), |c| c.as_ptr());
-                unsafe { create(config_ptr) }
-            }
-            None => std::ptr::null_mut(),
-        };
-        let destroy_fn = destroy_fn.map(|s| *s);
-
+        let plugin = PluginLibrary::open(&path, FAMILY)?;
+        plugin.check_abi_version()?;
+        let depends = plugin.depends()?;
+        // SAFETY: The ABI defines `propaq_truncator_keep` with the signature
+        // of `KeepFn`. The pointer is stored next to the context that owns the
+        // library, so the library stays loaded while the pointer is in use.
+        let keep_fn = unsafe { plugin.required::<KeepFn>("keep") }?;
+        // SAFETY: The ABI defines `propaq_truncator_keep_batch` with the
+        // signature of `KeepBatchFn`. The same ownership argument applies.
+        let keep_batch_fn = unsafe { plugin.optional::<KeepBatchFn>("keep_batch") };
+        let context = plugin.into_context(config.as_deref())?;
         Ok(NativeTruncator {
             inner: Arc::new(NativeTruncatorInner {
-                ctx,
+                context,
                 depends,
                 keep_fn,
                 keep_batch_fn,
-                destroy_fn,
-                _lib: lib,
             }),
         })
     }
@@ -281,29 +368,41 @@ impl NativeTruncator {
         PROPAQ_TRUNCATOR_ABI_VERSION
     }
 
-    /// The dependency bitmask the plugin declared: 1 = reads the term's key,
-    /// 2 = reads the layer index. 0 means weight and magnitude alone.
+    /// The dependency bitmask of the plugin.
+    ///
+    /// Bit value 1 means the plugin reads the term key. Bit value 2 means it
+    /// reads the layer index. The value 0 means the decision depends on the
+    /// weight and the coefficient magnitude alone.
     #[getter(depends)]
     fn get_depends(&self) -> u32 {
         self.inner.depends.bits()
     }
 
-    /// Delegate to the plugin's `propaq_truncator_keep`.
+    /// Call `propaq_truncator_keep` of the plugin for one term.
     ///
-    /// Exposed so a plugin can be exercised from Python without running a
-    /// circuit; propagation calls the same entry point directly from the pool.
+    /// Use this method to test a plugin from Python without a circuit.
+    /// Propagation calls the same entry point from the worker pool.
     ///
     /// Arguments:
-    ///     basis_kind: 0 for Pauli, 1 for Majorana.
-    ///     words: The term's raw basis-string words, two bits per unit. Ignored
-    ///         (and passed as NULL) unless the plugin declared it reads keys.
-    ///     n_units: Qubits (Pauli) or modes (Majorana) of the register.
-    ///     weight: The term's weight.
-    ///     coeff_magnitude: The term's coefficient magnitude.
+    ///     basis_kind: 0 for Pauli, 1 for Majorana, and 2 for a custom basis.
+    ///     words: The raw key words in the basis's declared layout.
+    ///         The call passes NULL instead when the plugin does not read keys.
+    ///     n_units: Number of basis units. Each Majorana unit has two Majorana operators.
+    ///     weight: Weight of the term.
+    ///     coeff_magnitude: Magnitude of the coefficient of the term.
     ///     layer_index: Zero-based circuit layer.
-    ///     n_layers: Layers in the circuit.
+    ///     n_layers: Number of layers in the circuit.
+    ///
+    /// Returns:
+    ///     True when the plugin keeps the term.
+    ///
+    /// Raises:
+    ///     ValueError: `basis_kind` is unknown or `n_units` exceeds the ABI limit.
     #[pyo3(signature = (basis_kind, words, n_units, weight, coeff_magnitude, layer_index=0, n_layers=0))]
-    #[allow(clippy::too_many_arguments)]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "the Python signature is public API and callers pass these arguments by name"
+    )]
     fn keep_term(
         &self,
         basis_kind: u32,
@@ -314,6 +413,7 @@ impl NativeTruncator {
         layer_index: u32,
         n_layers: u32,
     ) -> PyResult<bool> {
+        checked_plugin_units(n_units)?;
         Ok(TruncationKernel::keep(
             self,
             TermView {
@@ -333,26 +433,4 @@ impl NativeTruncator {
             self.inner.depends.bits()
         )
     }
-}
-
-/// The ABI's basis encoding, checked.
-pub(crate) fn basis_kind_from_u32(kind: u32) -> PyResult<BasisKind> {
-    match kind {
-        0 => Ok(BasisKind::Pauli),
-        1 => Ok(BasisKind::Majorana),
-        other => Err(pyo3::exceptions::PyValueError::new_err(format!(
-            "basis_kind must be 0 (Pauli) or 1 (Majorana), got {other}"
-        ))),
-    }
-}
-
-/// The ABI's dependency bitmask, checked.
-pub(crate) fn depends_from_bits(bits: u32, kind: &str, path: &str) -> PyResult<Depends> {
-    Depends::from_bits(bits).ok_or_else(|| {
-        pyo3::exceptions::PyValueError::new_err(format!(
-            "{kind} plugin '{path}' declares unknown dependency bits {bits:#x} \
-             (this build understands {:#x}); it was likely built against a newer propaq",
-            Depends::KNOWN
-        ))
-    })
 }

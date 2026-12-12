@@ -42,9 +42,9 @@ use crate::algebra::basis::BasisKind;
 pub const MAGIC: [u8; 8] = *b"PQTERMS\0";
 /// The format version that writers produce.
 pub const VERSION: u32 = 2;
-/// Coefficient type code: one f64 per term.
+/// The coefficient type code stores one f64 per term.
 pub const COEFF_F64: u32 = 0;
-/// Coefficient type code: two f64 (real, imaginary) per term.
+/// The coefficient type code stores two f64 values per term for the real and imaginary parts.
 pub const COEFF_C128: u32 = 1;
 
 include!("intrinsic_hashes.rs");
@@ -70,7 +70,7 @@ impl BasisId {
         }
     }
 
-    /// The same id with a hash. `hash` must hold 16 ASCII bytes; other input gives a zero hash.
+    /// The same id with a hash. `hash` must hold 16 ASCII bytes. Other input gives a zero hash.
     pub fn with_hash(mut self, hash: &str) -> Self {
         self.ir_hash = if hash.len() == 16 && hash.is_ascii() {
             let mut h = [0u8; 16];
@@ -129,7 +129,9 @@ impl BasisId {
 /// A coefficient as the file holds it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum FileCoeff {
+    /// One real coefficient stored as an f64.
     Real(f64),
+    /// A complex coefficient stored as two f64 values.
     Complex(Complex64),
 }
 
@@ -146,18 +148,31 @@ impl FileCoeff {
 /// The header of a term file, after any legacy conversion.
 #[derive(Clone, Debug)]
 pub struct TermFileHeader {
+    /// Basis identity required to interpret the keys.
     pub id: BasisId,
+    /// Number of basis units represented by each key.
     pub n_units: u64,
+    /// Number of canonical u64 words in each key.
     pub words_per_key: u32,
+    /// Whether each coefficient has real and imaginary components.
     pub complex: bool,
+    /// Number of records declared by the file.
     pub n_terms: u64,
     /// True if the file was a legacy v0.1.8 file.
     pub legacy: bool,
 }
 
 /// Number of words in a key of `n_units` units (canonical layout).
+///
+/// # Panics
+///
+/// Panics if the bit count exceeds `u64`.
 pub fn words_for(n_units: u64, bits_per_unit: u32) -> u64 {
-    (n_units * u64::from(bits_per_unit)).div_ceil(64).max(1)
+    n_units
+        .checked_mul(u64::from(bits_per_unit))
+        .expect("term key bit count exceeds u64")
+        .div_ceil(64)
+        .max(1)
 }
 
 fn io_err(what: &str, e: std::io::Error) -> Error {
@@ -173,7 +188,20 @@ fn bad(msg: String) -> Error {
     Error::Value(msg)
 }
 
-// ------------------------------------------------------------------ writer
+fn validate_layout(n_units: u64, bits: u32, words_per_key: u32) -> Result<()> {
+    let expected_words = n_units
+        .checked_mul(u64::from(bits))
+        .map(|width| width.div_ceil(64).max(1));
+    if bits == 0 || expected_words != Some(u64::from(words_per_key)) {
+        return Err(bad(format!(
+            "term file header is inconsistent: {n_units} units of {bits} bits \
+             do not fit {words_per_key} words per key"
+        )));
+    }
+    Ok(())
+}
+
+// Writer.
 
 /// Writes a v2 term file. Call `write_term` exactly `n_terms` times, then `finish`.
 pub struct TermFileWriter {
@@ -184,7 +212,17 @@ pub struct TermFileWriter {
 }
 
 impl TermFileWriter {
+    /// Create a file after checking the header's key dimensions.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for inconsistent dimensions or a file creation failure.
     pub fn create(path: &str, header: &TermFileHeader) -> Result<Self> {
+        validate_layout(
+            header.n_units,
+            header.id.bits_per_unit,
+            header.words_per_key,
+        )?;
         let file = std::fs::OpenOptions::new()
             .create(true)
             .write(true)
@@ -216,10 +254,22 @@ impl TermFileWriter {
         })
     }
 
+    /// Append one key and coefficient without changing their precision.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for a wrong key width, too many terms, a complex
+    /// coefficient in a real file, or an output failure.
     pub fn write_term(&mut self, words: &[u64], coeff: FileCoeff) -> Result<()> {
         if words.len() != self.words_per_key || self.left == 0 {
             return Err(Error::Value(
                 "term file writer got a key of the wrong size".into(),
+            ));
+        }
+        let z = coeff.to_complex();
+        if !self.complex && z.im != 0.0 {
+            return Err(Error::Value(
+                "a real term file cannot store a complex coefficient".into(),
             ));
         }
         self.left -= 1;
@@ -227,7 +277,6 @@ impl TermFileWriter {
         for w in words {
             buf.extend_from_slice(&w.to_le_bytes());
         }
-        let z = coeff.to_complex();
         buf.extend_from_slice(&z.re.to_le_bytes());
         if self.complex {
             buf.extend_from_slice(&z.im.to_le_bytes());
@@ -235,18 +284,23 @@ impl TermFileWriter {
         self.enc.write_all(&buf).map_err(Error::Io)
     }
 
+    /// Finish compression and flush the file's buffered bytes.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for missing terms or a compression or flush failure.
     pub fn finish(self) -> Result<()> {
         if self.left != 0 {
             return Err(Error::Value(
                 "term file writer got fewer terms than declared".into(),
             ));
         }
-        self.enc.finish().map_err(Error::Io)?;
-        Ok(())
+        let mut writer = self.enc.finish().map_err(Error::Io)?;
+        writer.flush().map_err(Error::Io)
     }
 }
 
-// ------------------------------------------------------------------ reader
+// Reader.
 
 #[derive(Clone, Copy, PartialEq)]
 enum Layout {
@@ -258,6 +312,7 @@ enum Layout {
 /// Reads a term file, v2 or legacy. Keys come out as canonical words.
 pub struct TermFileReader {
     reader: BufReader<GzDecoder<File>>,
+    /// Validated file metadata, including any legacy conversion.
     pub header: TermFileHeader,
     layout: Layout,
     left: u64,
@@ -330,12 +385,7 @@ impl TermFileReader {
                 "term file has an unknown coefficient type {coeff_type}"
             )));
         }
-        if bits == 0 || u64::from(words_per_key) != words_for(n_units, bits) {
-            return Err(bad(format!(
-                "term file header is inconsistent: {n_units} units of {bits} bits \
-                 do not fit {words_per_key} words per key"
-            )));
-        }
+        validate_layout(n_units, bits, words_per_key)?;
         let complex = coeff_type == COEFF_C128;
         let header = TermFileHeader {
             id,
@@ -350,7 +400,7 @@ impl TermFileReader {
             header,
             layout: Layout::V2,
             left: n_terms,
-            buf: vec![0u8; 8 * words_per_key as usize],
+            buf: Vec::new(),
         })
     }
 
@@ -359,8 +409,10 @@ impl TermFileReader {
         n_terms: u64,
         expect: &BasisId,
     ) -> Result<Self> {
-        let key_stride = read_u64(&mut reader, "legacy header")? as usize;
-        let system_size = read_u64(&mut reader, "legacy header")? as usize;
+        let key_stride = usize::try_from(read_u64(&mut reader, "legacy header")?)
+            .map_err(|_| bad("legacy key stride exceeds this platform's address space".into()))?;
+        let system_size = usize::try_from(read_u64(&mut reader, "legacy header")?)
+            .map_err(|_| bad("legacy system size exceeds this platform's address space".into()))?;
         let kind = expect.kind;
         let empty = n_terms == 0;
         let (layout, n_units) = if kind == BasisKind::Pauli.as_u32() {
@@ -403,7 +455,11 @@ impl TermFileReader {
                 expect.describe()
             )));
         };
-        let words_per_key = words_for(n_units, expect.bits_per_unit) as u32;
+        let words_per_key = n_units
+            .checked_mul(u64::from(expect.bits_per_unit))
+            .and_then(|bits| u32::try_from(bits.div_ceil(64).max(1)).ok())
+            .ok_or_else(|| bad("legacy term key width exceeds the file format limit".into()))?;
+        validate_layout(n_units, expect.bits_per_unit, words_per_key)?;
         let header = TermFileHeader {
             id: *expect,
             n_units,
@@ -417,7 +473,7 @@ impl TermFileReader {
             header,
             layout,
             left: n_terms,
-            buf: vec![0u8; key_stride],
+            buf: Vec::new(),
         })
     }
 
@@ -426,6 +482,13 @@ impl TermFileReader {
         if self.left == 0 {
             return Ok(None);
         }
+        let key_bytes = match self.layout {
+            Layout::V2 => 8 * self.header.words_per_key as usize,
+            Layout::LegacyPauli { key_stride, .. } | Layout::LegacyMajorana { key_stride, .. } => {
+                key_stride
+            }
+        };
+        self.buf.resize(key_bytes, 0);
         self.left -= 1;
         self.reader
             .read_exact(&mut self.buf)
@@ -481,4 +544,43 @@ fn read_f64(r: &mut impl Read) -> Result<f64> {
     let mut b = [0u8; 8];
     r.read_exact(&mut b).map_err(|e| io_err("coefficient", e))?;
     Ok(f64::from_le_bytes(b))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn real_writer_rejects_complex_coefficients_without_consuming_a_slot() {
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let directory =
+            std::env::temp_dir().join(format!("propaq-writer-{}-{stamp}", std::process::id()));
+        std::fs::create_dir(&directory).unwrap();
+        let path = directory.join("terms.gz");
+        let header = TermFileHeader {
+            id: BasisId::new(BasisKind::Pauli, 2),
+            n_units: 1,
+            words_per_key: 1,
+            complex: false,
+            n_terms: 1,
+            legacy: false,
+        };
+        let mut writer = TermFileWriter::create(path.to_str().unwrap(), &header).unwrap();
+        assert!(writer
+            .write_term(&[1], FileCoeff::Complex(Complex64::new(1.0, 1.0)))
+            .is_err());
+        writer.write_term(&[1], FileCoeff::Real(2.0)).unwrap();
+        writer.finish().unwrap();
+        let mut reader = TermFileReader::open(path.to_str().unwrap(), &header.id).unwrap();
+        assert_eq!(
+            reader.next_term().unwrap(),
+            Some((vec![1], FileCoeff::Real(2.0)))
+        );
+        assert!(reader.next_term().unwrap().is_none());
+        drop(reader);
+        std::fs::remove_dir_all(directory).unwrap();
+    }
 }

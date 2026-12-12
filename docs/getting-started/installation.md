@@ -13,16 +13,16 @@ Pre-built wheels are published for Linux x86-64, macOS and Windows, for CPython
 
 ## Optional extras
 
-The core install pulls in `numpy`, `scipy`, `qiskit` and `tqdm`. A number of optional extras are available 
-for framework integration and certain features.
+The core install includes `xdsl`, `llvmlite`, `numpy`, `scipy`, `qiskit`, and
+`tqdm`. Optional extras add framework integrations and other features.
 
 | Extra | Install | Enables |
 | --- | --- | --- |
 | `cirq` | `pip install "propaq[cirq]"` | Building circuits from Cirq, and [`register_cirq_gate`][propaq.circuits.register_cirq_gate] |
 | `ffsim` | `pip install "propaq[ffsim]"` | The `from_ffsim_*` circuit constructors and [`MajoranaTermSum.from_ffsim`][propaq.datatypes.MajoranaTermSum.from_ffsim] |
 | `openfermion` | `pip install "propaq[openfermion]"` | Converting OpenFermion fermionic operators into propaq observables |
-| `hybrid` | `pip install "propaq[hybrid]"` | [`propaq.hybrid`][propaq.hybrid] - hybrid Schrödinger–Heisenberg expectation values against a `quimb` MPS |
-| `examples` | `pip install "propaq[examples]"` | Everything needed to run the [example notebooks](../examples/index.md): `cirq`, `ffsim`, `hybrid`, plus `matplotlib`, `qiskit-nature`, `jupyter`, `ipywidgets` |
+| `hybrid` | `pip install "propaq[hybrid]"` | [`propaq.hybrid`][propaq.hybrid] for hybrid Schrodinger-Heisenberg expectation values against a `quimb` MPS |
+| `examples` | `pip install "propaq[examples]"` | Everything needed to run the [example notebooks](../examples/index.md), including `cirq`, `ffsim`, `hybrid`, `matplotlib`, `qiskit-nature`, `jupyter`, and `ipywidgets` |
 | `dev` | `pip install "propaq[dev]"` | `pytest`, `ruff`, `mypy`, `coverage`, `maturin` |
 | `docs` | `pip install "propaq[docs]"` | This documentation site |
 
@@ -40,7 +40,7 @@ cd propaq
 pip install -e ".[dev]"
 ```
 
-To rebuild the Rust backend after changing Rust sources:
+To rebuild the Rust backend after changing Rust sources.
 
 === "Development build"
 
@@ -79,9 +79,9 @@ print(propaq.__version__)
 
 ## Thread count, BLAS, and CPU Pinning
 
-We have observed that the default OpenBLAS thread count can 
-cause performance regressions in some environments. If you observe that 
-the propagation engine is running slower than expected, try pinning OpenBLAS to a single thread: 
+The default OpenBLAS thread count can cause performance regressions in some
+environments. If the propagation engine runs slowly, set OpenBLAS to use one
+thread.
 
 ```python
 import os

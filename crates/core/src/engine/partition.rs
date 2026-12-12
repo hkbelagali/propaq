@@ -1,13 +1,13 @@
 //!
-//! Sparse representation of \(\sum_i c_i B_i\) where \(B_i\) is
-//! a basis element represented by a `BasisString<W>`, and
-//! \(c_i\) is a coefficient represented by a `CoeffRepr`.
+//! Sparse representation of the sum `sum_i c_i B_i`. Each `B_i` is a basis
+//! element stored as a `BasisString<W>`. Each `c_i` is a coefficient of a
+//! `CoeffRepr` type.
 //!
-//! While Propaq had a similar partitioning idea before [2], this current version was adopted from monoprop [1].
+//! Propaq had a similar partitioning idea before [2]. The current version was adopted from monoprop [1].
 //!
-//! [1]: https://github.com/Algorithmiq/monoprop
+//! [1]: <https://github.com/Algorithmiq/monoprop>
 //!
-//! Copyright and license from [1]:
+//! Copyright and license from [1].
 //!
 //! Copyright 2026 Algorithmiq
 //!
@@ -23,7 +23,7 @@
 //! See the License for the specific language governing permissions and
 //! limitations under the License.
 //!
-//! [2] https://github.com/hkbelagali/propaq/commit/36e8a779d3ad6e85f6cb46eef6e1abd62ae76661
+//! [2]: <https://github.com/hkbelagali/propaq/commit/36e8a779d3ad6e85f6cb46eef6e1abd62ae76661>
 //!
 
 use std::sync::Arc;
@@ -33,11 +33,12 @@ use num_complex::Complex64;
 use crate::algebra::basis::{Basis, RotationKernel};
 use crate::algebra::coeff::CoeffRepr;
 use crate::algebra::compiled::{
-    CompiledBasis, FixedActionFn, RuntimeArena, RuntimeScalar, RuntimeTermWithRow, ACTION_ROTATION,
+    ActionCall, CompiledBasis, FixedActionFn, RotationSignFn, RuntimeArena, RuntimeScalar,
+    RuntimeTermWithRow, ACTION_ROTATION,
 };
 use crate::algebra::strings::BasisString;
 use crate::policy::term_kernel::{
-    LayerContext, NoiseKernel, TermView, TruncationKernel, KERNEL_BATCH,
+    BatchView, LayerContext, NoiseKernel, TermView, TruncationKernel, KERNEL_BATCH,
 };
 use crate::policy::truncation::ResolvedConfig;
 use crate::storage::inverted_index::{for_each_set_bit, InvertedIndex};
@@ -45,6 +46,70 @@ use crate::storage::operator_index::{OperatorIndex, Pos, TermIndexCeilingReached
 
 /// Tolerance for treating `\(\sin(\theta)\)` as zero when classifying a rotation.
 const PHASE_ONLY_EPS: f64 = 1e-9;
+
+/// Per-partition buffers that receive the branches a scan emits.
+///
+/// A branch goes to the bucket of the partition that owns its key hash.
+pub struct Outbox<'a, C, const W: usize> {
+    n_partitions: usize,
+    buckets: &'a mut [Vec<Routed<C, W>>],
+}
+
+impl<'a, C, const W: usize> Outbox<'a, C, W> {
+    /// Wraps `buckets`, which must hold one bucket for each of `n_partitions`.
+    pub fn new(n_partitions: usize, buckets: &'a mut [Vec<Routed<C, W>>]) -> Self {
+        Outbox {
+            n_partitions,
+            buckets,
+        }
+    }
+
+    /// Appends `routed` to the bucket of the partition that owns `hash`.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the buckets do not cover every partition index.
+    #[inline(always)]
+    fn push(&mut self, hash: u64, routed: Routed<C, W>) {
+        self.buckets[partition_from_hash(hash, self.n_partitions)].push(routed);
+    }
+}
+
+/// The parameters of one compiled action, as the runtime ABI receives them.
+#[derive(Clone)]
+pub(crate) struct ActionGate {
+    /// Gate angle, or `None` when the gate has no numeric or symbolic angle.
+    pub(crate) angle: Option<RuntimeScalar>,
+    /// Constant phase factor of the generator.
+    pub(crate) phase: Complex64,
+    /// One of the `ACTION_*` constants.
+    pub(crate) kind: u32,
+}
+
+/// Rows of a partition that one rotation visits.
+#[derive(Clone, Copy)]
+struct RowSelection<'a> {
+    /// Row indices in visiting order.
+    rows: &'a [usize],
+    /// True when a linear fold selected `rows`.
+    folded: bool,
+}
+
+/// The generator and angle of one rotation.
+#[derive(Clone, Copy)]
+struct Rotation<'a, const W: usize> {
+    generator: &'a BasisString<W>,
+    angle: f64,
+}
+
+/// Precomputed rotation factors for the emit gate of one rotation.
+#[derive(Clone, Copy)]
+struct EmitPlan {
+    /// Precheck that declines a branch before the product is formed.
+    precheck: Option<EmitPrecheck>,
+    /// Cosine and sine of the angle, when the coefficient type uses them.
+    factors: Option<(f64, f64)>,
+}
 
 /// Truncation predicates for the emit gate.
 #[derive(Clone, Default)]
@@ -55,7 +120,7 @@ pub struct EmitCutoff {
     pub min_coeff: Option<f64>,
     /// A loaded truncation plugin.
     pub term: Option<Arc<dyn TruncationKernel>>,
-    /// Live-term floor, from `TermBudget::min_terms`. Lossy truncation is
+    /// Live-term floor from `TermBudget::min_terms`. Lossy truncation is
     /// inhibited until the operator has at least this many terms.
     pub min_terms: Option<usize>,
     /// Where in the circuit the gate loop currently is.
@@ -67,6 +132,8 @@ pub struct EmitCutoff {
     pub batch_kernel: Option<Arc<BatchKernel>>,
     /// Per-run dynamic basis programs.
     pub runtime_basis: Option<Arc<CompiledBasis>>,
+    /// Gate-level fold result shared by all partitions. `None` means it is not ready.
+    pub prepared_fold: Option<Option<Vec<u64>>>,
     /// Shared failure status for compiled queries.
     pub runtime_query_failed: Arc<std::sync::atomic::AtomicBool>,
 }
@@ -89,7 +156,8 @@ pub struct BatchKernel {
 /// claims them, because a runtime basis has no static rotation kernel.
 #[derive(Clone)]
 struct BinaryGate<const W: usize> {
-    kernel: Arc<BatchKernel>,
+    kernel: Option<Arc<BatchKernel>>,
+    sign: Option<RotationSignFn>,
     generator: BasisString<W>,
     angle: f64,
     /// Sine factor the precheck used to scale held-back branches, or zero.
@@ -123,57 +191,85 @@ impl BatchKernel {
 
     /// Creates metadata for an external batch kernel.
     ///
+    /// The function rejects a null or misaligned address and layout values
+    /// outside the supported ranges. It cannot check that the address is a
+    /// kernel with the declared layout.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`BatchKernelError`] when `address` is null or not aligned to
+    /// a pointer, when `words` is not a power of two from 1 to 64, when
+    /// `n_units` is zero, when `max_branches` is not in 1 to 32, or when
+    /// `batch_size` is not in 1 to 1024.
+    ///
     /// # Safety
     ///
     /// `address` must identify a live function with the ABI used by
-    /// [`Self::call`]. Its implementation must obey the stated input/output
-    /// layouts and the supplied metadata. The caller must retain the JIT
-    /// executable allocation for as long as this value may be used.
-    pub unsafe fn new(
+    /// [`Self::call`]. `words`, `n_units`, `max_branches`, and `batch_size`
+    /// must match the function's compiled input and output layouts. The
+    /// function must obey those layouts on every call. The caller must retain
+    /// the JIT executable allocation for as long as this value may be used.
+    /// This trust assumption remains after the checks above, because Rust
+    /// cannot inspect machine code.
+    pub unsafe fn try_new(
         address: usize,
         words: usize,
         n_units: usize,
         max_branches: usize,
         batch_size: usize,
-    ) -> Self {
-        Self {
+    ) -> Result<Self, BatchKernelError> {
+        if address == 0 || !address.is_multiple_of(std::mem::align_of::<usize>()) {
+            return Err(BatchKernelError::BadAddress);
+        }
+        if !matches!(words, 1 | 2 | 4 | 8 | 16 | 32 | 64)
+            || n_units == 0
+            || max_branches == 0
+            || max_branches > MAX_BATCH_BRANCHES
+            || batch_size == 0
+            || batch_size > MAX_BATCH_SIZE
+        {
+            return Err(BatchKernelError::InvalidLayout);
+        }
+        Ok(Self {
             address,
             words,
             n_units,
             max_branches,
             batch_size,
-        }
+        })
     }
 
+    /// Returns the number of 64-bit words in one key.
     pub fn words(&self) -> usize {
         self.words
     }
 
+    /// Returns the number of units in the system.
     pub fn n_units(&self) -> usize {
         self.n_units
     }
 
-    /// Calls the validated C ABI.
+    /// Calls the kernel on `counts.len()` rows of keys.
     ///
-    /// # Safety
+    /// `keys` holds the key words of all rows in row order. The kernel writes
+    /// its branches for row `r` to `out_keys` and `out_factors` at branch slot
+    /// `r * max_branches + b`, and the number of branches of row `r` to
+    /// `counts[r]`. Returns the status the kernel reports, where zero means
+    /// success.
     ///
-    /// `address` must identify a live function with the declared ABI. The
-    /// input pointers must reference `rows * words` readable words and one
-    /// readable generator of `words` words. The output pointers must reference
-    /// `rows * max_branches * words` writable key words,
-    /// `rows * max_branches * 2` writable factors, and `rows` writable counts.
-    /// The JIT allocation must remain live for the duration of the call.
-    #[allow(clippy::too_many_arguments)]
-    pub unsafe fn call(
+    /// # Errors
+    ///
+    /// Returns [`BatchLayoutError`] without calling the kernel if one buffer
+    /// is too short for the declared layout.
+    pub fn call(
         &self,
-        keys: *const u64,
-        rows: usize,
-        generator: *const u64,
+        keys: &[u64],
+        generator: &[u64],
         angle: f64,
-        out_keys: *mut u64,
-        out_factors: *mut f64,
-        out_counts: *mut u32,
-    ) -> i32 {
+        out_keys: &mut [u64],
+        out_factors: &mut [f64],
+        counts: &mut [u32],
+    ) -> Result<i32, BatchLayoutError> {
         type Kernel = unsafe extern "C" fn(
             *const u64,
             usize,
@@ -183,30 +279,84 @@ impl BatchKernel {
             *mut f64,
             *mut u32,
         ) -> i32;
-        // SAFETY: construction requires the caller to establish the pointer's
-        // ABI and lifetime; this call receives correctly sized scratch buffers.
-        unsafe {
+        let rows = counts.len();
+        let slots = rows
+            .checked_mul(self.max_branches)
+            .ok_or(BatchLayoutError)?;
+        if keys.len() != rows.checked_mul(self.words).ok_or(BatchLayoutError)?
+            || generator.len() != self.words
+            || out_keys.len() < slots.checked_mul(self.words).ok_or(BatchLayoutError)?
+            || out_factors.len() < slots.checked_mul(2).ok_or(BatchLayoutError)?
+        {
+            return Err(BatchLayoutError);
+        }
+        // SAFETY: `address` is a live function with this ABI. `new` requires
+        // that from its caller, and `from_compiled` takes a typed function
+        // pointer. The checks above give `rows * words` readable key words,
+        // `words` readable generator words, `rows * max_branches * words`
+        // writable key words, `rows * max_branches * 2` writable factors and
+        // `rows` writable counts. These are the layouts the kernel declares.
+        // All pointers come from distinct slices, so no buffer aliases another.
+        let status = unsafe {
             let function: Kernel = std::mem::transmute(self.address);
             function(
-                keys,
+                keys.as_ptr(),
                 rows,
-                generator,
+                generator.as_ptr(),
                 angle,
-                out_keys,
-                out_factors,
-                out_counts,
+                out_keys.as_mut_ptr(),
+                out_factors.as_mut_ptr(),
+                counts.as_mut_ptr(),
             )
-        }
+        };
+        Ok(status)
     }
 }
 
+/// Largest branch count per row that a batch kernel may declare.
+const MAX_BATCH_BRANCHES: usize = 32;
+/// Largest row count per call that a batch kernel may declare.
+const MAX_BATCH_SIZE: usize = 1_024;
+
+/// Metadata given to [`BatchKernel::try_new`] failed a check.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum BatchKernelError {
+    /// The address is null or not aligned to a pointer.
+    BadAddress,
+    /// A layout value is outside its supported range.
+    InvalidLayout,
+}
+
+impl std::fmt::Display for BatchKernelError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("invalid LLVM batch kernel metadata")
+    }
+}
+
+impl std::error::Error for BatchKernelError {}
+
+/// A buffer given to [`BatchKernel::call`] does not match the kernel layout.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BatchLayoutError;
+
+impl std::fmt::Display for BatchLayoutError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("a batch kernel buffer is too short for the declared layout")
+    }
+}
+
+impl std::error::Error for BatchLayoutError {}
+
 impl EmitCutoff {
+    /// Copy the cutoff with lossy magnitude, weight and plugin limits disabled.
     pub fn lossless(&self) -> Self {
         EmitCutoff {
             min_terms: self.min_terms,
             layer: self.layer,
             batch_kernel: self.batch_kernel.clone(),
             runtime_basis: self.runtime_basis.clone(),
+            prepared_fold: self.prepared_fold.clone(),
             runtime_query_failed: self.runtime_query_failed.clone(),
             ..Default::default()
         }
@@ -244,6 +394,7 @@ impl From<&ResolvedConfig> for EmitCutoff {
             use_keep: true,
             batch_kernel: None,
             runtime_basis: None,
+            prepared_fold: None,
             runtime_query_failed: Arc::default(),
         }
     }
@@ -396,11 +547,17 @@ impl EmitPrecheck {
     }
 }
 
+/// Recoverable failure of one propagation step.
 #[derive(Debug)]
 pub enum PropagationError {
+    /// A partition reached the term index ceiling.
     Capacity(TermIndexCeilingReached),
+    /// A gate produced a complex factor, but the coefficients are real.
     NonRealFactor,
+    /// A batched action kernel failed or returned invalid output.
     BatchKernelFailure,
+    /// A compiled numeric action needs a real rotation angle and the gate has none.
+    MissingRealAngle,
 }
 
 impl From<TermIndexCeilingReached> for PropagationError {
@@ -420,17 +577,38 @@ impl std::fmt::Display for PropagationError {
             Self::BatchKernelFailure => {
                 write!(f, "batched action kernel failed or returned invalid output")
             }
+            Self::MissingRealAngle => {
+                write!(f, "a compiled numeric action needs a real rotation angle")
+            }
         }
     }
 }
 
 impl std::error::Error for PropagationError {}
 
+/// Builds a key from a slice of exactly `W` words.
+///
+/// # Panics
+///
+/// Panics if `words` does not hold exactly `W` words. Every caller takes the
+/// slice from a flat key buffer with stride `W`, so this does not occur.
+#[inline(always)]
+fn key_from_words<const W: usize>(words: &[u64]) -> BasisString<W> {
+    BasisString::from_words(
+        words
+            .try_into()
+            .expect("callers pass slices of exactly W words"),
+    )
+}
+
 /// A routed child term, with its key, hash, and coefficient.
 #[derive(Clone)]
 pub struct Routed<C, const W: usize> {
+    /// Canonical key of the routed branch.
     pub key: BasisString<W>,
+    /// Full key hash used to choose the owning partition.
     pub hash: u64,
+    /// Contribution to add at the destination.
     pub coeff: C,
 }
 
@@ -454,6 +632,7 @@ pub struct TermSum<C: CoeffRepr, P: Pos, const W: usize> {
     hits: u64,
     visited: u64,
     declined: u64,
+    claimed: u64,
     /// Sum of |coeff| over every held-back branch never claimed by a partner,
     /// cumulative across the whole run.
     discarded_coeff_l1: f64,
@@ -499,6 +678,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             hits: 0,
             visited: 0,
             declined: 0,
+            claimed: 0,
             discarded_coeff_l1: 0.0,
             discarded_coeff_max: 0.0,
             n_units,
@@ -534,6 +714,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             hits: 0,
             visited: 0,
             declined: 0,
+            claimed: 0,
             discarded_coeff_l1: 0.0,
             discarded_coeff_max: 0.0,
             n_units,
@@ -604,9 +785,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             (0..rows)
                 .map(|row| {
                     let start = row * W;
-                    let key = BasisString::from_words(
-                        keys[start..start + W].try_into().expect("fixed key width"),
-                    );
+                    let key = key_from_words(&keys[start..start + W]);
                     A::weight(&key, self.n_units)
                 })
                 .collect()
@@ -626,6 +805,11 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         }
     }
 
+    /// Apply a fallible weight-dependent factor to each coefficient.
+    ///
+    /// # Errors
+    ///
+    /// Returns the factor error. Earlier coefficients can already be changed.
     pub fn try_scale_by_weight<A: Basis<W>, E>(
         &mut self,
         mut factor: impl FnMut(u32) -> Result<f64, E>,
@@ -664,15 +848,15 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                 .runtime_basis
                 .as_ref()
                 .map_or(A::KIND, |basis| basis.kind());
-            kernel.factor_batch(
+            let batch = BatchView::new(
                 basis_kind,
                 &words[..len * W],
                 W,
                 &weights[..len],
                 self.n_units,
                 layer,
-                &mut factors[..len],
             );
+            kernel.factor_batch(&batch, &mut factors[..len]);
             for (j, &factor) in factors[..len].iter().enumerate() {
                 self.coeffs[start + j].scale_real(factor);
             }
@@ -728,16 +912,15 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                 .runtime_basis
                 .as_ref()
                 .map_or(A::KIND, |basis| basis.kind());
-            let batched = kernel.keep_batch(
+            let batch = BatchView::new(
                 basis_kind,
                 &words[..len * W],
                 W,
                 &weights[..len],
                 n_units,
-                &magnitudes[..len],
                 layer,
-                &mut decided[..len],
             );
+            let batched = kernel.keep_batch(&batch, &magnitudes[..len], &mut decided[..len]);
             if batched {
                 flags.extend(decided[..len].iter().map(|&k| k != 0));
             } else {
@@ -787,12 +970,20 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
     }
 
     /// Rebuilds the term sum from the admitted terms.
+    ///
     /// Returns the number of terms that were dropped.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TermIndexCeilingReached`] if the rebuilt index cannot hold
+    /// the kept terms.
     pub fn reclaim(
         &mut self,
         mut keep: impl FnMut(&BasisString<W>, &C) -> bool,
     ) -> Result<usize, TermIndexCeilingReached> {
         let before = self.store.len();
+        // Row indices stay below the term index ceiling of `u32::MAX`, so the
+        // casts to `u32` in this function are lossless.
         let mut removed: Vec<u32> = Vec::new();
         for i in 0..before {
             if !keep(&self.store.row(i), &self.coeffs[i]) {
@@ -803,7 +994,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             return Ok(0);
         }
         if removed.len() <= before / 4 {
-            // Few rows go: remove them in place. The hash table and the
+            // For a small number of removed rows, remove them in place. The hash table and the
             // transposed index stay valid, so nothing is rebuilt.
             for &row in removed.iter().rev() {
                 let row = row as usize;
@@ -940,16 +1131,9 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         let mut native_decisions = vec![1u8; n];
         if let Some(kernel) = &cutoff.term {
             let magnitudes: Vec<_> = self.coeffs[..n].iter().map(C::magnitude).collect();
-            let batched = kernel.keep_batch(
-                basis.kind(),
-                &keys,
-                W,
-                &weights,
-                self.n_units,
-                &magnitudes,
-                cutoff.layer,
-                &mut native_decisions,
-            );
+            let batch =
+                BatchView::new(basis.kind(), &keys, W, &weights, self.n_units, cutoff.layer);
+            let batched = kernel.keep_batch(&batch, &magnitudes, &mut native_decisions);
             if !batched {
                 for row in 0..n {
                     native_decisions[row] = u8::from(kernel.keep(
@@ -994,6 +1178,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         Ok(removed)
     }
 
+    /// Returns the number of live terms.
     pub fn len(&self) -> usize {
         self.store.len()
     }
@@ -1029,6 +1214,11 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
     }
 
     /// Adds `coeff` to `key`'s term, creating the term if it is absent.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TermIndexCeilingReached`] if a new term does not fit in the
+    /// index.
     pub fn add(&mut self, key: &BasisString<W>, coeff: C) -> Result<(), TermIndexCeilingReached> {
         if let Some(row) = self.store.find(key) {
             self.coeffs[row].add_assign(coeff);
@@ -1041,6 +1231,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         Ok(())
     }
 
+    /// Bytes of resident sparse keys and their index, excluding coefficients.
     pub fn key_bytes(&self) -> usize {
         self.store.memory_bytes() + self.store.index_memory_bytes()
     }
@@ -1055,7 +1246,13 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
     }
 
     /// Rotates every source into its cosine branch and routes the sine branches
-    /// into `outbox`, bucketed by the owner partition
+    /// into `outbox`, bucketed by the owner partition.
+    ///
+    /// `outbox` holds one bucket for each of the `n_partitions` partitions.
+    ///
+    /// # Panics
+    ///
+    /// Panics if a compiled action needs a numeric angle and `param` has none.
     pub fn scan_into<A: Basis<W>>(
         &mut self,
         ctx: &A::GenContext,
@@ -1064,22 +1261,19 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         n_partitions: usize,
         outbox: &mut [Vec<Routed<C, W>>],
     ) {
+        let route = &mut Outbox::new(n_partitions, outbox);
         if A::HAS_ACTION {
             let runtime_angle = if C::SYMBOLIC_ACTION {
                 Some(RuntimeScalar::Symbolic(C::symbolic_angle(param)))
             } else {
                 C::real_angle(param).map(|angle| RuntimeScalar::Numeric(Complex64::new(angle, 0.0)))
             };
-            self.scan_action_into::<A>(
-                ctx,
-                Some(param),
-                cutoff,
-                runtime_angle,
-                Complex64::new(1.0, 0.0),
-                ACTION_ROTATION,
-                n_partitions,
-                outbox,
-            );
+            let gate = ActionGate {
+                angle: runtime_angle,
+                phase: Complex64::new(1.0, 0.0),
+                kind: ACTION_ROTATION,
+            };
+            self.scan_action_into::<A>(ctx, Some(param), cutoff, gate, route);
             return;
         }
         self.reset_pending();
@@ -1100,7 +1294,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         let mut rows = std::mem::take(&mut self.scan_rows);
         rows.clear();
         if !evaluated {
-            // No linear fold: ask the basis row by row.
+            // Ask the basis row by row instead of using a linear fold.
             for r in 0..self.store.len() {
                 if A::Rotation::anticommutes(ctx, &self.store.row(r)) {
                     rows.push(r);
@@ -1119,17 +1313,9 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             }
         }
 
+        let plan = EmitPlan { precheck, factors };
         for &i in rows.iter() {
-            self.emit_from_row::<A>(
-                i,
-                ctx,
-                param,
-                cutoff,
-                n_partitions,
-                outbox,
-                precheck,
-                factors,
-            );
+            self.emit_from_row::<A>(i, ctx, param, cutoff, route, plan);
         }
 
         self.scan_bitmap = bitmap;
@@ -1137,18 +1323,19 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         self.scan_rows = rows;
     }
 
-    #[allow(clippy::too_many_arguments)]
     pub(crate) fn scan_action_into<A: Basis<W>>(
         &mut self,
         ctx: &A::GenContext,
         param: Option<&C::GateParam>,
         cutoff: &EmitCutoff,
-        runtime_angle: Option<RuntimeScalar>,
-        phase: Complex64,
-        action_kind: u32,
-        n_partitions: usize,
-        outbox: &mut [Vec<Routed<C, W>>],
+        gate: ActionGate,
+        route: &mut Outbox<'_, C, W>,
     ) {
+        let ActionGate {
+            angle: runtime_angle,
+            phase,
+            kind: action_kind,
+        } = gate;
         self.reset_pending();
         self.binary_gate = None;
         self.pending_needs_phase = false;
@@ -1158,27 +1345,39 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         let mut bitmap = std::mem::take(&mut self.scan_bitmap);
         let mut hi = std::mem::take(&mut self.scan_hi);
         let angle = if C::SYMBOLIC_ACTION && A::HAS_SYMBOLIC_ACTION {
-            Some(C::symbolic_angle(
-                param.expect("a symbolic action needs a gate parameter"),
-            ))
+            Some(C::symbolic_angle(param.expect(
+                "only noise actions pass no parameter, and they have no symbolic action",
+            )))
         } else {
             None
         };
         let runtime_fold = if angle.is_none()
             && action_kind == ACTION_ROTATION
             && cutoff.runtime_basis.as_ref().is_some_and(|basis| {
-                self.store.len()
-                    >= basis
-                        .bits_per_unit()
-                        .saturating_mul(self.n_units)
-                        .saturating_mul(2)
+                cutoff.prepared_fold.is_some()
+                    || self.store.len()
+                        >= basis
+                            .bits_per_unit()
+                            .saturating_mul(self.n_units)
+                            .saturating_mul(2)
             }) {
-            match cutoff
-                .runtime_basis
-                .as_ref()
-                .expect("runtime fold has a descriptor")
-                .action_fold(A::generator(ctx))
-            {
+            let result = if let Some(prepared) = &cutoff.prepared_fold {
+                Ok(prepared.as_ref().map(|mask| {
+                    crate::algebra::fold::LinearFold::z2(
+                        BasisString::from_words(
+                            mask.as_slice().try_into().expect("validated fold width"),
+                        ),
+                        false,
+                    )
+                }))
+            } else {
+                cutoff
+                    .runtime_basis
+                    .as_ref()
+                    .expect("the branch condition checked that the descriptor is present")
+                    .action_fold(A::generator(ctx))
+            };
+            match result {
                 Ok(fold) => fold,
                 Err(_) => {
                     self.batch_failed = true;
@@ -1197,6 +1396,49 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                 self.inverted.sync_to(&self.store);
                 self.inverted.eval_fold(fold, &mut bitmap, &mut hi)
             });
+        if action_kind == ACTION_ROTATION
+            && !C::SYMBOLIC_ACTION
+            && phase == Complex64::new(1.0, 0.0)
+            && cutoff.batch_kernel.is_none()
+        {
+            let direct = cutoff.runtime_basis.as_ref().and_then(|basis| {
+                basis
+                    .rotation_sign
+                    .filter(|_| basis.has_flag(crate::algebra::compiled::FLAG_BINARY_ROTATION))
+            });
+            let theta = runtime_angle.as_ref().and_then(|value| match value {
+                RuntimeScalar::Numeric(z) if z.im == 0.0 && z.re.is_finite() => Some(z.re),
+                _ => None,
+            });
+            if let (Some(sign), Some(theta)) = (direct, theta) {
+                let mut rows = std::mem::take(&mut self.scan_rows);
+                rows.clear();
+                if folded {
+                    self.folded_gates += 1;
+                    for_each_set_bit(&bitmap, |i| rows.push(i));
+                } else {
+                    self.unfolded_gates += 1;
+                    rows.extend(0..self.store.len());
+                }
+                self.apply_direct_rotation_rows::<A>(
+                    sign,
+                    RowSelection {
+                        rows: &rows,
+                        folded,
+                    },
+                    Rotation {
+                        generator: A::generator(ctx),
+                        angle: theta,
+                    },
+                    cutoff,
+                    route,
+                );
+                self.scan_rows = rows;
+                self.scan_bitmap = bitmap;
+                self.scan_hi = hi;
+                return;
+            }
+        }
         if let Some(kernel) = cutoff.batch_kernel.as_ref() {
             let generator = A::generator(ctx);
             let theta = runtime_angle
@@ -1223,17 +1465,20 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                 let factors = param.and_then(C::rotation_factors).map(|_| theta.sin_cos());
                 self.apply_binary_rotation_rows::<A>(
                     kernel,
-                    &rows,
-                    folded,
-                    generator,
-                    theta,
+                    RowSelection {
+                        rows: &rows,
+                        folded,
+                    },
+                    Rotation {
+                        generator,
+                        angle: theta,
+                    },
                     factors,
                     cutoff,
-                    n_partitions,
-                    outbox,
+                    route,
                 );
             } else {
-                self.apply_batch_rows(kernel, &rows, generator, theta, n_partitions, outbox);
+                self.apply_batch_rows(kernel, &rows, generator, theta, route);
             }
             self.scan_rows = rows;
             self.scan_bitmap = bitmap;
@@ -1276,34 +1521,30 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                 let factors = param.and_then(C::rotation_factors).map(|_| theta.sin_cos());
                 self.apply_binary_rotation_rows::<A>(
                     &kernel,
-                    &rows,
-                    folded,
-                    A::generator(ctx),
-                    binary_theta.expect("checked numeric angle"),
+                    RowSelection {
+                        rows: &rows,
+                        folded,
+                    },
+                    Rotation {
+                        generator: A::generator(ctx),
+                        angle: theta,
+                    },
                     factors,
                     cutoff,
-                    n_partitions,
-                    outbox,
+                    route,
                 );
                 self.scan_rows = rows;
                 self.scan_bitmap = bitmap;
                 self.scan_hi = hi;
                 return;
             }
-            if let Some(angle) = runtime_angle {
-                self.apply_runtime_rows(
-                    runtime,
-                    &rows,
-                    A::generator(ctx),
-                    angle,
-                    phase,
-                    action_kind,
-                    n_partitions,
-                    outbox,
-                );
-            } else {
-                self.batch_failed = true;
-            }
+            let gate = ActionGate {
+                angle: runtime_angle,
+                phase,
+                kind: action_kind,
+            };
+            self.apply_runtime_rows(runtime, &rows, A::generator(ctx), gate, route);
+
             self.scan_rows = rows;
             self.scan_bitmap = bitmap;
             self.scan_hi = hi;
@@ -1313,11 +1554,11 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             debug_assert!(hi.is_empty());
             for_each_set_bit(&bitmap, {
                 #[inline(always)]
-                |i| self.apply_action_row::<A>(i, ctx, angle.as_ref(), n_partitions, outbox, true)
+                |i| self.apply_action_row::<A>(i, ctx, angle.as_ref(), route, true)
             });
         } else {
             for i in 0..self.store.len() {
-                self.apply_action_row::<A>(i, ctx, angle.as_ref(), n_partitions, outbox, false);
+                self.apply_action_row::<A>(i, ctx, angle.as_ref(), route, false);
             }
         }
         self.scan_bitmap = bitmap;
@@ -1328,18 +1569,23 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         self.batch_failed
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn apply_runtime_rows(
         &mut self,
         basis: &CompiledBasis,
         rows: &[usize],
         generator: &BasisString<W>,
-        angle: RuntimeScalar,
-        phase: Complex64,
-        action_kind: u32,
-        n_partitions: usize,
-        outbox: &mut [Vec<Routed<C, W>>],
+        gate: ActionGate,
+        route: &mut Outbox<'_, C, W>,
     ) {
+        let ActionGate {
+            angle,
+            phase,
+            kind: action_kind,
+        } = gate;
+        let Some(angle) = angle else {
+            self.batch_failed = true;
+            return;
+        };
         if rows.is_empty() {
             return;
         }
@@ -1364,7 +1610,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                 basis.max_fixed_branches,
                 256,
             );
-            self.apply_batch_rows(&kernel, rows, generator, theta, n_partitions, outbox);
+            self.apply_batch_rows(&kernel, rows, generator, theta, route);
             return;
         }
         let mut keys = std::mem::take(&mut self.batch_scratch.keys);
@@ -1375,13 +1621,15 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         if basis
             .invoke_action_into(
                 &mut self.runtime_arena,
-                &keys,
-                rows.len(),
-                generator.words(),
-                angle,
-                phase,
-                action_kind,
-                C::SYMBOLIC_ACTION,
+                ActionCall {
+                    keys: &keys,
+                    rows: rows.len(),
+                    generator: generator.words(),
+                    angle,
+                    phase,
+                    kind: action_kind,
+                    symbolic: C::SYMBOLIC_ACTION,
+                },
             )
             .is_err()
         {
@@ -1452,11 +1700,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         let mut branch_index = 0usize;
         for (local_row, &i) in rows.iter().enumerate() {
             let key_start = local_row * W;
-            let key = BasisString::from_words(
-                keys[key_start..key_start + W]
-                    .try_into()
-                    .expect("fixed runtime key width"),
-            );
+            let key = key_from_words(&keys[key_start..key_start + W]);
             let source = std::mem::take(&mut self.coeffs[i]);
             let mut retained = C::zero();
             while branch_index < branches.len() && branches[branch_index].row == local_row {
@@ -1464,9 +1708,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                 let child_words = canonical_keys.as_ref().map_or(term.key.as_slice(), |keys| {
                     &keys[branch_index * W..(branch_index + 1) * W]
                 });
-                let child = BasisString::from_words(
-                    child_words.try_into().expect("fixed runtime key width"),
-                );
+                let child = key_from_words(child_words);
                 if phase_only_rotation && child != key {
                     branch_index += 1;
                     continue;
@@ -1484,11 +1726,14 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                 } else {
                     let hash = OperatorIndex::<P, W>::hash_of(&child);
                     self.emitted += 1;
-                    outbox[partition_from_hash(hash, n_partitions)].push(Routed {
-                        key: child,
+                    route.push(
                         hash,
-                        coeff,
-                    });
+                        Routed {
+                            key: child,
+                            hash,
+                            coeff,
+                        },
+                    );
                 }
                 branch_index += 1;
             }
@@ -1504,8 +1749,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         rows: &[usize],
         generator: &BasisString<W>,
         angle: f64,
-        n_partitions: usize,
-        outbox: &mut [Vec<Routed<C, W>>],
+        route: &mut Outbox<'_, C, W>,
     ) {
         if kernel.words != W
             || kernel.n_units != self.n_units
@@ -1533,17 +1777,17 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             scratch.factors.resize(n * branches * 2, 0.0);
             scratch.counts.resize(n, 0);
             scratch.counts.fill(0);
-            let status = unsafe {
-                kernel.call(
-                    scratch.keys.as_ptr(),
-                    n,
-                    generator.words().as_ptr(),
+            // A layout error counts as a kernel failure.
+            let status = kernel
+                .call(
+                    &scratch.keys,
+                    generator.words(),
                     angle,
-                    scratch.out_keys.as_mut_ptr(),
-                    scratch.factors.as_mut_ptr(),
-                    scratch.counts.as_mut_ptr(),
+                    &mut scratch.out_keys,
+                    &mut scratch.factors,
+                    &mut scratch.counts,
                 )
-            };
+                .unwrap_or(-1);
             if status != 0
                 || scratch
                     .counts
@@ -1562,11 +1806,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             }
             for (row, &i) in chunk.iter().enumerate() {
                 let start_key = row * W;
-                let key = BasisString::from_words(
-                    scratch.keys[start_key..start_key + W]
-                        .try_into()
-                        .expect("fixed key width"),
-                );
+                let key = key_from_words(&scratch.keys[start_key..start_key + W]);
                 let source = std::mem::take(&mut self.coeffs[i]);
                 let mut retained = C::zero();
                 for branch in 0..scratch.counts[row] as usize {
@@ -1581,11 +1821,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                         continue;
                     }
                     let start = slot * W;
-                    let child = BasisString::from_words(
-                        scratch.out_keys[start..start + W]
-                            .try_into()
-                            .expect("fixed key width"),
-                    );
+                    let child = key_from_words(&scratch.out_keys[start..start + W]);
                     if phase_only_rotation && child != key {
                         continue;
                     }
@@ -1595,11 +1831,14 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                     } else {
                         let hash = OperatorIndex::<P, W>::hash_of(&child);
                         self.emitted += 1;
-                        outbox[partition_from_hash(hash, n_partitions)].push(Routed {
-                            key: child,
+                        route.push(
                             hash,
-                            coeff,
-                        });
+                            Routed {
+                                key: child,
+                                hash,
+                                coeff,
+                            },
+                        );
                     }
                 }
                 self.coeffs[i] = retained;
@@ -1617,19 +1856,17 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
     /// holds its sine branch back for a partner to claim, as in
     /// [`Self::emit_from_row`]. Unselected rows are sent to the kernel, which
     /// leaves commuting rows unchanged.
-    #[allow(clippy::too_many_arguments)]
     fn apply_binary_rotation_rows<A: Basis<W>>(
         &mut self,
         kernel: &Arc<BatchKernel>,
-        rows: &[usize],
-        folded: bool,
-        generator: &BasisString<W>,
-        angle: f64,
+        selection: RowSelection<'_>,
+        rotation: Rotation<'_, W>,
         factors: Option<(f64, f64)>,
         cutoff: &EmitCutoff,
-        n_partitions: usize,
-        outbox: &mut [Vec<Routed<C, W>>],
+        route: &mut Outbox<'_, C, W>,
     ) {
+        let RowSelection { rows, folded } = selection;
+        let Rotation { generator, angle } = rotation;
         if kernel.words != W
             || kernel.n_units != self.n_units
             || kernel.batch_size == 0
@@ -1647,7 +1884,8 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         let sin = precheck.map_or(0.0, |pre| pre.sin);
         self.pending_needs_phase = precheck.is_some();
         self.binary_gate = Some(BinaryGate {
-            kernel: kernel.clone(),
+            kernel: Some(kernel.clone()),
+            sign: None,
             generator: *generator,
             angle,
             sin,
@@ -1695,11 +1933,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                         continue;
                     }
                     let start = slot * W;
-                    let child = BasisString::from_words(
-                        scratch.out_keys[start..start + W]
-                            .try_into()
-                            .expect("fixed key width"),
-                    );
+                    let child = key_from_words(&scratch.out_keys[start..start + W]);
                     if child == key {
                         retained.add_assign(source.scaled_complex(factor));
                         continue;
@@ -1724,17 +1958,115 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                     }
                     let hash = OperatorIndex::<P, W>::hash_of(&child);
                     self.emitted += 1;
-                    outbox[partition_from_hash(hash, n_partitions)].push(Routed {
-                        key: child,
+                    route.push(
                         hash,
-                        coeff: sin_branch,
-                    });
+                        Routed {
+                            key: child,
+                            hash,
+                            coeff: sin_branch,
+                        },
+                    );
                 }
                 self.coeffs[i] = retained;
             }
         }
         self.batch_scratch = scratch;
         self.binary_rows = work;
+    }
+
+    /// Apply a compiler-proven XOR rotation in one pass over selected rows.
+    /// Only the algebraic sign crosses the JIT boundary. Coefficients and keys
+    /// stay in the store, with the same hold-back/claim rules as native rotations.
+    fn apply_direct_rotation_rows<A: Basis<W>>(
+        &mut self,
+        sign_fn: RotationSignFn,
+        selection: RowSelection<'_>,
+        rotation: Rotation<'_, W>,
+        cutoff: &EmitCutoff,
+        route: &mut Outbox<'_, C, W>,
+    ) {
+        let RowSelection { rows, folded } = selection;
+        let Rotation { generator, angle } = rotation;
+        let factors = angle.sin_cos();
+        let precheck = if folded {
+            EmitPrecheck::for_gate(Some(factors), cutoff)
+        } else {
+            None
+        };
+        self.pending_needs_phase = precheck.is_some();
+        self.binary_gate = Some(BinaryGate {
+            kernel: None,
+            sign: Some(sign_fn),
+            generator: *generator,
+            angle,
+            sin: factors.0,
+        });
+        let phase_only = factors.0.abs() < PHASE_ONLY_EPS;
+        let checks_key = cutoff.max_weight.is_some()
+            || cutoff.use_keep
+                && cutoff
+                    .runtime_basis
+                    .as_ref()
+                    .is_some_and(|basis| basis.has_flag(crate::algebra::compiled::FLAG_HAS_KEEP));
+        for &i in rows {
+            self.visited += 1;
+            if let Some(pre) = precheck {
+                if pre.declines(&self.coeffs[i]) {
+                    self.declined += 1;
+                    let mut held = self.coeffs[i].clone();
+                    held.scale_real(pre.sin);
+                    self.hold_back(i, held);
+                    self.coeffs[i].scale_real(pre.cos);
+                    continue;
+                }
+            }
+            let key = self.store.row(i);
+            // SAFETY: `sign_fn` is a live function with the `RotationSignFn` ABI,
+            // by the contract of `CompiledBasis::new`. It reads `word_count`
+            // words from each pointer. `apply_phased_rotation` rejects a
+            // descriptor whose `word_count` differs from `W`, and `key` and
+            // `generator` both hold `W` words.
+            let sign = unsafe { sign_fn(key.words().as_ptr(), generator.words().as_ptr()) };
+            if sign == 0 {
+                if folded {
+                    self.batch_failed = true;
+                }
+                continue;
+            }
+            if sign != -1 && sign != 1 {
+                self.batch_failed = true;
+                continue;
+            }
+            if phase_only {
+                self.coeffs[i].scale_real(factors.1);
+                continue;
+            }
+            let child = key ^ *generator;
+            let mut branch = self.coeffs[i].clone();
+            branch.scale_real(factors.0 * f64::from(sign));
+            self.coeffs[i].scale_real(factors.1);
+            if checks_key && !cutoff.admits_key::<A, W>(&child, self.n_units) {
+                continue;
+            }
+            if !cutoff.admits_child::<A, C, W>(&child, &branch, self.n_units) {
+                self.declined += 1;
+                if self.pending_needs_phase {
+                    branch.scale_real(f64::from(sign));
+                }
+                self.hold_back(i, branch);
+                continue;
+            }
+            let hash = OperatorIndex::<P, W>::hash_of(&child);
+            self.emitted += 1;
+            route.push(
+                hash,
+                Routed {
+                    key: child,
+                    hash,
+                    coeff: branch,
+                },
+            );
+        }
     }
 
     /// Runs the batch kernel on `rows` and checks its output.
@@ -1756,17 +2088,17 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         scratch.factors.resize(n * branches * 2, 0.0);
         scratch.counts.resize(n, 0);
         scratch.counts.fill(0);
-        let status = unsafe {
-            kernel.call(
-                scratch.keys.as_ptr(),
-                n,
-                generator.words().as_ptr(),
+        // A layout error counts as a kernel failure.
+        let status = kernel
+            .call(
+                &scratch.keys,
+                generator.words(),
                 angle,
-                scratch.out_keys.as_mut_ptr(),
-                scratch.factors.as_mut_ptr(),
-                scratch.counts.as_mut_ptr(),
+                &mut scratch.out_keys,
+                &mut scratch.factors,
+                &mut scratch.counts,
             )
-        };
+            .unwrap_or(-1);
         status == 0
             && scratch.counts[..n]
                 .iter()
@@ -1780,12 +2112,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
     }
 
     /// Routes the claimed held-back branches of a compiled binary rotation.
-    fn drain_binary_claims(
-        &mut self,
-        gate: &BinaryGate<W>,
-        n_partitions: usize,
-        outbox: &mut [Vec<Routed<C, W>>],
-    ) {
+    fn drain_binary_claims(&mut self, gate: &BinaryGate<W>, route: &mut Outbox<'_, C, W>) {
         let claims = std::mem::take(&mut self.claimed_rows);
         self.discarded_coeff_max = 0.0;
         if claims.len() != self.pending_rows.len() {
@@ -1800,19 +2127,47 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                 }
             }
         }
-        if !claims.is_empty() {
+        if let Some(sign_fn) = gate.sign {
+            for &row in &claims {
+                let i = row as usize;
+                let key = self.store.row(i);
+                let slot = self
+                    .pending_slot_of(i)
+                    .expect("a claimed row holds a branch");
+                let mut coeff = self.pending_vals[slot].clone();
+                if self.pending_needs_phase {
+                    // SAFETY: same function and same `W` word reads as the
+                    // `sign_fn` call in `apply_direct_rotation_rows`. `key` and
+                    // `gate.generator` both hold `W` words.
+                    let sign =
+                        unsafe { sign_fn(key.words().as_ptr(), gate.generator.words().as_ptr()) };
+                    if sign != -1 && sign != 1 {
+                        self.batch_failed = true;
+                        break;
+                    }
+                    coeff.scale_real(f64::from(sign));
+                }
+                let child = key ^ gate.generator;
+                let hash = OperatorIndex::<P, W>::hash_of(&child);
+                self.emitted += 1;
+                route.push(
+                    hash,
+                    Routed {
+                        key: child,
+                        hash,
+                        coeff,
+                    },
+                );
+            }
+        } else if !claims.is_empty() {
+            let kernel = gate.kernel.as_ref().expect("a batched gate has a kernel");
             let rows: Vec<usize> = claims.iter().map(|&row| row as usize).collect();
-            let branches = gate.kernel.max_branches;
-            let chunk_size = gate.kernel.batch_size.clamp(1, 1024);
+            let branches = kernel.max_branches;
+            let chunk_size = kernel.batch_size.clamp(1, 1024);
             let mut scratch = std::mem::take(&mut self.batch_scratch);
             'chunks: for chunk in rows.chunks(chunk_size) {
-                if !self.call_kernel_chunk(
-                    &gate.kernel,
-                    &mut scratch,
-                    chunk,
-                    &gate.generator,
-                    gate.angle,
-                ) {
+                if !self.call_kernel_chunk(kernel, &mut scratch, chunk, &gate.generator, gate.angle)
+                {
                     self.batch_failed = true;
                     break;
                 }
@@ -1825,11 +2180,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                     for branch in 0..scratch.counts[row] as usize {
                         let out = row * branches + branch;
                         let start = out * W;
-                        let child = BasisString::from_words(
-                            scratch.out_keys[start..start + W]
-                                .try_into()
-                                .expect("fixed key width"),
-                        );
+                        let child = key_from_words(&scratch.out_keys[start..start + W]);
                         if child == key {
                             continue;
                         }
@@ -1845,11 +2196,14 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                         }
                         let hash = OperatorIndex::<P, W>::hash_of(&child);
                         self.emitted += 1;
-                        outbox[partition_from_hash(hash, n_partitions)].push(Routed {
-                            key: child,
+                        route.push(
                             hash,
-                            coeff,
-                        });
+                            Routed {
+                                key: child,
+                                hash,
+                                coeff,
+                            },
+                        );
                         routed = true;
                         break;
                     }
@@ -1865,6 +2219,10 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         self.claimed_rows.clear();
     }
 
+    pub(crate) fn claimed_count(&self) -> u64 {
+        self.claimed
+    }
+
     /// Gates scanned through a linear fold and gates that scanned every row.
     pub fn fold_gate_counts(&self) -> (u64, u64) {
         (self.folded_gates, self.unfolded_gates)
@@ -1876,8 +2234,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         i: usize,
         ctx: &A::GenContext,
         angle: Option<&crate::algebra::scalar::Scalar>,
-        n_partitions: usize,
-        outbox: &mut [Vec<Routed<C, W>>],
+        route: &mut Outbox<'_, C, W>,
         selected: bool,
     ) {
         let source = std::mem::take(&mut self.coeffs[i]);
@@ -1896,11 +2253,14 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                 }
                 let hash = OperatorIndex::<P, W>::hash_of(&child);
                 self.emitted += 1;
-                outbox[partition_from_hash(hash, n_partitions)].push(Routed {
-                    key: child,
+                route.push(
                     hash,
-                    coeff,
-                });
+                    Routed {
+                        key: child,
+                        hash,
+                        coeff,
+                    },
+                );
             });
             self.coeffs[i] = retained;
             return;
@@ -1922,11 +2282,14 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                 }
                 let hash = OperatorIndex::<P, W>::hash_of(&child);
                 self.emitted += 1;
-                outbox[partition_from_hash(hash, n_partitions)].push(Routed {
-                    key: child,
+                route.push(
                     hash,
-                    coeff,
-                });
+                    Routed {
+                        key: child,
+                        hash,
+                        coeff,
+                    },
+                );
             }
         };
         if selected {
@@ -1937,15 +2300,19 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         self.coeffs[i] = retained;
     }
 
-    /// Drain the claimed branches into `outbox`.
+    /// Drains the claimed branches into `outbox`.
+    ///
+    /// `outbox` holds one bucket for each of the `n_partitions` partitions.
     pub fn drain_claims<A: Basis<W>>(
         &mut self,
         ctx: &A::GenContext,
         n_partitions: usize,
         outbox: &mut [Vec<Routed<C, W>>],
     ) {
+        let route = &mut Outbox::new(n_partitions, outbox);
+        self.claimed += self.claimed_rows.len() as u64;
         if let Some(gate) = self.binary_gate.clone() {
-            self.drain_binary_claims(&gate, n_partitions, outbox);
+            self.drain_binary_claims(&gate, route);
             return;
         }
         let claims = std::mem::take(&mut self.claimed_rows);
@@ -1977,11 +2344,14 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                 coeff.scale_real(-phase.im);
             }
             self.emitted += 1;
-            outbox[partition_from_hash(hash, n_partitions)].push(Routed {
-                key: child,
+            route.push(
                 hash,
-                coeff,
-            });
+                Routed {
+                    key: child,
+                    hash,
+                    coeff,
+                },
+            );
         }
         self.claimed_rows = claims;
         self.claimed_rows.clear();
@@ -2022,6 +2392,8 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         let Some(slot) = self.pending_slot.get_mut(row) else {
             return;
         };
+        // Rows and pending entries stay below the term index ceiling of
+        // `u32::MAX`, so both casts are lossless.
         *slot = self.pending_rows.len() as u32;
         self.pending_rows.push(row as u32);
         self.pending_vals.push(coeff);
@@ -2031,6 +2403,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
     #[inline]
     fn claim(&mut self, row: usize) {
         if self.pending_slot_of(row).is_some() {
+            // `row` is below the term index ceiling, so the cast is lossless.
             self.claimed_rows.push(row as u32);
         }
     }
@@ -2038,18 +2411,16 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
     /// Rotates row `i` into its cosine branch and either routes the sine branch
     /// or holds it back for the partner to claim.
     #[inline]
-    #[allow(clippy::too_many_arguments)]
     fn emit_from_row<A: Basis<W>>(
         &mut self,
         i: usize,
         ctx: &A::GenContext,
         param: &C::GateParam,
         cutoff: &EmitCutoff,
-        n_partitions: usize,
-        outbox: &mut [Vec<Routed<C, W>>],
-        precheck: Option<EmitPrecheck>,
-        factors: Option<(f64, f64)>,
+        route: &mut Outbox<'_, C, W>,
+        plan: EmitPlan,
     ) {
+        let EmitPlan { precheck, factors } = plan;
         self.visited += 1;
         if let Some(pre) = precheck {
             if pre.declines(&self.coeffs[i]) {
@@ -2084,11 +2455,14 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
 
         let hash = OperatorIndex::<P, W>::hash_of(&child);
         self.emitted += 1;
-        outbox[partition_from_hash(hash, n_partitions)].push(Routed {
-            key: child,
+        route.push(
             hash,
-            coeff: sin_branch,
-        });
+            Routed {
+                key: child,
+                hash,
+                coeff: sin_branch,
+            },
+        );
     }
 
     /// Issues a prefetch for the table slot `hash` will probe.
@@ -2097,6 +2471,11 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         self.store.prefetch_for_hash(hash);
     }
 
+    /// Add an incoming contribution and report whether its key was inserted.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if a new row exceeds the term-index limit.
     pub fn absorb_routed(&mut self, msg: &Routed<C, W>) -> Result<bool, TermIndexCeilingReached> {
         if let Some(row) = self.store.find_with_hash(&msg.key, msg.hash) {
             self.hits += 1;
@@ -2111,10 +2490,12 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         Ok(true)
     }
 
+    /// Return emitted branches and merges into existing rows.
     pub fn exchange_counts(&self) -> (u64, u64) {
         (self.emitted, self.hits)
     }
 
+    /// Return visited rows and declined branches.
     pub fn scan_counts(&self) -> (u64, u64) {
         (self.visited, self.declined)
     }
@@ -2123,11 +2504,23 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         self.action_failed
     }
 
-    /// `(cumulative discarded |coeff| sum
+    /// Returns the cumulative sum and the maximum of the discarded
+    /// coefficient magnitudes.
     pub fn discard_stats(&self) -> (f64, f64) {
         (self.discarded_coeff_l1, self.discarded_coeff_max)
     }
 
+    /// Applies the rotation generated by `gen` to this partition.
+    ///
+    /// Returns the number of new terms.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`PropagationError::MissingRealAngle`] if a compiled numeric
+    /// action gets a gate without a real angle. Returns the other
+    /// [`PropagationError`] variants if a gate produces a complex factor for
+    /// real coefficients, if a batch kernel fails, or if a new term does not
+    /// fit in the index.
     pub fn apply_rotation<A: Basis<W>>(
         &mut self,
         gen: &BasisString<W>,
@@ -2138,16 +2531,12 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             return Ok(0);
         }
         let ctx = if A::HAS_ACTION {
-            A::prepare_action(
-                gen,
-                self.n_units,
-                if C::SYMBOLIC_ACTION && A::HAS_SYMBOLIC_ACTION {
-                    0.0
-                } else {
-                    C::real_angle(param).expect("a compiled action needs a numerical angle")
-                },
-                self.store.len(),
-            )
+            let angle = if C::SYMBOLIC_ACTION && A::HAS_SYMBOLIC_ACTION {
+                0.0
+            } else {
+                C::real_angle(param).ok_or(PropagationError::MissingRealAngle)?
+            };
+            A::prepare_action(gen, self.n_units, angle, self.store.len())
         } else {
             A::Rotation::make_sized_gen_context(gen, 1.0, self.n_units)
         };
@@ -2200,6 +2589,9 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             .sum()
     }
 
+    /// Sum complex overlaps against a computational state.
+    ///
+    /// Compiled-query failures set the shared runtime failure flag.
     pub fn expectation_complex<A: Basis<W>>(&self, state: &[u64]) -> Complex64 {
         if self.runtime_basis.is_some() {
             return match self.runtime_expectation_complex(state) {
@@ -2238,6 +2630,13 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             .sum())
     }
 
+    /// Returns the overlap of every live term with the computational state
+    /// `state`, in row order.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the partition has no compiled basis or if the
+    /// compiled overlap query fails.
     pub fn runtime_overlaps(&self, state: &[u64]) -> Result<Vec<Complex64>, &'static str> {
         let Some(basis) = &self.runtime_basis else {
             return Err("runtime basis descriptor is missing");
@@ -2250,15 +2649,22 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         basis.overlap_batch(&keys, len, state)
     }
 
+    /// Records that a compiled query failed during a parallel run.
     pub fn mark_runtime_query_failed(&self) {
         self.runtime_query_failed
             .store(true, std::sync::atomic::Ordering::Relaxed);
     }
 
+    /// Returns true if the partition holds a compiled basis descriptor.
     pub fn has_runtime_basis(&self) -> bool {
         self.runtime_basis.is_some()
     }
 
+    /// Apply post-action pruning while preserving binary rotation admission rules.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the kept rows cannot rebuild their term index.
     pub fn reclaim_action<A: Basis<W>>(
         &mut self,
         cutoff: &EmitCutoff,

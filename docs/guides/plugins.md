@@ -45,7 +45,7 @@ The repository ships working plugins in all three languages under
 including re-implementations of the built-in `UniformNoiseModel` and
 `WeightTruncator` that you can use to check your toolchain end to end.
 
-The four plugin notebooks build and run them:
+The four plugin notebooks build and run them.
 
 - [C plugins](../examples/plugins/01_c_plugins.ipynb)
 - [Rust plugins](../examples/plugins/02_rust_plugins.ipynb)

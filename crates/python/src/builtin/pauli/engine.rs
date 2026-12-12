@@ -29,6 +29,13 @@ impl BasisCodec for PauliCodec {
     fn runner_c64(bits: usize) -> Option<propaq_core::engine::run::Runner<num_complex::Complex64>> {
         propaq_bases::runtime::pauli::complex128(bits)
     }
+    fn hooked_runner<C, H>(bits: usize) -> Option<propaq_core::engine::run::HookRunner<C, H>>
+    where
+        C: propaq_core::algebra::coeff::CoeffRepr,
+        H: propaq_core::engine::run::GateHook<C>,
+    {
+        propaq_bases::runtime::pauli::hooked::<C, H>(bits)
+    }
     fn engine_units(n_units: usize) -> Option<usize> {
         Some(n_units)
     }
@@ -126,7 +133,7 @@ pub(crate) fn term_from_words(words: &[u64], n_qubits: usize) -> PauliString {
 mod word_tests {
     use super::*;
 
-    /// The reference: one bit at a time.
+    /// The reference processes one bit at a time.
     fn naive_words(x: &[u64], z: &[u64], n: usize) -> Vec<u64> {
         let mut out = vec![0u64; (2 * n).div_ceil(64).max(1)];
         for q in 0..n {

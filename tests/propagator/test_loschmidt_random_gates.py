@@ -88,7 +88,7 @@ def _propagator(rep_name):
 @pytest.mark.parametrize("seed", range(4))
 def test_loschmidt_propaq_inverse(rep_name, seed):
     """Propagate forward through a random circuit, then backward through its propaq
-    .inverse(); the original observable must be recovered exactly (self-consistent
+    .inverse(). The original observable must be recovered exactly (self-consistent
     round trip, independent of any physical decomposition correctness)."""
     qc = _random_circuit(seed)
     obs_op = _random_observable_op(seed + 1000)

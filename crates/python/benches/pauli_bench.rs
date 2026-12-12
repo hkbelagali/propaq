@@ -20,7 +20,7 @@ fn make_pauli(x: u64, z: u64, n: usize) -> PauliString {
 
 fn build_termsum(n_terms: usize, n_qubits: usize) -> PauliTermSum {
     let stride = PauliCodec::stride_words(n_qubits);
-    let mut inner = TermSum::<f64>::new(n_qubits, stride);
+    let mut inner = TermSum::<f64>::new(n_qubits, stride).expect("bench stride is small");
     for i in 0..n_terms {
         let x = 1u64 << (i % n_qubits);
         let z = 1u64 << ((i + 1) % n_qubits);
@@ -67,7 +67,8 @@ fn bench_termsum_merge(c: &mut Criterion) {
                 bench.iter_batched(
                     || (build_termsum(n, n_qubits), build_termsum(n, n_qubits)),
                     |(mut ts1, ts2)| {
-                        let _ = ts1.merge(black_box(&ts2));
+                        ts1.merge(black_box(&ts2))
+                            .expect("benchmark sums have the same basis and dtype");
                         black_box(ts1)
                     },
                     BatchSize::SmallInput,

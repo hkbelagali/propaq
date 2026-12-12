@@ -1,6 +1,10 @@
 """Conservative SSA index proofs and gate partial evaluation."""
 
-from xdsl.ir import BlockArgument, OpResult
+from typing import Any
+
+from xdsl.dialects.builtin import ModuleOp
+from xdsl.dialects.func import FuncOp
+from xdsl.ir import BlockArgument, OpResult, SSAValue
 
 from propaq.compiler.dialects import (
     BITS,
@@ -11,6 +15,7 @@ from propaq.compiler.dialects import (
     TERM,
     VALUE_OPS,
     bits_per_unit,
+    function_name,
     functions,
     literal,
     make_value,
@@ -58,7 +63,7 @@ def _expand(value, functions, bindings=None):
 
 class _GateFacts:
     def __init__(self, algebra, function):
-        self.functions = {fn.sym_name.data: fn for fn in functions(algebra)}
+        self.functions = {function_name(fn): fn for fn in functions(algebra)}
         self.source = function.body.block.args[0]
         self.terms = {arg for arg in function.body.block.args if arg.type == TERM}
         self.generator = next(
@@ -396,7 +401,7 @@ def _prune(value):
         _prune(arg)
 
 
-def optimize_function(function, *, algebra):
+def optimize_function(function: FuncOp, *, algebra: ModuleOp) -> FuncOp:
     """Fuse proven bit projections and inline total algebra expressions in SSA."""
     optimized = function.clone()
     if optimized.attributes.get("propaq.mutated_arguments"):
@@ -421,14 +426,16 @@ def optimize_function(function, *, algebra):
     return optimized
 
 
-def hoist_gate_values(function, *, algebra):
+def hoist_gate_values(
+    function: FuncOp, *, algebra: ModuleOp
+) -> tuple[FuncOp, tuple[tuple[str | None, SSAValue], ...]]:
     """Cache total gate-only SSA expressions in the generator context."""
     rewritten = optimize_function(function, algebra=algebra)
     if rewritten.attributes.get("propaq.mutated_arguments"):
         return rewritten, ()
     facts = _GateFacts(algebra, rewritten)
     originals = dict(zip(rewritten.body.block.args, function.body.block.args))
-    values = {}
+    values: dict[Any, tuple[Any, Any]] = {}
     names = {value.name_hint for op in rewritten.walk() for value in op.results}
     names.update(
         arg.name_hint
@@ -473,9 +480,9 @@ def hoist_gate_values(function, *, algebra):
     return rewritten, tuple((arg.name_hint, value) for arg, value in values.values())
 
 
-def unchanged_fold(algebra):
+def unchanged_fold(algebra: ModuleOp) -> SSAValue | None:
     """Return a proven affine unchanged predicate, otherwise keep a general scan."""
-    action = next(fn for fn in functions(algebra) if fn.sym_name.data == "conjugate")
+    action = next(fn for fn in functions(algebra) if function_name(fn) == "conjugate")
     source = action.body.block.args[0]
     first = next((op for op in action.body.block.ops if op.regions), None)
     if first is None or first.name != "propaq.if":
@@ -486,7 +493,7 @@ def unchanged_fold(algebra):
     if operands(returns[0].operands[0])[0] != source:
         return None
     try:
-        predicate = _expand(first.operands[0], {fn.sym_name.data: fn for fn in functions(algebra)})
+        predicate = _expand(first.operands[0], {function_name(fn): fn for fn in functions(algebra)})
         if opcode(predicate) not in {"eq", "ne"}:
             return None
         left, right = operands(predicate)
@@ -502,7 +509,8 @@ def unchanged_fold(algebra):
             and any(opcode(arg) == "constant" and literal(arg) == 1 for arg in operands(left))
         )
         if parity and _degree(left, source) <= 1:
-            return first.operands[0]
+            candidate: SSAValue = first.operands[0]
+            return candidate
     except (KeyError, ValueError):
         pass
     return None

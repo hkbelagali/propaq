@@ -1,0 +1,5 @@
+amr-194
+Model name:                              AMD EPYC 7H12 64-Core Processor
+Core(s) per socket:                      64
+Socket(s):                               2
+Cpus_allowed_list:	64-127

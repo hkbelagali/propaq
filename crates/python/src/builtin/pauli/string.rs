@@ -23,7 +23,7 @@ use super::engine::{term_from_words, words_of};
 
 /// An n-qubit Pauli operator encoded as two integer bitmasks.
 ///
-/// `x` and `z` together encode the single-qubit Pauli on each qubit:
+/// `x` and `z` together encode the single-qubit Pauli on each qubit.
 ///
 /// 00 -> I, 01 -> X, 10 -> Z, 11 -> Y
 ///
@@ -35,10 +35,14 @@ use super::engine::{term_from_words, words_of};
 #[pyclass(module = "propaq._rust_core")]
 #[derive(Clone)]
 pub struct PauliString {
+    /// Qubit bits with an X or Y factor.
     pub x: Bitset,
+    /// Qubit bits with a Z or Y factor.
     pub z: Bitset,
+    /// Number of qubits used by this operator.
     #[pyo3(get)]
     pub n_qubits: usize,
+    /// Number of qubits with a nonidentity factor.
     pub weight: u32,
 }
 
@@ -199,7 +203,7 @@ impl Hash for PauliString {
 
 /// The storage codec of `PauliString`. It maps a string to the word planes
 /// of a stored row (plane 0 = x, plane 1 = z) and back.
-/// The algebra comes from the traced program, see `propaq_bases::pauli::Pauli`.
+/// The algebra comes from the traced program in `propaq_bases::pauli::Pauli`.
 pub struct PauliCodec;
 
 impl TermBasis for PauliCodec {

@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from xdsl.dialects.builtin import ModuleOp
 from xdsl.dialects.func import FuncOp
 from xdsl.ir import Block
 
@@ -10,6 +11,7 @@ from propaq.compiler.dialects import (
     INT,
     REAL,
     emit_value,
+    function_name,
     functions,
     literal,
     make_function,
@@ -117,9 +119,9 @@ def _function(name, arguments, value):
     )
 
 
-def analyze_rotation(algebra):
+def analyze_rotation(algebra: ModuleOp) -> Rotation | None:
     """Select a rotation kernel only for the proven Hermitian binary XOR form."""
-    definitions = {fn.sym_name.data: fn for fn in functions(algebra)}
+    definitions = {function_name(fn): fn for fn in functions(algebra)}
     action = definitions["conjugate"]
     if len(action.body.block.args) != 3 or action.attributes.get("propaq.mutated_arguments"):
         return None

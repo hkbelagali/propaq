@@ -18,6 +18,7 @@ use crate::term_io::{FileCoeff, TermFileReader};
 use crate::terms::open_term_file;
 use propaq_core::algebra::traits::AbstractTerm;
 
+/// A lazy, basis-checked term reader that owns its open file.
 pub struct TermStreamer<B: BasisCodec>
 where
     B::Term: AbstractTerm,

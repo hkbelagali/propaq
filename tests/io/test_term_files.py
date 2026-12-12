@@ -1,6 +1,8 @@
 """Term file format v2: round trips, cross-implementation loads, legacy files, errors."""
 
 import gzip
+import struct
+from pathlib import Path
 
 import pytest
 from io_helpers import DATA, MAGIC, pauli_words, read_header, strip, write_v2
@@ -248,7 +250,7 @@ def test_legacy_file_is_refused_by_a_custom_basis(compiled):
 
 
 def test_legacy_pauli_file_is_refused_as_majorana():
-    # 4 qubits = 2 key bytes; Majorana with 4 modes needs 1 byte: sizes disagree.
+    # 4 qubits use 2 key bytes. Majorana with 4 modes needs 1 byte. The sizes disagree.
     with pytest.raises(ValueError):
         MajoranaTermSum.from_file(str(DATA / "legacy_pauli_4q.bin.gz"))
 
@@ -352,6 +354,21 @@ def test_inconsistent_header(tmp_path):
         PauliTermSum.from_file(path)
 
 
+def test_native_loader_rejects_dimension_overflow(tmp_path):
+    path = str(tmp_path / "overflow.gz")
+    write_v2(path, kind=0, bits=2, n_units=(1 << 63) + 1, terms=[], wpk=1)
+    with pytest.raises(ValueError, match="inconsistent"):
+        PauliTermSum.from_file(path)
+
+
+@pytest.mark.parametrize("size", [(1 << 63) + 1, (1 << 40)])
+def test_native_loader_rejects_oversized_legacy_dimensions(tmp_path, size):
+    path = tmp_path / "legacy-overflow.gz"
+    path.write_bytes(gzip.compress(struct.pack("<QQQ", 0, 0, size)))
+    with pytest.raises(ValueError, match="width exceeds"):
+        PauliTermSum.from_file(str(path))
+
+
 def test_key_with_bits_past_the_last_unit(tmp_path):
     path = str(tmp_path / "x.gz")
     write_v2(path, kind=0, bits=2, n_units=2, terms=[([1 << 10], 1.0)])
@@ -413,3 +430,43 @@ def test_python_loader_names_the_missing_from_words(tmp_path):
     write_v2(path, kind=2, bits=4, n_units=3, terms=[([5], 1.0)])
     with pytest.raises(ValueError, match="from_words"):
         load_terms(NoWords, path)
+
+
+@pytest.mark.parametrize(
+    "bits,units,words,coefficient,match",
+    [
+        (2, 2, 1, 7, "coefficient type"),
+        (0, 2, 1, 0, "dimensions"),
+        (2, 33, 1, 0, "dimensions"),
+        (2, 2, 0, 0, "dimensions"),
+    ],
+)
+def test_python_loader_rejects_invalid_header(tmp_path, bits, units, words, coefficient, match):
+    from propaq.datatypes.term_io import load_terms
+
+    path = str(tmp_path / "invalid.gz")
+    with gzip.open(path, "wb") as stream:
+        stream.write(MAGIC)
+        stream.write(
+            struct.pack("<II16sIQIIQ", 2, 0, b"\0" * 16, bits, units, words, coefficient, 0)
+        )
+    with pytest.raises(ValueError, match=match):
+        load_terms(PauliString, path)
+
+
+@pytest.mark.parametrize("payload", [b"", b"\0" * 12, struct.pack("<QQQ", 1, 1, 1)])
+def test_python_loader_reports_truncated_legacy_record(tmp_path, payload):
+    from propaq.datatypes.term_io import load_terms
+
+    path = str(tmp_path / "truncated.gz")
+    with gzip.open(path, "wb") as stream:
+        stream.write(payload)
+    with pytest.raises(ValueError, match="truncated"):
+        load_terms(PauliString, path)
+
+
+@pytest.mark.skipif(not Path("/dev/full").exists(), reason="requires the Linux full device")
+def test_native_term_writer_reports_final_flush_failure():
+    terms = PauliTermSum({PauliString(1, z=0, n_qubits=1): 1.0})
+    with pytest.raises(OSError):
+        terms.save("/dev/full")

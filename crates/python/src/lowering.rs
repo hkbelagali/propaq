@@ -20,11 +20,7 @@ where
             let rot = rot_obj.bind(py);
             let generator = B::extract_term(&rot.getattr("generator")?)?;
             let angle = C::extract_gate_param(rot)?;
-            let qiskit_gate_idx = rot
-                .getattr("qiskit_gate_idx")
-                .ok()
-                .and_then(|v| v.extract::<Option<usize>>().ok())
-                .flatten();
+            let qiskit_gate_idx = crate::run::extract_gate_index(rot)?;
             gates.push(RunGate {
                 generator_phase: crate::run::extract_generator_phase(rot)?,
                 generator: B::to_words(&generator),
@@ -37,6 +33,11 @@ where
     Ok(out)
 }
 
+/// Check that every symbolic gate refers to a declared parameter slot.
+///
+/// # Errors
+///
+/// Returns `ValueError` if a parameter index is outside `n_params`.
 #[cfg(feature = "surrogate")]
 pub fn validate_parameters<
     C: propaq_core::algebra::coeff::CoeffRepr<GateParam = propaq_surrogate::GateParam>,

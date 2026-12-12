@@ -1,16 +1,18 @@
 """Particle-truncated Hubbard propagation against a fixed-sector reference."""
 
 import argparse
+from collections.abc import Sequence
 from itertools import combinations
 from math import comb
 
 import numpy as np
+from numpy.typing import NDArray
 from scipy.linalg import expm
 
 from propaq import Circuit, Dirac, Propagator, Rotation, WeightTruncator
 
 
-def sector_matrix(key, modes, states):
+def sector_matrix(key: int, modes: int, states: Sequence[int]) -> NDArray[np.complex128]:
     """Apply canonical fermion operators directly to occupation bitstrings."""
     indices = {state: row for row, state in enumerate(states)}
     matrix = np.zeros((len(states), len(states)), dtype=complex)
@@ -34,7 +36,9 @@ def sector_matrix(key, modes, states):
     return matrix
 
 
-def validate(*, rows=2, columns=3, steps=2, dt=0.13):
+def validate(
+    *, rows: int = 2, columns: int = 3, steps: int = 2, dt: float = 0.13
+) -> tuple[float, int, int, int]:
     """Compare interacting, complex-hopping dynamics in the two-particle sector."""
     if min(rows, columns, steps) < 1:
         raise ValueError("lattice dimensions and steps must be positive")
@@ -82,9 +86,7 @@ def validate(*, rows=2, columns=3, steps=2, dt=0.13):
             matrices[key] = expm(-0.5j * rotation.angle * generator)
         state = matrices[key] @ state
     reference = float(np.vdot(state, sector_matrix(15, modes, states) @ state).real)
-    backend = Propagator(
-        basis=Dirac, truncation=WeightTruncator(2), n_threads=1, pin_threads=False
-    )
+    backend = Propagator(basis=Dirac, truncation=WeightTruncator(2), n_threads=1, pin_threads=False)
     result = backend.expectation_value(
         Dirac(15, n_units=modes), Circuit(rotations), initial_state=3
     )
@@ -92,7 +94,8 @@ def validate(*, rows=2, columns=3, steps=2, dt=0.13):
     return reference, max(result.n_terms), len(states), len(rotations)
 
 
-def main():
+def main() -> None:
+    """Validate the lattice selected through command-line arguments."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rows", type=int, default=2)
     parser.add_argument("--columns", type=int, default=3)

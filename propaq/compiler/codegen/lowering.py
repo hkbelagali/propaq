@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from xdsl.dialects.builtin import ModuleOp
 from xdsl.ir import SSAValue
 
+from propaq.compiler.basis_kind import basis_kind
 from propaq.compiler.dialects import (
     BITS,
     BOOL,
@@ -31,13 +33,16 @@ from propaq.compiler.dialects import (
     stable_digest,
     verify_program,
 )
+from propaq.compiler.frontend import BasisCompileError
 from propaq.compiler.passes.analysis import unchanged_fold
 from propaq.compiler.passes.pipeline import optimize
 from propaq.compiler.passes.rotation import analyze_rotation
 from propaq.compiler.passes.storage import positions_per_weight
+from propaq.compiler.passes.symbolic import validate_symbolic
 
 from .abi import RUNTIME_ABI_TAG, RUNTIME_ABI_VERSION, RUNTIME_API_FIELDS
 from .bitmask import DynamicBitMasks
+from .jit import jit_compile
 from .llvm import (
     CompiledBatch,
     LLVMCompileUnsupported,
@@ -47,6 +52,9 @@ from .llvm import (
     _Term,
     compile_batch,
 )
+
+if TYPE_CHECKING:
+    from propaq.basis import Basis
 
 _HAS_ACTION = 1 << 0
 _HAS_PHASE = 1 << 1
@@ -84,6 +92,7 @@ class CompiledProgram:
     symbols: tuple[str, ...]
     fixed_action: CompiledBatch | None
     owner: tuple[Any, ...]
+    rotation_sign_address: int | None = None
 
     @property
     def addresses(self) -> dict[str, int]:
@@ -96,6 +105,8 @@ class CompiledProgram:
             result["fixed_action"] = self.fixed_action.function_address
         if self.fold_address is not None:
             result["fold"] = self.fold_address
+        if self.rotation_sign_address is not None:
+            result["rotation_sign"] = self.rotation_sign_address
         return result
 
     @property
@@ -276,6 +287,15 @@ class _ProgramEmitter(DynamicBitMasks, _Emitter):
             bits = self._eval(args[1], env, builder)
             self._compatible_widths(builder, term.bits.width, bits.width)
             return _Term(self._mask_tail(builder, _Bits(bits.words, term.bits.width)))
+        if op == "to_int":
+            bits = self._eval(args[0], env, builder)
+            invalid = builder.icmp_signed("<", bits.words[0], self._c(self.i64, 0))
+            for word in bits.words[1:]:
+                invalid = builder.or_(
+                    invalid, builder.icmp_unsigned("!=", word, self._c(self.i64, 0))
+                )
+            self._fail_when(builder, invalid, 9)
+            return bits.words[0]
         if op == "slice":
             source = self._eval(args[0], env, builder)
             start, stop, step = (self._eval(arg, env, builder) for arg in args[1:])
@@ -748,14 +768,24 @@ class _FunctionLowerer:
                 self.builder, argument.type, llvm_function.args[index], width_hint
             )
 
-    def run(self):
+    def run(self) -> None:
+        """Lower the whole function body.
+
+        Raises:
+            LLVMCompileUnsupported: If the body does not end in a lowered terminator.
+        """
         state, _, _ = self.block(self.function.body.block, self.env)
         if state == "open":
             raise LLVMCompileUnsupported(
                 f"function {function_name(self.function)!r} has no lowered terminator"
             )
 
-    def block(self, block, inherited):
+    def block(self, block: Any, inherited: dict[Any, Any]) -> tuple[str, tuple[Any, ...], Any]:
+        """Lower the operations of one block.
+
+        Returns:
+            The terminator state, the yielded values, and the value environment of the block.
+        """
         env = dict(inherited)
         for operation in block.ops:
             name = operation.name
@@ -789,7 +819,8 @@ class _FunctionLowerer:
                 raise LLVMCompileUnsupported(f"unsupported operation {name!r}")
         return "open", (), env
 
-    def if_op(self, operation, env):
+    def if_op(self, operation: Any, env: dict[Any, Any]) -> tuple[str, tuple[Any, ...]]:
+        """Lower a structured conditional and return its state and merged values."""
         condition = self.emitter._eval(operation.condition[0], env, self.builder)
         parent_function = self.llvm_function
         then_block = parent_function.append_basic_block("if.then")
@@ -830,7 +861,8 @@ class _FunctionLowerer:
         env.update(zip(operation.results, results))
         return "open", tuple(results)
 
-    def loop_op(self, operation, env):
+    def loop_op(self, operation: Any, env: dict[Any, Any]) -> tuple[str, tuple[Any, ...]]:
+        """Lower a structured loop and return its state and carried values."""
         e, b = self.emitter, self.builder
         operands = tuple(operation.operands)
         n_bounds = operation.n_bounds.value.data
@@ -1016,6 +1048,7 @@ class _LLVMProgramLowerer:
         self.queries = self._query_wrappers()
         self.fold_address = self._fold_wrapper()
         self.fixed_action = self._fixed_action()
+        self.rotation_sign = self._rotation_sign_wrapper()
         self._compile_engine()
 
     def _state_bits_per_unit(self):
@@ -1041,15 +1074,10 @@ class _LLVMProgramLowerer:
     def _declare_helpers(self):
         self._symbolic_allowed = False
         try:
-            from propaq.compiler.passes.symbolic import validate_symbolic
-
             validate_symbolic(self.algebra)
             self._symbolic_allowed = True
-        except Exception as exc:
-            from propaq.compiler.frontend import BasisCompileError
-
-            if not isinstance(exc, BasisCompileError):
-                raise
+        except BasisCompileError:
+            pass
         self._modes = ["numeric"] + (["symbolic"] if self._symbolic_allowed else [])
         for mode in self._modes:
             emitter = _ProgramEmitter(
@@ -1594,6 +1622,30 @@ class _LLVMProgramLowerer:
         builder.position_at_end(after)
         builder.ret(ir.Constant(i32, 0))
 
+    def _rotation_sign_wrapper(self):
+        """Expose just the proven real sign, without batch copies or trig."""
+        rotation = analyze_rotation(self.algebra)
+        if rotation is None or self.fixed_action is None:
+            return None
+        ir = self.ir
+        function = ir.Function(
+            self.module,
+            ir.FunctionType(ir.IntType(32), [self.wordptr, self.wordptr]),
+            name="propaq_rotation_sign",
+        )
+        builder = ir.IRBuilder(function.append_basic_block("entry"))
+        emitter = _Emitter(self.module, self.n_units, self.logical_width, self.word_count, 2)
+        source = self._load_term(builder, function.args[0])
+        generator = self._load_term(builder, function.args[1])
+        guard = emitter._eval_return(rotation.guard, [source, generator], builder)
+        sign = emitter._eval_return(rotation.sign, [source, generator], builder)
+        if sign.type == ir.DoubleType():
+            sign = builder.fptosi(sign, ir.IntType(32))
+        else:
+            sign = builder.trunc(sign, ir.IntType(32))
+        builder.ret(builder.select(guard, ir.Constant(ir.IntType(32), 0), sign))
+        return function
+
     def _fixed_action(self):
         if analyze_rotation(self.algebra) is None:
             return None
@@ -1602,35 +1654,14 @@ class _LLVMProgramLowerer:
         except LLVMCompileUnsupported:
             return None
 
-    def _compile_engine(self):
-        binding = self.binding
-        binding.initialize_native_target()
-        binding.initialize_native_asmprinter()
-        target = binding.Target.from_default_triple()
-        target_machine = target.create_target_machine(
-            cpu=binding.get_host_cpu_name(),
-            features=binding.get_host_cpu_features().flatten(),
-            opt=3,
-        )
-        llvm_module = binding.parse_assembly(str(self.module))
-        llvm_module.verify()
-        pass_builder = binding.create_pass_builder(
-            target_machine, binding.create_pipeline_tuning_options(speed_level=3)
-        )
-        pass_builder.getModulePassManager().run(llvm_module, pass_builder)
-        llvm_module.verify()
-        backing = binding.parse_assembly("")
-        engine = binding.create_mcjit_compiler(backing, target_machine)
-        engine.add_module(llvm_module)
-        engine.finalize_object()
-        self.engine = engine
-        self.module_ref = llvm_module
-        self.target_machine = target_machine
+    def _compile_engine(self) -> None:
+        """Optimize the generated module and retain its machine code."""
+        jit = jit_compile(str(self.module))
+        self.engine = jit.engine
+        self.module_ref = jit.module_ref
+        self.target_machine = jit.target_machine
 
     def build(self) -> CompiledProgram:
-        from propaq.bases.majorana import Majorana
-        from propaq.bases.pauli import Pauli
-
         function_addresses = {
             name: self.engine.get_function_address(name) for name in self.llvm_functions
         }
@@ -1673,9 +1704,7 @@ class _LLVMProgramLowerer:
             flags |= _HAS_ADJOINT
         if analyze_rotation(self.algebra) is not None:
             flags |= _HAS_BINARY_ROTATION
-        kind = (
-            "Pauli" if self.basis is Pauli else "Majorana" if self.basis is Majorana else "Custom"
-        )
+        kind = basis_kind(self.basis)
         fixed = self.fixed_action
         identity = f"{self.basis.__module__}.{self.basis.__qualname__}"
         source_hash = self.source_hash
@@ -1719,13 +1748,39 @@ class _LLVMProgramLowerer:
             self.symbols,
             fixed,
             owner,
+            self.engine.get_function_address(self.rotation_sign.name)
+            if self.rotation_sign is not None
+            else None,
         )
 
 
 def lower_program(
-    basis, n_units: int, symbols=(), clifford_frame=None, *, algebra: ModuleOp | None = None
+    basis: type[Basis],
+    n_units: int,
+    symbols: Sequence[str] = (),
+    clifford_frame: bool | None = None,
+    *,
+    algebra: ModuleOp | None = None,
 ) -> CompiledProgram:
-    """Compile one basis specialization to retained native LLVM entry points."""
+    """Compile one basis specialization to retained native LLVM entry points.
+
+    Args:
+        basis: Basis class to compile.
+        n_units: Number of basis units, at least 1.
+        symbols: Names of symbolic angle parameters.
+        clifford_frame: Override the Clifford frame capability of the algebra. Use `None` to
+            keep the declared capability.
+        algebra: Verified xDSL module of `basis`. The frontend compiles it if this value is
+            `None`.
+
+    Returns:
+        The retained program with its entry point addresses and ABI metadata.
+
+    Raises:
+        ValueError: If `n_units` is not a positive integer.
+        TypeError: If `clifford_frame` is neither a `bool` nor `None`.
+        LLVMCompileUnsupported: If the algebra is outside the supported LLVM subset.
+    """
     if algebra is None:
         from propaq.compiler.frontend import compile_basis
 

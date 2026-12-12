@@ -11,7 +11,7 @@ enum PauliOp {
 }
 
 impl PauliOp {
-    /// Hard-coded matrices, independent of `LocalTable::pauli`.
+    /// Hard-coded matrices independent of `LocalTable::pauli`.
     fn matrix(self) -> [[Complex64; 2]; 2] {
         let z = ZERO;
         let o = Complex64::new(1.0, 0.0);
@@ -23,7 +23,7 @@ impl PauliOp {
         }
     }
 
-    /// The label of the op in `LocalTable::pauli` (x = bit 0, z = bit 1).
+    /// The label of the operation in `LocalTable::pauli`, with x as bit 0 and z as bit 1.
     fn label(self) -> u32 {
         match self {
             PauliOp::X => 1,
@@ -37,7 +37,10 @@ fn to_sites(sites: &[(usize, PauliOp)]) -> Vec<Site> {
     sites.iter().map(|&(q, op)| (q, op.label())).collect()
 }
 
-#[allow(clippy::needless_range_loop)]
+#[allow(
+    clippy::needless_range_loop,
+    reason = "the dense reference indexes amplitudes by basis-state number"
+)]
 fn dense_expectation(psi: &[Complex64], n: usize, sites: &[(usize, PauliOp)]) -> Complex64 {
     let dim = 1usize << n;
     let mut out = psi.to_vec();
@@ -168,7 +171,7 @@ fn table_rejects_a_non_identity_label_zero() {
 
 #[test]
 fn word_decoder_reads_units_of_four_bits() {
-    // Unit 0: label 5. Unit 3: label 0xA. Unit 17 (second word): label 1.
+    // Unit 0 has label 5, unit 3 has label 0xA, and unit 17 has label 1 in the second word.
     let words = [0x5u64 | (0xAu64 << 12), 1u64 << 4];
     let sites = decode_word_sites(&words, 4, 40);
     assert_eq!(sites, vec![(0, 5), (3, 0xA), (17, 1)]);
@@ -184,7 +187,7 @@ fn word_decoder_reads_units_of_two_bits() {
 
 #[test]
 fn raw_sum_matches_term_by_term_dense_with_a_qudit_table() {
-    // Two sites of dimension 3. Labels 0..3: I, and three fixed matrices.
+    // Use two sites of dimension 3 with labels 0..3 for I and three fixed matrices.
     let c = |re: f64, im: f64| Complex64::new(re, im);
     let mut data = Vec::new();
     for k in 0..4 {
@@ -223,9 +226,9 @@ fn raw_sum_matches_term_by_term_dense_with_a_qudit_table() {
         MpsTensor::new(d, l, 3, r)
     };
     let mps = Mps::new(vec![tensor(1, 2), tensor(2, 1)]).unwrap();
-    assert_eq!(mps.local_dim, 3);
+    assert_eq!(mps.local_dim(), 3);
     let env = build_environments(&mps);
-    // Keys with 2 bits per unit: unit u at bits 2u.
+    // Keys use 2 bits per unit, with unit u stored at bits 2u.
     let words = [0b0100u64, 0b1101, 0b0000, 0b1010];
     let coeffs = [c(0.5, 0.1), c(-1.0, 2.0), c(0.25, 0.0), c(0.0, -1.5)];
     let got = hybrid_expectation_sum_raw(&mps, &env, &table, &words, 1, 2, &coeffs);
@@ -239,7 +242,9 @@ fn raw_sum_matches_term_by_term_dense_with_a_qudit_table() {
                     for t1 in 0..3 {
                         let amp = |s0: usize, s1: usize| -> Complex64 {
                             (0..2)
-                                .map(|a| mps.tensors[0].at(0, s0, a) * mps.tensors[1].at(a, s1, 0))
+                                .map(|a| {
+                                    mps.tensors()[0].at(0, s0, a) * mps.tensors()[1].at(a, s1, 0)
+                                })
                                 .sum()
                         };
                         acc += amp(s0, s1).conj()

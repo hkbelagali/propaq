@@ -1,15 +1,27 @@
 """Pauli and Majorana interfaces over the compiled basis frontend."""
 
+from __future__ import annotations
+
+from os import PathLike
+from typing import TYPE_CHECKING, Any, ClassVar
+
+from propaq._rust_core import PropagationResult
 from propaq.bases import Majorana, Pauli
 from propaq.basis import Basis, Expansion
 from propaq.bits import BitMask
 from propaq.circuits.circuit import Circuit, Parameter, Rotation
 from propaq.datatypes import MajoranaMonomial, MajoranaTermSum, PauliString, PauliTermSum
+from propaq.propagators._backend import check_initial_state, from_backend, require_n_units
 from propaq.propagators.generic import Propagator
 from propaq.propagators.surrogate import SurrogatePropagator
 
+if TYPE_CHECKING:
+    from propaq.propagators.abstract import CircuitLike
 
-def _layers(circuit):
+    ObservableLike = Basis | Expansion | PauliTermSum | MajoranaTermSum
+
+
+def _layers(circuit: Any) -> Any:
     layers = getattr(circuit, "layers", None)
     if layers is not None:
         return layers
@@ -19,9 +31,11 @@ def _layers(circuit):
 
 
 class _NamedBasis:
-    basis: type[Basis] = Pauli
-    term_type: type = PauliString
-    term_sum_type: type = PauliTermSum
+    """Shared conversion of legacy terms and circuits into a basis frontend."""
+
+    basis: ClassVar[type[Basis]] = Pauli
+    term_type: ClassVar[type] = PauliString
+    term_sum_type: ClassVar[type] = PauliTermSum
 
     def _term(self, term):
         if type(term) is self.basis:
@@ -89,32 +103,48 @@ class _NamedBasis:
         return self.term_sum_type(values, dtype=dtype)
 
 
-class _NamedPropagator(_NamedBasis):
-    def __init__(self, noise=None, truncation=None, **options):
+class _PolicyDelegate:
+    """Expose the noise and truncation policy of a wrapped propagator."""
+
+    _propagator: Propagator | SurrogatePropagator
+
+    @property
+    def noise(self) -> Any:
+        """The configured public noise specification."""
+        return self._propagator.noise
+
+    @property
+    def truncators(self) -> list[Any]:
+        """The public truncator specifications."""
+        return self._propagator.truncators
+
+    def set_noise(self, noise: Any = None) -> None:
+        """Replace the noise policy, retaining the other settings."""
+        self._propagator.set_noise(noise)
+
+    def set_truncation(self, truncation: Any = None) -> None:
+        """Replace the truncation pipeline, retaining the other settings."""
+        self._propagator.set_truncation(truncation)
+
+
+class _NamedPropagator(_NamedBasis, _PolicyDelegate):
+    """A `Propagator` fixed to one basis, accepting legacy terms and circuits."""
+
+    _propagator: Propagator
+    basis_kind: ClassVar[int]
+
+    def __init__(self, noise: Any = None, truncation: Any = None, **options: Any) -> None:
         options.setdefault("clifford_frame", True)
         self._propagator = Propagator(
             basis=self.basis, noise=noise, truncation=truncation, **options
         )
 
     @property
-    def backend(self):
+    def backend(self) -> Any:
+        """The compiled backend propagator."""
         return self._propagator.backend
 
-    @property
-    def noise(self):
-        return self._propagator.noise
-
-    @property
-    def truncators(self):
-        return self._propagator.truncators
-
-    def set_noise(self, noise=None):
-        self._propagator.set_noise(noise)
-
-    def set_truncation(self, truncation=None):
-        self._propagator.set_truncation(truncation)
-
-    def _inputs(self, observable, circuit):
+    def _inputs(self, observable: Any, circuit: Any) -> tuple[Expansion, Any, Any]:
         expansion = self._observable(observable, circuit)
         return self._propagator._inputs(
             expansion,
@@ -122,27 +152,49 @@ class _NamedPropagator(_NamedBasis):
             dtype=getattr(observable, "dtype", None),
         )
 
-    def propagate(self, observable, circuit, filename=None):
+    def propagate(
+        self,
+        observable: ObservableLike,
+        circuit: CircuitLike[Any],
+        filename: str | PathLike[str] | None = None,
+    ) -> Any:
+        """Back-propagate the observable and return the evolved terms.
+
+        Returns:
+            An `Expansion` when `observable` is a basis term or an expansion.
+            Otherwise a term sum of the legacy class that matches the input.
+
+        Raises:
+            TypeError: If a term does not belong to this propagator's basis.
+            ValueError: If the inputs do not match in size.
+        """
         expansion, terms, gates = self._inputs(observable, circuit)
         result = self.backend.propagate(terms, gates, filename=filename)
-        from propaq.propagators._backend import from_backend
-
-        evolved = from_backend(result, self.basis, expansion.n_units)
+        evolved = from_backend(result, self.basis, require_n_units(expansion))
         if isinstance(observable, Basis | Expansion):
             return evolved
         return self._legacy_terms(evolved, getattr(observable, "dtype", None))
 
-    def expectation_value(self, observable, circuit, initial_state=0, filename=None):
+    def expectation_value(
+        self,
+        observable: ObservableLike,
+        circuit: CircuitLike[Any],
+        initial_state: int = 0,
+        filename: str | PathLike[str] | None = None,
+    ) -> PropagationResult:
+        """Return a real expectation and backend propagation diagnostics.
+
+        Raises:
+            TypeError: If a term does not belong to this propagator's basis.
+            ValueError: If the inputs do not match in size or `initial_state`
+                does not fit in the system.
+        """
         expansion, terms, gates = self._inputs(observable, circuit)
-        if (
-            not isinstance(initial_state, int)
-            or initial_state < 0
-            or initial_state.bit_length() > expansion.n_units
-        ):
-            raise ValueError("initial_state must fit in the system's units")
-        return self.backend.expectation_value(
+        check_initial_state(initial_state, require_n_units(expansion))
+        result: PropagationResult = self.backend.expectation_value(
             terms, gates, initial_state=initial_state, filename=filename
         )
+        return result
 
 
 class PauliPropagator(_NamedPropagator):
@@ -160,35 +212,37 @@ class MajoranaPropagator(_NamedPropagator):
     basis_kind = 1
 
 
-class _NamedSurrogate(_NamedBasis):
-    def __init__(self, truncation=None, logger=None, noise=None, **options):
+class _NamedSurrogate(_NamedBasis, _PolicyDelegate):
+    """A `SurrogatePropagator` fixed to one basis, accepting legacy terms and circuits."""
+
+    _propagator: SurrogatePropagator
+
+    def __init__(
+        self, truncation: Any = None, logger: Any = None, noise: Any = None, **options: Any
+    ) -> None:
         self._propagator = SurrogatePropagator(
             basis=self.basis, truncation=truncation, logger=logger, noise=noise, **options
         )
 
-    @property
-    def truncators(self):
-        return self._propagator.truncators
+    def build(
+        self, observable: ObservableLike, circuit: CircuitLike[Any], initial_state: int = 0
+    ) -> Any:
+        """Build a surrogate model for the observable and circuit.
 
-    @property
-    def noise(self):
-        return self._propagator.noise
-
-    def set_truncation(self, truncation=None):
-        self._propagator.set_truncation(truncation)
-
-    def set_noise(self, noise=None):
-        self._propagator.set_noise(noise)
-
-    def build(self, observable, circuit, initial_state=0):
-        observable = self._observable(observable, circuit)
+        Raises:
+            TypeError: If a term does not belong to this propagator's basis.
+            ValueError: If the inputs do not match in size or `initial_state`
+                does not fit in the system.
+        """
+        expansion = self._observable(observable, circuit)
         return self._propagator.build(
-            observable,
-            self._circuit(circuit, n_units=observable.n_units),
+            expansion,
+            self._circuit(circuit, n_units=expansion.n_units),
             initial_state=initial_state,
         )
 
-    def load(self, path):
+    def load(self, path: str | PathLike[str]) -> Any:
+        """Load a surrogate model written by a previous build."""
         return self._propagator.load(path)
 
 

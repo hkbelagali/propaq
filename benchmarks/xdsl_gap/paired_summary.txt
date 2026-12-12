@@ -1,0 +1,16 @@
+Pauli    3x3_steps10    whole   0.041147 -> 0.033545 s; min/median ratios 0.815/0.867
+Pauli    3x3_steps10    runtime 0.020440 -> 0.024210 s; min/median ratios 1.184/1.190
+Pauli    6x6_steps1     whole   0.026085 -> 0.019132 s; min/median ratios 0.733/0.755
+Pauli    6x6_steps1     runtime 0.005484 -> 0.006810 s; min/median ratios 1.242/1.359
+Pauli    6x6_steps5     whole   0.089724 -> 0.084791 s; min/median ratios 0.945/0.978
+Pauli    6x6_steps5     runtime 0.037088 -> 0.050183 s; min/median ratios 1.353/1.324
+Pauli    6x6_steps18    runtime 1.928211 -> 1.993824 s; min/median ratios 1.034/1.057
+Pauli    6x6_steps20    runtime 5.691898 -> 6.008581 s; min/median ratios 1.056/1.040
+Majorana 3x3_steps10    whole   0.032714 -> 0.029564 s; min/median ratios 0.904/0.914
+Majorana 3x3_steps10    runtime 0.017734 -> 0.020574 s; min/median ratios 1.160/1.090
+Majorana 6x6_steps1     whole   0.016960 -> 0.010982 s; min/median ratios 0.648/0.733
+Majorana 6x6_steps1     runtime 0.005171 -> 0.005985 s; min/median ratios 1.157/1.049
+Majorana 6x6_steps5     whole   0.046936 -> 0.045659 s; min/median ratios 0.973/1.033
+Majorana 6x6_steps5     runtime 0.027801 -> 0.031326 s; min/median ratios 1.127/1.113
+Majorana 6x6_steps18    runtime 2.699519 -> 2.707560 s; min/median ratios 1.003/1.007
+Majorana 6x6_steps20    runtime 7.850090 -> 7.954777 s; min/median ratios 1.013/1.021

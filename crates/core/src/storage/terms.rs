@@ -3,6 +3,7 @@
 //!
 
 use crate::algebra::coeff::CoeffRepr;
+use crate::error::Result;
 use crate::storage::sparse;
 
 pub use crate::storage::sparse::{Position, SparseRows};
@@ -19,6 +20,7 @@ pub fn split_planes(row: &[Position], plane_span: usize) -> (&[Position], &[Posi
 /// planes and it gives the weight of a stored row. The algebra (commutation,
 /// product, trace) lives in the traced `Basis<W>` programs.
 pub trait TermBasis: Send + Sync + 'static {
+    /// Decoded term type for this storage layout.
     type Term: Clone + Send + Sync;
 
     /// Words per plane for a term sum of `n_units` units.
@@ -56,13 +58,18 @@ pub struct TermSum<C: CoeffRepr> {
 
 impl<C: CoeffRepr> TermSum<C> {
     /// Creates an empty term sum sized for `n_units` qubits/modes at the given `stride`
-    pub fn new(n_units: usize, stride: usize) -> Self {
-        TermSum {
-            rows: SparseRows::new(stride),
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::Value`](crate::error::Error::Value) if `stride` exceeds the sparse position
+    /// representation. See [`SparseRows::new`].
+    pub fn new(n_units: usize, stride: usize) -> Result<Self> {
+        Ok(TermSum {
+            rows: SparseRows::new(stride)?,
             coeffs: Vec::new(),
             stride,
             n_units,
-        }
+        })
     }
 
     /// Number of live rows.

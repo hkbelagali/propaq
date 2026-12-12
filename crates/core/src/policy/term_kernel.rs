@@ -27,11 +27,13 @@ impl Depends {
         Some(Depends(bits))
     }
 
+    /// Returns the raw declaration bits.
     #[inline]
     pub const fn bits(self) -> u32 {
         self.0
     }
 
+    /// Returns true if every bit of `other` is set in `self`.
     #[inline]
     pub const fn contains(self, other: Self) -> bool {
         self.0 & other.0 == other.0
@@ -67,6 +69,7 @@ pub struct LayerContext {
 }
 
 impl LayerContext {
+    /// Creates the context for layer `index` of `total` layers.
     #[inline]
     pub const fn new(index: u32, total: u32) -> Self {
         LayerContext { index, total }
@@ -79,14 +82,127 @@ pub struct TermView<'a> {
     pub basis_kind: BasisKind,
     /// The term's key, as raw storage words. Empty when the caller is a
     /// weight-only path, which only happens for a plugin that declared no
-    /// [`Depends::KEY`].
+    /// `Depends::KEY`.
     pub words: &'a [u64],
-    /// Qubits (Pauli) or modes (Majorana) the operator is sized for.
+    /// Number of basis units. Each Majorana unit contains two Majorana operators.
     pub n_units: usize,
     /// The term's weight, as the basis defines it.
     pub weight: u32,
     /// Where in the circuit this call is happening.
     pub layer: LayerContext,
+}
+
+/// A borrowed batch of terms for a batched kernel call.
+///
+/// The batch holds `len()` keys of `stride()` words each in one contiguous
+/// slice, and one weight for each key. The view never allocates. The
+/// constructor checks the slice lengths once per batch, so a kernel can index
+/// the slices without further checks.
+#[derive(Clone, Copy, Debug)]
+pub struct BatchView<'a> {
+    basis_kind: BasisKind,
+    words: &'a [u64],
+    stride: usize,
+    weights: &'a [u32],
+    n_units: usize,
+    layer: LayerContext,
+}
+
+impl<'a> BatchView<'a> {
+    /// Creates a view of `weights.len()` terms.
+    ///
+    /// `words` holds the keys in term order, `stride` words for each key.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `words.len()` is not `weights.len() * stride`. A caller that
+    /// builds the buffers itself always meets this contract.
+    pub fn new(
+        basis_kind: BasisKind,
+        words: &'a [u64],
+        stride: usize,
+        weights: &'a [u32],
+        n_units: usize,
+        layer: LayerContext,
+    ) -> Self {
+        assert_eq!(
+            Some(words.len()),
+            weights.len().checked_mul(stride),
+            "batch key buffer length"
+        );
+        BatchView {
+            basis_kind,
+            words,
+            stride,
+            weights,
+            n_units,
+            layer,
+        }
+    }
+
+    /// Number of terms in the batch.
+    #[inline]
+    pub fn len(&self) -> usize {
+        self.weights.len()
+    }
+
+    /// True when the batch has no terms.
+    #[inline]
+    pub fn is_empty(&self) -> bool {
+        self.weights.is_empty()
+    }
+
+    /// Which algebra the keys belong to.
+    #[inline]
+    pub fn basis_kind(&self) -> BasisKind {
+        self.basis_kind
+    }
+
+    /// All key words, `len() * stride()` words in term order.
+    #[inline]
+    pub fn words(&self) -> &'a [u64] {
+        self.words
+    }
+
+    /// Words of one key.
+    #[inline]
+    pub fn stride(&self) -> usize {
+        self.stride
+    }
+
+    /// One weight for each term, as the basis defines it.
+    #[inline]
+    pub fn weights(&self) -> &'a [u32] {
+        self.weights
+    }
+
+    /// Qubits or modes the operator is sized for.
+    #[inline]
+    pub fn n_units(&self) -> usize {
+        self.n_units
+    }
+
+    /// Where in the circuit this call happens.
+    #[inline]
+    pub fn layer(&self) -> LayerContext {
+        self.layer
+    }
+
+    /// The scalar view of term `index`.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `index >= self.len()`.
+    #[inline]
+    pub fn term(&self, index: usize) -> TermView<'a> {
+        TermView {
+            basis_kind: self.basis_kind,
+            words: &self.words[index * self.stride..(index + 1) * self.stride],
+            n_units: self.n_units,
+            weight: self.weights[index],
+            layer: self.layer,
+        }
+    }
 }
 
 /// Number of terms a batched call covers at once.
@@ -102,25 +218,21 @@ pub trait NoiseKernel: Send + Sync {
     /// The multiplicative factor for this term's coefficient.
     fn factor(&self, term: TermView<'_>) -> f64;
 
-    #[allow(clippy::too_many_arguments)]
-    fn factor_batch(
-        &self,
-        basis_kind: BasisKind,
-        words: &[u64],
-        stride: usize,
-        weights: &[u32],
-        n_units: usize,
-        layer: LayerContext,
-        out: &mut [f64],
-    ) {
-        for (i, &weight) in weights.iter().enumerate() {
-            out[i] = self.factor(TermView {
-                basis_kind,
-                words: &words[i * stride..(i + 1) * stride],
-                n_units,
-                weight,
-                layer,
-            });
+    /// Computes the factors of a batch of terms.
+    ///
+    /// The length contract is as follows. `batch.words()` holds `batch.len()` keys of
+    /// `batch.stride()` words each, `batch.weights()` holds `batch.len()`
+    /// weights, and `out` holds exactly `batch.len()` items. `out` receives
+    /// one factor per term. The default implementation calls
+    /// [`Self::factor`] once for each term.
+    ///
+    /// # Panics
+    ///
+    /// The default implementation panics if `out` is shorter than the batch.
+    fn factor_batch(&self, batch: &BatchView<'_>, out: &mut [f64]) {
+        assert!(out.len() >= batch.len(), "batch output length");
+        for (i, slot) in out.iter_mut().enumerate().take(batch.len()) {
+            *slot = self.factor(batch.term(i));
         }
     }
 }
@@ -135,16 +247,19 @@ pub trait TruncationKernel: Send + Sync {
     /// True if this term belongs in the store.
     fn keep(&self, term: TermView<'_>, coeff_magnitude: f64) -> bool;
 
-    #[allow(clippy::too_many_arguments)]
+    /// Decides a batch of terms in one call.
+    ///
+    /// The slices of `batch` follow the length contract of
+    /// [`NoiseKernel::factor_batch`]. In addition, `coeff_magnitudes` and
+    /// `out` hold exactly `batch.len()` items.
+    ///
+    /// Returns `false` when the kernel has no batch form. The engine then
+    /// falls back to [`Self::keep`] for each term. Otherwise `out` receives
+    /// one flag per term.
     fn keep_batch(
         &self,
-        _basis_kind: BasisKind,
-        _words: &[u64],
-        _stride: usize,
-        _weights: &[u32],
-        _n_units: usize,
+        _batch: &BatchView<'_>,
         _coeff_magnitudes: &[f64],
-        _layer: LayerContext,
         _out: &mut [u8],
     ) -> bool {
         false

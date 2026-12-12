@@ -12,7 +12,7 @@ PAULI_SETS = {
     ),
 }
 
-# (mode bits, coeff); n_modes = 2 * sites
+# Each entry is a (mode bits, coeff) pair. Here n_modes = 2 * sites.
 MAJORANA_SETS = {
     "8m": (8, [(0b11, 0.75), (0b111100, -0.5), (1 << 7, 1.5), (0, 3.0)]),
     "140m": (140, [((1 << 139) | 1, 0.25), ((1 << 64) | (1 << 65), -2.0), (1 << 100, 1.0)]),

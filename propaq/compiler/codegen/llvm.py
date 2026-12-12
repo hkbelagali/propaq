@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import ctypes
+import operator
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any
+from math import isfinite
+from typing import TYPE_CHECKING, Any
 
+from xdsl.dialects.builtin import ModuleOp
 from xdsl.dialects.func import FuncOp
 from xdsl.ir import BlockArgument, SSAValue
 
@@ -28,6 +31,13 @@ from propaq.compiler.dialects import (
 from propaq.compiler.passes.analysis import _expand
 from propaq.compiler.passes.pipeline import optimize
 from propaq.compiler.passes.rotation import Rotation, analyze_rotation
+
+from .jit import jit_compile
+
+if TYPE_CHECKING:
+    from propaq.basis import Basis
+
+    from .lowering import CompiledProgram
 
 
 class LLVMCompileUnsupported(ValueError):
@@ -68,8 +78,23 @@ class CompiledBatch:
         """Return the exported C ABI function address."""
         return self.function_address
 
-    def run(self, keys: Sequence[Sequence[int]], generator: Sequence[int], angle: float):
-        """Return output keys, complex factor pairs, and counts by input row."""
+    def run(
+        self,
+        keys: Sequence[int | Sequence[int]],
+        generator: int | Sequence[int],
+        angle: float,
+    ) -> tuple[list[list[list[int]]], list[list[list[float]]], list[int]]:
+        """Return output keys, complex factor pairs, and counts by input row.
+
+        Keys and the generator are integer masks or sequences of integer words.
+
+        Raises:
+            TypeError: If a word is not an integer.
+            ValueError: If a key exceeds the compiled width or the angle is not finite.
+        """
+        angle = float(angle)
+        if not isfinite(angle):
+            raise ValueError("gate actions require finite numeric angles")
         rows = [
             _normalize_words(row, self.word_count, self.n_units * self._basis_bits) for row in keys
         ]
@@ -98,7 +123,7 @@ class CompiledBatch:
             key_in,
             count,
             generator_in,
-            float(angle),
+            angle,
             key_out,
             factor_out,
             counts_out,
@@ -134,20 +159,21 @@ class CompiledBatch:
         )
 
 
-def _normalize_words(words: Sequence[int], word_count: int, logical_width: int) -> list[int]:
+def _normalize_words(words: int | Sequence[int], word_count: int, logical_width: int) -> list[int]:
     if hasattr(words, "bits"):
         words = words.bits
     if hasattr(words, "words"):
         words = words.words
+    if isinstance(words, int):
+        if words < 0 or words >= 1 << logical_width:
+            raise ValueError("term integer does not fit its logical width")
+        normalized = [words >> (64 * index) & ((1 << 64) - 1) for index in range(word_count)]
     elif hasattr(words, "value") and isinstance(words.value, int):
         if words.value < 0 or words.value >= 1 << logical_width:
             raise ValueError("term bitmask does not fit its logical width")
-        words = [words.value >> (64 * index) & ((1 << 64) - 1) for index in range(word_count)]
-    elif isinstance(words, int):
-        if words < 0 or words >= 1 << logical_width:
-            raise ValueError("term integer does not fit its logical width")
-        words = [words >> (64 * index) & ((1 << 64) - 1) for index in range(word_count)]
-    normalized = [int(word) for word in words]
+        normalized = [words.value >> (64 * index) & ((1 << 64) - 1) for index in range(word_count)]
+    else:
+        normalized = [operator.index(word) for word in words]
     if len(normalized) > word_count or any(word < 0 or word >= 1 << 64 for word in normalized):
         raise ValueError("term words do not fit the compiled LLVM width")
     normalized.extend([0] * (word_count - len(normalized)))
@@ -236,6 +262,13 @@ class _Emitter:
                 return builder.uitofp(value, self.double)
             return builder.sitofp(value, self.double)
         raise LLVMCompileUnsupported(f"cannot convert {value.type} to f64")
+
+    def _to_int64(self, builder, value):
+        if value.type == self.i64:
+            return value
+        if value.type == self.i1:
+            return builder.zext(value, self.i64)
+        raise LLVMCompileUnsupported(f"cannot convert {value.type} to i64")
 
     def _complex_mul(self, builder, left, right):
         a, b = self._as_complex(left), self._as_complex(right)
@@ -435,7 +468,9 @@ class _Emitter:
             if op in {"any", "any_stride"}:
                 return self._any(builder, bits)
             if op == "to_int":
-                return builder.bitcast(bits.words[0], self.i64)
+                if bits.width > 63:
+                    raise LLVMCompileUnsupported("batch to_int requires at most 63 logical bits")
+                return bits.words[0]
             index = self._eval(args[1], env, builder)
             constant_index = self._const_int(index)
             if constant_index is not None:
@@ -496,9 +531,7 @@ class _Emitter:
             if value.type == REAL:
                 return self._to_double(builder, source)
             if value.type == INT:
-                if source.type == self.i1:
-                    return builder.zext(source, self.i64)
-                return source
+                return self._to_int64(builder, source)
             if value.type == COMPLEX:
                 return self._as_complex(source)
             return source
@@ -506,6 +539,8 @@ class _Emitter:
             source = values[0]
             if isinstance(source, _Complex):
                 return _Complex(builder.fneg(source.real), builder.fneg(source.imag))
+            if source.type == self.i1:
+                source = self._to_int64(builder, source)
             return builder.fneg(source) if source.type == self.double else builder.neg(source)
         if op in {"real", "imag", "conj"}:
             source = self._as_complex(values[0])
@@ -528,7 +563,7 @@ class _Emitter:
                 if op in {"add", "sub"}:
                     return self._complex_add(builder, left, right, subtract=op == "sub")
                 raise LLVMCompileUnsupported("complex division is outside the LLVM action subset")
-            if left.type == self.double or right.type == self.double:
+            if value.type == REAL or left.type == self.double or right.type == self.double:
                 left, right = self._to_double(builder, left), self._to_double(builder, right)
                 return {
                     "add": builder.fadd,
@@ -536,6 +571,7 @@ class _Emitter:
                     "mul": builder.fmul,
                     "div": builder.fdiv,
                 }[op](left, right)
+            left, right = self._to_int64(builder, left), self._to_int64(builder, right)
             return {
                 "add": builder.add,
                 "sub": builder.sub,
@@ -586,6 +622,7 @@ class _Emitter:
                     "==", self._to_double(builder, left), self._to_double(builder, right)
                 )
             else:
+                left, right = self._to_int64(builder, left), self._to_int64(builder, right)
                 equal = builder.icmp_signed("==", left, right)
             return builder.not_(equal) if op == "ne" else equal
         if op in {"lt", "le", "gt", "ge"}:
@@ -595,7 +632,9 @@ class _Emitter:
                 return builder.fcmp_ordered(
                     pred, self._to_double(builder, left), self._to_double(builder, right)
                 )
-            return builder.icmp_signed(pred, left, right)
+            return builder.icmp_signed(
+                pred, self._to_int64(builder, left), self._to_int64(builder, right)
+            )
         if op in {"all", "any"}:
             result = values[0]
             for item in values[1:]:
@@ -879,7 +918,7 @@ def _fixed_action_expression(module, action):
     returns = [op for op in action.body.block.ops if op.name == "propaq.return"]
     if len(returns) != 1 or returns[0].values[0].type != EXPANSION:
         raise LLVMCompileUnsupported("LLVM batch action must return one fixed expansion")
-    definitions = {fn.sym_name.data: fn for fn in functions(module)}
+    definitions = {function_name(fn): fn for fn in functions(module)}
     try:
         return _expand(returns[0].values[0], definitions)
     except (KeyError, ValueError) as exc:
@@ -898,8 +937,25 @@ def _branch_count(value) -> int:
     raise LLVMCompileUnsupported(f"expansion op {op!r} has no fixed branch count")
 
 
-def compile_batch(basis, n_units: int, *, algebra=None) -> CompiledBatch:
-    """Compile a basis action for one fixed unit count and bounded branch count."""
+def compile_batch(
+    basis: type[Basis], n_units: int, *, algebra: ModuleOp | None = None
+) -> CompiledBatch:
+    """Compile a basis action for one fixed unit count and bounded branch count.
+
+    Args:
+        basis: Basis class to compile.
+        n_units: Number of basis units, at least 1.
+        algebra: Verified xDSL module of `basis`. The frontend compiles it if this value is
+            `None`.
+
+    Returns:
+        The retained kernel with its ABI metadata.
+
+    Raises:
+        RuntimeError: If llvmlite is missing or LLVM does not export the kernel.
+        ValueError: If `n_units` is not a positive integer.
+        LLVMCompileUnsupported: If the action is outside the fixed-capacity subset.
+    """
     try:
         from llvmlite import binding, ir
     except ImportError as exc:
@@ -935,26 +991,8 @@ def compile_batch(basis, n_units: int, *, algebra=None) -> CompiledBatch:
     llvm_module.triple = binding.get_default_triple()
     emitter = _Emitter(llvm_module, n_units, logical_width, word_count, max_branches)
     emitter.build(action, rotation, fixed_expression)
-    binding.initialize_native_target()
-    binding.initialize_native_asmprinter()
-    target = binding.Target.from_default_triple()
-    features = binding.get_host_cpu_features().flatten()
-    target_machine = target.create_target_machine(
-        cpu=binding.get_host_cpu_name(), features=features, opt=3
-    )
-    backing = binding.parse_assembly("")
-    engine = binding.create_mcjit_compiler(backing, target_machine)
-    module_ref = binding.parse_assembly(str(llvm_module))
-    module_ref.verify()
-    pass_builder = binding.create_pass_builder(
-        target_machine,
-        binding.create_pipeline_tuning_options(speed_level=3),
-    )
-    pass_builder.getModulePassManager().run(module_ref, pass_builder)
-    module_ref.verify()
-    engine.add_module(module_ref)
-    engine.finalize_object()
-    address = engine.get_function_address("propaq_batch")
+    jit = jit_compile(str(llvm_module))
+    address = jit.engine.get_function_address("propaq_batch")
     if not address:
         raise RuntimeError("LLVM did not export the batch kernel")
     return CompiledBatch(
@@ -962,14 +1000,25 @@ def compile_batch(basis, n_units: int, *, algebra=None) -> CompiledBatch:
         word_count,
         max_branches,
         n_units,
-        str(module_ref),
-        (engine, module_ref, target_machine),
+        str(jit.module_ref),
+        (jit.engine, jit.module_ref, jit.target_machine),
         unit_bits,
     )
 
 
-def compile_program(basis, n_units: int, symbols=(), clifford_frame=None, *, algebra=None):
-    """Compile a typed xDSL basis to native action and query entry points."""
+def compile_program(
+    basis: type[Basis],
+    n_units: int,
+    symbols: Sequence[str] = (),
+    clifford_frame: bool | None = None,
+    *,
+    algebra: ModuleOp | None = None,
+) -> CompiledProgram:
+    """Compile a typed xDSL basis to native action and query entry points.
+
+    This function forwards its arguments to `lower_program`. See that function for the
+    meaning of each argument and for the raised exceptions.
+    """
     from .lowering import lower_program
 
     return lower_program(basis, n_units, symbols, clifford_frame, algebra=algebra)

@@ -25,7 +25,7 @@ def coefficients(term_sum) -> dict[tuple[int, int], float]:
 def touches(words: list[int], unit: int) -> bool:
     """True if the term acts non-trivially on `unit`.
 
-    A basis string carries two bits per unit, interleaved: unit q owns bits 2q
+    A basis string carries two bits per unit, interleaved. Unit q owns bits 2q
     and 2q + 1, which always fall in the same word since 2q is even.
     """
     bit = 2 * unit
@@ -53,7 +53,7 @@ class QubitLocalNoise:
 
 
 class WeightOnlyNoise:
-    """The classic interface: no `damping_factor_term`, so it still tabulates."""
+    """Use the classic interface. It has no `damping_factor_term`, so it still tabulates."""
 
     def __init__(self, damping: float):
         self.damping = damping

@@ -1,7 +1,7 @@
 use super::*;
 
 fn rows_of(stride: usize, terms: &[[&[u64]; 2]]) -> SparseRows {
-    let mut rows = SparseRows::new(stride);
+    let mut rows = SparseRows::new(stride).unwrap();
     for t in terms {
         rows.push_planes(*t);
     }
@@ -17,9 +17,23 @@ fn decoded(rows: &SparseRows, i: usize) -> (Vec<u64>, Vec<u64>) {
 
 #[test]
 fn empty_store_has_one_offset_and_no_positions() {
-    let rows = SparseRows::new(2);
+    let rows = SparseRows::new(2).unwrap();
     assert_eq!(rows.len(), 0);
     assert!(rows.is_empty());
+}
+
+#[test]
+fn an_oversized_stride_is_a_value_error_not_a_panic() {
+    use crate::error::Error;
+    let largest = (MAX_SPAN / 128).max(1);
+    assert!(SparseRows::new(largest).is_ok());
+    for stride in [largest + 1, usize::MAX / 64 + 1, usize::MAX] {
+        match SparseRows::new(stride) {
+            Err(Error::Value(message)) => assert!(message.contains("exceeds")),
+            Err(_) => panic!("wrong error kind for stride {stride}"),
+            Ok(_) => panic!("stride {stride} must be rejected"),
+        }
+    }
 }
 
 #[test]

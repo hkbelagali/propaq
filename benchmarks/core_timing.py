@@ -1,6 +1,6 @@
 """Single-thread timing of the golden cases.
 
-Run it with the installed wheel of one build, from any directory:
+Run it with the installed wheel of one build, from any directory.
     <venv>/bin/python -P benchmarks/core_timing.py out.json [--repeat N] [--heavy]
 
 It loads tests/golden/generate_golden.py by path, so the source tree does
@@ -13,20 +13,25 @@ import json
 import pathlib
 import sys
 import time
+from types import ModuleType
 
 HERE = pathlib.Path(__file__).resolve().parent
 HEAVY = {"pauli_ising4x4_s5_noise_w8"}
 
 
-def load_cases():
+def load_cases() -> ModuleType:
+    """Load the reference workload definitions without importing the checkout."""
     path = HERE.parent / "tests" / "golden" / "generate_golden.py"
     spec = importlib.util.spec_from_file_location("generate_golden", path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load benchmark definitions from {path}")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
 
 
-def measure(out_path, repeat, heavy):
+def measure(out_path: str | pathlib.Path, repeat: int, heavy: bool) -> None:
+    """Save all timing samples and the best runtime for each selected case."""
     gg = load_cases()
     result = {}
     for name, kind, qc, op, noise, tr in gg.cases():
@@ -44,7 +49,8 @@ def measure(out_path, repeat, heavy):
     pathlib.Path(out_path).write_text(json.dumps(result, indent=1))
 
 
-def compare(a_path, b_path):
+def compare(a_path: str | pathlib.Path, b_path: str | pathlib.Path) -> None:
+    """Print ratios for cases present in both saved timing files."""
     a = json.loads(pathlib.Path(a_path).read_text())
     b = json.loads(pathlib.Path(b_path).read_text())
     worst = 0.0
@@ -57,7 +63,9 @@ def compare(a_path, b_path):
         total_a += a[name]["best_s"]
         total_b += b[name]["best_s"]
         print(f"{name:55s} {a[name]['best_s']:8.3f} {b[name]['best_s']:8.3f}  x{ratio:.3f}")
-    print(f"total: {total_a:.3f} s vs {total_b:.3f} s, x{total_b / total_a:.3f}; worst case x{worst:.3f}")
+    print(
+        f"total: {total_a:.3f} s vs {total_b:.3f} s, x{total_b / total_a:.3f}; worst case x{worst:.3f}"
+    )
 
 
 if __name__ == "__main__":

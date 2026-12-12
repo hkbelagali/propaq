@@ -1,0 +1,60 @@
+propaq /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/candidate/propaq/__init__.py
+host amr-061 affinity [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127]
+SMALL {"pauli/6x6_steps1": {"from_qiskit": 11.357, "observable": 0.191, "make_propagator": 9.499, "expectation_value": 8.938, "total_run": 29.029, "n_gates": 96}, "majorana/6x6_steps1": {"from_qiskit": 3.956, "observable": 0.227, "make_propagator": 8.716, "expectation_value": 8.746, "total_run": 21.122, "n_gates": 96}, "pauli/6x6_steps5": {"from_qiskit": 50.873, "observable": 0.205, "make_propagator": 10.276, "expectation_value": 42.33, "total_run": 118.217, "n_gates": 480}, "majorana/6x6_steps5": {"from_qiskit": 14.075, "observable": 0.284, "make_propagator": 8.793, "expectation_value": 102.808, "total_run": 62.128, "n_gates": 480}, "pauli/3x3_steps10": {"from_qiskit": 10.699, "observable": 0.246, "make_propagator": 9.819, "expectation_value": 31.806, "total_run": 53.508, "n_gates": 210}, "majorana/3x3_steps10": {"from_qiskit": 5.78, "observable": 0.249, "make_propagator": 8.736, "expectation_value": 38.652, "total_run": 44.134, "n_gates": 210}}
+RESULT {"tag": "candidate-22749085", "threads": 64, "small": {"pauli/6x6_steps1": {"from_qiskit": 11.357, "observable": 0.191, "make_propagator": 9.499, "expectation_value": 8.938, "total_run": 29.029, "n_gates": 96}, "majorana/6x6_steps1": {"from_qiskit": 3.956, "observable": 0.227, "make_propagator": 8.716, "expectation_value": 8.746, "total_run": 21.122, "n_gates": 96}, "pauli/6x6_steps5": {"from_qiskit": 50.873, "observable": 0.205, "make_propagator": 10.276, "expectation_value": 42.33, "total_run": 118.217, "n_gates": 480}, "majorana/6x6_steps5": {"from_qiskit": 14.075, "observable": 0.284, "make_propagator": 8.793, "expectation_value": 102.808, "total_run": 62.128, "n_gates": 480}, "pauli/3x3_steps10": {"from_qiskit": 10.699, "observable": 0.246, "make_propagator": 9.819, "expectation_value": 31.806, "total_run": 53.508, "n_gates": 210}, "majorana/3x3_steps10": {"from_qiskit": 5.78, "observable": 0.249, "make_propagator": 8.736, "expectation_value": 38.652, "total_run": 44.134, "n_gates": 210}}, "phases": {"pauli/6x6_steps20": {"min_s": 6.377, "times": [6.625, 6.377, 11.797], "terms": 46662112, "expectation_value": 0.9772658802060312, "n_gate_events": 1920, "sum_ms_per_gate_s": 12.71, "engine_phases": {"event": "engine_phases", "partitions": 64, "scan_s": 4.44566, "absorb_s": 5.742847, "claims_s": 2.498146, "reclaim_s": 0.0, "index_sync_busy_s": 3.303683, "key_words": 2, "position_bytes": 1, "row_bytes": 1677798208, "hash_bytes": 536870912, "coefficient_bytes": 536870912, "inverted_bytes": 380830208, "buffer_bytes": 2082078720, "reclaim_visited": 0, "scan_occupancy": 0.4258, "absorb_occupancy": 0.4529, "claims_occupancy": 0.2247, "terms": 46662112, "inline_positions": 24, "overflow_rows": 1596, "overflow_share": 0.0, "visited": 1979631757, "emitted": 699362243, "declined": 1477069536, "emitted_share": 0.3533, "declined_share": 0.7461, "exchange_hits": 652700132, "exchange_hit_share": 0.9333}}, "majorana/6x6_steps20": {"min_s": 9.361, "times": [10.46, 11.661, 9.361], "terms": 46662112, "expectation_value": 0.9772658802060308, "n_gate_events": 1920, "sum_ms_per_gate_s": 10.625, "engine_phases": {"event": "engine_phases", "partitions": 64, "scan_s": 4.247317, "absorb_s": 5.055734, "claims_s": 1.297189, "reclaim_s": 0.0, "index_sync_busy_s": 10.25415, "key_words": 2, "position_bytes": 1, "row_bytes": 3180605904, "hash_bytes": 536870912, "coefficient_bytes": 536870912, "inverted_bytes": 612564992, "buffer_bytes": 1712226304, "reclaim_visited": 0, "scan_occupancy": 0.65, "absorb_occupancy": 0.6612, "claims_occupancy": 0.5563, "terms": 46662112, "inline_positions": 24, "overflow_rows": 20125279, "overflow_share": 0.4313, "visited": 1979631757, "emitted": 699362243, "declined": 1477069536, "emitted_share": 0.3533, "declined_share": 0.7461, "exchange_hits": 652700132, "exchange_hit_share": 0.9333}}}}
+===== cProfile candidate-22749085 pauli 6x6_steps5 x5 =====
+         471916 function calls (419691 primitive calls) in 0.876 seconds
+
+   Ordered by: internal time
+   List reduced from 313 to 18 due to restriction <18>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        5    0.340    0.068    0.340    0.068 {method 'expectation_value' of 'propaq._rust_core.Propagator' objects}
+    88800    0.267    0.000    0.267    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/candidate/propaq/circuits/adapters/lowering.py:16(<genexpr>)
+     2420    0.013    0.000    0.020    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/candidate/propaq/basis.py:51(bits_per_unit)
+     2400    0.013    0.000    0.280    0.000 {built-in method builtins.sum}
+        5    0.011    0.002    0.095    0.019 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/candidate/propaq/propagators/generic.py:11(__init__)
+     2400    0.011    0.000    0.033    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/qiskit/circuit/quantumcircuit.py:2800(_append_standard_gate)
+        5    0.011    0.002    0.391    0.078 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/candidate/propaq/circuits/adapters/lowering.py:38(lower_framework)
+    68675    0.010    0.000    0.010    0.000 {built-in method builtins.isinstance}
+        5    0.009    0.002    0.009    0.002 {method 'layers' of 'qiskit._accelerate.circuit.DAGCircuit' objects}
+     2405    0.008    0.000    0.036    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/candidate/propaq/basis.py:25(__init__)
+     2400    0.007    0.000    0.340    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/candidate/propaq/circuits/adapters/lowering.py:9(_builtin_terms)
+        5    0.007    0.001    0.011    0.002 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/candidate/propaq/propagators/_backend.py:44(lower_circuit)
+   4435/5    0.007    0.000    0.015    0.003 /opt/software-current/2023.06/x86_64/generic/software/Python/3.12.3-GCCcore-13.3.0/lib/python3.12/dataclasses.py:1325(_asdict_inner)
+  2740/30    0.006    0.000    0.020    0.001 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/candidate/propaq/compiler/passes/analysis.py:310(inline)
+  3200/60    0.005    0.000    0.013    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/candidate/propaq/compiler/passes/analysis.py:97(_expand)
+    22285    0.005    0.000    0.005    0.000 {method 'append' of 'list' objects}
+     2405    0.005    0.000    0.007    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/candidate/propaq/bits.py:13(__init__)
+        5    0.004    0.001    0.885    0.177 /mnt/home/belagal1/propaq-benchmark-suite/bench/experiments/ising_trotter/run_propaq_generic.py:70(_run)
+
+
+
+===== cProfile candidate-22749085 majorana 6x6_steps5 x5 =====
+         375351 function calls (335536 primitive calls) in 0.515 seconds
+
+   Ordered by: internal time
+   List reduced from 315 to 18 due to restriction <18>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        5    0.264    0.053    0.264    0.053 {method 'expectation_value' of 'propaq._rust_core.Propagator' objects}
+     2420    0.013    0.000    0.019    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/candidate/propaq/basis.py:51(bits_per_unit)
+    71100    0.011    0.000    0.011    0.000 {built-in method builtins.isinstance}
+     2400    0.011    0.000    0.034    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/qiskit/circuit/quantumcircuit.py:2800(_append_standard_gate)
+        5    0.011    0.002    0.085    0.017 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/candidate/propaq/propagators/generic.py:11(__init__)
+        5    0.010    0.002    0.112    0.022 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/candidate/propaq/circuits/adapters/lowering.py:38(lower_framework)
+        5    0.010    0.002    0.010    0.002 {method 'layers' of 'qiskit._accelerate.circuit.DAGCircuit' objects}
+   5915/5    0.009    0.000    0.020    0.004 /opt/software-current/2023.06/x86_64/generic/software/Python/3.12.3-GCCcore-13.3.0/lib/python3.12/dataclasses.py:1325(_asdict_inner)
+        5    0.008    0.002    0.012    0.002 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/candidate/propaq/propagators/_backend.py:44(lower_circuit)
+     2405    0.008    0.000    0.036    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/candidate/propaq/basis.py:25(__init__)
+     2400    0.007    0.000    0.062    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/candidate/propaq/circuits/adapters/lowering.py:9(_builtin_terms)
+ 4480/440    0.006    0.000    0.014    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/candidate/propaq/compiler/passes/analysis.py:195(bounds)
+    22335    0.005    0.000    0.005    0.000 {method 'append' of 'list' objects}
+     2405    0.005    0.000    0.007    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/candidate/propaq/bits.py:13(__init__)
+     2400    0.004    0.000    0.004    0.000 /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/xdsl_gap/candidate/propaq/circuits/adapters/lowering.py:24(convert)
+        5    0.004    0.001    0.519    0.104 /mnt/home/belagal1/propaq-benchmark-suite/bench/experiments/ising_trotter/run_propaq_generic.py:70(_run)
+     2400    0.004    0.000    0.007    0.000 <string>:2(__init__)
+     2400    0.003    0.000    0.007    0.000 /mnt/gs21/scratch/belagal1/xdsl_bench/fixvenv/lib/python3.12/site-packages/qiskit/circuit/gate.py:206(broadcast_arguments)
+
+
+
