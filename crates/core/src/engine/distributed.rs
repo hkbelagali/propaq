@@ -386,6 +386,53 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
         self.partitions[owner].add(key, coeff)
     }
 
+    /// Load initial rows on their owning workers, preserving per-key sum order.
+    ///
+    /// Staging uses temporary storage proportional to the input size. Small
+    /// inputs keep the serial path to avoid a pool phase and staging buffers.
+    pub(crate) fn add_many(
+        &mut self,
+        inputs: impl Iterator<Item = (BasisString<W>, C)>,
+    ) -> Result<(), TermIndexCeilingReached> {
+        let size = self.partitions.len();
+        if size == 1 || inputs.size_hint().1.is_some_and(|count| count < 4096) {
+            for (key, coefficient) in inputs {
+                self.add(&key, coefficient)?;
+            }
+            return Ok(());
+        }
+        let mut groups: Vec<Vec<(BasisString<W>, C)>> = (0..size).map(|_| Vec::new()).collect();
+        for (key, coefficient) in inputs {
+            groups[partition_of(&key, size)].push((key, coefficient));
+        }
+        let load = |partition: &mut TermSum<C, P, W>, rows: &mut Vec<(BasisString<W>, C)>| {
+            for (key, coefficient) in rows.drain(..) {
+                partition.add(&key, coefficient)?;
+            }
+            Ok(())
+        };
+        if broadcast_applies(size) {
+            let partitions = WorkerSlots::new(&mut self.partitions);
+            let groups = WorkerSlots::new(&mut groups);
+            let results = rayon::broadcast(|worker| {
+                let index = worker.index();
+                // SAFETY: Broadcast invokes each worker index once. Both
+                // slices remain exclusively borrowed until all workers return.
+                // Each invocation accesses only its own partition and row list.
+                let (partition, rows) = unsafe { (partitions.take(index), groups.take(index)) };
+                load(partition, rows)
+            });
+            for result in results {
+                result?;
+            }
+            return Ok(());
+        }
+        self.partitions
+            .par_iter_mut()
+            .zip(groups.par_iter_mut())
+            .try_for_each(|(partition, rows)| load(partition, rows))
+    }
+
     /// Every live term with the deferred tableau applied, partition by partition.
     pub fn iter<A: Basis<W>>(&self) -> impl Iterator<Item = (BasisString<W>, f64, &C)> + '_ {
         self.partitions.iter().flat_map(move |p| {
@@ -717,6 +764,8 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
         let s = partitions.len();
         let body = |partition: &mut TermSum<C, P, W>, outbox: &mut Vec<Vec<Routed<C, W>>>| {
             let t = std::time::Instant::now();
+            let input_rows = partition.len();
+            let emitted_before = partition.exchange_counts().0;
             for bucket in outbox.iter_mut() {
                 bucket.clear();
             }
@@ -734,10 +783,14 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
                 );
                 partition.scan_into::<A>(ctx, param, cutoff, s, outbox)?;
             }
-            busy_nanos.fetch_add(
-                u64::try_from(t.elapsed().as_nanos()).unwrap_or(u64::MAX),
-                std::sync::atomic::Ordering::Relaxed,
-            );
+            let elapsed = u64::try_from(t.elapsed().as_nanos()).unwrap_or(u64::MAX);
+            busy_nanos.fetch_add(elapsed, std::sync::atomic::Ordering::Relaxed);
+            let emitted = partition.exchange_counts().0 - emitted_before;
+            if let Some(timings) = &mut partition.worker_timings {
+                timings.scan_ns.push(elapsed);
+                timings.input_rows.push(input_rows);
+                timings.output_branches.push(emitted);
+            }
             Ok(())
         };
 
@@ -800,10 +853,11 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
                 }
                 partition.drain_claims::<A>(ctx, s, outbox);
             }
-            busy_nanos.fetch_add(
-                u64::try_from(t.elapsed().as_nanos()).unwrap_or(u64::MAX),
-                std::sync::atomic::Ordering::Relaxed,
-            );
+            let elapsed = u64::try_from(t.elapsed().as_nanos()).unwrap_or(u64::MAX);
+            busy_nanos.fetch_add(elapsed, std::sync::atomic::Ordering::Relaxed);
+            if let Some(timings) = &mut partition.worker_timings {
+                timings.absorb_ns.push(elapsed);
+            }
             Ok(added)
         };
 
@@ -1084,6 +1138,15 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
 
     /// Everything the kernel already counted, gathered for the run's log.
     pub fn phase_stats(&self, inline_positions: usize) -> PhaseStats {
+        for (index, partition) in self.partitions.iter().enumerate() {
+            if let Some(timings) = &partition.worker_timings {
+                eprintln!(
+                    "{{\"propaq_worker_stats\":{{\"partition\":{index},\"terms\":{},\"scan_ns\":{:?},\"absorb_ns\":{:?},\"input_rows\":{:?},\"output_branches\":{:?}}}}}",
+                    partition.len(), timings.scan_ns, timings.absorb_ns,
+                    timings.input_rows, timings.output_branches,
+                );
+            }
+        }
         // `PROPAQ_ENGINE_DEBUG` is a documented diagnostic interface (see
         // docs/architecture/compiler.md). It writes one JSON line to stderr.
         if std::env::var_os("PROPAQ_ENGINE_DEBUG").is_some() {

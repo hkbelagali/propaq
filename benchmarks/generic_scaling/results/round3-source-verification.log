@@ -1,0 +1,12 @@
+Verified control
+patching file crates/core/src/algebra/compiled.rs
+Verified stream
+patching file crates/core/src/engine/distributed.rs
+Verified dispatch
+patching file crates/core/src/algebra/compiled.rs
+patching file crates/core/src/engine/distributed.rs
+Verified both
+patching file crates/core/src/algebra/compiled.rs
+Verified copy
+patching file crates/core/src/algebra/compiled.rs
+Verified stream-copy

@@ -1,0 +1,597 @@
+[
+  {
+    "job": "22843745",
+    "host": "amr-197",
+    "cases": [
+      {
+        "basis": "Dirac",
+        "gates": 129,
+        "variants": {
+          "0": {
+            "samples": [
+              2.6827881319999998,
+              2.699319188,
+              2.6956939909999997,
+              2.695335873,
+              2.696742899,
+              2.692653965
+            ],
+            "median_seconds": 2.695514932,
+            "range_seconds": [
+              2.6827881319999998,
+              2.699319188
+            ],
+            "compile_seconds": [
+              2.082951250951737,
+              2.0815850561484694
+            ],
+            "llvm_ir_bytes": [
+              770033,
+              770033
+            ],
+            "numeric_helpers": [],
+            "telemetry": {
+              "api_calls_per_resident_term_gate": 89.134033203125,
+              "allocations_per_resident_term_gate": 0.5004959404468536,
+              "requested_bytes_per_resident_term_gate": 265.7916331291199,
+              "callback_breakdown": {
+                "scalar_constant": 1262620672,
+                "scalar_parameter": 0,
+                "scalar_add": 0,
+                "scalar_mul": 0,
+                "scalar_div": 0,
+                "scalar_conj": 0,
+                "scalar_sin": 0,
+                "scalar_cos": 0,
+                "scalar_sqrt": 0,
+                "scalar_powi": 0,
+                "scalar_component": 8192,
+                "expansion_empty": 0,
+                "expansion_single": 650190848,
+                "expansion_add": 314597376,
+                "expansion_scale": 612429824,
+                "expansion_product": 83886080,
+                "expansion_adjoint": 33554432,
+                "emit_expansion": 33554432,
+                "scalar_real_part": 0,
+                "scalar_imag_part": 0,
+                "fail": 0,
+                "expansion_from_buffer": 0,
+                "product_kernel": 251686912,
+                "adjoint_kernel": 20480
+              }
+            },
+            "hardware": [
+              {
+                "category": "core",
+                "instructions_per_resident_term_gate": 31191.564725250006,
+                "ipc": 2.183736366800704,
+                "cache_misses_per_resident_term_gate": 0.0
+              },
+              {
+                "category": "cache",
+                "instructions_per_resident_term_gate": 31192.817878127098,
+                "ipc": 2.1833836754935336,
+                "cache_misses_per_resident_term_gate": 5.18708923459053
+              }
+            ]
+          },
+          "8": {
+            "samples": [
+              1.935417055,
+              1.919371753,
+              1.9163546889999998,
+              1.941685549,
+              1.910052359,
+              1.960235417
+            ],
+            "median_seconds": 1.9273944040000002,
+            "range_seconds": [
+              1.910052359,
+              1.960235417
+            ],
+            "compile_seconds": [
+              2.158564141020179,
+              2.181716755963862
+            ],
+            "llvm_ir_bytes": [
+              783612,
+              783612
+            ],
+            "numeric_helpers": [
+              "adjoint"
+            ],
+            "telemetry": {
+              "api_calls_per_resident_term_gate": 29.253173828125,
+              "allocations_per_resident_term_gate": 0.5004959404468536,
+              "requested_bytes_per_resident_term_gate": 265.7916331291199,
+              "callback_breakdown": {
+                "scalar_constant": 16777216,
+                "scalar_parameter": 0,
+                "scalar_add": 0,
+                "scalar_mul": 0,
+                "scalar_div": 0,
+                "scalar_conj": 0,
+                "scalar_sin": 0,
+                "scalar_cos": 0,
+                "scalar_sqrt": 0,
+                "scalar_powi": 0,
+                "scalar_component": 8192,
+                "expansion_empty": 0,
+                "expansion_single": 0,
+                "expansion_add": 230711296,
+                "expansion_scale": 16777216,
+                "expansion_product": 83886080,
+                "expansion_adjoint": 33554432,
+                "emit_expansion": 33554432,
+                "scalar_real_part": 0,
+                "scalar_imag_part": 0,
+                "fail": 0,
+                "expansion_from_buffer": 566304768,
+                "product_kernel": 251686912,
+                "adjoint_kernel": 20480
+              }
+            },
+            "hardware": [
+              {
+                "category": "core",
+                "instructions_per_resident_term_gate": 22708.682302087545,
+                "ipc": 2.23878791421081,
+                "cache_misses_per_resident_term_gate": 0.0
+              },
+              {
+                "category": "cache",
+                "instructions_per_resident_term_gate": 22708.830837756395,
+                "ipc": 2.2372934028231675,
+                "cache_misses_per_resident_term_gate": 5.1610988676548
+              }
+            ]
+          }
+        },
+        "speedup": 1.3985279434276077,
+        "maximum_error": 0
+      },
+      {
+        "basis": "Majorana",
+        "gates": 129,
+        "variants": {
+          "0": {
+            "samples": [
+              0.097752453,
+              0.100875538,
+              0.104442144,
+              0.098018358,
+              0.108728124,
+              0.10406406
+            ],
+            "median_seconds": 0.102469799,
+            "range_seconds": [
+              0.097752453,
+              0.108728124
+            ],
+            "compile_seconds": [
+              0.9548712749965489,
+              0.9533559591509402
+            ],
+            "llvm_ir_bytes": [
+              274676,
+              274676
+            ],
+            "numeric_helpers": [],
+            "telemetry": {
+              "api_calls_per_resident_term_gate": 0.0,
+              "allocations_per_resident_term_gate": 1.1473894119262695e-05,
+              "requested_bytes_per_resident_term_gate": 0.2573080062866211,
+              "callback_breakdown": {
+                "scalar_constant": 0,
+                "scalar_parameter": 0,
+                "scalar_add": 0,
+                "scalar_mul": 0,
+                "scalar_div": 0,
+                "scalar_conj": 0,
+                "scalar_sin": 0,
+                "scalar_cos": 0,
+                "scalar_sqrt": 0,
+                "scalar_powi": 0,
+                "scalar_component": 0,
+                "expansion_empty": 0,
+                "expansion_single": 0,
+                "expansion_add": 0,
+                "expansion_scale": 0,
+                "expansion_product": 0,
+                "expansion_adjoint": 0,
+                "emit_expansion": 0,
+                "scalar_real_part": 0,
+                "scalar_imag_part": 0,
+                "fail": 0,
+                "expansion_from_buffer": 0,
+                "product_kernel": 0,
+                "adjoint_kernel": 0
+              }
+            },
+            "hardware": [
+              {
+                "category": "core",
+                "instructions_per_resident_term_gate": 477.1634461581707,
+                "ipc": 0.9614542153836038,
+                "cache_misses_per_resident_term_gate": 0.0
+              },
+              {
+                "category": "cache",
+                "instructions_per_resident_term_gate": 476.77588307857513,
+                "ipc": 0.9622109511986965,
+                "cache_misses_per_resident_term_gate": 1.1992088854312897
+              }
+            ]
+          },
+          "8": {
+            "samples": [
+              0.11320822,
+              0.09652062,
+              0.111976967,
+              0.113619448,
+              0.116058789,
+              0.115754182
+            ],
+            "median_seconds": 0.11341383399999999,
+            "range_seconds": [
+              0.09652062,
+              0.116058789
+            ],
+            "compile_seconds": [
+              0.9547246731817722,
+              0.9645365830510855
+            ],
+            "llvm_ir_bytes": [
+              278477,
+              278477
+            ],
+            "numeric_helpers": [],
+            "telemetry": {
+              "api_calls_per_resident_term_gate": 0.0,
+              "allocations_per_resident_term_gate": 1.1473894119262695e-05,
+              "requested_bytes_per_resident_term_gate": 0.2573080062866211,
+              "callback_breakdown": {
+                "scalar_constant": 0,
+                "scalar_parameter": 0,
+                "scalar_add": 0,
+                "scalar_mul": 0,
+                "scalar_div": 0,
+                "scalar_conj": 0,
+                "scalar_sin": 0,
+                "scalar_cos": 0,
+                "scalar_sqrt": 0,
+                "scalar_powi": 0,
+                "scalar_component": 0,
+                "expansion_empty": 0,
+                "expansion_single": 0,
+                "expansion_add": 0,
+                "expansion_scale": 0,
+                "expansion_product": 0,
+                "expansion_adjoint": 0,
+                "emit_expansion": 0,
+                "scalar_real_part": 0,
+                "scalar_imag_part": 0,
+                "fail": 0,
+                "expansion_from_buffer": 0,
+                "product_kernel": 0,
+                "adjoint_kernel": 0
+              }
+            },
+            "hardware": [
+              {
+                "category": "core",
+                "instructions_per_resident_term_gate": 483.53168576955795,
+                "ipc": 0.9012202526960292,
+                "cache_misses_per_resident_term_gate": 0.0
+              },
+              {
+                "category": "cache",
+                "instructions_per_resident_term_gate": 482.2863802611828,
+                "ipc": 0.9129479573990728,
+                "cache_misses_per_resident_term_gate": 1.217894732952118
+              }
+            ]
+          }
+        },
+        "speedup": 0.903503526739075,
+        "maximum_error": 0
+      },
+      {
+        "basis": "Pauli",
+        "gates": 129,
+        "variants": {
+          "0": {
+            "samples": [
+              0.094515671,
+              0.095141627,
+              0.096217585,
+              0.094942402,
+              0.091820137,
+              0.096083131
+            ],
+            "median_seconds": 0.0950420145,
+            "range_seconds": [
+              0.091820137,
+              0.096217585
+            ],
+            "compile_seconds": [
+              8.492496298160404,
+              0.9159360178746283
+            ],
+            "llvm_ir_bytes": [
+              121945,
+              121945
+            ],
+            "numeric_helpers": [],
+            "telemetry": {
+              "api_calls_per_resident_term_gate": 0.0,
+              "allocations_per_resident_term_gate": 1.1473894119262695e-05,
+              "requested_bytes_per_resident_term_gate": 0.32588863372802734,
+              "callback_breakdown": {
+                "scalar_constant": 0,
+                "scalar_parameter": 0,
+                "scalar_add": 0,
+                "scalar_mul": 0,
+                "scalar_div": 0,
+                "scalar_conj": 0,
+                "scalar_sin": 0,
+                "scalar_cos": 0,
+                "scalar_sqrt": 0,
+                "scalar_powi": 0,
+                "scalar_component": 0,
+                "expansion_empty": 0,
+                "expansion_single": 0,
+                "expansion_add": 0,
+                "expansion_scale": 0,
+                "expansion_product": 0,
+                "expansion_adjoint": 0,
+                "emit_expansion": 0,
+                "scalar_real_part": 0,
+                "scalar_imag_part": 0,
+                "fail": 0,
+                "expansion_from_buffer": 0,
+                "product_kernel": 0,
+                "adjoint_kernel": 0
+              }
+            },
+            "hardware": [
+              {
+                "category": "core",
+                "instructions_per_resident_term_gate": 375.5439350605011,
+                "ipc": 0.8378991377708125,
+                "cache_misses_per_resident_term_gate": 0.0
+              },
+              {
+                "category": "cache",
+                "instructions_per_resident_term_gate": 375.3442992866039,
+                "ipc": 0.8343180375256143,
+                "cache_misses_per_resident_term_gate": 1.1058144867420197
+              }
+            ]
+          },
+          "8": {
+            "samples": [
+              0.097108143,
+              0.096668479,
+              0.097760088,
+              0.095509665,
+              0.093187086,
+              0.095654028
+            ],
+            "median_seconds": 0.0961612535,
+            "range_seconds": [
+              0.093187086,
+              0.097760088
+            ],
+            "compile_seconds": [
+              0.9027354442514479,
+              0.9119212990626693
+            ],
+            "llvm_ir_bytes": [
+              125769,
+              125769
+            ],
+            "numeric_helpers": [],
+            "telemetry": {
+              "api_calls_per_resident_term_gate": 0.0,
+              "allocations_per_resident_term_gate": 1.1473894119262695e-05,
+              "requested_bytes_per_resident_term_gate": 0.32588863372802734,
+              "callback_breakdown": {
+                "scalar_constant": 0,
+                "scalar_parameter": 0,
+                "scalar_add": 0,
+                "scalar_mul": 0,
+                "scalar_div": 0,
+                "scalar_conj": 0,
+                "scalar_sin": 0,
+                "scalar_cos": 0,
+                "scalar_sqrt": 0,
+                "scalar_powi": 0,
+                "scalar_component": 0,
+                "expansion_empty": 0,
+                "expansion_single": 0,
+                "expansion_add": 0,
+                "expansion_scale": 0,
+                "expansion_product": 0,
+                "expansion_adjoint": 0,
+                "emit_expansion": 0,
+                "scalar_real_part": 0,
+                "scalar_imag_part": 0,
+                "fail": 0,
+                "expansion_from_buffer": 0,
+                "product_kernel": 0,
+                "adjoint_kernel": 0
+              }
+            },
+            "hardware": [
+              {
+                "category": "core",
+                "instructions_per_resident_term_gate": 374.3980484008789,
+                "ipc": 0.8312529775677824,
+                "cache_misses_per_resident_term_gate": 0.0
+              },
+              {
+                "category": "cache",
+                "instructions_per_resident_term_gate": 375.6273829638958,
+                "ipc": 0.8297184864070941,
+                "cache_misses_per_resident_term_gate": 1.0944809913635254
+              }
+            ]
+          }
+        },
+        "speedup": 0.9883608110412162,
+        "maximum_error": 0
+      },
+      {
+        "basis": "Weyl",
+        "gates": 129,
+        "variants": {
+          "0": {
+            "samples": [
+              4.672793168,
+              4.577922457,
+              3.97960714,
+              4.598093214,
+              4.756783871,
+              4.3940177160000005
+            ],
+            "median_seconds": 4.5880078355,
+            "range_seconds": [
+              3.97960714,
+              4.756783871
+            ],
+            "compile_seconds": [
+              3.5795787079259753,
+              3.589847525116056
+            ],
+            "llvm_ir_bytes": [
+              637541,
+              637541
+            ],
+            "numeric_helpers": [],
+            "telemetry": {
+              "api_calls_per_resident_term_gate": 75.069580078125,
+              "allocations_per_resident_term_gate": 0.5629959404468536,
+              "requested_bytes_per_resident_term_gate": 740.4095869064331,
+              "callback_breakdown": {
+                "scalar_constant": 1115799552,
+                "scalar_parameter": 0,
+                "scalar_add": 0,
+                "scalar_mul": 0,
+                "scalar_div": 0,
+                "scalar_conj": 0,
+                "scalar_sin": 0,
+                "scalar_cos": 0,
+                "scalar_sqrt": 0,
+                "scalar_powi": 0,
+                "scalar_component": 8192,
+                "expansion_empty": 0,
+                "expansion_single": 574676992,
+                "expansion_add": 92274688,
+                "expansion_scale": 541122560,
+                "expansion_product": 138412032,
+                "expansion_adjoint": 23068672,
+                "emit_expansion": 33554432,
+                "scalar_real_part": 0,
+                "scalar_imag_part": 0,
+                "fail": 0,
+                "expansion_from_buffer": 0,
+                "product_kernel": 402681856,
+                "adjoint_kernel": 28672
+              }
+            },
+            "hardware": [
+              {
+                "category": "core",
+                "instructions_per_resident_term_gate": 59716.32812964916,
+                "ipc": 2.754862700488979,
+                "cache_misses_per_resident_term_gate": 0.0
+              },
+              {
+                "category": "cache",
+                "instructions_per_resident_term_gate": 59707.75984227657,
+                "ipc": 2.754982049373871,
+                "cache_misses_per_resident_term_gate": 6.326697379350662
+              }
+            ]
+          },
+          "8": {
+            "samples": [
+              3.531593517,
+              3.620784194,
+              3.496106209,
+              3.508201654,
+              3.505015541,
+              3.53843737
+            ],
+            "median_seconds": 3.5198975855,
+            "range_seconds": [
+              3.496106209,
+              3.620784194
+            ],
+            "compile_seconds": [
+              3.731391231995076,
+              3.7381447120569646
+            ],
+            "llvm_ir_bytes": [
+              659252,
+              659252
+            ],
+            "numeric_helpers": [
+              "adjoint",
+              "product"
+            ],
+            "telemetry": {
+              "api_calls_per_resident_term_gate": 31.189453125,
+              "allocations_per_resident_term_gate": 0.5629959404468536,
+              "requested_bytes_per_resident_term_gate": 740.4095869064331,
+              "callback_breakdown": {
+                "scalar_constant": 92274688,
+                "scalar_parameter": 0,
+                "scalar_add": 0,
+                "scalar_mul": 0,
+                "scalar_div": 0,
+                "scalar_conj": 0,
+                "scalar_sin": 0,
+                "scalar_cos": 0,
+                "scalar_sqrt": 0,
+                "scalar_powi": 0,
+                "scalar_component": 8192,
+                "expansion_empty": 0,
+                "expansion_single": 0,
+                "expansion_add": 92274688,
+                "expansion_scale": 92274688,
+                "expansion_product": 138412032,
+                "expansion_adjoint": 23068672,
+                "emit_expansion": 33554432,
+                "scalar_real_part": 0,
+                "scalar_imag_part": 0,
+                "fail": 0,
+                "expansion_from_buffer": 574676992,
+                "product_kernel": 402681856,
+                "adjoint_kernel": 28672
+              }
+            },
+            "hardware": [
+              {
+                "category": "core",
+                "instructions_per_resident_term_gate": 54189.27514445782,
+                "ipc": 2.819459713745646,
+                "cache_misses_per_resident_term_gate": 0.0
+              },
+              {
+                "category": "cache",
+                "instructions_per_resident_term_gate": 54177.98812028766,
+                "ipc": 2.817494146751202,
+                "cache_misses_per_resident_term_gate": 6.228087306022644
+              }
+            ]
+          }
+        },
+        "speedup": 1.3034492407960998,
+        "maximum_error": 0
+      }
+    ]
+  }
+]

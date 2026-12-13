@@ -1,0 +1,24 @@
+{
+  "final_source_sha256": {
+    "crates/core/src/algebra/compiled.rs": "60d003d451b1894837983cb0d9ea696708a3dae1820699071070b841235cb618",
+    "crates/core/src/engine/distributed.rs": "388ff3b7c4f89cde23e583630475bb82469136e6151b4d5a3f601db5a7d62f60",
+    "benchmarks/generic_scaling/native/src/lib.rs": "e1447e862ce2fc6c3556bb7f3fb219054915ad753238781ef1f81464a46b4263",
+    "benchmarks/generic_scaling/native/src/probe.rs": "584230edcb0f482b839956b7ac3cfd44c01772e11bbdbf1ed0d8b80980fed70c",
+    "benchmarks/generic_scaling/native/src/telemetry.rs": "eebf03063b6ab4ddab7cf2e4857b91616a01cce0699b40c6f4a474f6fb662acf"
+  },
+  "production_prefix_matches_frozen_candidate": true,
+  "compiled_runtime_abi_changed": false,
+  "default_core_tests": 174,
+  "profiling_core_tests": 175,
+  "python_passed": 1442,
+  "python_skipped": 32,
+  "binary_sha256": {
+    "round3-control.so": "2fa352c84805ad4452a2392c9f0822757e8654cffc2f90d9acef3f1feacb51e3",
+    "round3-stream.so": "3db6b59da4c9aa6b6e5f6bcddde0e045622736904bcb61fd8ffbd4e99e7f7876",
+    "round3-stream-copy.so": "179281f700e8b793e872262e4dc1ac8929b02cb71c74506913e7de31fc6126ed",
+    "cpu-telemetry.so": "d82ed1d3651c4d318c8bb1a3326b0855deeeecdf1a92a3cf379366b873a87ca7",
+    "round3-stream-telemetry.so": "c1c7d53e1c3819cb3f5d3f909f5a1da9297c1f7bc75312fc54f539cde05e6006",
+    "round3-stream-copy-telemetry.so": "735fe7719ae0cb4342d19fed6999fa774e316391880e9c1c261cbda427930763",
+    "round3-python-final.so": "6a104e24e4c2fac953063b641b482ff620856b98d180080ca7319db732a18d17"
+  }
+}

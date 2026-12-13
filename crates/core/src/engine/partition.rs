@@ -31,10 +31,11 @@ use std::sync::Arc;
 use num_complex::Complex64;
 
 use crate::algebra::basis::{Basis, RotationKernel};
+
 use crate::algebra::coeff::CoeffRepr;
 use crate::algebra::compiled::{
-    ActionCall, CompiledBasis, FixedActionFn, RotationSignFn, RuntimeArena, RuntimeScalar,
-    RuntimeTermWithRow, ACTION_ROTATION,
+    ActionCall, ArenaEmission, CompiledBasis, FixedActionFn, RotationSignFn, RuntimeArena,
+    RuntimeScalar, ACTION_ROTATION,
 };
 use crate::algebra::strings::BasisString;
 use crate::error::{Error, Result as EngineResult};
@@ -44,6 +45,15 @@ use crate::policy::term_kernel::{
 use crate::policy::truncation::ResolvedConfig;
 use crate::storage::inverted_index::{for_each_set_bit, InvertedIndex};
 use crate::storage::operator_index::{OperatorIndex, Pos, TermIndexCeilingReached};
+
+/// Optional phase samples owned by one partition. Durations are nanoseconds.
+#[derive(Default)]
+pub(crate) struct WorkerTimings {
+    pub(crate) scan_ns: Vec<u64>,
+    pub(crate) absorb_ns: Vec<u64>,
+    pub(crate) input_rows: Vec<usize>,
+    pub(crate) output_branches: Vec<u64>,
+}
 
 /// Tolerance for treating `\(\sin(\theta)\)` as zero when classifying a rotation.
 const PHASE_ONLY_EPS: f64 = 1e-9;
@@ -665,7 +675,8 @@ pub struct TermSum<C: CoeffRepr, P: Pos, const W: usize> {
     batch_scratch: BatchScratch,
     runtime_basis: Option<Arc<CompiledBasis>>,
     runtime_arena: RuntimeArena,
-    runtime_output: Vec<RuntimeTermWithRow>,
+    runtime_output: Vec<ArenaEmission>,
+    pub(crate) worker_timings: Option<WorkerTimings>,
     /// Shared failure status for compiled queries.
     pub runtime_query_failed: Arc<std::sync::atomic::AtomicBool>,
     /// Set while the current gate uses a compiled binary XOR rotation.
@@ -707,6 +718,8 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             runtime_basis: None,
             runtime_arena: RuntimeArena::empty(W, 0),
             runtime_output: Vec::new(),
+            worker_timings: std::env::var_os("PROPAQ_WORKER_STATS")
+                .map(|_| WorkerTimings::default()),
             runtime_query_failed: Arc::default(),
             binary_gate: None,
             binary_rows: Vec::new(),
@@ -743,6 +756,8 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             runtime_basis: None,
             runtime_arena: RuntimeArena::empty(W, 0),
             runtime_output: Vec::new(),
+            worker_timings: std::env::var_os("PROPAQ_WORKER_STATS")
+                .map(|_| WorkerTimings::default()),
             runtime_query_failed: Arc::default(),
             binary_gate: None,
             binary_rows: Vec::new(),
@@ -1692,7 +1707,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             return;
         }
         self.runtime_arena
-            .drain_emitted_into(&mut self.runtime_output);
+            .drain_inline_emitted_into(&mut self.runtime_output);
         let branches = &self.runtime_output;
         let canonical_keys = if basis.canonical.is_some() && !branches.is_empty() {
             let mut keys = Vec::with_capacity(branches.len().saturating_mul(W));

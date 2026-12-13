@@ -1,0 +1,287 @@
+   Compiling autocfg v1.5.0
+   Compiling libc v0.2.186
+   Compiling zerocopy v0.8.50
+   Compiling cfg-if v1.0.4
+   Compiling proc-macro2 v1.0.106
+   Compiling num-traits v0.2.19
+   Compiling target-lexicon v0.13.5
+   Compiling getrandom v0.2.17
+   Compiling quote v1.0.45
+   Compiling unicode-ident v1.0.24
+   Compiling rand_core v0.6.4
+   Compiling siphasher v1.0.3
+   Compiling pyo3-build-config v0.27.2
+   Compiling phf_shared v0.11.3
+   Compiling syn v2.0.117
+   Compiling heck v0.5.0
+   Compiling anyhow v1.0.104
+   Compiling ppv-lite86 v0.2.21
+   Compiling unicode-width v0.2.2
+   Compiling rand_chacha v0.3.1
+   Compiling getopts v0.2.24
+   Compiling crunchy v0.2.4
+   Compiling rand v0.8.7
+   Compiling crossbeam-utils v0.8.21
+   Compiling log v0.4.33
+   Compiling either v1.16.0
+   Compiling tiny-keccak v2.0.2
+   Compiling phf_generator v0.11.3
+   Compiling phf_codegen v0.11.3
+   Compiling unicode_names2_generator v1.3.0
+   Compiling num-complex v0.4.6
+   Compiling serde_core v1.0.228
+   Compiling crossbeam-epoch v0.9.18
+   Compiling unicode_names2 v1.3.0
+   Compiling num-integer v0.1.46
+   Compiling rayon-core v1.13.0
+   Compiling is-macro v0.3.7
+   Compiling once_cell v1.21.4
+   Compiling crc32fast v1.5.0
+   Compiling rustpython-parser v0.4.0
+   Compiling crossbeam-deque v0.8.6
+   Compiling pyo3-macros-backend v0.27.2
+   Compiling pyo3-ffi v0.27.2
+   Compiling matrixmultiply v0.3.11
+   Compiling simd-adler32 v0.3.9
+   Compiling rustc-hash v2.1.2
+   Compiling memchr v2.8.1
+   Compiling unic-char-range v0.9.0
+   Compiling unic-common v0.9.0
+   Compiling adler2 v2.0.1
+   Compiling miniz_oxide v0.8.9
+   Compiling rustpython-parser-vendored v0.4.0
+   Compiling unic-ucd-version v0.9.0
+   Compiling unic-char-property v0.9.0
+   Compiling memoffset v0.9.1
+   Compiling rawpointer v0.2.1
+   Compiling rayon v1.12.0
+   Compiling num-bigint v0.4.8
+   Compiling flate2 v1.1.9
+   Compiling rustpython-parser-core v0.4.0
+   Compiling pyo3 v0.27.2
+   Compiling phf v0.11.3
+   Compiling static_assertions v1.1.0
+   Compiling smallvec v1.15.1
+   Compiling zmij v1.0.21
+   Compiling rustpython-ast v0.4.0
+   Compiling itertools v0.11.0
+   Compiling propaq-core v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/core)
+   Compiling pyo3-macros v0.27.2
+   Compiling ndarray v0.16.1
+   Compiling unic-emoji-char v0.9.0
+   Compiling unic-ucd-ident v0.9.0
+   Compiling numpy v0.27.1
+   Compiling rustc-hash v1.1.0
+   Compiling winnow v1.0.4
+   Compiling serde v1.0.228
+   Compiling indoc v2.0.7
+   Compiling unindent v0.2.4
+   Compiling lalrpop-util v0.20.2
+   Compiling hashbrown v0.17.1
+   Compiling equivalent v1.0.2
+   Compiling inventory v0.3.24
+   Compiling serde_json v1.0.150
+   Compiling indexmap v2.14.0
+   Compiling toml_parser v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.1
+   Compiling toml_datetime v1.1.1+spec-1.1.0
+   Compiling serde_derive v1.0.228
+   Compiling num-conv v0.2.2
+   Compiling iana-time-zone v0.1.65
+   Compiling deranged v0.5.8
+   Compiling powerfmt v0.2.0
+   Compiling time-core v0.1.9
+   Compiling itoa v1.0.18
+   Compiling toml_writer v1.1.2+spec-1.1.0
+   Compiling toml v1.1.4+spec-1.1.0
+   Compiling time v0.3.55
+   Compiling chrono v0.4.45
+   Compiling pyo3-stub-gen-derive v0.23.0
+   Compiling itertools v0.14.0
+   Compiling ordered-float v5.3.0
+   Compiling maplit v1.0.2
+   Compiling propaq-hybrid v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/hybrid)
+   Compiling pyo3-stub-gen v0.23.0
+   Compiling propaq-bases v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/bases)
+   Compiling propaq-surrogate v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/surrogate)
+   Compiling propaq-python v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/python)
+   Compiling propaq v0.1.8 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/ext)
+error: linking with `cc` failed: exit status: 1
+  |
+  = note:  "cc" "-m64" "<1 object files omitted>" "-Wl,--as-needed" "-Wl,-Bstatic" "<sysroot>/lib/rustlib/x86_64-unknown-linux-gnu/lib/libcompiler_builtins-*.rlib" "-Wl,-Bdynamic" "-lgcc_s" "-lutil" "-lrt" "-lpthread" "-lm" "-ldl" "-lc" "-L" "/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/rustcLyqbyo/raw-dylibs" "-B<sysroot>/lib/rustlib/x86_64-unknown-linux-gnu/bin/gcc-ld" "-fuse-ld=lld" "-Wl,--eh-frame-hdr" "-Wl,-z,noexecstack" "-L" "<sysroot>/lib/rustlib/x86_64-unknown-linux-gnu/lib" "-o" "/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen" "-Wl,--gc-sections" "-pie" "-Wl,-z,relro,-z,now" "-Wl,-O1" "-nodefaultlibs"
+  = note: some arguments are omitted. use `--verbose` to show all linker arguments
+  = note: rust-lld: error: undefined symbol: PyModule_GetDict
+          >>> referenced by module.rs:409 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/types/module.rs:409)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(stub_gen::main)
+          
+          rust-lld: error: undefined symbol: PyDict_Keys
+          >>> referenced by dict.rs:316 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/types/dict.rs:316)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(stub_gen::main)
+          
+          rust-lld: error: undefined symbol: PySequence_Check
+          >>> referenced by vec.rs:91 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/conversions/std/vec.rs:91)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(stub_gen::main)
+          >>> referenced by vec.rs:91 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/conversions/std/vec.rs:91)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(pyo3::impl_::extract_argument::extract_argument::<alloc::vec::Vec<u64>, true>)
+          >>> referenced by vec.rs:91 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/conversions/std/vec.rs:91)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<alloc::vec::Vec<f64> as pyo3::conversion::FromPyObject>::extract)
+          >>> referenced 9 more times
+          
+          rust-lld: error: undefined symbol: PyObject_Size
+          >>> referenced by any.rs:1557 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/types/any.rs:1557)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(stub_gen::main)
+          >>> referenced by any.rs:1557 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/types/any.rs:1557)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(pyo3::impl_::extract_argument::extract_argument::<alloc::vec::Vec<u64>, true>)
+          >>> referenced by any.rs:1557 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/types/any.rs:1557)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<alloc::vec::Vec<f64> as pyo3::conversion::FromPyObject>::extract)
+          >>> referenced 9 more times
+          
+          rust-lld: error: undefined symbol: _Py_Dealloc
+          >>> referenced by refcount.rs:305 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-ffi-0.27.2/src/refcount.rs:305)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(stub_gen::main)
+          >>> referenced by refcount.rs:305 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-ffi-0.27.2/src/refcount.rs:305)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(stub_gen::main)
+          >>> referenced by refcount.rs:305 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-ffi-0.27.2/src/refcount.rs:305)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(stub_gen::main)
+          >>> referenced 1066 more times
+          
+          rust-lld: error: undefined symbol: PyGILState_Release
+          >>> referenced by state.rs:171 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/internal/state.rs:171)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(stub_gen::main)
+          >>> referenced by state.rs:171 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/internal/state.rs:171)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(stub_gen::main)
+          >>> referenced by state.rs:171 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/internal/state.rs:171)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(pyo3_stub_gen::util::fmt_py_obj::<bool>)
+          >>> referenced 27 more times
+          
+          rust-lld: error: undefined symbol: PyObject_GetIter
+          >>> referenced by iterator.rs:54 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/types/iterator.rs:54)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(stub_gen::main)
+          >>> referenced by iterator.rs:54 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/types/iterator.rs:54)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(pyo3::impl_::extract_argument::extract_argument::<alloc::vec::Vec<u64>, true>)
+          >>> referenced by iterator.rs:54 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/types/iterator.rs:54)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<alloc::vec::Vec<f64> as pyo3::conversion::FromPyObject>::extract)
+          >>> referenced 8 more times
+          
+          rust-lld: error: undefined symbol: PyIter_Next
+          >>> referenced by iterator.rs:122 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/types/iterator.rs:122)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(stub_gen::main)
+          >>> referenced by non_null.rs:0 (/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/ptr/non_null.rs:0)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(pyo3::impl_::extract_argument::extract_argument::<alloc::vec::Vec<u64>, true>)
+          >>> referenced by iterator.rs:122 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/types/iterator.rs:122)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<alloc::vec::Vec<f64> as pyo3::conversion::FromPyObject>::extract)
+          >>> referenced 8 more times
+          
+          rust-lld: error: undefined symbol: PyUnicode_FromStringAndSize
+          >>> referenced by string.rs:165 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/types/string.rs:165)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<_rust_core::_rust_core::MakeDef>::make_def::__pyo3_pymodule)
+          >>> referenced by string.rs:165 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/types/string.rs:165)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<_rust_core::_rust_core::MakeDef>::make_def::__pyo3_pymodule)
+          >>> referenced by string.rs:165 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/types/string.rs:165)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<_rust_core::_rust_core::MakeDef>::make_def::__pyo3_pymodule)
+          >>> referenced 134 more times
+          
+          rust-lld: error: undefined symbol: PyObject_GC_UnTrack
+          >>> referenced by pyclass.rs:1154 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/impl_/pyclass.rs:1154)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(pyo3::impl_::pyclass::tp_dealloc_with_gc::<propaq_python::noise::KeyedNoiseModel>)
+          >>> referenced by pyclass.rs:1154 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/impl_/pyclass.rs:1154)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(pyo3::impl_::pyclass::tp_dealloc_with_gc::<propaq_python::builtin::pauli::termsum::PauliTermStreamer>)
+          >>> referenced by pyclass.rs:1154 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/impl_/pyclass.rs:1154)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(pyo3::impl_::pyclass::tp_dealloc_with_gc::<propaq_python::builtin::pauli::termsum::PauliTermSum>)
+          >>> referenced 19 more times
+          
+          rust-lld: error: undefined symbol: PyErr_WriteUnraisable
+          >>> referenced by mod.rs:473 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/err/mod.rs:473)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(pyo3::impl_::pyclass::tp_dealloc::<propaq_python::builtin::pauli::termsum::PauliTermStreamer>)
+          >>> referenced by mod.rs:473 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/err/mod.rs:473)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(pyo3::impl_::pyclass::tp_dealloc_with_gc::<propaq_python::builtin::pauli::termsum::PauliTermStreamer>)
+          >>> referenced by mod.rs:473 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/err/mod.rs:473)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(pyo3::impl_::pyclass::tp_dealloc::<propaq_python::runtime::RuntimeTermStreamer>)
+          >>> referenced 15 more times
+          
+          rust-lld: error: undefined symbol: _Py_TrueStruct
+          >>> referenced by refcount.rs:217 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-ffi-0.27.2/src/refcount.rs:217)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<_rust_core::rust_available::MakeDef>::_PYO3_DEF::trampoline)
+          >>> referenced by lib.rs:30 (crates/ext/src/lib.rs:30)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<_rust_core::rust_available::MakeDef>::_PYO3_DEF::trampoline)
+          >>> referenced by boolobject.rs:0 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/types/boolobject.rs:0)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(pyo3::impl_::pyclass::pyo3_get_value_into_pyobject_ref::<propaq_python::truncators::Simplify, bool, <propaq_python::truncators::Simplify as pyo3::impl_::pyclass::PyClassImpl>::items_iter::INTRINSIC_ITEMS::Offset>)
+          >>> referenced 17 more times
+          
+          rust-lld: error: undefined symbol: PyEval_SaveThread
+          >>> referenced by state.rs:246 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/internal/state.rs:246)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(pyo3::sync::once_lock::try_init_once_cell_py_attached::<<pyo3::sync::once_lock::PyOnceLock<pyo3::instance::Py<pyo3::types::typeobject::PyType>>>::import::{closure#0}, pyo3::instance::Py<pyo3::types::typeobject::PyType>, pyo3::err::PyErr>)
+          >>> referenced by state.rs:246 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/internal/state.rs:246)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(pyo3::sync::once_lock::try_init_once_cell_py_attached::<<numpy::npyffi::array::PyArrayAPI>::get::{closure#0}, *const *const core::ffi::c_void, pyo3::err::PyErr>)
+          >>> referenced by state.rs:246 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/internal/state.rs:246)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(pyo3::sync::once_lock::try_init_once_cell_py_attached::<numpy::npyffi::array::mod_name::{closure#0}, alloc::string::String, pyo3::err::PyErr>)
+          >>> referenced 31 more times
+          
+          rust-lld: error: undefined symbol: PyEval_RestoreThread
+          >>> referenced by state.rs:256 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/internal/state.rs:256)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(pyo3::sync::once_lock::try_init_once_cell_py_attached::<<pyo3::sync::once_lock::PyOnceLock<pyo3::instance::Py<pyo3::types::typeobject::PyType>>>::import::{closure#0}, pyo3::instance::Py<pyo3::types::typeobject::PyType>, pyo3::err::PyErr>)
+          >>> referenced by state.rs:256 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/internal/state.rs:256)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<once_cell::imp::OnceCell<pyo3::instance::Py<pyo3::types::typeobject::PyType>>>::initialize::<pyo3::sync::once_lock::try_init_once_cell_py_attached<<pyo3::sync::once_lock::PyOnceLock<pyo3::instance::Py<pyo3::types::typeobject::PyType>>>::import::{closure#0}, pyo3::instance::Py<pyo3::types::typeobject::PyType>, pyo3::err::PyErr>::{closure#0}, pyo3::err::PyErr>)
+          >>> referenced by state.rs:256 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/internal/state.rs:256)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<once_cell::imp::OnceCell<pyo3::instance::Py<pyo3::types::typeobject::PyType>>>::initialize::<pyo3::sync::once_lock::try_init_once_cell_py_attached<<pyo3::sync::once_lock::PyOnceLock<pyo3::instance::Py<pyo3::types::typeobject::PyType>>>::import::{closure#0}, pyo3::instance::Py<pyo3::types::typeobject::PyType>, pyo3::err::PyErr>::{closure#0}, pyo3::err::PyErr>::{closure#0})
+          >>> referenced 60 more times
+          
+          rust-lld: error: undefined symbol: PyExc_TypeError
+          >>> referenced by exceptions.rs:242 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/exceptions.rs:242)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<<pyo3::err::PyErr>::new<pyo3::exceptions::PyTypeError, &str>::{closure#0} as core::ops::function::FnOnce<(pyo3::marker::Python,)>>::call_once::{shim:vtable#0})
+          >>> referenced by exceptions.rs:242 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/exceptions.rs:242)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<<pyo3::err::PyErr>::new<pyo3::exceptions::PyTypeError, alloc::string::String>::{closure#0} as core::ops::function::FnOnce<(pyo3::marker::Python,)>>::call_once::{shim:vtable#0})
+          >>> referenced by exceptions.rs:242 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/exceptions.rs:242)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<<pyo3::err::PyErr>::new<pyo3::exceptions::PyTypeError, &str>::{closure#0} as core::ops::function::FnOnce<(pyo3::marker::Python,)>>::call_once::{shim:vtable#0})
+          >>> referenced 5 more times
+          
+          rust-lld: error: undefined symbol: PyImport_Import
+          >>> referenced by module.rs:90 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/types/module.rs:90)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<once_cell::imp::OnceCell<pyo3::instance::Py<pyo3::types::typeobject::PyType>>>::initialize::<pyo3::sync::once_lock::try_init_once_cell_py_attached<<pyo3::sync::once_lock::PyOnceLock<pyo3::instance::Py<pyo3::types::typeobject::PyType>>>::import::{closure#0}, pyo3::instance::Py<pyo3::types::typeobject::PyType>, pyo3::err::PyErr>::{closure#0}, pyo3::err::PyErr>::{closure#0})
+          >>> referenced by module.rs:90 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/types/module.rs:90)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<pyo3::types::module::PyModule>::import::<&str>)
+          >>> referenced by module.rs:90 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/types/module.rs:90)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<pyo3::types::module::PyModule>::import::<&str>)
+          >>> referenced 1 more times
+          
+          rust-lld: error: undefined symbol: PyObject_GetAttr
+          >>> referenced by any.rs:998 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/types/any.rs:998)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<once_cell::imp::OnceCell<pyo3::instance::Py<pyo3::types::typeobject::PyType>>>::initialize::<pyo3::sync::once_lock::try_init_once_cell_py_attached<<pyo3::sync::once_lock::PyOnceLock<pyo3::instance::Py<pyo3::types::typeobject::PyType>>>::import::{closure#0}, pyo3::instance::Py<pyo3::types::typeobject::PyType>, pyo3::err::PyErr>::{closure#0}, pyo3::err::PyErr>::{closure#0})
+          >>> referenced by any.rs:998 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/types/any.rs:998)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<once_cell::imp::OnceCell<*const *const core::ffi::c_void>>::initialize::<pyo3::sync::once_lock::try_init_once_cell_py_attached<<numpy::npyffi::array::PyArrayAPI>::get::{closure#0}, *const *const core::ffi::c_void, pyo3::err::PyErr>::{closure#0}, pyo3::err::PyErr>::{closure#0})
+          >>> referenced by any.rs:998 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/types/any.rs:998)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<once_cell::imp::OnceCell<&str>>::initialize::<pyo3::sync::once_lock::try_init_once_cell_py_attached<numpy::npyffi::array::numpy_core_name::{closure#0}, &str, pyo3::err::PyErr>::{closure#0}, pyo3::err::PyErr>::{closure#0})
+          >>> referenced 39 more times
+          
+          rust-lld: error: undefined symbol: PyType_Type
+          >>> referenced by refcount.rs:217 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-ffi-0.27.2/src/refcount.rs:217)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<once_cell::imp::OnceCell<pyo3::instance::Py<pyo3::types::typeobject::PyType>>>::initialize::<pyo3::sync::once_lock::try_init_once_cell_py_attached<<pyo3::sync::once_lock::PyOnceLock<pyo3::instance::Py<pyo3::types::typeobject::PyType>>>::import::{closure#0}, pyo3::instance::Py<pyo3::types::typeobject::PyType>, pyo3::err::PyErr>::{closure#0}, pyo3::err::PyErr>::{closure#0})
+          >>> referenced by result.rs:2190 (/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/result.rs:2190)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<once_cell::imp::OnceCell<pyo3::instance::Py<pyo3::types::typeobject::PyType>>>::initialize::<pyo3::sync::once_lock::try_init_once_cell_py_attached<<pyo3::sync::once_lock::PyOnceLock<pyo3::instance::Py<pyo3::types::typeobject::PyType>>>::import::{closure#0}, pyo3::instance::Py<pyo3::types::typeobject::PyType>, pyo3::err::PyErr>::{closure#0}, pyo3::err::PyErr>::{closure#0})
+          >>> referenced by refcount.rs:217 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-ffi-0.27.2/src/refcount.rs:217)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<once_cell::imp::OnceCell<pyo3::instance::Py<pyo3::types::typeobject::PyType>>>::initialize::<pyo3::sync::once_lock::try_init_once_cell_py_attached<<pyo3::sync::once_lock::PyOnceLock<pyo3::instance::Py<pyo3::types::typeobject::PyType>>>::import::{closure#0}, pyo3::instance::Py<pyo3::types::typeobject::PyType>, pyo3::err::PyErr>::{closure#0}, pyo3::err::PyErr>::{closure#0})
+          >>> referenced 7 more times
+          
+          rust-lld: error: undefined symbol: PyCapsule_Type
+          >>> referenced by pycapsule.rs:15 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-ffi-0.27.2/src/pycapsule.rs:15)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<once_cell::imp::OnceCell<*const *const core::ffi::c_void>>::initialize::<pyo3::sync::once_lock::try_init_once_cell_py_attached<<numpy::npyffi::array::PyArrayAPI>::get::{closure#0}, *const *const core::ffi::c_void, pyo3::err::PyErr>::{closure#0}, pyo3::err::PyErr>::{closure#0})
+          >>> referenced by refcount.rs:217 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-ffi-0.27.2/src/refcount.rs:217)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<once_cell::imp::OnceCell<*const *const core::ffi::c_void>>::initialize::<pyo3::sync::once_lock::try_init_once_cell_py_attached<<numpy::npyffi::array::PyArrayAPI>::get::{closure#0}, *const *const core::ffi::c_void, pyo3::err::PyErr>::{closure#0}, pyo3::err::PyErr>::{closure#0})
+          >>> referenced by result.rs:2190 (/rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/core/src/result.rs:2190)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<once_cell::imp::OnceCell<*const *const core::ffi::c_void>>::initialize::<pyo3::sync::once_lock::try_init_once_cell_py_attached<<numpy::npyffi::array::PyArrayAPI>::get::{closure#0}, *const *const core::ffi::c_void, pyo3::err::PyErr>::{closure#0}, pyo3::err::PyErr>::{closure#0})
+          >>> referenced 3 more times
+          
+          rust-lld: error: undefined symbol: PyCapsule_GetPointer
+          >>> referenced by capsule.rs:325 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/types/capsule.rs:325)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(<once_cell::imp::OnceCell<*const *const core::ffi::c_void>>::initialize::<pyo3::sync::once_lock::try_init_once_cell_py_attached<<numpy::npyffi::array::PyArrayAPI>::get::{closure#0}, *const *const core::ffi::c_void, pyo3::err::PyErr>::{closure#0}, pyo3::err::PyErr>::{closure#0})
+          >>> referenced by capsule.rs:325 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/types/capsule.rs:325)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(numpy::borrow::shared::insert_shared)
+          >>> referenced by capsule.rs:325 (/mnt/gs21/scratch/belagal1/nvt_bench/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pyo3-0.27.2/src/types/capsule.rs:325)
+          >>>               /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/production-target/release/build/propaq/14c021d3f778c2c2/out/stub_gen.stub_gen.b1925d4c2f3380df-cgu.0.rcgu.o:(numpy::borrow::shared::insert_shared)
+          >>> referenced 1 more times
+          
+          rust-lld: error: too many errors emitted, stopping now (use --error-limit=0 to see all errors)
+          collect2: error: ld returned 1 exit status
+          
+
+error: could not compile `propaq` (bin "stub_gen") due to 1 previous error

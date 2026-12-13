@@ -1,0 +1,154 @@
+--- a/crates/core/src/algebra/compiled.rs
++++ b/crates/core/src/algebra/compiled.rs
+@@ -394,10 +394,14 @@
+ 
+     /// Reset per-call handles and emissions, then install a new angle.
+     pub fn reset(&mut self, word_count: usize, row_count: usize, angle: RuntimeScalar) {
++        self.reset_query(word_count, row_count);
++        self.scalars.push(angle);
++    }
++
++    fn reset_query(&mut self, word_count: usize, row_count: usize) {
+         self.word_count = word_count;
+         self.row_count = row_count;
+         self.scalars.clear();
+-        self.scalars.push(angle);
+         self.expansions.clear();
+         self.emitted.clear();
+         self.failed = false;
+@@ -1725,12 +1729,27 @@
+     ///
+     /// Returns an error for an absent query, invalid key layout or kernel failure.
+     pub fn canonical_batch(&self, keys: &[u64], rows: usize) -> Result<Vec<u64>, &'static str> {
++        let mut output = Vec::new();
++        let mut arena = RuntimeArena::empty(self.word_count, rows);
++        self.canonical_batch_into(keys, rows, &mut arena, &mut output)?;
++        Ok(output)
++    }
++
++    /// Reuse caller-owned storage for a complete canonical-key query.
++    pub(crate) fn canonical_batch_into(
++        &self,
++        keys: &[u64],
++        rows: usize,
++        arena: &mut RuntimeArena,
++        output: &mut Vec<u64>,
++    ) -> Result<(), &'static str> {
+         let function = self
+             .canonical
+             .ok_or("compiled basis has no canonical-key query")?;
+         self.validate_query_keys(keys, rows)?;
+-        let mut output = vec![0u64; rows * self.word_count];
+-        let mut arena = RuntimeArena::empty(self.word_count, rows);
++        output.clear();
++        output.resize(rows * self.word_count, 0);
++        arena.reset_query(self.word_count, rows);
+         // SAFETY: `function` is a live function with the canonical query ABI,
+         // by the contract of `CompiledBasis::try_new`. `validate_query_keys` gave
+         // `keys.len() == rows * word_count`. `output` holds
+@@ -1742,14 +1761,14 @@
+                 rows,
+                 self.n_units,
+                 runtime_api(),
+-                (&mut arena as *mut RuntimeArena).cast(),
++                (arena as *mut RuntimeArena).cast(),
+                 output.as_mut_ptr(),
+             )
+         };
+         if status != 0 || arena.failed() {
+             Err("compiled canonical-key query failed")
+         } else {
+-            Ok(output)
++            Ok(())
+         }
+     }
+ 
+--- a/crates/core/src/engine/partition.rs
++++ b/crates/core/src/engine/partition.rs
+@@ -32,14 +32,6 @@
+ 
+ use crate::algebra::basis::{Basis, RotationKernel};
+ 
+-/// Optional phase samples owned by one partition. Durations are nanoseconds.
+-#[derive(Default)]
+-pub(crate) struct WorkerTimings {
+-    pub(crate) scan_ns: Vec<u64>,
+-    pub(crate) absorb_ns: Vec<u64>,
+-    pub(crate) input_rows: Vec<usize>,
+-    pub(crate) output_branches: Vec<u64>,
+-}
+ use crate::algebra::coeff::CoeffRepr;
+ use crate::algebra::compiled::{
+     ActionCall, ArenaEmission, CompiledBasis, FixedActionFn, RotationSignFn, RuntimeArena,
+@@ -53,6 +45,15 @@
+ use crate::policy::truncation::ResolvedConfig;
+ use crate::storage::inverted_index::{for_each_set_bit, InvertedIndex};
+ use crate::storage::operator_index::{OperatorIndex, Pos, TermIndexCeilingReached};
++
++/// Optional phase samples owned by one partition. Durations are nanoseconds.
++#[derive(Default)]
++pub(crate) struct WorkerTimings {
++    pub(crate) scan_ns: Vec<u64>,
++    pub(crate) absorb_ns: Vec<u64>,
++    pub(crate) input_rows: Vec<usize>,
++    pub(crate) output_branches: Vec<u64>,
++}
+ 
+ /// Tolerance for treating `\(\sin(\theta)\)` as zero when classifying a rotation.
+ const PHASE_ONLY_EPS: f64 = 1e-9;
+@@ -675,6 +676,8 @@
+     runtime_basis: Option<Arc<CompiledBasis>>,
+     runtime_arena: RuntimeArena,
+     runtime_output: Vec<ArenaEmission>,
++    runtime_canonical_input: Vec<u64>,
++    runtime_canonical_output: Vec<u64>,
+     pub(crate) worker_timings: Option<WorkerTimings>,
+     /// Shared failure status for compiled queries.
+     pub runtime_query_failed: Arc<std::sync::atomic::AtomicBool>,
+@@ -717,6 +720,8 @@
+             runtime_basis: None,
+             runtime_arena: RuntimeArena::empty(W, 0),
+             runtime_output: Vec::new(),
++            runtime_canonical_input: Vec::new(),
++            runtime_canonical_output: Vec::new(),
+             worker_timings: std::env::var_os("PROPAQ_WORKER_STATS")
+                 .map(|_| WorkerTimings::default()),
+             runtime_query_failed: Arc::default(),
+@@ -755,6 +760,8 @@
+             runtime_basis: None,
+             runtime_arena: RuntimeArena::empty(W, 0),
+             runtime_output: Vec::new(),
++            runtime_canonical_input: Vec::new(),
++            runtime_canonical_output: Vec::new(),
+             worker_timings: std::env::var_os("PROPAQ_WORKER_STATS")
+                 .map(|_| WorkerTimings::default()),
+             runtime_query_failed: Arc::default(),
+@@ -1709,17 +1716,23 @@
+             .drain_inline_emitted_into(&mut self.runtime_output);
+         let branches = &self.runtime_output;
+         let canonical_keys = if basis.canonical.is_some() && !branches.is_empty() {
+-            let mut keys = Vec::with_capacity(branches.len().saturating_mul(W));
++            let canonical_input = &mut self.runtime_canonical_input;
++            canonical_input.clear();
+             for branch in branches {
+                 if branch.term.key.len() != W {
+                     self.batch_failed = true;
+                     self.batch_scratch.keys = keys;
+                     return;
+                 }
+-                keys.extend_from_slice(&branch.term.key);
+-            }
+-            match basis.canonical_batch(&keys, branches.len()) {
+-                Ok(keys) => Some(keys),
++                canonical_input.extend_from_slice(&branch.term.key);
++            }
++            match basis.canonical_batch_into(
++                canonical_input,
++                branches.len(),
++                &mut self.runtime_arena,
++                &mut self.runtime_canonical_output,
++            ) {
++                Ok(()) => Some(&self.runtime_canonical_output),
+                 Err(_) => {
+                     self.batch_failed = true;
+                     self.batch_scratch.keys = keys;

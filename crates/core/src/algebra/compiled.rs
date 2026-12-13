@@ -10,6 +10,9 @@ use super::fold::LinearFold;
 use super::scalar::Scalar;
 use super::strings::BasisString;
 
+/// Runtime vtable schema version and callback count.
+pub const RUNTIME_ABI_VERSION: (u32, u32) = (2, 22);
+
 /// Arena-local scalar handle. It is invalid after the arena is reset.
 pub type ScalarId = u64;
 /// Arena-local expansion handle. It is invalid after the arena is reset.
@@ -103,6 +106,14 @@ pub type ExpansionAdjointFn =
     unsafe extern "C" fn(*mut c_void, ExpansionId, AdjointCallback) -> ExpansionId;
 /// Arena callback that emits an expansion for a source row.
 pub type EmitExpansionFn = unsafe extern "C" fn(*mut c_void, usize, ExpansionId) -> i32;
+/// Copy numeric terms from contiguous key words and real/imaginary factor pairs.
+///
+/// For a nonempty buffer, both pointers must be aligned and readable for the
+/// declared term count and arena word count. The context must be exclusively
+/// borrowed for the call. The callback retains no borrowed buffer storage.
+/// An empty buffer ignores both pointers.
+pub type ExpansionFromBufferFn =
+    unsafe extern "C" fn(*mut c_void, *const u64, *const f64, usize) -> ExpansionId;
 
 /// Stable vtable used by LLVM-generated functions to access the per-call arena.
 /// Keep the field order in sync with the compiler's LLVM ABI declarations.
@@ -151,6 +162,8 @@ pub struct RuntimeApi {
     pub scalar_imag_part: ScalarPartFn,
     /// Record a failure code for the current kernel call.
     pub fail: RuntimeFailFn,
+    /// Copy numeric terms and compact equal keys in encounter order.
+    pub expansion_from_buffer: ExpansionFromBufferFn,
 }
 
 /// Scalar factor that a compiled program produces.
@@ -273,10 +286,18 @@ pub type RuntimeExpansion = Vec<RuntimeTerm>;
 
 type ArenaKey = SmallVec<[u64; 2]>;
 
-#[derive(Clone)]
-struct ArenaTerm {
-    key: ArenaKey,
-    factor: RuntimeScalar,
+pub(crate) struct ArenaTerm {
+    pub(crate) key: ArenaKey,
+    pub(crate) factor: RuntimeScalar,
+}
+
+impl Clone for ArenaTerm {
+    fn clone(&self) -> Self {
+        Self {
+            key: ArenaKey::from_slice(&self.key),
+            factor: self.factor.clone(),
+        }
+    }
 }
 
 type ArenaExpansion = SmallVec<[ArenaTerm; 4]>;
@@ -319,7 +340,7 @@ impl GateMemo {
     fn learn(&mut self, expansion: &ArenaExpansion) {
         for term in expansion {
             if self.keys.len() < Self::LIMIT && !self.contains(&term.key) {
-                self.keys.push(term.key.clone());
+                self.keys.push(ArenaKey::from_slice(&term.key));
             }
         }
     }
@@ -331,7 +352,7 @@ pub struct RuntimeArena {
     row_count: usize,
     scalars: Vec<RuntimeScalar>,
     expansions: Vec<ArenaExpansion>,
-    emitted: Vec<RuntimeTermWithRow>,
+    emitted: Vec<ArenaEmission>,
     failed: bool,
     gate_memo: GateMemo,
 }
@@ -343,6 +364,24 @@ pub struct RuntimeTermWithRow {
     pub row: usize,
     /// Emitted term.
     pub term: RuntimeTerm,
+}
+
+/// Internal emissions retain short keys inline until the engine consumes them.
+pub(crate) struct ArenaEmission {
+    pub(crate) row: usize,
+    pub(crate) term: ArenaTerm,
+}
+
+impl ArenaEmission {
+    fn into_public(self) -> RuntimeTermWithRow {
+        RuntimeTermWithRow {
+            row: self.row,
+            term: RuntimeTerm {
+                key: self.term.key.into_vec(),
+                factor: self.term.factor,
+            },
+        }
+    }
 }
 
 impl RuntimeArena {
@@ -394,10 +433,19 @@ impl RuntimeArena {
     /// Take ownership of emitted rows and replace the emission buffer with empty storage.
     pub fn take_emitted(&mut self) -> Vec<RuntimeTermWithRow> {
         std::mem::take(&mut self.emitted)
+            .into_iter()
+            .map(ArenaEmission::into_public)
+            .collect()
     }
 
     /// Move emitted rows into a caller-owned buffer, replacing its contents.
     pub fn drain_emitted_into(&mut self, output: &mut Vec<RuntimeTermWithRow>) {
+        output.clear();
+        output.extend(self.emitted.drain(..).map(ArenaEmission::into_public));
+    }
+
+    /// Move internal emissions without allocating one Vec for each short key.
+    pub(crate) fn drain_inline_emitted_into(&mut self, output: &mut Vec<ArenaEmission>) {
         output.clear();
         output.append(&mut self.emitted);
     }
@@ -481,7 +529,7 @@ fn compact_expansion(mut expansion: ArenaExpansion) -> ArenaExpansion {
             expansion[position].factor = expansion[position].factor.add(&expansion[read].factor);
         } else {
             if let Some(index) = index.as_mut() {
-                index.insert(expansion[read].key.clone(), kept);
+                index.insert(ArenaKey::from_slice(&expansion[read].key), kept);
             }
             expansion.swap(kept, read);
             kept += 1;
@@ -499,6 +547,8 @@ fn push_expansion(context: &mut RuntimeArena, expansion: ArenaExpansion) -> Expa
 }
 
 unsafe extern "C" fn api_scalar_constant(context: *mut c_void, re: f64, im: f64) -> ScalarId {
+    #[cfg(feature = "runtime-profiling")]
+    crate::profiling::count(0);
     // SAFETY: `context` is the arena pointer that this module gave to the
     // running program (see `invoke_action_into` and the query methods). The call
     // holds no other reference to the arena, and the reference ends before any
@@ -510,6 +560,8 @@ unsafe extern "C" fn api_scalar_constant(context: *mut c_void, re: f64, im: f64)
 }
 
 unsafe extern "C" fn api_scalar_parameter(context: *mut c_void, index: u64) -> ScalarId {
+    #[cfg(feature = "runtime-profiling")]
+    crate::profiling::count(1);
     // SAFETY: `context` is the arena pointer that this module gave to the
     // running program (see `invoke_action_into` and the query methods). The call
     // holds no other reference to the arena, and the reference ends before any
@@ -529,6 +581,8 @@ unsafe extern "C" fn api_scalar_add(
     lhs: ScalarId,
     rhs: ScalarId,
 ) -> ScalarId {
+    #[cfg(feature = "runtime-profiling")]
+    crate::profiling::count(2);
     api_scalar_binary(context, lhs, rhs, RuntimeScalar::add)
 }
 
@@ -537,6 +591,8 @@ unsafe extern "C" fn api_scalar_mul(
     lhs: ScalarId,
     rhs: ScalarId,
 ) -> ScalarId {
+    #[cfg(feature = "runtime-profiling")]
+    crate::profiling::count(3);
     api_scalar_binary(context, lhs, rhs, RuntimeScalar::mul)
 }
 
@@ -545,6 +601,8 @@ unsafe extern "C" fn api_scalar_div(
     lhs: ScalarId,
     rhs: ScalarId,
 ) -> ScalarId {
+    #[cfg(feature = "runtime-profiling")]
+    crate::profiling::count(4);
     api_scalar_binary(context, lhs, rhs, RuntimeScalar::div)
 }
 
@@ -570,15 +628,23 @@ fn api_scalar_binary(
 }
 
 unsafe extern "C" fn api_scalar_conj(context: *mut c_void, value: ScalarId) -> ScalarId {
+    #[cfg(feature = "runtime-profiling")]
+    crate::profiling::count(5);
     api_scalar_unary(context, value, 0)
 }
 unsafe extern "C" fn api_scalar_sin(context: *mut c_void, value: ScalarId) -> ScalarId {
+    #[cfg(feature = "runtime-profiling")]
+    crate::profiling::count(6);
     api_scalar_unary(context, value, 1)
 }
 unsafe extern "C" fn api_scalar_cos(context: *mut c_void, value: ScalarId) -> ScalarId {
+    #[cfg(feature = "runtime-profiling")]
+    crate::profiling::count(7);
     api_scalar_unary(context, value, 2)
 }
 unsafe extern "C" fn api_scalar_sqrt(context: *mut c_void, value: ScalarId) -> ScalarId {
+    #[cfg(feature = "runtime-profiling")]
+    crate::profiling::count(8);
     api_scalar_unary(context, value, 3)
 }
 
@@ -602,6 +668,8 @@ unsafe extern "C" fn api_scalar_powi(
     value: ScalarId,
     exponent: i64,
 ) -> ScalarId {
+    #[cfg(feature = "runtime-profiling")]
+    crate::profiling::count(9);
     // SAFETY: `context` is the arena pointer that this module gave to the
     // running program (see `invoke_action_into` and the query methods). The call
     // holds no other reference to the arena, and the reference ends before any
@@ -621,6 +689,8 @@ unsafe extern "C" fn api_scalar_component(
     value: ScalarId,
     component: u32,
 ) -> f64 {
+    #[cfg(feature = "runtime-profiling")]
+    crate::profiling::count(10);
     // SAFETY: `context` is the arena pointer that this module gave to the
     // running program (see `invoke_action_into` and the query methods). The call
     // holds no other reference to the arena, and the reference ends before any
@@ -634,9 +704,13 @@ unsafe extern "C" fn api_scalar_component(
 }
 
 unsafe extern "C" fn api_scalar_real_part(context: *mut c_void, value: ScalarId) -> ScalarId {
+    #[cfg(feature = "runtime-profiling")]
+    crate::profiling::count(18);
     api_scalar_part(context, value, true)
 }
 unsafe extern "C" fn api_scalar_imag_part(context: *mut c_void, value: ScalarId) -> ScalarId {
+    #[cfg(feature = "runtime-profiling")]
+    crate::profiling::count(19);
     api_scalar_part(context, value, false)
 }
 
@@ -663,6 +737,8 @@ fn api_scalar_part(context: *mut c_void, value: ScalarId, real: bool) -> ScalarI
 }
 
 unsafe extern "C" fn api_expansion_empty(context: *mut c_void) -> ExpansionId {
+    #[cfg(feature = "runtime-profiling")]
+    crate::profiling::count(11);
     // SAFETY: `context` is the arena pointer that this module gave to the
     // running program (see `invoke_action_into` and the query methods). The call
     // holds no other reference to the arena, and the reference ends before any
@@ -678,6 +754,8 @@ unsafe extern "C" fn api_expansion_single(
     key: *const u64,
     scalar: ScalarId,
 ) -> ExpansionId {
+    #[cfg(feature = "runtime-profiling")]
+    crate::profiling::count(12);
     // SAFETY: `context` is the arena pointer that this module gave to the
     // running program (see `invoke_action_into` and the query methods). The call
     // holds no other reference to the arena, and the reference ends before any
@@ -705,6 +783,8 @@ unsafe extern "C" fn api_expansion_add(
     lhs: ExpansionId,
     rhs: ExpansionId,
 ) -> ExpansionId {
+    #[cfg(feature = "runtime-profiling")]
+    crate::profiling::count(13);
     // SAFETY: `context` is the arena pointer that this module gave to the
     // running program (see `invoke_action_into` and the query methods). The call
     // holds no other reference to the arena, and the reference ends before any
@@ -712,15 +792,13 @@ unsafe extern "C" fn api_expansion_add(
     let Some(context) = (unsafe { runtime_context(context) }) else {
         return INVALID_HANDLE;
     };
-    let (Some(mut lhs), Some(rhs)) = (
-        context.expansion(lhs).cloned(),
-        context.expansion(rhs).cloned(),
-    ) else {
+    let (Some(lhs), Some(rhs)) = (context.expansion(lhs), context.expansion(rhs)) else {
         context.failed = true;
         return INVALID_HANDLE;
     };
-    lhs.extend(rhs);
-    push_expansion(context, lhs)
+    let mut result = ArenaExpansion::with_capacity(lhs.len() + rhs.len());
+    result.extend(lhs.iter().chain(rhs).cloned());
+    push_expansion(context, result)
 }
 
 unsafe extern "C" fn api_expansion_scale(
@@ -728,6 +806,8 @@ unsafe extern "C" fn api_expansion_scale(
     expansion: ExpansionId,
     scalar: ScalarId,
 ) -> ExpansionId {
+    #[cfg(feature = "runtime-profiling")]
+    crate::profiling::count(14);
     // SAFETY: `context` is the arena pointer that this module gave to the
     // running program (see `invoke_action_into` and the query methods). The call
     // holds no other reference to the arena, and the reference ends before any
@@ -735,17 +815,26 @@ unsafe extern "C" fn api_expansion_scale(
     let Some(context) = (unsafe { runtime_context(context) }) else {
         return INVALID_HANDLE;
     };
-    let (Some(mut expansion), Some(scalar)) = (
-        context.expansion(expansion).cloned(),
-        context.scalar(scalar).cloned(),
-    ) else {
+    let (Some(expansion), Some(scalar)) = (context.expansion(expansion), context.scalar(scalar))
+    else {
         context.failed = true;
         return INVALID_HANDLE;
     };
-    for term in &mut expansion {
-        term.factor = scalar.mul(&term.factor);
-    }
-    push_expansion(context, expansion)
+    let result = expansion
+        .iter()
+        .map(|term| ArenaTerm {
+            key: ArenaKey::from_slice(&term.key),
+            factor: scalar.mul(&term.factor),
+        })
+        .collect();
+    push_expansion(context, result)
+}
+
+fn append_scaled(result: &mut ArenaExpansion, source: &ArenaExpansion, factor: &RuntimeScalar) {
+    result.extend(source.iter().map(|term| ArenaTerm {
+        key: ArenaKey::from_slice(&term.key),
+        factor: factor.mul(&term.factor),
+    }));
 }
 
 unsafe extern "C" fn api_expansion_product(
@@ -754,6 +843,8 @@ unsafe extern "C" fn api_expansion_product(
     rhs: ExpansionId,
     callback: ProductCallback,
 ) -> ExpansionId {
+    #[cfg(feature = "runtime-profiling")]
+    crate::profiling::count(15);
     // SAFETY: `context` is the arena pointer that this module gave to the
     // running program (see `invoke_action_into` and the query methods). The call
     // holds no other reference to the arena, and the reference ends before any
@@ -780,61 +871,54 @@ unsafe extern "C" fn api_expansion_product(
             };
             let memoize =
                 arena.gate_memo.contains(&left.key) && arena.gate_memo.contains(&right.key);
+            let factor = left.factor.mul(&right.factor);
             let cached = memoize
                 .then(|| {
-                    arena
-                        .gate_memo
-                        .products
-                        .iter()
-                        .find(|entry| {
-                            entry.0 == callback as usize
-                                && entry.1 == left.key
-                                && entry.2 == right.key
-                        })
-                        .map(|entry| entry.3.clone())
+                    arena.gate_memo.products.iter().find(|entry| {
+                        entry.0 == callback as usize && entry.1 == left.key && entry.2 == right.key
+                    })
                 })
                 .flatten();
-            let mut product = if let Some(cached) = cached {
-                cached
-            } else {
-                // SAFETY: The callback belongs to the live compiled program.
-                // Both owned keys outlive the call. No arena borrow is used
-                // across the call, so the callback may re-enter the runtime.
-                let expansion = unsafe {
-                    callback(
-                        left.key.as_ptr(),
-                        right.key.as_ptr(),
-                        runtime_api(),
-                        context,
-                    )
-                };
-                // SAFETY: The callback has returned and holds no arena borrow.
-                let Some(arena) = (unsafe { runtime_context(context) }) else {
-                    return INVALID_HANDLE;
-                };
-                let Some(product) = arena.expansion(expansion).cloned() else {
-                    arena.failed = true;
-                    return INVALID_HANDLE;
-                };
-                if memoize
-                    && !arena.failed
-                    && product.len() <= GateMemo::LIMIT
-                    && arena.gate_memo.products.len() < GateMemo::LIMIT
-                {
-                    arena.gate_memo.learn(&product);
-                    arena.gate_memo.products.push((
-                        callback as usize,
-                        left.key.clone(),
-                        right.key.clone(),
-                        product.clone(),
-                    ));
-                }
-                product
-            };
-            for term in &mut product {
-                term.factor = left.factor.mul(&right.factor).mul(&term.factor);
+            if let Some(cached) = cached {
+                append_scaled(&mut result, &cached.3, &factor);
+                continue;
             }
-            result.extend(product);
+            #[cfg(feature = "runtime-profiling")]
+            crate::profiling::count(22);
+            // SAFETY: The callback belongs to the live compiled program.
+            // Both owned keys outlive the call. No arena borrow is used
+            // across the call, so the callback may re-enter the runtime.
+            let expansion = unsafe {
+                callback(
+                    left.key.as_ptr(),
+                    right.key.as_ptr(),
+                    runtime_api(),
+                    context,
+                )
+            };
+            // SAFETY: The callback has returned and holds no arena borrow.
+            let Some(arena) = (unsafe { runtime_context(context) }) else {
+                return INVALID_HANDLE;
+            };
+            let Some(product) = arena.expansion(expansion) else {
+                arena.failed = true;
+                return INVALID_HANDLE;
+            };
+            append_scaled(&mut result, product, &factor);
+            if memoize
+                && !arena.failed
+                && product.len() <= GateMemo::LIMIT
+                && arena.gate_memo.products.len() < GateMemo::LIMIT
+            {
+                let cached = product.clone();
+                arena.gate_memo.learn(&cached);
+                arena.gate_memo.products.push((
+                    callback as usize,
+                    ArenaKey::from_slice(&left.key),
+                    ArenaKey::from_slice(&right.key),
+                    cached,
+                ));
+            }
         }
     }
     // SAFETY: `context` is the arena pointer that this module gave to the
@@ -852,6 +936,8 @@ unsafe extern "C" fn api_expansion_adjoint(
     expansion: ExpansionId,
     callback: AdjointCallback,
 ) -> ExpansionId {
+    #[cfg(feature = "runtime-profiling")]
+    crate::profiling::count(16);
     let Some(expansion) =
         // SAFETY: `context` is the arena pointer that this module gave to the
         // running program (see `invoke_action_into` and the query methods). The call
@@ -876,6 +962,7 @@ unsafe extern "C" fn api_expansion_adjoint(
             return INVALID_HANDLE;
         };
         let memoize = arena.gate_memo.contains(&term.key);
+        let factor = term.factor.unary(0);
         let cached = memoize
             .then(|| {
                 arena
@@ -883,41 +970,39 @@ unsafe extern "C" fn api_expansion_adjoint(
                     .adjoints
                     .iter()
                     .find(|entry| entry.0 == callback as usize && entry.1 == term.key)
-                    .map(|entry| entry.2.clone())
             })
             .flatten();
-        let mut adjoint_terms = if let Some(cached) = cached {
-            cached
-        } else {
-            // SAFETY: The callback belongs to the live compiled program. The
-            // owned key outlives the call and no arena borrow crosses the call.
-            let adjoint = unsafe { callback(term.key.as_ptr(), runtime_api(), context) };
-            // SAFETY: The callback has returned and holds no arena borrow.
-            let Some(arena) = (unsafe { runtime_context(context) }) else {
-                return INVALID_HANDLE;
-            };
-            let Some(values) = arena.expansion(adjoint).cloned() else {
-                arena.failed = true;
-                return INVALID_HANDLE;
-            };
-            if memoize
-                && !arena.failed
-                && values.len() <= GateMemo::LIMIT
-                && arena.gate_memo.adjoints.len() < GateMemo::LIMIT
-            {
-                arena.gate_memo.learn(&values);
-                arena.gate_memo.adjoints.push((
-                    callback as usize,
-                    term.key.clone(),
-                    values.clone(),
-                ));
-            }
-            values
-        };
-        for value in &mut adjoint_terms {
-            value.factor = term.factor.unary(0).mul(&value.factor);
+        if let Some(cached) = cached {
+            append_scaled(&mut result, &cached.2, &factor);
+            continue;
         }
-        result.extend(adjoint_terms);
+        #[cfg(feature = "runtime-profiling")]
+        crate::profiling::count(23);
+        // SAFETY: The callback belongs to the live compiled program. The
+        // owned key outlives the call and no arena borrow crosses the call.
+        let adjoint = unsafe { callback(term.key.as_ptr(), runtime_api(), context) };
+        // SAFETY: The callback has returned and holds no arena borrow.
+        let Some(arena) = (unsafe { runtime_context(context) }) else {
+            return INVALID_HANDLE;
+        };
+        let Some(values) = arena.expansion(adjoint) else {
+            arena.failed = true;
+            return INVALID_HANDLE;
+        };
+        append_scaled(&mut result, values, &factor);
+        if memoize
+            && !arena.failed
+            && values.len() <= GateMemo::LIMIT
+            && arena.gate_memo.adjoints.len() < GateMemo::LIMIT
+        {
+            let cached = values.clone();
+            arena.gate_memo.learn(&cached);
+            arena.gate_memo.adjoints.push((
+                callback as usize,
+                ArenaKey::from_slice(&term.key),
+                cached,
+            ));
+        }
     }
     // SAFETY: `context` is the arena pointer that this module gave to the
     // running program (see `invoke_action_into` and the query methods). The call
@@ -934,6 +1019,8 @@ unsafe extern "C" fn api_emit_expansion(
     row: usize,
     expansion: ExpansionId,
 ) -> i32 {
+    #[cfg(feature = "runtime-profiling")]
+    crate::profiling::count(17);
     // SAFETY: `context` is the arena pointer that this module gave to the
     // running program (see `invoke_action_into` and the query methods). The call
     // holds no other reference to the arena, and the reference ends before any
@@ -945,24 +1032,27 @@ unsafe extern "C" fn api_emit_expansion(
         context.failed = true;
         return -1;
     }
-    let Some(expansion) = context.expansion(expansion).cloned() else {
+    let Some(expansion) = usize::try_from(expansion)
+        .ok()
+        .and_then(|index| context.expansions.get_mut(index))
+        .map(std::mem::take)
+    else {
         context.failed = true;
         return -1;
     };
-    context
-        .emitted
-        .extend(expansion.into_iter().map(|term| RuntimeTermWithRow {
-            row,
-            term: RuntimeTerm {
-                key: term.key.into_vec(),
-                factor: term.factor,
-            },
-        }));
+    // Emission invalidates the row handles. Transfer the terms before reset.
+    context.emitted.extend(
+        expansion
+            .into_iter()
+            .map(|term| ArenaEmission { row, term }),
+    );
     context.reset_row();
     0
 }
 
 unsafe extern "C" fn api_fail(context: *mut c_void, _code: u32) {
+    #[cfg(feature = "runtime-profiling")]
+    crate::profiling::count(20);
     // SAFETY: `context` is the arena pointer that this module gave to the
     // running program (see `invoke_action_into` and the query methods). The call
     // holds no other reference to the arena, and the reference ends before any
@@ -970,6 +1060,59 @@ unsafe extern "C" fn api_fail(context: *mut c_void, _code: u32) {
     if let Some(context) = unsafe { runtime_context(context) } {
         context.failed = true;
     }
+}
+
+unsafe extern "C" fn api_expansion_from_buffer(
+    context: *mut c_void,
+    keys: *const u64,
+    factors: *const f64,
+    count: usize,
+) -> ExpansionId {
+    #[cfg(feature = "runtime-profiling")]
+    crate::profiling::count(21);
+    // SAFETY: The running program supplies its exclusively borrowed arena.
+    // This callback does not invoke generated code or retain an arena borrow.
+    let Some(context) = (unsafe { runtime_context(context) }) else {
+        return INVALID_HANDLE;
+    };
+    if count == 0 {
+        return push_expansion(context, SmallVec::new());
+    }
+    let lengths = context
+        .word_count
+        .checked_mul(count)
+        .zip(count.checked_mul(2));
+    let Some((key_count, factor_count)) = lengths.filter(|&(keys_len, factors_len)| {
+        context.word_count != 0
+            && keys_len <= isize::MAX as usize / std::mem::size_of::<u64>()
+            && factors_len <= isize::MAX as usize / std::mem::size_of::<f64>()
+    }) else {
+        context.failed = true;
+        return INVALID_HANDLE;
+    };
+    if keys.is_null() || factors.is_null() {
+        context.failed = true;
+        return INVALID_HANDLE;
+    }
+    // SAFETY: The program supplies aligned readable buffers of the checked
+    // lengths. Both slices are copied before this synchronous call returns.
+    let (keys, factors) = unsafe {
+        (
+            std::slice::from_raw_parts(keys, key_count),
+            std::slice::from_raw_parts(factors, factor_count),
+        )
+    };
+    let (factors, _) = factors.as_chunks::<2>();
+    let terms = keys
+        .chunks_exact(context.word_count)
+        .zip(factors)
+        .filter(|(_, factor)| factor[0] != 0.0 || factor[1] != 0.0)
+        .map(|(key, factor)| ArenaTerm {
+            key: ArenaKey::from_slice(key),
+            factor: RuntimeScalar::Numeric(Complex64::new(factor[0], factor[1])),
+        })
+        .collect();
+    push_expansion(context, terms)
 }
 
 static RUNTIME_API: RuntimeApi = RuntimeApi {
@@ -994,6 +1137,7 @@ static RUNTIME_API: RuntimeApi = RuntimeApi {
     expansion_product: api_expansion_product,
     expansion_adjoint: api_expansion_adjoint,
     emit_expansion: api_emit_expansion,
+    expansion_from_buffer: api_expansion_from_buffer,
 };
 
 /// Borrow the process-wide arena callback table used by generated code.
@@ -1826,6 +1970,42 @@ mod tests {
     }
 
     #[test]
+    fn public_and_internal_emissions_preserve_wide_keys_and_row_order() {
+        for width in [1, 2, 4, 64] {
+            let key: Vec<_> = (0..width).map(|index| u64::MAX - index as u64).collect();
+            let emit = |arena: &mut super::RuntimeArena| {
+                for row in 0..2 {
+                    let pointer = std::ptr::from_mut(arena).cast();
+                    // SAFETY: The live arena owns scalar zero. The key has
+                    // exactly its declared width and remains live through the
+                    // synchronous callback. No arena borrow crosses the call.
+                    let id = unsafe { super::api_expansion_single(pointer, key.as_ptr(), 0) };
+                    // SAFETY: The new expansion ID is live in the same arena.
+                    // Each row is inside its declared row count of two.
+                    assert_eq!(unsafe { super::api_emit_expansion(pointer, row, id) }, 0);
+                }
+            };
+            let mut arena = super::RuntimeArena::new(width, 2, RuntimeScalar::Numeric(0.5.into()));
+            emit(&mut arena);
+            let public = arena.take_emitted();
+            emit(&mut arena);
+            let mut internal = Vec::new();
+            arena.drain_inline_emitted_into(&mut internal);
+            drop(arena);
+            for (row, (left, right)) in public.iter().zip(&internal).enumerate() {
+                assert_eq!(left.row, row);
+                assert_eq!(right.row, row);
+                assert_eq!(left.term.key, key);
+                assert_eq!(right.term.key.as_slice(), key.as_slice());
+                assert_eq!(left.term.factor.numeric_value(), Some(0.5.into()));
+                assert_eq!(right.term.factor.numeric_value(), Some(0.5.into()));
+            }
+            assert_eq!(public.len(), 2);
+            assert_eq!(internal.len(), 2);
+        }
+    }
+
+    #[test]
     fn numeric_expansions_merge_keys_and_remove_only_exact_zeros() {
         for copies in [1, 20] {
             let mut terms = Vec::new();
@@ -1880,6 +2060,159 @@ mod tests {
         let result = compact_expansion(arena_terms(terms));
         assert_eq!(result.len(), 2);
         assert!(matches!(result[0].factor, RuntimeScalar::Symbolic(_)));
+    }
+
+    #[test]
+    fn numeric_buffers_own_keys_and_preserve_compaction_order() {
+        for width in [1, 2, 4, 64] {
+            let mut arena = super::RuntimeArena::empty(width, 1);
+            let mut keys: Vec<_> = [7, 3, 7, 7, 9]
+                .into_iter()
+                .flat_map(|word| std::iter::repeat_n(word, width))
+                .collect();
+            let factors = [1e16, 0.0, 4.0, 0.0, 1.0, 0.0, -1e16, 0.0, 0.0, 0.0];
+            // SAFETY: The buffers contain five complete keys and factor
+            // pairs. The arena is live and exclusively borrowed for the call.
+            let result = unsafe {
+                super::api_expansion_from_buffer(
+                    std::ptr::from_mut(&mut arena).cast(),
+                    keys.as_ptr(),
+                    factors.as_ptr(),
+                    5,
+                )
+            };
+            keys.fill(0);
+            let terms = arena.expansion(result).unwrap();
+            assert_eq!(terms.len(), 1);
+            assert_eq!(terms[0].key.as_slice(), vec![3; width]);
+            assert_eq!(terms[0].factor.numeric_value(), Some(4.0.into()));
+            assert!(!arena.failed());
+        }
+    }
+
+    #[test]
+    fn numeric_buffers_accept_empty_inputs_and_reject_invalid_lengths() {
+        let mut arena = super::RuntimeArena::empty(2, 1);
+        let pointer = std::ptr::from_mut(&mut arena).cast();
+        // SAFETY: Empty buffers do not read either pointer.
+        let result = unsafe {
+            super::api_expansion_from_buffer(pointer, std::ptr::null(), std::ptr::null(), 0)
+        };
+        assert!(arena.expansion(result).unwrap().is_empty());
+        for count in [1, usize::MAX] {
+            // SAFETY: Null buffers and overflowing lengths are rejected before
+            // any input slice is formed. The live context remains exclusive.
+            let result = unsafe {
+                super::api_expansion_from_buffer(pointer, std::ptr::null(), std::ptr::null(), count)
+            };
+            assert_eq!(result, super::INVALID_HANDLE);
+            assert!(arena.failed());
+            arena.reset(2, 1, RuntimeScalar::Numeric(0.0.into()));
+        }
+    }
+
+    #[test]
+    fn expansion_arithmetic_preserves_reusable_handles_and_symbolic_factors() {
+        for width in [1, 2, 4, 64] {
+            for symbolic in [false, true] {
+                let factor = if symbolic {
+                    RuntimeScalar::Symbolic(super::Scalar::parameter(0))
+                } else {
+                    RuntimeScalar::Numeric(Complex64::new(3.0, -2.0))
+                };
+                let mut arena = super::RuntimeArena::new(width, 1, factor);
+                let key = vec![7; width];
+                let pointer = std::ptr::from_mut(&mut arena).cast();
+                // SAFETY: The live arena owns scalar zero. The key has its
+                // declared width and no arena reference crosses these calls.
+                let (original, doubled, scaled, cancelled) = unsafe {
+                    let original = super::api_expansion_single(pointer, key.as_ptr(), 0);
+                    let doubled = super::api_expansion_add(pointer, original, original);
+                    let minus_one = super::api_scalar_constant(pointer, -1.0, 0.0);
+                    let scaled = super::api_expansion_scale(pointer, original, minus_one);
+                    let cancelled = super::api_expansion_add(pointer, original, scaled);
+                    (original, doubled, scaled, cancelled)
+                };
+                for (id, multiple) in [(original, 1.0), (doubled, 2.0), (scaled, -1.0)] {
+                    let terms = arena.expansion(id).unwrap();
+                    assert!(terms.iter().all(|term| term.key.as_slice() == key));
+                    let expression = terms
+                        .iter()
+                        .map(|term| term.factor.to_scalar())
+                        .reduce(|a, b| a + b)
+                        .unwrap();
+                    let evaluated = super::Scalar::compile(&[expression])
+                        .evaluate(&[0.25])
+                        .unwrap()[0];
+                    let expected = if symbolic {
+                        Complex64::new(0.25, 0.0)
+                    } else {
+                        Complex64::new(3.0, -2.0)
+                    };
+                    assert_eq!(evaluated, expected * multiple);
+                }
+                let zero = arena
+                    .expansion(cancelled)
+                    .unwrap()
+                    .iter()
+                    .map(|term| {
+                        super::Scalar::compile(&[term.factor.to_scalar()])
+                            .evaluate(&[0.25])
+                            .unwrap()[0]
+                    })
+                    .sum::<Complex64>();
+                assert_eq!(zero, Complex64::new(0.0, 0.0));
+                assert!(!arena.failed());
+            }
+        }
+    }
+
+    #[test]
+    fn product_inputs_survive_reentrant_arena_growth() {
+        unsafe extern "C" fn product(
+            left: *const u64,
+            right: *const u64,
+            api: *const super::RuntimeApi,
+            context: *mut std::ffi::c_void,
+        ) -> u64 {
+            // SAFETY: The caller supplies keys of the arena's declared width
+            // and the matching API. No arena borrow crosses a nested call.
+            unsafe {
+                let width = (*context.cast::<super::RuntimeArena>()).word_count;
+                for _ in 0..256 {
+                    ((*api).expansion_empty)(context);
+                }
+                let key: Vec<_> = (0..width).map(|i| *left.add(i) ^ *right.add(i)).collect();
+                let factor = ((*api).scalar_constant)(context, 5.0, 0.0);
+                ((*api).expansion_single)(context, key.as_ptr(), factor)
+            }
+        }
+        for width in [1, 2, 4, 64] {
+            let mut arena = super::RuntimeArena::new(width, 1, RuntimeScalar::Numeric(2.0.into()));
+            let key: Vec<_> = (0..width).map(|index| 4 * index as u64 + 1).collect();
+            let pointer = std::ptr::from_mut(&mut arena).cast();
+            // SAFETY: All calls use this live arena and its matching vtable.
+            // The key remains readable and the scalar and expansion IDs are live.
+            let (original, result) = unsafe {
+                let original = super::api_expansion_single(pointer, key.as_ptr(), 0);
+                let result = super::api_expansion_product(pointer, original, original, product);
+                (original, result)
+            };
+            assert_eq!(arena.expansion(original).unwrap()[0].key.as_slice(), key);
+            assert_eq!(
+                arena.expansion(original).unwrap()[0].factor.numeric_value(),
+                Some(2.0.into())
+            );
+            assert_eq!(
+                arena.expansion(result).unwrap()[0].key.as_slice(),
+                vec![0; width]
+            );
+            assert_eq!(
+                arena.expansion(result).unwrap()[0].factor.numeric_value(),
+                Some(20.0.into())
+            );
+            assert!(!arena.failed());
+        }
     }
 
     #[test]
@@ -1992,6 +2325,47 @@ mod tests {
         let basis = try_build(valid_spec()).expect("valid spec");
         assert_eq!(basis.n_units(), 4);
         assert_eq!(basis.word_count(), 1);
+    }
+
+    #[test]
+    fn emission_consumes_the_selected_handle_and_keeps_symbolic_values_alive() {
+        use super::{api_emit_expansion, push_expansion, RuntimeArena};
+        let mut arena = RuntimeArena::new(4, 1, RuntimeScalar::Numeric(0.1.into()));
+        let original = RuntimeScalar::Symbolic(super::Scalar::parameter(2));
+        let selected = push_expansion(
+            &mut arena,
+            arena_terms(vec![RuntimeTerm {
+                key: vec![1, 2, 3, 4],
+                factor: original.clone(),
+            }]),
+        );
+        push_expansion(
+            &mut arena,
+            arena_terms(vec![RuntimeTerm {
+                key: vec![4, 3, 2, 1],
+                factor: RuntimeScalar::Numeric(7.0.into()),
+            }]),
+        );
+        // SAFETY: Both handles belong to this exclusively borrowed live arena.
+        // The selected row is within its declared row count.
+        assert_eq!(
+            unsafe { api_emit_expansion((&mut arena as *mut RuntimeArena).cast(), 0, selected) },
+            0
+        );
+        let emitted = arena.take_emitted();
+        assert!(arena.expansion(selected).is_none());
+        drop(arena);
+        assert_eq!(emitted.len(), 1);
+        assert_eq!(emitted[0].term.key, vec![1, 2, 3, 4]);
+        assert_eq!(emitted[0].term.factor.numeric_value(), None);
+        let RuntimeScalar::Symbolic(value) = &emitted[0].term.factor else {
+            panic!("expected symbolic emission")
+        };
+        let program = super::Scalar::compile(std::slice::from_ref(value));
+        assert_eq!(
+            program.evaluate(&[0.0, 0.0, 0.75]).unwrap(),
+            vec![0.75.into()]
+        );
     }
 
     #[test]

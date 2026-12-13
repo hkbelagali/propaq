@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Generic LLVM values for bounded numeric expansion groups, with exact
+  intermediate compaction and one buffer materialization callback.
+  Existing direct numeric kernels keep their previous lowering.
+- Optional thread-local Runtime API counters for diagnostic Rust builds.
+  Generic engine benchmarks can record hardware counters, sampled stacks,
+  allocation requests, and raw IBS memory latency at gate boundaries.
 - Local qubit depolarization as an xDSL and LLVM compiled policy, with an
   explicit replacement probability and Pauli basis validation.
 - Compiled policy definitions for noise and truncation. Python policy methods
@@ -115,6 +121,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   Rust construction and ownership migrations.
 
 ### Changed
+- Advance the internal compiled runtime ABI to `2.22`. Rebuild matching native
+  extensions and restart existing Python processes after this change.
+- Reduce intermediate expansion copies in the shared compiled runtime.
+  Scaled callback results use direct output construction. Emission moves terms
+  when row handles expire. Key words use bulk slice copying.
+- The generic engine builds large initial stores on their owner workers.
+  Short keys emitted by LLVM actions remain inline until public readout.
+- Runtime term sums use dictionary key uniqueness during bulk construction.
+  This removes the repeated search through previously inserted terms.
 - Removed the shared-library policy extension and its C, Rust, and Julia
   examples. Use `CompiledNoise` and `CompiledTruncator` definitions instead.
 - Basis compilation now lowers verified xDSL to LLVM and uses the shared runtime

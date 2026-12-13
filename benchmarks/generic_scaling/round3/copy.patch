@@ -1,0 +1,62 @@
+--- a/crates/core/src/algebra/compiled.rs
++++ b/crates/core/src/algebra/compiled.rs
+@@ -273,12 +273,20 @@
+ 
+ type ArenaKey = SmallVec<[u64; 2]>;
+ 
+-#[derive(Clone)]
+ pub(crate) struct ArenaTerm {
+     pub(crate) key: ArenaKey,
+     pub(crate) factor: RuntimeScalar,
+ }
+ 
++impl Clone for ArenaTerm {
++    fn clone(&self) -> Self {
++        Self {
++            key: ArenaKey::from_slice(&self.key),
++            factor: self.factor.clone(),
++        }
++    }
++}
++
+ type ArenaExpansion = SmallVec<[ArenaTerm; 4]>;
+ 
+ #[cfg(test)]
+@@ -319,7 +327,7 @@
+     fn learn(&mut self, expansion: &ArenaExpansion) {
+         for term in expansion {
+             if self.keys.len() < Self::LIMIT && !self.contains(&term.key) {
+-                self.keys.push(term.key.clone());
++                self.keys.push(ArenaKey::from_slice(&term.key));
+             }
+         }
+     }
+@@ -508,7 +516,7 @@
+             expansion[position].factor = expansion[position].factor.add(&expansion[read].factor);
+         } else {
+             if let Some(index) = index.as_mut() {
+-                index.insert(expansion[read].key.clone(), kept);
++                index.insert(ArenaKey::from_slice(&expansion[read].key), kept);
+             }
+             expansion.swap(kept, read);
+             kept += 1;
+@@ -889,8 +897,8 @@
+                     arena.gate_memo.learn(&product);
+                     arena.gate_memo.products.push((
+                         callback as usize,
+-                        left.key.clone(),
+-                        right.key.clone(),
++                        ArenaKey::from_slice(&left.key),
++                        ArenaKey::from_slice(&right.key),
+                         product.clone(),
+                     ));
+                 }
+@@ -977,7 +985,7 @@
+                 arena.gate_memo.learn(&values);
+                 arena.gate_memo.adjoints.push((
+                     callback as usize,
+-                    term.key.clone(),
++                    ArenaKey::from_slice(&term.key),
+                     values.clone(),
+                 ));
+             }

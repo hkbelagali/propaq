@@ -1,0 +1,7 @@
+{
+  "target": "propaq/_rust_core.cpython-312-x86_64-linux-gnu.so",
+  "backup": "benchmarks/generic_scaling/round4-before-runtime.so",
+  "before_sha256": "045968424834c172bc8e50eebef5a220a8f86ee497e5665d0fe71771e3fd7990",
+  "after_sha256": "5fd81f475938f695ca6dd7f7ea64458510f5ace9cec01e49ffa93f2e891d5356",
+  "atomic_replace": true
+}

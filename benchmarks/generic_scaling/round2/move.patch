@@ -1,0 +1,20 @@
+--- a/crates/core/src/algebra/compiled.rs
++++ b/crates/core/src/algebra/compiled.rs
+@@ -976,10 +976,16 @@
+         context.failed = true;
+         return -1;
+     }
+-    let Some(expansion) = context.expansion(expansion).cloned() else {
++    let Some(expansion) = usize::try_from(expansion)
++        .ok()
++        .and_then(|index| context.expansions.get_mut(index))
++        .map(std::mem::take)
++    else {
+         context.failed = true;
+         return -1;
+     };
++    // Emission ends the row and invalidates its handles. Move these terms
++    // before clearing the remaining row values instead of cloning them.
+     context.emitted.extend(
+         expansion
+             .into_iter()

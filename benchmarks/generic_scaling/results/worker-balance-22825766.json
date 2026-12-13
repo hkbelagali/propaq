@@ -1,0 +1,1754 @@
+[
+  {
+    "basis": "Pauli",
+    "run": 0,
+    "scan_total_ns": {
+      "minimum": 5137392,
+      "mean": 10536832.34375,
+      "maximum": 13223902,
+      "coefficient_of_variation": 0.17598129916152558,
+      "maximum_over_mean": 1.255016836995025
+    },
+    "absorb_total_ns": {
+      "minimum": 1772645,
+      "mean": 2418258.4375,
+      "maximum": 3005718,
+      "coefficient_of_variation": 0.10658769277007676,
+      "maximum_over_mean": 1.2429267084899813
+    },
+    "input_rows": {
+      "minimum": 62944,
+      "mean": 65536,
+      "maximum": 68224,
+      "coefficient_of_variation": 0.019338370661378,
+      "maximum_over_mean": 1.041015625
+    },
+    "output_branches": {
+      "minimum": 31044,
+      "mean": 32768,
+      "maximum": 34380,
+      "coefficient_of_variation": 0.022471435830025394,
+      "maximum_over_mean": 1.0491943359375
+    },
+    "scan_per_gate_ns": [
+      {
+        "minimum": 524934.0,
+        "mean": 5565602.15625,
+        "maximum": 7493036.0,
+        "coefficient_of_variation": 0.3200030053526574,
+        "maximum_over_mean": 1.3463118256818898
+      },
+      {
+        "minimum": 255022.0,
+        "mean": 575570.46875,
+        "maximum": 1002147.0,
+        "coefficient_of_variation": 0.3671835752566152,
+        "maximum_over_mean": 1.7411369318103154
+      },
+      {
+        "minimum": 264631.0,
+        "mean": 394329.765625,
+        "maximum": 616036.0,
+        "coefficient_of_variation": 0.24478184948861323,
+        "maximum_over_mean": 1.5622356050743538
+      },
+      {
+        "minimum": 284800.0,
+        "mean": 381634.34375,
+        "maximum": 555051.0,
+        "coefficient_of_variation": 0.2341055293837367,
+        "maximum_over_mean": 1.4544052680007262
+      },
+      {
+        "minimum": 273528.0,
+        "mean": 295861.890625,
+        "maximum": 325587.0,
+        "coefficient_of_variation": 0.03859557309785423,
+        "maximum_over_mean": 1.1004695444628119
+      },
+      {
+        "minimum": 280651.0,
+        "mean": 303512.859375,
+        "maximum": 334583.0,
+        "coefficient_of_variation": 0.04411365762853831,
+        "maximum_over_mean": 1.1023684488656602
+      },
+      {
+        "minimum": 279139.0,
+        "mean": 300824.71875,
+        "maximum": 329864.0,
+        "coefficient_of_variation": 0.04170158213086649,
+        "maximum_over_mean": 1.0965322310302998
+      },
+      {
+        "minimum": 280491.0,
+        "mean": 305178.125,
+        "maximum": 333701.0,
+        "coefficient_of_variation": 0.035765904123415175,
+        "maximum_over_mean": 1.0934630390038604
+      },
+      {
+        "minimum": 273698.0,
+        "mean": 301574.234375,
+        "maximum": 338701.0,
+        "coefficient_of_variation": 0.04150152659345301,
+        "maximum_over_mean": 1.123109872771272
+      },
+      {
+        "minimum": 282324.0,
+        "mean": 303931.5625,
+        "maximum": 329884.0,
+        "coefficient_of_variation": 0.04070516924080521,
+        "maximum_over_mean": 1.085389083274298
+      },
+      {
+        "minimum": 277315.0,
+        "mean": 299458.3125,
+        "maximum": 326308.0,
+        "coefficient_of_variation": 0.040873740419296395,
+        "maximum_over_mean": 1.0896608522096043
+      },
+      {
+        "minimum": 277946.0,
+        "mean": 304015.09375,
+        "maximum": 339272.0,
+        "coefficient_of_variation": 0.041219085858276355,
+        "maximum_over_mean": 1.1159709072832835
+      },
+      {
+        "minimum": 276413.0,
+        "mean": 299074.328125,
+        "maximum": 330526.0,
+        "coefficient_of_variation": 0.03803290480041339,
+        "maximum_over_mean": 1.1051633955752116
+      },
+      {
+        "minimum": 276644.0,
+        "mean": 303894.546875,
+        "maximum": 338351.0,
+        "coefficient_of_variation": 0.0450103874381577,
+        "maximum_over_mean": 1.1133829266741428
+      },
+      {
+        "minimum": 278277.0,
+        "mean": 300689.296875,
+        "maximum": 326498.0,
+        "coefficient_of_variation": 0.04135252654109177,
+        "maximum_over_mean": 1.0858317984485126
+      },
+      {
+        "minimum": 277396.0,
+        "mean": 301680.640625,
+        "maximum": 342719.0,
+        "coefficient_of_variation": 0.03966945777455414,
+        "maximum_over_mean": 1.1360324589936555
+      }
+    ]
+  },
+  {
+    "basis": "Pauli",
+    "run": 1,
+    "scan_total_ns": {
+      "minimum": 4707512,
+      "mean": 6456600.015625,
+      "maximum": 9199546,
+      "coefficient_of_variation": 0.2159151762242299,
+      "maximum_over_mean": 1.4248282343241117
+    },
+    "absorb_total_ns": {
+      "minimum": 1778318,
+      "mean": 2253006.140625,
+      "maximum": 2597878,
+      "coefficient_of_variation": 0.10332158984168535,
+      "maximum_over_mean": 1.153071868361322
+    },
+    "input_rows": {
+      "minimum": 62944,
+      "mean": 65536,
+      "maximum": 68224,
+      "coefficient_of_variation": 0.019338370661378,
+      "maximum_over_mean": 1.041015625
+    },
+    "output_branches": {
+      "minimum": 31044,
+      "mean": 32768,
+      "maximum": 34380,
+      "coefficient_of_variation": 0.022471435830025394,
+      "maximum_over_mean": 1.0491943359375
+    },
+    "scan_per_gate_ns": [
+      {
+        "minimum": 343370.0,
+        "mean": 1980393.609375,
+        "maximum": 4712983.0,
+        "coefficient_of_variation": 0.7031612480623296,
+        "maximum_over_mean": 2.379821353537587
+      },
+      {
+        "minimum": 245345.0,
+        "mean": 277484.953125,
+        "maximum": 305748.0,
+        "coefficient_of_variation": 0.051881062820209066,
+        "maximum_over_mean": 1.101854340412715
+      },
+      {
+        "minimum": 258560.0,
+        "mean": 283643.953125,
+        "maximum": 321939.0,
+        "coefficient_of_variation": 0.042988032449595606,
+        "maximum_over_mean": 1.1350109757429718
+      },
+      {
+        "minimum": 268849.0,
+        "mean": 293009.703125,
+        "maximum": 321499.0,
+        "coefficient_of_variation": 0.039505341236540835,
+        "maximum_over_mean": 1.0972298752265084
+      },
+      {
+        "minimum": 271234.0,
+        "mean": 293329.0,
+        "maximum": 330145.0,
+        "coefficient_of_variation": 0.03658468006059501,
+        "maximum_over_mean": 1.1255109450480518
+      },
+      {
+        "minimum": 274540.0,
+        "mean": 304154.375,
+        "maximum": 333682.0,
+        "coefficient_of_variation": 0.04161378557494967,
+        "maximum_over_mean": 1.0970810464258487
+      },
+      {
+        "minimum": 273869.0,
+        "mean": 300845.1875,
+        "maximum": 345584.0,
+        "coefficient_of_variation": 0.04787449231675278,
+        "maximum_over_mean": 1.1487104143887958
+      },
+      {
+        "minimum": 278557.0,
+        "mean": 302454.84375,
+        "maximum": 332269.0,
+        "coefficient_of_variation": 0.04187962100672705,
+        "maximum_over_mean": 1.0985739090184434
+      },
+      {
+        "minimum": 268909.0,
+        "mean": 298470.296875,
+        "maximum": 335004.0,
+        "coefficient_of_variation": 0.040632926299756476,
+        "maximum_over_mean": 1.1224031453297358
+      },
+      {
+        "minimum": 293786.0,
+        "mean": 318878.0,
+        "maximum": 353098.0,
+        "coefficient_of_variation": 0.043740587792491195,
+        "maximum_over_mean": 1.1073137689022134
+      },
+      {
+        "minimum": 276173.0,
+        "mean": 300547.65625,
+        "maximum": 342819.0,
+        "coefficient_of_variation": 0.046280997091881375,
+        "maximum_over_mean": 1.1406477238166783
+      },
+      {
+        "minimum": 277084.0,
+        "mean": 299813.328125,
+        "maximum": 335085.0,
+        "coefficient_of_variation": 0.04416436548063509,
+        "maximum_over_mean": 1.117645443234913
+      },
+      {
+        "minimum": 274369.0,
+        "mean": 299156.5,
+        "maximum": 328853.0,
+        "coefficient_of_variation": 0.0375679568257281,
+        "maximum_over_mean": 1.0992674402862717
+      },
+      {
+        "minimum": 276003.0,
+        "mean": 303311.609375,
+        "maximum": 341466.0,
+        "coefficient_of_variation": 0.04537565184184192,
+        "maximum_over_mean": 1.1257927143099482
+      },
+      {
+        "minimum": 276453.0,
+        "mean": 302196.375,
+        "maximum": 351666.0,
+        "coefficient_of_variation": 0.04477720147784683,
+        "maximum_over_mean": 1.1637002594753163
+      },
+      {
+        "minimum": 275722.0,
+        "mean": 298910.625,
+        "maximum": 359240.0,
+        "coefficient_of_variation": 0.04625824069048421,
+        "maximum_over_mean": 1.2018308148129562
+      }
+    ]
+  },
+  {
+    "basis": "Pauli",
+    "run": 2,
+    "scan_total_ns": {
+      "minimum": 4632920,
+      "mean": 5657714.078125,
+      "maximum": 12376130,
+      "coefficient_of_variation": 0.18197026756103982,
+      "maximum_over_mean": 2.1874788702828054
+    },
+    "absorb_total_ns": {
+      "minimum": 1833369,
+      "mean": 2293104.453125,
+      "maximum": 2642211,
+      "coefficient_of_variation": 0.09736199362154628,
+      "maximum_over_mean": 1.152241886059418
+    },
+    "input_rows": {
+      "minimum": 62944,
+      "mean": 65536,
+      "maximum": 68224,
+      "coefficient_of_variation": 0.019338370661378,
+      "maximum_over_mean": 1.041015625
+    },
+    "output_branches": {
+      "minimum": 31044,
+      "mean": 32768,
+      "maximum": 34380,
+      "coefficient_of_variation": 0.022471435830025394,
+      "maximum_over_mean": 1.0491943359375
+    },
+    "scan_per_gate_ns": [
+      {
+        "minimum": 341727.0,
+        "mean": 1082188.90625,
+        "maximum": 2443376.0,
+        "coefficient_of_variation": 0.5333167713953242,
+        "maximum_over_mean": 2.257809136546025
+      },
+      {
+        "minimum": 249372.0,
+        "mean": 282917.984375,
+        "maximum": 416138.0,
+        "coefficient_of_variation": 0.07475032120027916,
+        "maximum_over_mean": 1.4708785689934103
+      },
+      {
+        "minimum": 255053.0,
+        "mean": 281952.78125,
+        "maximum": 316399.0,
+        "coefficient_of_variation": 0.03953216422081868,
+        "maximum_over_mean": 1.1221701683426824
+      },
+      {
+        "minimum": 266986.0,
+        "mean": 292228.265625,
+        "maximum": 314726.0,
+        "coefficient_of_variation": 0.03725823943412684,
+        "maximum_over_mean": 1.0769868524760369
+      },
+      {
+        "minimum": 268819.0,
+        "mean": 291382.296875,
+        "maximum": 310678.0,
+        "coefficient_of_variation": 0.031416636146610236,
+        "maximum_over_mean": 1.0662212609755
+      },
+      {
+        "minimum": 269360.0,
+        "mean": 299707.6875,
+        "maximum": 326969.0,
+        "coefficient_of_variation": 0.03966968983876895,
+        "maximum_over_mean": 1.0909596704956057
+      },
+      {
+        "minimum": 275792.0,
+        "mean": 299221.375,
+        "maximum": 338080.0,
+        "coefficient_of_variation": 0.040174358372567255,
+        "maximum_over_mean": 1.1298658058770032
+      },
+      {
+        "minimum": 273588.0,
+        "mean": 298546.5625,
+        "maximum": 319204.0,
+        "coefficient_of_variation": 0.03422667578783727,
+        "maximum_over_mean": 1.0691933523769848
+      },
+      {
+        "minimum": 292784.0,
+        "mean": 409922.125,
+        "maximum": 6333330.0,
+        "coefficient_of_variation": 1.8209018978914169,
+        "maximum_over_mean": 15.450080914759114
+      },
+      {
+        "minimum": 268328.0,
+        "mean": 319326.75,
+        "maximum": 364420.0,
+        "coefficient_of_variation": 0.07923688256447146,
+        "maximum_over_mean": 1.1412135062283382
+      },
+      {
+        "minimum": 272967.0,
+        "mean": 293615.203125,
+        "maximum": 326358.0,
+        "coefficient_of_variation": 0.03514579806388309,
+        "maximum_over_mean": 1.1115160132258564
+      },
+      {
+        "minimum": 289609.0,
+        "mean": 314724.609375,
+        "maximum": 336978.0,
+        "coefficient_of_variation": 0.0368137928138384,
+        "maximum_over_mean": 1.070707500977417
+      },
+      {
+        "minimum": 275492.0,
+        "mean": 296831.125,
+        "maximum": 323472.0,
+        "coefficient_of_variation": 0.03367880912452127,
+        "maximum_over_mean": 1.0897509484559613
+      },
+      {
+        "minimum": 271935.0,
+        "mean": 300770.734375,
+        "maximum": 327009.0,
+        "coefficient_of_variation": 0.04016436272400362,
+        "maximum_over_mean": 1.0872367641736254
+      },
+      {
+        "minimum": 272355.0,
+        "mean": 294263.078125,
+        "maximum": 318683.0,
+        "coefficient_of_variation": 0.036380149247042456,
+        "maximum_over_mean": 1.0829867003043674
+      },
+      {
+        "minimum": 273728.0,
+        "mean": 300114.59375,
+        "maximum": 322139.0,
+        "coefficient_of_variation": 0.03311092798029112,
+        "maximum_over_mean": 1.0733866553265539
+      }
+    ]
+  },
+  {
+    "basis": "Majorana",
+    "run": 0,
+    "scan_total_ns": {
+      "minimum": 8225111,
+      "mean": 17764229.0625,
+      "maximum": 21833244,
+      "coefficient_of_variation": 0.21199234477347656,
+      "maximum_over_mean": 1.2290566578028215
+    },
+    "absorb_total_ns": {
+      "minimum": 2360867,
+      "mean": 2763185.03125,
+      "maximum": 3025820,
+      "coefficient_of_variation": 0.0589355877649397,
+      "maximum_over_mean": 1.0950479123836272
+    },
+    "input_rows": {
+      "minimum": 63664,
+      "mean": 65536,
+      "maximum": 67824,
+      "coefficient_of_variation": 0.013992367809844206,
+      "maximum_over_mean": 1.034912109375
+    },
+    "output_branches": {
+      "minimum": 31580,
+      "mean": 32768,
+      "maximum": 33980,
+      "coefficient_of_variation": 0.015817219820435168,
+      "maximum_over_mean": 1.0369873046875
+    },
+    "scan_per_gate_ns": [
+      {
+        "minimum": 3447486.0,
+        "mean": 12985135.265625,
+        "maximum": 17017927.0,
+        "coefficient_of_variation": 0.2886448329860889,
+        "maximum_over_mean": 1.31056986715039
+      },
+      {
+        "minimum": 294798.0,
+        "mean": 322046.390625,
+        "maximum": 345704.0,
+        "coefficient_of_variation": 0.03280300270426652,
+        "maximum_over_mean": 1.0734602531302628
+      },
+      {
+        "minimum": 287895.0,
+        "mean": 311976.34375,
+        "maximum": 332880.0,
+        "coefficient_of_variation": 0.031014680319372104,
+        "maximum_over_mean": 1.0670039785668846
+      },
+      {
+        "minimum": 312040.0,
+        "mean": 335101.734375,
+        "maximum": 355003.0,
+        "coefficient_of_variation": 0.030231969083613672,
+        "maximum_over_mean": 1.0593887276116847
+      },
+      {
+        "minimum": 299176.0,
+        "mean": 318995.09375,
+        "maximum": 339082.0,
+        "coefficient_of_variation": 0.028616946818213515,
+        "maximum_over_mean": 1.0629693266246356
+      },
+      {
+        "minimum": 295881.0,
+        "mean": 317065.890625,
+        "maximum": 342568.0,
+        "coefficient_of_variation": 0.032044770074543955,
+        "maximum_over_mean": 1.0804315763033678
+      },
+      {
+        "minimum": 292884.0,
+        "mean": 315254.0625,
+        "maximum": 337690.0,
+        "coefficient_of_variation": 0.03165259269411652,
+        "maximum_over_mean": 1.0711677981945118
+      },
+      {
+        "minimum": 292684.0,
+        "mean": 314216.046875,
+        "maximum": 336347.0,
+        "coefficient_of_variation": 0.029293201903819496,
+        "maximum_over_mean": 1.0704322816899419
+      },
+      {
+        "minimum": 300409.0,
+        "mean": 319186.96875,
+        "maximum": 340064.0,
+        "coefficient_of_variation": 0.02917495730818318,
+        "maximum_over_mean": 1.0654069034577403
+      },
+      {
+        "minimum": 300509.0,
+        "mean": 320201.9375,
+        "maximum": 347387.0,
+        "coefficient_of_variation": 0.03127105580919053,
+        "maximum_over_mean": 1.0848997439311248
+      },
+      {
+        "minimum": 293896.0,
+        "mean": 317406.515625,
+        "maximum": 338651.0,
+        "coefficient_of_variation": 0.0313050841921593,
+        "maximum_over_mean": 1.0669314690442564
+      },
+      {
+        "minimum": 290751.0,
+        "mean": 313335.390625,
+        "maximum": 338230.0,
+        "coefficient_of_variation": 0.029595633792690906,
+        "maximum_over_mean": 1.0794503593269293
+      },
+      {
+        "minimum": 299457.0,
+        "mean": 321303.75,
+        "maximum": 340314.0,
+        "coefficient_of_variation": 0.02652855370171885,
+        "maximum_over_mean": 1.0591659761207268
+      },
+      {
+        "minimum": 299117.0,
+        "mean": 320313.90625,
+        "maximum": 345885.0,
+        "coefficient_of_variation": 0.03155985688737216,
+        "maximum_over_mean": 1.0798313568379456
+      },
+      {
+        "minimum": 291432.0,
+        "mean": 316762.84375,
+        "maximum": 333060.0,
+        "coefficient_of_variation": 0.028149621975936106,
+        "maximum_over_mean": 1.0514490779823351
+      },
+      {
+        "minimum": 293045.0,
+        "mean": 315926.921875,
+        "maximum": 336588.0,
+        "coefficient_of_variation": 0.029186936664121428,
+        "maximum_over_mean": 1.0653982826230137
+      }
+    ]
+  },
+  {
+    "basis": "Majorana",
+    "run": 1,
+    "scan_total_ns": {
+      "minimum": 5143447,
+      "mean": 6371560.90625,
+      "maximum": 8150117,
+      "coefficient_of_variation": 0.11517039009002947,
+      "maximum_over_mean": 1.2791397775081106
+    },
+    "absorb_total_ns": {
+      "minimum": 2311596,
+      "mean": 2684856.6875,
+      "maximum": 2950577,
+      "coefficient_of_variation": 0.06621317573689443,
+      "maximum_over_mean": 1.0989700171845764
+    },
+    "input_rows": {
+      "minimum": 63664,
+      "mean": 65536,
+      "maximum": 67824,
+      "coefficient_of_variation": 0.013992367809844206,
+      "maximum_over_mean": 1.034912109375
+    },
+    "output_branches": {
+      "minimum": 31580,
+      "mean": 32768,
+      "maximum": 33980,
+      "coefficient_of_variation": 0.015817219820435168,
+      "maximum_over_mean": 1.0369873046875
+    },
+    "scan_per_gate_ns": [
+      {
+        "minimum": 572715.0,
+        "mean": 1659155.6875,
+        "maximum": 3406188.0,
+        "coefficient_of_variation": 0.42787515256156455,
+        "maximum_over_mean": 2.0529646648967654
+      },
+      {
+        "minimum": 287454.0,
+        "mean": 315253.171875,
+        "maximum": 337980.0,
+        "coefficient_of_variation": 0.03325913479695327,
+        "maximum_over_mean": 1.0720907199436882
+      },
+      {
+        "minimum": 280651.0,
+        "mean": 308697.234375,
+        "maximum": 348239.0,
+        "coefficient_of_variation": 0.03944701163484772,
+        "maximum_over_mean": 1.1280923870440813
+      },
+      {
+        "minimum": 288626.0,
+        "mean": 309374.359375,
+        "maximum": 332740.0,
+        "coefficient_of_variation": 0.029156047393482817,
+        "maximum_over_mean": 1.0755254594214059
+      },
+      {
+        "minimum": 293696.0,
+        "mean": 313856.984375,
+        "maximum": 335996.0,
+        "coefficient_of_variation": 0.027435989954704563,
+        "maximum_over_mean": 1.070538546940692
+      },
+      {
+        "minimum": 289337.0,
+        "mean": 316584.484375,
+        "maximum": 343690.0,
+        "coefficient_of_variation": 0.034761600789644444,
+        "maximum_over_mean": 1.0856185851258997
+      },
+      {
+        "minimum": 295540.0,
+        "mean": 315856.765625,
+        "maximum": 347378.0,
+        "coefficient_of_variation": 0.03507904546225802,
+        "maximum_over_mean": 1.0997959765485077
+      },
+      {
+        "minimum": 289628.0,
+        "mean": 311636.0625,
+        "maximum": 330185.0,
+        "coefficient_of_variation": 0.026302924156710615,
+        "maximum_over_mean": 1.0595211521773094
+      },
+      {
+        "minimum": 295509.0,
+        "mean": 316657.109375,
+        "maximum": 356735.0,
+        "coefficient_of_variation": 0.03844026939714171,
+        "maximum_over_mean": 1.126565579734191
+      },
+      {
+        "minimum": 289047.0,
+        "mean": 315395.84375,
+        "maximum": 361585.0,
+        "coefficient_of_variation": 0.037451789993104875,
+        "maximum_over_mean": 1.146448208387337
+      },
+      {
+        "minimum": 290931.0,
+        "mean": 312892.484375,
+        "maximum": 337519.0,
+        "coefficient_of_variation": 0.032330118269306034,
+        "maximum_over_mean": 1.0787059992003043
+      },
+      {
+        "minimum": 291542.0,
+        "mean": 310750.765625,
+        "maximum": 333211.0,
+        "coefficient_of_variation": 0.025348359234618426,
+        "maximum_over_mean": 1.0722773259458482
+      },
+      {
+        "minimum": 295429.0,
+        "mean": 314326.734375,
+        "maximum": 340394.0,
+        "coefficient_of_variation": 0.02856147809997504,
+        "maximum_over_mean": 1.082930475757436
+      },
+      {
+        "minimum": 286702.0,
+        "mean": 315197.859375,
+        "maximum": 340645.0,
+        "coefficient_of_variation": 0.032429253132674016,
+        "maximum_over_mean": 1.0807338624553438
+      },
+      {
+        "minimum": 289108.0,
+        "mean": 312298.796875,
+        "maximum": 344973.0,
+        "coefficient_of_variation": 0.03468016589606491,
+        "maximum_over_mean": 1.1046248126856477
+      },
+      {
+        "minimum": 302222.0,
+        "mean": 323626.5625,
+        "maximum": 349442.0,
+        "coefficient_of_variation": 0.027828632828630653,
+        "maximum_over_mean": 1.0797692170277278
+      }
+    ]
+  },
+  {
+    "basis": "Majorana",
+    "run": 2,
+    "scan_total_ns": {
+      "minimum": 5050170,
+      "mean": 5734196.421875,
+      "maximum": 7243222,
+      "coefficient_of_variation": 0.09733903217376887,
+      "maximum_over_mean": 1.2631625195761205
+    },
+    "absorb_total_ns": {
+      "minimum": 2009254,
+      "mean": 2526576.234375,
+      "maximum": 2844974,
+      "coefficient_of_variation": 0.0961040258480007,
+      "maximum_over_mean": 1.1260194571978797
+    },
+    "input_rows": {
+      "minimum": 63664,
+      "mean": 65536,
+      "maximum": 67824,
+      "coefficient_of_variation": 0.013992367809844206,
+      "maximum_over_mean": 1.034912109375
+    },
+    "output_branches": {
+      "minimum": 31580,
+      "mean": 32768,
+      "maximum": 33980,
+      "coefficient_of_variation": 0.015817219820435168,
+      "maximum_over_mean": 1.0369873046875
+    },
+    "scan_per_gate_ns": [
+      {
+        "minimum": 543479.0,
+        "mean": 1034574.4375,
+        "maximum": 2433297.0,
+        "coefficient_of_variation": 0.5102071155224359,
+        "maximum_over_mean": 2.351978660791143
+      },
+      {
+        "minimum": 285530.0,
+        "mean": 309485.0,
+        "maximum": 335575.0,
+        "coefficient_of_variation": 0.03102102551877117,
+        "maximum_over_mean": 1.0843013393217764
+      },
+      {
+        "minimum": 279208.0,
+        "mean": 302784.953125,
+        "maximum": 337519.0,
+        "coefficient_of_variation": 0.036235170010500396,
+        "maximum_over_mean": 1.1147152344147715
+      },
+      {
+        "minimum": 307032.0,
+        "mean": 324369.5625,
+        "maximum": 345785.0,
+        "coefficient_of_variation": 0.029847676654236845,
+        "maximum_over_mean": 1.0660217232928568
+      },
+      {
+        "minimum": 288205.0,
+        "mean": 311474.5,
+        "maximum": 333942.0,
+        "coefficient_of_variation": 0.031729785076836034,
+        "maximum_over_mean": 1.0721327107034444
+      },
+      {
+        "minimum": 288957.0,
+        "mean": 312656.75,
+        "maximum": 334142.0,
+        "coefficient_of_variation": 0.030139260864276724,
+        "maximum_over_mean": 1.068718330885228
+      },
+      {
+        "minimum": 285240.0,
+        "mean": 308580.78125,
+        "maximum": 333581.0,
+        "coefficient_of_variation": 0.03264032341189983,
+        "maximum_over_mean": 1.0810167718440826
+      },
+      {
+        "minimum": 294718.0,
+        "mean": 310404.515625,
+        "maximum": 334123.0,
+        "coefficient_of_variation": 0.025861849562894647,
+        "maximum_over_mean": 1.0764115313440037
+      },
+      {
+        "minimum": 294006.0,
+        "mean": 315901.0,
+        "maximum": 343871.0,
+        "coefficient_of_variation": 0.031197161307374155,
+        "maximum_over_mean": 1.08854039714974
+      },
+      {
+        "minimum": 290930.0,
+        "mean": 314834.9375,
+        "maximum": 334864.0,
+        "coefficient_of_variation": 0.030187171183622106,
+        "maximum_over_mean": 1.063617661556383
+      },
+      {
+        "minimum": 299587.0,
+        "mean": 325881.5625,
+        "maximum": 354020.0,
+        "coefficient_of_variation": 0.03606828187595362,
+        "maximum_over_mean": 1.086345595265151
+      },
+      {
+        "minimum": 291382.0,
+        "mean": 310031.765625,
+        "maximum": 330966.0,
+        "coefficient_of_variation": 0.028946220431048535,
+        "maximum_over_mean": 1.0675228692543752
+      },
+      {
+        "minimum": 293095.0,
+        "mean": 317646.65625,
+        "maximum": 342910.0,
+        "coefficient_of_variation": 0.03179322375570627,
+        "maximum_over_mean": 1.0795328496394332
+      },
+      {
+        "minimum": 293245.0,
+        "mean": 313385.046875,
+        "maximum": 333902.0,
+        "coefficient_of_variation": 0.03000000478040429,
+        "maximum_over_mean": 1.0654688324461876
+      },
+      {
+        "minimum": 286693.0,
+        "mean": 309964.0625,
+        "maximum": 334212.0,
+        "coefficient_of_variation": 0.03212273150753249,
+        "maximum_over_mean": 1.078228222021706
+      },
+      {
+        "minimum": 293615.0,
+        "mean": 312220.890625,
+        "maximum": 344492.0,
+        "coefficient_of_variation": 0.03138267919841484,
+        "maximum_over_mean": 1.1033598658641965
+      }
+    ]
+  },
+  {
+    "basis": "Dirac",
+    "run": 0,
+    "scan_total_ns": {
+      "minimum": 391481701,
+      "mean": 414497681.71875,
+      "maximum": 432681359,
+      "coefficient_of_variation": 0.023527478952595077,
+      "maximum_over_mean": 1.0438691893422656
+    },
+    "absorb_total_ns": {
+      "minimum": 4416191,
+      "mean": 6151782.828125,
+      "maximum": 7299917,
+      "coefficient_of_variation": 0.13723137792092815,
+      "maximum_over_mean": 1.1866343796510352
+    },
+    "input_rows": {
+      "minimum": 63664,
+      "mean": 65536,
+      "maximum": 67824,
+      "coefficient_of_variation": 0.013992367809844206,
+      "maximum_over_mean": 1.034912109375
+    },
+    "output_branches": {
+      "minimum": 79488,
+      "mean": 81920,
+      "maximum": 84440,
+      "coefficient_of_variation": 0.014484793532496298,
+      "maximum_over_mean": 1.03076171875
+    },
+    "scan_per_gate_ns": [
+      {
+        "minimum": 13856522.0,
+        "mean": 19360990.375,
+        "maximum": 20196093.0,
+        "coefficient_of_variation": 0.06816634283567001,
+        "maximum_over_mean": 1.0431332596538208
+      },
+      {
+        "minimum": 13033884.0,
+        "mean": 13958843.703125,
+        "maximum": 14402025.0,
+        "coefficient_of_variation": 0.029880874993359514,
+        "maximum_over_mean": 1.0317491409962405
+      },
+      {
+        "minimum": 36324497.0,
+        "mean": 41512609.25,
+        "maximum": 42933278.0,
+        "coefficient_of_variation": 0.041683471649458285,
+        "maximum_over_mean": 1.0342225838285508
+      },
+      {
+        "minimum": 35108164.0,
+        "mean": 37504983.9375,
+        "maximum": 39054235.0,
+        "coefficient_of_variation": 0.027181768342850094,
+        "maximum_over_mean": 1.0413078716439859
+      },
+      {
+        "minimum": 12846399.0,
+        "mean": 13534337.484375,
+        "maximum": 14016395.0,
+        "coefficient_of_variation": 0.017346927042759714,
+        "maximum_over_mean": 1.035617370719588
+      },
+      {
+        "minimum": 12875746.0,
+        "mean": 13435925.078125,
+        "maximum": 13875187.0,
+        "coefficient_of_variation": 0.01757028633105378,
+        "maximum_over_mean": 1.0326930910466419
+      },
+      {
+        "minimum": 35350582.0,
+        "mean": 37779285.09375,
+        "maximum": 39959828.0,
+        "coefficient_of_variation": 0.03286139756005742,
+        "maximum_over_mean": 1.057717950481036
+      },
+      {
+        "minimum": 34848212.0,
+        "mean": 36708387.640625,
+        "maximum": 48010980.0,
+        "coefficient_of_variation": 0.043020601921190456,
+        "maximum_over_mean": 1.3079021740215708
+      },
+      {
+        "minimum": 12803519.0,
+        "mean": 13571327.34375,
+        "maximum": 14196606.0,
+        "coefficient_of_variation": 0.020265785795150305,
+        "maximum_over_mean": 1.0460735078015755
+      },
+      {
+        "minimum": 12797938.0,
+        "mean": 13364865.421875,
+        "maximum": 14795539.0,
+        "coefficient_of_variation": 0.026836508411277292,
+        "maximum_over_mean": 1.107047361343672
+      },
+      {
+        "minimum": 35053741.0,
+        "mean": 36810086.640625,
+        "maximum": 38290668.0,
+        "coefficient_of_variation": 0.018470297882735957,
+        "maximum_over_mean": 1.0402221644798024
+      },
+      {
+        "minimum": 34766908.0,
+        "mean": 36656971.875,
+        "maximum": 38215256.0,
+        "coefficient_of_variation": 0.02132481266321393,
+        "maximum_over_mean": 1.0425098977164218
+      },
+      {
+        "minimum": 12888620.0,
+        "mean": 13524740.0,
+        "maximum": 14075286.0,
+        "coefficient_of_variation": 0.02068890774192098,
+        "maximum_over_mean": 1.0407065865961194
+      },
+      {
+        "minimum": 12897587.0,
+        "mean": 13482007.765625,
+        "maximum": 14000144.0,
+        "coefficient_of_variation": 0.017581592328750655,
+        "maximum_over_mean": 1.0384316819410302
+      },
+      {
+        "minimum": 34710821.0,
+        "mean": 36619775.359375,
+        "maximum": 38207271.0,
+        "coefficient_of_variation": 0.022158807508090503,
+        "maximum_over_mean": 1.0433507749582245
+      },
+      {
+        "minimum": 34747471.0,
+        "mean": 36672544.75,
+        "maximum": 38364930.0,
+        "coefficient_of_variation": 0.022860874323624627,
+        "maximum_over_mean": 1.046148563224536
+      }
+    ]
+  },
+  {
+    "basis": "Dirac",
+    "run": 1,
+    "scan_total_ns": {
+      "minimum": 383965844,
+      "mean": 400532754.25,
+      "maximum": 415156837,
+      "coefficient_of_variation": 0.01709509735723329,
+      "maximum_over_mean": 1.036511577629609
+    },
+    "absorb_total_ns": {
+      "minimum": 4299818,
+      "mean": 5940688.890625,
+      "maximum": 7260835,
+      "coefficient_of_variation": 0.16929103476380428,
+      "maximum_over_mean": 1.2222210477068278
+    },
+    "input_rows": {
+      "minimum": 63664,
+      "mean": 65536,
+      "maximum": 67824,
+      "coefficient_of_variation": 0.013992367809844206,
+      "maximum_over_mean": 1.034912109375
+    },
+    "output_branches": {
+      "minimum": 79488,
+      "mean": 81920,
+      "maximum": 84440,
+      "coefficient_of_variation": 0.014484793532496298,
+      "maximum_over_mean": 1.03076171875
+    },
+    "scan_per_gate_ns": [
+      {
+        "minimum": 12720041.0,
+        "mean": 13409471.9375,
+        "maximum": 14009982.0,
+        "coefficient_of_variation": 0.017933242311494,
+        "maximum_over_mean": 1.044782528745271
+      },
+      {
+        "minimum": 12868101.0,
+        "mean": 13471289.90625,
+        "maximum": 13974055.0,
+        "coefficient_of_variation": 0.021676590715212486,
+        "maximum_over_mean": 1.037321228868866
+      },
+      {
+        "minimum": 34993376.0,
+        "mean": 37060387.90625,
+        "maximum": 38496658.0,
+        "coefficient_of_variation": 0.02383253361741534,
+        "maximum_over_mean": 1.0387548586211042
+      },
+      {
+        "minimum": 34958250.0,
+        "mean": 36774082.28125,
+        "maximum": 38262766.0,
+        "coefficient_of_variation": 0.021732081028836652,
+        "maximum_over_mean": 1.0404818727321181
+      },
+      {
+        "minimum": 12927945.0,
+        "mean": 13552557.28125,
+        "maximum": 14078923.0,
+        "coefficient_of_variation": 0.019368070187492047,
+        "maximum_over_mean": 1.0388388484790416
+      },
+      {
+        "minimum": 12929437.0,
+        "mean": 13553302.234375,
+        "maximum": 14560424.0,
+        "coefficient_of_variation": 0.02172027430438919,
+        "maximum_over_mean": 1.0743082201082077
+      },
+      {
+        "minimum": 35200869.0,
+        "mean": 36900027.90625,
+        "maximum": 38653295.0,
+        "coefficient_of_variation": 0.02171725094101286,
+        "maximum_over_mean": 1.0475139774475086
+      },
+      {
+        "minimum": 34792727.0,
+        "mean": 36677256.890625,
+        "maximum": 38255762.0,
+        "coefficient_of_variation": 0.02176190059834903,
+        "maximum_over_mean": 1.0430377090108525
+      },
+      {
+        "minimum": 12903578.0,
+        "mean": 13548363.90625,
+        "maximum": 14086497.0,
+        "coefficient_of_variation": 0.01870172253529976,
+        "maximum_over_mean": 1.0397194153828238
+      },
+      {
+        "minimum": 12876898.0,
+        "mean": 13353867.28125,
+        "maximum": 13835322.0,
+        "coefficient_of_variation": 0.016578347251178786,
+        "maximum_over_mean": 1.0360535797316186
+      },
+      {
+        "minimum": 34768260.0,
+        "mean": 36422729.546875,
+        "maximum": 37925768.0,
+        "coefficient_of_variation": 0.017320391893284385,
+        "maximum_over_mean": 1.0412664968228325
+      },
+      {
+        "minimum": 35017202.0,
+        "mean": 36340258.359375,
+        "maximum": 37414530.0,
+        "coefficient_of_variation": 0.014283226634296186,
+        "maximum_over_mean": 1.029561475045151
+      },
+      {
+        "minimum": 12894460.0,
+        "mean": 13366666.71875,
+        "maximum": 13709293.0,
+        "coefficient_of_variation": 0.01489380438261586,
+        "maximum_over_mean": 1.0256328887716923
+      },
+      {
+        "minimum": 12679855.0,
+        "mean": 13214779.9375,
+        "maximum": 13619965.0,
+        "coefficient_of_variation": 0.01551032414350258,
+        "maximum_over_mean": 1.0306615066173137
+      },
+      {
+        "minimum": 35003887.0,
+        "mean": 36303436.625,
+        "maximum": 37394872.0,
+        "coefficient_of_variation": 0.013190882649813098,
+        "maximum_over_mean": 1.0300642439522762
+      },
+      {
+        "minimum": 35415987.0,
+        "mean": 36584275.53125,
+        "maximum": 37791633.0,
+        "coefficient_of_variation": 0.014264139927842432,
+        "maximum_over_mean": 1.033002087678863
+      }
+    ]
+  },
+  {
+    "basis": "Dirac",
+    "run": 2,
+    "scan_total_ns": {
+      "minimum": 383420830,
+      "mean": 404524575.140625,
+      "maximum": 426578020,
+      "coefficient_of_variation": 0.02482143053175708,
+      "maximum_over_mean": 1.0545169470895768
+    },
+    "absorb_total_ns": {
+      "minimum": 4418747,
+      "mean": 5950908.984375,
+      "maximum": 7106133,
+      "coefficient_of_variation": 0.1577936082928899,
+      "maximum_over_mean": 1.1941256400758629
+    },
+    "input_rows": {
+      "minimum": 63664,
+      "mean": 65536,
+      "maximum": 67824,
+      "coefficient_of_variation": 0.013992367809844206,
+      "maximum_over_mean": 1.034912109375
+    },
+    "output_branches": {
+      "minimum": 79488,
+      "mean": 81920,
+      "maximum": 84440,
+      "coefficient_of_variation": 0.014484793532496298,
+      "maximum_over_mean": 1.03076171875
+    },
+    "scan_per_gate_ns": [
+      {
+        "minimum": 12912054.0,
+        "mean": 13487042.5,
+        "maximum": 14106344.0,
+        "coefficient_of_variation": 0.01994737818773492,
+        "maximum_over_mean": 1.0459182582096853
+      },
+      {
+        "minimum": 12818116.0,
+        "mean": 13425891.8125,
+        "maximum": 13943296.0,
+        "coefficient_of_variation": 0.020290527122726994,
+        "maximum_over_mean": 1.0385377891261032
+      },
+      {
+        "minimum": 35085862.0,
+        "mean": 36985495.921875,
+        "maximum": 38486819.0,
+        "coefficient_of_variation": 0.025116720208041225,
+        "maximum_over_mean": 1.0405922116414572
+      },
+      {
+        "minimum": 35160483.0,
+        "mean": 36963014.203125,
+        "maximum": 38656512.0,
+        "coefficient_of_variation": 0.024309473299211133,
+        "maximum_over_mean": 1.0458160091481885
+      },
+      {
+        "minimum": 12870254.0,
+        "mean": 13577717.953125,
+        "maximum": 14337332.0,
+        "coefficient_of_variation": 0.02399032121617095,
+        "maximum_over_mean": 1.0559456345681544
+      },
+      {
+        "minimum": 12940489.0,
+        "mean": 13575063.859375,
+        "maximum": 14161830.0,
+        "coefficient_of_variation": 0.024392211796731938,
+        "maximum_over_mean": 1.0432238217590244
+      },
+      {
+        "minimum": 35189729.0,
+        "mean": 39019557.1875,
+        "maximum": 45221229.0,
+        "coefficient_of_variation": 0.06099390991737299,
+        "maximum_over_mean": 1.1589375241420403
+      },
+      {
+        "minimum": 34861045.0,
+        "mean": 36905005.140625,
+        "maximum": 38730622.0,
+        "coefficient_of_variation": 0.02866674744772046,
+        "maximum_over_mean": 1.0494680017634075
+      },
+      {
+        "minimum": 12757100.0,
+        "mean": 13502743.875,
+        "maximum": 14205943.0,
+        "coefficient_of_variation": 0.02412685985268616,
+        "maximum_over_mean": 1.0520782391719623
+      },
+      {
+        "minimum": 12864394.0,
+        "mean": 13471385.0625,
+        "maximum": 14105543.0,
+        "coefficient_of_variation": 0.022173618113439996,
+        "maximum_over_mean": 1.0470744422015885
+      },
+      {
+        "minimum": 34901452.0,
+        "mean": 36990083.328125,
+        "maximum": 38850088.0,
+        "coefficient_of_variation": 0.02580110141549301,
+        "maximum_over_mean": 1.0502838735283617
+      },
+      {
+        "minimum": 35044423.0,
+        "mean": 36884588.5,
+        "maximum": 38502249.0,
+        "coefficient_of_variation": 0.02419285855811754,
+        "maximum_over_mean": 1.0438573552203245
+      },
+      {
+        "minimum": 12865235.0,
+        "mean": 13444245.984375,
+        "maximum": 14069555.0,
+        "coefficient_of_variation": 0.021109860916488227,
+        "maximum_over_mean": 1.046511274514892
+      },
+      {
+        "minimum": 12819008.0,
+        "mean": 13260969.796875,
+        "maximum": 13769979.0,
+        "coefficient_of_variation": 0.016795500658820076,
+        "maximum_over_mean": 1.0383840104397908
+      },
+      {
+        "minimum": 34892536.0,
+        "mean": 36470849.296875,
+        "maximum": 37866485.0,
+        "coefficient_of_variation": 0.01626211381933391,
+        "maximum_over_mean": 1.0382671566478872
+      },
+      {
+        "minimum": 34987445.0,
+        "mean": 36560920.71875,
+        "maximum": 42008708.0,
+        "coefficient_of_variation": 0.024322002938787106,
+        "maximum_over_mean": 1.149005746413168
+      }
+    ]
+  },
+  {
+    "basis": "Weyl",
+    "run": 0,
+    "scan_total_ns": {
+      "minimum": 520136695,
+      "mean": 544793282.390625,
+      "maximum": 570530599,
+      "coefficient_of_variation": 0.02557989714244571,
+      "maximum_over_mean": 1.0472423530929682
+    },
+    "absorb_total_ns": {
+      "minimum": 4510968,
+      "mean": 7278512.75,
+      "maximum": 8764221,
+      "coefficient_of_variation": 0.17788033162188738,
+      "maximum_over_mean": 1.2041225042849586
+    },
+    "input_rows": {
+      "minimum": 63760,
+      "mean": 65536,
+      "maximum": 67472,
+      "coefficient_of_variation": 0.013365375331306505,
+      "maximum_over_mean": 1.029541015625
+    },
+    "output_branches": {
+      "minimum": 115076,
+      "mean": 118784,
+      "maximum": 121920,
+      "coefficient_of_variation": 0.013476539781006287,
+      "maximum_over_mean": 1.0264008620689655
+    },
+    "scan_per_gate_ns": [
+      {
+        "minimum": 12098123.0,
+        "mean": 20059994.828125,
+        "maximum": 21065870.0,
+        "coefficient_of_variation": 0.08408316422065544,
+        "maximum_over_mean": 1.050143341535897
+      },
+      {
+        "minimum": 39288247.0,
+        "mean": 44455982.78125,
+        "maximum": 45376303.0,
+        "coefficient_of_variation": 0.03293176589948539,
+        "maximum_over_mean": 1.0207018304662958
+      },
+      {
+        "minimum": 38441644.0,
+        "mean": 40458455.84375,
+        "maximum": 42568947.0,
+        "coefficient_of_variation": 0.020790156641411102,
+        "maximum_over_mean": 1.0521644020325611
+      },
+      {
+        "minimum": 38221658.0,
+        "mean": 40067079.703125,
+        "maximum": 41713999.0,
+        "coefficient_of_variation": 0.022688809952036683,
+        "maximum_over_mean": 1.0411040512330263
+      },
+      {
+        "minimum": 11546750.0,
+        "mean": 12308582.9375,
+        "maximum": 13140086.0,
+        "coefficient_of_variation": 0.025497372169229437,
+        "maximum_over_mean": 1.0675547353194248
+      },
+      {
+        "minimum": 38155993.0,
+        "mean": 40351585.59375,
+        "maximum": 45071666.0,
+        "coefficient_of_variation": 0.031287807093244156,
+        "maximum_over_mean": 1.1169738521249357
+      },
+      {
+        "minimum": 38006070.0,
+        "mean": 39988798.265625,
+        "maximum": 41926050.0,
+        "coefficient_of_variation": 0.02049151110952135,
+        "maximum_over_mean": 1.0484448600207197
+      },
+      {
+        "minimum": 38266282.0,
+        "mean": 39844082.1875,
+        "maximum": 41235764.0,
+        "coefficient_of_variation": 0.018364406953467086,
+        "maximum_over_mean": 1.0349281935006298
+      },
+      {
+        "minimum": 11335199.0,
+        "mean": 12076100.390625,
+        "maximum": 12643986.0,
+        "coefficient_of_variation": 0.01955883028499402,
+        "maximum_over_mean": 1.047025578705512
+      },
+      {
+        "minimum": 38043120.0,
+        "mean": 40102467.53125,
+        "maximum": 42247319.0,
+        "coefficient_of_variation": 0.02636517930690374,
+        "maximum_over_mean": 1.0534842766739632
+      },
+      {
+        "minimum": 37986843.0,
+        "mean": 40435127.859375,
+        "maximum": 42867793.0,
+        "coefficient_of_variation": 0.029397824152293514,
+        "maximum_over_mean": 1.0601621725813581
+      },
+      {
+        "minimum": 37945946.0,
+        "mean": 40604802.296875,
+        "maximum": 42887050.0,
+        "coefficient_of_variation": 0.03574795030152816,
+        "maximum_over_mean": 1.0562063493485017
+      },
+      {
+        "minimum": 11423035.0,
+        "mean": 12380891.0625,
+        "maximum": 13317191.0,
+        "coefficient_of_variation": 0.0369085511390966,
+        "maximum_over_mean": 1.075624600262894
+      },
+      {
+        "minimum": 38200117.0,
+        "mean": 40627413.453125,
+        "maximum": 43144166.0,
+        "coefficient_of_variation": 0.03360109418081686,
+        "maximum_over_mean": 1.06194715176192
+      },
+      {
+        "minimum": 37966174.0,
+        "mean": 40433518.625,
+        "maximum": 42995946.0,
+        "coefficient_of_variation": 0.031162078454527647,
+        "maximum_over_mean": 1.0633738408661682
+      },
+      {
+        "minimum": 38030516.0,
+        "mean": 40598399.03125,
+        "maximum": 42821817.0,
+        "coefficient_of_variation": 0.034931135065512924,
+        "maximum_over_mean": 1.054766148956725
+      }
+    ]
+  },
+  {
+    "basis": "Weyl",
+    "run": 1,
+    "scan_total_ns": {
+      "minimum": 502514086,
+      "mean": 538710025.796875,
+      "maximum": 570740469,
+      "coefficient_of_variation": 0.03627299619676332,
+      "maximum_over_mean": 1.0594576704893224
+    },
+    "absorb_total_ns": {
+      "minimum": 5441220,
+      "mean": 8109720.53125,
+      "maximum": 10172898,
+      "coefficient_of_variation": 0.19595462139262518,
+      "maximum_over_mean": 1.2544079615073973
+    },
+    "input_rows": {
+      "minimum": 63760,
+      "mean": 65536,
+      "maximum": 67472,
+      "coefficient_of_variation": 0.013365375331306505,
+      "maximum_over_mean": 1.029541015625
+    },
+    "output_branches": {
+      "minimum": 115076,
+      "mean": 118784,
+      "maximum": 121920,
+      "coefficient_of_variation": 0.013476539781006287,
+      "maximum_over_mean": 1.0264008620689655
+    },
+    "scan_per_gate_ns": [
+      {
+        "minimum": 11728413.0,
+        "mean": 12549357.4375,
+        "maximum": 13251106.0,
+        "coefficient_of_variation": 0.026654236605382655,
+        "maximum_over_mean": 1.0559190831877203
+      },
+      {
+        "minimum": 37651388.0,
+        "mean": 40845125.5,
+        "maximum": 43384902.0,
+        "coefficient_of_variation": 0.03610903736626235,
+        "maximum_over_mean": 1.0621806511526082
+      },
+      {
+        "minimum": 38229633.0,
+        "mean": 40727949.140625,
+        "maximum": 43106977.0,
+        "coefficient_of_variation": 0.03409959144310194,
+        "maximum_over_mean": 1.058412660337026
+      },
+      {
+        "minimum": 38171403.0,
+        "mean": 40653287.953125,
+        "maximum": 42784656.0,
+        "coefficient_of_variation": 0.034038681456660606,
+        "maximum_over_mean": 1.0524279376697048
+      },
+      {
+        "minimum": 11376016.0,
+        "mean": 12350133.03125,
+        "maximum": 13126821.0,
+        "coefficient_of_variation": 0.03573885263472754,
+        "maximum_over_mean": 1.0628890366431454
+      },
+      {
+        "minimum": 37662519.0,
+        "mean": 40672512.015625,
+        "maximum": 43307105.0,
+        "coefficient_of_variation": 0.03656879848349523,
+        "maximum_over_mean": 1.0647757626419259
+      },
+      {
+        "minimum": 38018444.0,
+        "mean": 40555713.921875,
+        "maximum": 42813480.0,
+        "coefficient_of_variation": 0.034874457518094176,
+        "maximum_over_mean": 1.055670727002224
+      },
+      {
+        "minimum": 38126418.0,
+        "mean": 40696863.6875,
+        "maximum": 42952053.0,
+        "coefficient_of_variation": 0.03670576378640111,
+        "maximum_over_mean": 1.0554143270060556
+      },
+      {
+        "minimum": 11491395.0,
+        "mean": 12395325.734375,
+        "maximum": 13147300.0,
+        "coefficient_of_variation": 0.033996064898392825,
+        "maximum_over_mean": 1.0606659543879196
+      },
+      {
+        "minimum": 37460067.0,
+        "mean": 40637277.109375,
+        "maximum": 43610128.0,
+        "coefficient_of_variation": 0.03858469682998038,
+        "maximum_over_mean": 1.0731557599842034
+      },
+      {
+        "minimum": 38009486.0,
+        "mean": 40595933.75,
+        "maximum": 43084684.0,
+        "coefficient_of_variation": 0.035509109457747746,
+        "maximum_over_mean": 1.06130540721951
+      },
+      {
+        "minimum": 38179469.0,
+        "mean": 41701679.078125,
+        "maximum": 48154843.0,
+        "coefficient_of_variation": 0.05829612508904608,
+        "maximum_over_mean": 1.1547459014728274
+      },
+      {
+        "minimum": 11538073.0,
+        "mean": 12395737.546875,
+        "maximum": 13078809.0,
+        "coefficient_of_variation": 0.03181183834918189,
+        "maximum_over_mean": 1.055105349765751
+      },
+      {
+        "minimum": 37664624.0,
+        "mean": 40753476.28125,
+        "maximum": 43525719.0,
+        "coefficient_of_variation": 0.037595864902500095,
+        "maximum_over_mean": 1.0680246931480901
+      },
+      {
+        "minimum": 37927101.0,
+        "mean": 40560332.453125,
+        "maximum": 43033026.0,
+        "coefficient_of_variation": 0.035011794231866365,
+        "maximum_over_mean": 1.0609633451533627
+      },
+      {
+        "minimum": 38085770.0,
+        "mean": 40619321.15625,
+        "maximum": 42821997.0,
+        "coefficient_of_variation": 0.035873692770976004,
+        "maximum_over_mean": 1.0542272933434063
+      }
+    ]
+  },
+  {
+    "basis": "Weyl",
+    "run": 2,
+    "scan_total_ns": {
+      "minimum": 503521674,
+      "mean": 533990000.359375,
+      "maximum": 560043114,
+      "coefficient_of_variation": 0.029044217929335637,
+      "maximum_over_mean": 1.0487895159517806
+    },
+    "absorb_total_ns": {
+      "minimum": 4911909,
+      "mean": 7251288.421875,
+      "maximum": 8631106,
+      "coefficient_of_variation": 0.16167654741811827,
+      "maximum_over_mean": 1.1902858496101876
+    },
+    "input_rows": {
+      "minimum": 63760,
+      "mean": 65536,
+      "maximum": 67472,
+      "coefficient_of_variation": 0.013365375331306505,
+      "maximum_over_mean": 1.029541015625
+    },
+    "output_branches": {
+      "minimum": 115076,
+      "mean": 118784,
+      "maximum": 121920,
+      "coefficient_of_variation": 0.013476539781006287,
+      "maximum_over_mean": 1.0264008620689655
+    },
+    "scan_per_gate_ns": [
+      {
+        "minimum": 11589741.0,
+        "mean": 12416409.03125,
+        "maximum": 13030429.0,
+        "coefficient_of_variation": 0.02892421685477637,
+        "maximum_over_mean": 1.0494522987447188
+      },
+      {
+        "minimum": 37818715.0,
+        "mean": 40514479.734375,
+        "maximum": 42698633.0,
+        "coefficient_of_variation": 0.03175995555211887,
+        "maximum_over_mean": 1.0539104359711629
+      },
+      {
+        "minimum": 38081302.0,
+        "mean": 40617549.1875,
+        "maximum": 43295173.0,
+        "coefficient_of_variation": 0.03248278900897431,
+        "maximum_over_mean": 1.0659228305513824
+      },
+      {
+        "minimum": 38106651.0,
+        "mean": 40523277.578125,
+        "maximum": 42805636.0,
+        "coefficient_of_variation": 0.03454835266589666,
+        "maximum_over_mean": 1.0563221574926862
+      },
+      {
+        "minimum": 11429397.0,
+        "mean": 12244278.046875,
+        "maximum": 12926983.0,
+        "coefficient_of_variation": 0.029567169238603575,
+        "maximum_over_mean": 1.055757060605075
+      },
+      {
+        "minimum": 37687897.0,
+        "mean": 40115735.125,
+        "maximum": 42221399.0,
+        "coefficient_of_variation": 0.026120707557516765,
+        "maximum_over_mean": 1.052489724255053
+      },
+      {
+        "minimum": 38197332.0,
+        "mean": 39828165.046875,
+        "maximum": 41389676.0,
+        "coefficient_of_variation": 0.017371184753142675,
+        "maximum_over_mean": 1.0392061987110681
+      },
+      {
+        "minimum": 38104405.0,
+        "mean": 39755872.28125,
+        "maximum": 41023361.0,
+        "coefficient_of_variation": 0.017301096114564367,
+        "maximum_over_mean": 1.0318817987386428
+      },
+      {
+        "minimum": 11433124.0,
+        "mean": 12291270.484375,
+        "maximum": 12989991.0,
+        "coefficient_of_variation": 0.031499312732830444,
+        "maximum_over_mean": 1.056846891174776
+      },
+      {
+        "minimum": 37541019.0,
+        "mean": 40400678.3125,
+        "maximum": 42827537.0,
+        "coefficient_of_variation": 0.0340420989021795,
+        "maximum_over_mean": 1.0600697510256685
+      },
+      {
+        "minimum": 38052508.0,
+        "mean": 40477228.390625,
+        "maximum": 42839991.0,
+        "coefficient_of_variation": 0.031472431084446376,
+        "maximum_over_mean": 1.058372638229406
+      },
+      {
+        "minimum": 38027320.0,
+        "mean": 40604843.6875,
+        "maximum": 42822728.0,
+        "coefficient_of_variation": 0.03584696019339346,
+        "maximum_over_mean": 1.0546211759751896
+      },
+      {
+        "minimum": 11733874.0,
+        "mean": 12442458.984375,
+        "maximum": 13247208.0,
+        "coefficient_of_variation": 0.03253744489615433,
+        "maximum_over_mean": 1.0646776506666076
+      },
+      {
+        "minimum": 37681866.0,
+        "mean": 40702384.984375,
+        "maximum": 43280104.0,
+        "coefficient_of_variation": 0.036804271700587546,
+        "maximum_over_mean": 1.0633309084127267
+      },
+      {
+        "minimum": 38045054.0,
+        "mean": 40558928.59375,
+        "maximum": 43098951.0,
+        "coefficient_of_variation": 0.03328343980213597,
+        "maximum_over_mean": 1.0626254808575346
+      },
+      {
+        "minimum": 38032079.0,
+        "mean": 40496440.890625,
+        "maximum": 42700527.0,
+        "coefficient_of_variation": 0.03337043500500565,
+        "maximum_over_mean": 1.054426662217747
+      }
+    ]
+  }
+]

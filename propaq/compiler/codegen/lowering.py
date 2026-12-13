@@ -52,6 +52,7 @@ from .llvm import (
     _Term,
     compile_batch,
 )
+from .numeric import _NumericExpansion, _NumericExpansionLowerer
 
 if TYPE_CHECKING:
     from propaq.basis import Basis
@@ -167,6 +168,7 @@ def _llvm_api_type(ir):
         ir.FunctionType(i64, [voidp, i64]),
         ir.FunctionType(i64, [voidp, i64]),
         ir.FunctionType(ir.VoidType(), [voidp, i32]),
+        ir.FunctionType(i64, [voidp, i64p, f64.as_pointer(), i64]),
     ]
     if len(signatures) != len(RUNTIME_API_FIELDS):
         raise RuntimeError("compiler RuntimeApi layout does not match its ABI metadata")
@@ -196,7 +198,18 @@ class _ProgramEmitter(DynamicBitMasks, _Emitter):
 
     state_width: int
 
-    def __init__(self, *args, api_type, mode, function_map, callbacks, **kwargs):
+    def __init__(
+        self,
+        *args,
+        api_type,
+        mode,
+        function_map,
+        callbacks,
+        numeric_functions=None,
+        numeric_limit=0,
+        numeric_capacity=None,
+        **kwargs,
+    ):
         super().__init__(*args, **kwargs)
         self.api_type = api_type
         self.mode = mode
@@ -209,8 +222,26 @@ class _ProgramEmitter(DynamicBitMasks, _Emitter):
         self.complex_type = self.ir.LiteralStructType([self.double, self.double])
         self.current_api = None
         self.current_context = None
+        self.numeric_functions = numeric_functions if numeric_functions is not None else {}
+        self.numeric_capacity = numeric_capacity
+        self.numeric = (
+            _NumericExpansionLowerer(self, numeric_limit)
+            if not self.symbolic and numeric_limit > 0
+            else None
+        )
 
     def _api_call(self, builder, index, args):
+        if self.numeric is not None:
+            materialized = {}
+            converted = []
+            for argument in args:
+                if isinstance(argument, _NumericExpansion):
+                    identity = id(argument)
+                    if identity not in materialized:
+                        materialized[identity] = self.numeric.materialize(builder, argument)
+                    argument = materialized[identity]
+                converted.append(argument)
+            args = converted
         field_ptr = builder.gep(
             self.current_api,
             [self._c(self.i32, 0), self._c(self.i32, index)],
@@ -243,6 +274,8 @@ class _ProgramEmitter(DynamicBitMasks, _Emitter):
         return builder.insert_value(result, value.imag, 1)
 
     def _type(self, attr):
+        if attr == EXPANSION and self.numeric_capacity is not None:
+            return self.numeric.aggregate_type(self.numeric_capacity)
         return _llvm_type(self.ir, attr, self.symbolic, self.bits_type, self.complex_type)
 
     def _constant_scalar(self, builder, real, imag=0.0):
@@ -425,6 +458,11 @@ class _ProgramEmitter(DynamicBitMasks, _Emitter):
         if op == "call":
             name = literal(value)
             values = [self._eval(arg, env, builder) for arg in args]
+            if self.numeric is not None and value.type == EXPANSION:
+                numeric = self.numeric.call(builder, name, values, args)
+                if numeric is not None:
+                    env[value] = numeric
+                    return numeric
             llvm_args = [self._to_llvm(builder, arg, result) for arg, result in zip(args, values)]
             result = self._call_function(builder, name, llvm_args)
             env[value] = self._from_llvm(builder, value.type, result)
@@ -552,6 +590,10 @@ class _ProgramEmitter(DynamicBitMasks, _Emitter):
         return result
 
     def _to_llvm(self, builder, value, result):
+        if value.type == EXPANSION and isinstance(result, _NumericExpansion):
+            if self.numeric_capacity is not None:
+                return self.numeric.pack(builder, result, self.numeric_capacity)
+            return self.numeric.materialize(builder, result)
         if value.type in {TERM, BITS}:
             return self._pack_bits(builder, result.bits if isinstance(result, _Term) else result)
         if value.type == COMPLEX and not self.symbolic:
@@ -559,6 +601,8 @@ class _ProgramEmitter(DynamicBitMasks, _Emitter):
         return result
 
     def _from_llvm(self, builder, attr, value, width_hint=None):
+        if attr == EXPANSION and self.numeric_capacity is not None:
+            return self.numeric.unpack(builder, value, self.numeric_capacity)
         if attr == TERM:
             return _Term(self._unpack_bits(builder, value, self.width))
         if attr == BITS:
@@ -570,6 +614,10 @@ class _ProgramEmitter(DynamicBitMasks, _Emitter):
     def _eval_expansion(self, value, env, builder):
         op, args = opcode(value), operands(value)
         values = [self._eval(arg, env, builder) for arg in args]
+        if self.numeric is not None:
+            numeric = self.numeric.lower(builder, value, values)
+            if numeric is not None:
+                return numeric
         if op == "promote":
             operand = args[0]
             pointer = builder.alloca(self.ir.ArrayType(self.i64, self.word_count))
@@ -1018,7 +1066,16 @@ class _FunctionLowerer:
 class _LLVMProgramLowerer:
     """Build all native helpers, batch entry points, and query kernels."""
 
-    def __init__(self, algebra: ModuleOp, basis, n_units: int, symbols=(), clifford_frame=None):
+    def __init__(
+        self,
+        algebra: ModuleOp,
+        basis,
+        n_units: int,
+        symbols=(),
+        clifford_frame=None,
+        *,
+        numeric_expansion_limit: int | None = None,
+    ):
         from llvmlite import binding, ir
 
         self.binding, self.ir = binding, ir
@@ -1049,6 +1106,13 @@ class _LLVMProgramLowerer:
             self.api_signatures,
         ) = _llvm_api_type(ir)
         self.wordptr = ir.IntType(64).as_pointer()
+        self.fixed_action = self._fixed_action()
+        # Explicit limits are diagnostic overrides. Automatic selection keeps
+        # an existing direct numeric action on its previous lowering.
+        selected_limit = numeric_expansion_limit
+        if selected_limit is None:
+            selected_limit = 8 if self.fixed_action is None else 0
+        self.numeric_expansion_limit = min(selected_limit, 64 // self.word_count)
         self.voidptr = ir.IntType(8).as_pointer()
         self.bits_type = ir.LiteralStructType(
             [ir.ArrayType(ir.IntType(64), self.word_count), ir.IntType(64)]
@@ -1058,6 +1122,8 @@ class _LLVMProgramLowerer:
         self.callbacks: dict[tuple[str, str], Any] = {}
         self.emitters: dict[str, _ProgramEmitter] = {}
         self.llvm_functions: dict[str, Any] = {}
+        self.numeric_functions: dict[str, tuple[Any, int]] = {}
+        self.numeric_emitters: dict[str, _ProgramEmitter] = {}
         self._declare_helpers()
         self._declare_callbacks()
         self._lower_helpers()
@@ -1068,7 +1134,6 @@ class _LLVMProgramLowerer:
         }
         self.queries = self._query_wrappers()
         self.fold_address = self._fold_wrapper()
-        self.fixed_action = self._fixed_action()
         self.rotation_sign = self._rotation_sign_wrapper()
         self._compile_engine()
 
@@ -1111,6 +1176,8 @@ class _LLVMProgramLowerer:
                 mode=mode,
                 function_map=self.function_map,
                 callbacks=self.callbacks,
+                numeric_functions=self.numeric_functions,
+                numeric_limit=self.numeric_expansion_limit,
             )
             emitter.state_width = self.state_width
             self.emitters[mode] = emitter
@@ -1129,6 +1196,47 @@ class _LLVMProgramLowerer:
                 llvm_fn.attributes.add("alwaysinline")
                 self.function_map[(mode, name)] = llvm_fn
                 self.llvm_functions[llvm_name] = llvm_fn
+
+        numeric_uses = set()
+        for function in self.functions.values():
+            for operation in function.walk():
+                if operation.name in {"propaq.product", "propaq.adjoint"}:
+                    numeric_uses.add(operation.name.split(".", 1)[1])
+                elif operation.name == "propaq.call" and operation.results[0].type == EXPANSION:
+                    numeric_uses.add(literal(operation.results[0]))
+        for name, function in self.functions.items():
+            if name not in numeric_uses:
+                continue
+            capacity = _NumericExpansionLowerer.capacity(function, self.numeric_expansion_limit)
+            if capacity is None:
+                continue
+            emitter = _ProgramEmitter(
+                self.module,
+                self.n_units,
+                self.logical_width,
+                self.word_count,
+                4,
+                api_type=self.api_type,
+                mode="numeric",
+                function_map=self.function_map,
+                callbacks=self.callbacks,
+                numeric_functions=self.numeric_functions,
+                numeric_limit=self.numeric_expansion_limit,
+                numeric_capacity=capacity,
+            )
+            emitter.state_width = self.state_width
+            arguments = [emitter._type(arg.type) for arg in function_args(function)]
+            arguments.extend([self.api_ptr, self.voidptr])
+            llvm_name = f"propaq_numeric_value_{_identifier(name)}"
+            llvm_fn = self.ir.Function(
+                self.module,
+                self.ir.FunctionType(emitter._type(EXPANSION), arguments),
+                name=llvm_name,
+            )
+            llvm_fn.attributes.add("alwaysinline")
+            self.numeric_functions[name] = llvm_fn, capacity
+            self.numeric_emitters[name] = emitter
+            self.llvm_functions[llvm_name] = llvm_fn
 
     def _declare_callbacks(self):
         for mode in self._modes:
@@ -1152,6 +1260,9 @@ class _LLVMProgramLowerer:
                 llvm_function = self.function_map[(mode, name)]
                 _FunctionLowerer(emitter, function, llvm_function, mode).run()
             self._lower_callbacks(mode)
+        for name, emitter in self.numeric_emitters.items():
+            function, _capacity = self.numeric_functions[name]
+            _FunctionLowerer(emitter, self.functions[name], function, "numeric").run()
 
     def _load_term(self, builder, pointer, row=None, width=None):
         words = []
@@ -1754,7 +1865,8 @@ class _LLVMProgramLowerer:
                 self.binding.get_default_triple(),
                 self.binding.get_host_cpu_name(),
                 self.binding.get_host_cpu_features().flatten(),
-                5,
+                7,
+                self.numeric_expansion_limit,
                 self.symbols,
             )
         )

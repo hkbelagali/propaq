@@ -1,0 +1,312 @@
+{
+  "job": "22824878",
+  "maximum_coefficient_error": 3.722145839155691e-15,
+  "cases": [
+    {
+      "basis": "Pauli",
+      "terms": 32768,
+      "workers": 8,
+      "baseline_seconds": 0.0083420825,
+      "candidate_seconds": 0.0064848065,
+      "speedup": 1.286404228098402,
+      "samples_per_variant": 10,
+      "baseline_range": [
+        0.008012268,
+        0.009034934
+      ],
+      "candidate_range": [
+        0.006167165,
+        0.007106945
+      ]
+    },
+    {
+      "basis": "Pauli",
+      "terms": 32768,
+      "workers": 64,
+      "baseline_seconds": 0.010694751,
+      "candidate_seconds": 0.007983523,
+      "speedup": 1.3396029547356476,
+      "samples_per_variant": 10,
+      "baseline_range": [
+        0.009382082,
+        0.011579512
+      ],
+      "candidate_range": [
+        0.007603564,
+        0.008503869
+      ]
+    },
+    {
+      "basis": "Majorana",
+      "terms": 32768,
+      "workers": 8,
+      "baseline_seconds": 0.010293522,
+      "candidate_seconds": 0.0083817375,
+      "speedup": 1.2280892833973862,
+      "samples_per_variant": 10,
+      "baseline_range": [
+        0.00989838,
+        0.011659934
+      ],
+      "candidate_range": [
+        0.007889996,
+        0.009031678
+      ]
+    },
+    {
+      "basis": "Majorana",
+      "terms": 32768,
+      "workers": 64,
+      "baseline_seconds": 0.0109709495,
+      "candidate_seconds": 0.0077644845,
+      "speedup": 1.412965599969966,
+      "samples_per_variant": 10,
+      "baseline_range": [
+        0.010682894,
+        0.011121313
+      ],
+      "candidate_range": [
+        0.007066286,
+        0.042736425
+      ]
+    },
+    {
+      "basis": "Dirac",
+      "terms": 32768,
+      "workers": 8,
+      "baseline_seconds": 0.41127500650000004,
+      "candidate_seconds": 0.396661973,
+      "speedup": 1.0368400161716536,
+      "samples_per_variant": 10,
+      "baseline_range": [
+        0.407965804,
+        0.414308107
+      ],
+      "candidate_range": [
+        0.393578671,
+        0.399092257
+      ]
+    },
+    {
+      "basis": "Dirac",
+      "terms": 32768,
+      "workers": 64,
+      "baseline_seconds": 0.0767849775,
+      "candidate_seconds": 0.066052515,
+      "speedup": 1.1624837827901027,
+      "samples_per_variant": 10,
+      "baseline_range": [
+        0.074935312,
+        0.085062974
+      ],
+      "candidate_range": [
+        0.064164982,
+        0.074183679
+      ]
+    },
+    {
+      "basis": "Weyl",
+      "terms": 32768,
+      "workers": 8,
+      "baseline_seconds": 0.561860619,
+      "candidate_seconds": 0.5520067639999999,
+      "speedup": 1.0178509678551693,
+      "samples_per_variant": 10,
+      "baseline_range": [
+        0.557375471,
+        0.565034543
+      ],
+      "candidate_range": [
+        0.543544371,
+        0.582469795
+      ]
+    },
+    {
+      "basis": "Weyl",
+      "terms": 32768,
+      "workers": 64,
+      "baseline_seconds": 0.100543887,
+      "candidate_seconds": 0.089540195,
+      "speedup": 1.1228910881867076,
+      "samples_per_variant": 10,
+      "baseline_range": [
+        0.099291581,
+        0.104168512
+      ],
+      "candidate_range": [
+        0.088614057,
+        0.09397224
+      ]
+    },
+    {
+      "basis": "Pauli",
+      "terms": 262144,
+      "workers": 8,
+      "baseline_seconds": 0.0751753005,
+      "candidate_seconds": 0.0524169265,
+      "speedup": 1.4341798636362244,
+      "samples_per_variant": 10,
+      "baseline_range": [
+        0.0692611,
+        0.079513899
+      ],
+      "candidate_range": [
+        0.050514049,
+        0.057848343
+      ]
+    },
+    {
+      "basis": "Pauli",
+      "terms": 262144,
+      "workers": 64,
+      "baseline_seconds": 0.061205825500000005,
+      "candidate_seconds": 0.033558054000000004,
+      "speedup": 1.8238788667543118,
+      "samples_per_variant": 10,
+      "baseline_range": [
+        0.051379457,
+        0.134483334
+      ],
+      "candidate_range": [
+        0.028487009,
+        0.034277432
+      ]
+    },
+    {
+      "basis": "Majorana",
+      "terms": 262144,
+      "workers": 8,
+      "baseline_seconds": 0.087260695,
+      "candidate_seconds": 0.05978221,
+      "speedup": 1.4596431781294132,
+      "samples_per_variant": 10,
+      "baseline_range": [
+        0.084140617,
+        0.089720321
+      ],
+      "candidate_range": [
+        0.057942292,
+        0.068286745
+      ]
+    },
+    {
+      "basis": "Majorana",
+      "terms": 262144,
+      "workers": 64,
+      "baseline_seconds": 0.07147501,
+      "candidate_seconds": 0.031931305,
+      "speedup": 2.238399276196197,
+      "samples_per_variant": 10,
+      "baseline_range": [
+        0.057479696,
+        0.128617519
+      ],
+      "candidate_range": [
+        0.028221487,
+        0.04475172
+      ]
+    },
+    {
+      "basis": "Dirac",
+      "terms": 262144,
+      "workers": 8,
+      "baseline_seconds": 3.3331528835,
+      "candidate_seconds": 3.182334672,
+      "speedup": 1.0473923163478012,
+      "samples_per_variant": 10,
+      "baseline_range": [
+        3.313666831,
+        3.357304178
+      ],
+      "candidate_range": [
+        3.166537019,
+        3.214844776
+      ]
+    },
+    {
+      "basis": "Dirac",
+      "terms": 262144,
+      "workers": 64,
+      "baseline_seconds": 0.5624543085,
+      "candidate_seconds": 0.454570395,
+      "speedup": 1.2373315875531226,
+      "samples_per_variant": 10,
+      "baseline_range": [
+        0.539197071,
+        0.575603261
+      ],
+      "candidate_range": [
+        0.448165001,
+        0.46528998
+      ]
+    },
+    {
+      "basis": "Weyl",
+      "terms": 262144,
+      "workers": 8,
+      "baseline_seconds": 4.4585805565,
+      "candidate_seconds": 4.3135995355,
+      "speedup": 1.0336102180572948,
+      "samples_per_variant": 10,
+      "baseline_range": [
+        4.444415872,
+        4.478136465
+      ],
+      "candidate_range": [
+        4.272505005,
+        4.495161138
+      ]
+    },
+    {
+      "basis": "Weyl",
+      "terms": 262144,
+      "workers": 64,
+      "baseline_seconds": 0.7097157175,
+      "candidate_seconds": 0.6161548155000001,
+      "speedup": 1.1518464185402442,
+      "samples_per_variant": 10,
+      "baseline_range": [
+        0.703569467,
+        0.723050326
+      ],
+      "candidate_range": [
+        0.59421964,
+        0.660369126
+      ]
+    },
+    {
+      "basis": "Pauli",
+      "terms": 1048576,
+      "workers": 64,
+      "baseline_seconds": 0.24718,
+      "candidate_seconds": 0.106105525,
+      "speedup": 2.3295676638893217,
+      "samples_per_variant": 7,
+      "baseline_range": [
+        0.214595954,
+        0.288398575
+      ],
+      "candidate_range": [
+        0.101596468,
+        0.117494536
+      ]
+    },
+    {
+      "basis": "Majorana",
+      "terms": 1048576,
+      "workers": 64,
+      "baseline_seconds": 0.327641337,
+      "candidate_seconds": 0.098552706,
+      "speedup": 3.3245290799016716,
+      "samples_per_variant": 7,
+      "baseline_range": [
+        0.27627891,
+        0.34281848
+      ],
+      "candidate_range": [
+        0.097244059,
+        0.113198473
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "binaries": {
+    "cpu-profile.so": "7c364b9897af1bbdf897dcfd275102cc8f87dcff34cc243c634acdfe10149410",
+    "cpu-telemetry.so": "d82ed1d3651c4d318c8bb1a3326b0855deeeecdf1a92a3cf379366b873a87ca7"
+  },
+  "sources": {
+    "crates/core/src/algebra/compiled.rs": "f0e44bf63540be74fd57a1c899d22f9abcd31eac899aefdc557e82487ed0a144",
+    "crates/core/src/profiling.rs": "4d897450d13fdd82e665334c03160d3723be0a8b8a1c1b2e0c261443f40ef8dd",
+    "crates/core/src/lib.rs": "4be4127a9ca4ef9c7e21be7c21e931a282e7cea2d479b9c970390f56bd60ee5d",
+    "crates/core/Cargo.toml": "38731392e7d4b27f2b851502b87714260f4d8346a80afc8f5bfcd3e8c978fd18",
+    "benchmarks/generic_scaling/native/src/lib.rs": "e1447e862ce2fc6c3556bb7f3fb219054915ad753238781ef1f81464a46b4263",
+    "benchmarks/generic_scaling/native/src/probe.rs": "584230edcb0f482b839956b7ac3cfd44c01772e11bbdbf1ed0d8b80980fed70c",
+    "benchmarks/generic_scaling/native/src/telemetry.rs": "eebf03063b6ab4ddab7cf2e4857b91616a01cce0699b40c6f4a474f6fb662acf",
+    "benchmarks/generic_scaling/native/Cargo.toml": "07c25c447b41979c8581908de8d0c51d42840c6ff65fe951dbab4eac45a7647a"
+  },
+  "rustflags": "-C target-cpu=znver2 -C force-frame-pointers=yes",
+  "release_debug": 1,
+  "release_lto": "thin",
+  "telemetry_feature": "telemetry"
+}

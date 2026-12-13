@@ -1,0 +1,296 @@
+--- a/crates/core/src/algebra/compiled.rs
++++ b/crates/core/src/algebra/compiled.rs
+@@ -330,7 +330,8 @@
+     word_count: usize,
+     row_count: usize,
+     scalars: Vec<RuntimeScalar>,
+-    expansions: Vec<ArenaExpansion>,
++    expansions: Vec<std::ops::Range<usize>>,
++    expansion_terms: Vec<ArenaTerm>,
+     emitted: Vec<ArenaEmission>,
+     failed: bool,
+     gate_memo: GateMemo,
+@@ -373,6 +374,7 @@
+             row_count,
+             scalars: vec![angle],
+             expansions: Vec::new(),
++            expansion_terms: Vec::new(),
+             emitted: Vec::new(),
+             failed: false,
+             gate_memo: GateMemo::default(),
+@@ -386,6 +388,7 @@
+             row_count,
+             scalars: Vec::new(),
+             expansions: Vec::new(),
++            expansion_terms: Vec::new(),
+             emitted: Vec::new(),
+             failed: false,
+             gate_memo: GateMemo::default(),
+@@ -403,6 +406,7 @@
+         self.row_count = row_count;
+         self.scalars.clear();
+         self.expansions.clear();
++        self.expansion_terms.clear();
+         self.emitted.clear();
+         self.failed = false;
+         self.gate_memo.clear();
+@@ -442,13 +446,20 @@
+         self.scalars.get(usize::try_from(id).ok()?)
+     }
+ 
+-    fn expansion(&self, id: ExpansionId) -> Option<&ArenaExpansion> {
+-        self.expansions.get(usize::try_from(id).ok()?)
++    fn expansion(&self, id: ExpansionId) -> Option<ArenaExpansion> {
++        let range = self.expansions.get(usize::try_from(id).ok()?)?;
++        Some(
++            self.expansion_terms[range.clone()]
++                .iter()
++                .cloned()
++                .collect(),
++        )
+     }
+ 
+     fn reset_row(&mut self) {
+         self.scalars.truncate(1);
+         self.expansions.clear();
++        self.expansion_terms.clear();
+     }
+ }
+ 
+@@ -525,7 +536,11 @@
+ 
+ fn push_expansion(context: &mut RuntimeArena, expansion: ArenaExpansion) -> ExpansionId {
+     let id = context.expansions.len() as u64;
+-    context.expansions.push(compact_expansion(expansion));
++    let start = context.expansion_terms.len();
++    context.expansion_terms.extend(compact_expansion(expansion));
++    context
++        .expansions
++        .push(start..context.expansion_terms.len());
+     id
+ }
+ 
+@@ -743,10 +758,7 @@
+     let Some(context) = (unsafe { runtime_context(context) }) else {
+         return INVALID_HANDLE;
+     };
+-    let (Some(mut lhs), Some(rhs)) = (
+-        context.expansion(lhs).cloned(),
+-        context.expansion(rhs).cloned(),
+-    ) else {
++    let (Some(mut lhs), Some(rhs)) = (context.expansion(lhs), context.expansion(rhs)) else {
+         context.failed = true;
+         return INVALID_HANDLE;
+     };
+@@ -767,7 +779,7 @@
+         return INVALID_HANDLE;
+     };
+     let (Some(mut expansion), Some(scalar)) = (
+-        context.expansion(expansion).cloned(),
++        context.expansion(expansion),
+         context.scalar(scalar).cloned(),
+     ) else {
+         context.failed = true;
+@@ -790,7 +802,7 @@
+     // holds no other reference to the arena, and the reference ends before any
+     // callback runs.
+     let Some((lhs, rhs)) = unsafe { runtime_context(context) }
+-        .and_then(|c| Some((c.expansion(lhs)?.clone(), c.expansion(rhs)?.clone())))
++        .and_then(|c| Some((c.expansion(lhs)?, c.expansion(rhs)?)))
+     else {
+         // SAFETY: `context` is the arena pointer that this module gave to the
+         // running program (see `invoke_action_into` and the query methods). The call
+@@ -843,7 +855,7 @@
+                 let Some(arena) = (unsafe { runtime_context(context) }) else {
+                     return INVALID_HANDLE;
+                 };
+-                let Some(product) = arena.expansion(expansion).cloned() else {
++                let Some(product) = arena.expansion(expansion) else {
+                     arena.failed = true;
+                     return INVALID_HANDLE;
+                 };
+@@ -888,7 +900,7 @@
+         // running program (see `invoke_action_into` and the query methods). The call
+         // holds no other reference to the arena, and the reference ends before any
+         // callback runs.
+-        unsafe { runtime_context(context) }.and_then(|c| Some(c.expansion(expansion)?.clone()))
++        unsafe { runtime_context(context) }.and_then(|c| c.expansion(expansion))
+     else {
+         // SAFETY: `context` is the arena pointer that this module gave to the
+         // running program (see `invoke_action_into` and the query methods). The call
+@@ -927,7 +939,7 @@
+             let Some(arena) = (unsafe { runtime_context(context) }) else {
+                 return INVALID_HANDLE;
+             };
+-            let Some(values) = arena.expansion(adjoint).cloned() else {
++            let Some(values) = arena.expansion(adjoint) else {
+                 arena.failed = true;
+                 return INVALID_HANDLE;
+             };
+@@ -976,10 +988,10 @@
+         context.failed = true;
+         return -1;
+     }
+-    let Some(expansion) = usize::try_from(expansion)
++    let Some(range) = usize::try_from(expansion)
+         .ok()
+-        .and_then(|index| context.expansions.get_mut(index))
+-        .map(std::mem::take)
++        .and_then(|index| context.expansions.get(index))
++        .cloned()
+     else {
+         context.failed = true;
+         return -1;
+@@ -987,8 +999,9 @@
+     // Emission ends the row and invalidates its handles. Move these terms
+     // before clearing the remaining row values instead of cloning them.
+     context.emitted.extend(
+-        expansion
+-            .into_iter()
++        context
++            .expansion_terms
++            .drain(range)
+             .map(|term| ArenaEmission { row, term }),
+     );
+     context.reset_row();
+@@ -2079,6 +2092,93 @@
+     }
+ 
+     #[test]
++    fn canonical_workspace_resets_query_failures_and_resizes_output() {
++        unsafe extern "C" fn canonical(
++            keys: *const u64,
++            rows: usize,
++            _units: usize,
++            api: *const super::RuntimeApi,
++            context: *mut std::ffi::c_void,
++            output: *mut u64,
++        ) -> i32 {
++            // SAFETY: The query caller supplies readable and writable buffers
++            // for exactly `rows` one-word keys and an exclusive live arena.
++            unsafe {
++                for row in 0..rows {
++                    let value = *keys.add(row);
++                    if value == 255 {
++                        ((*api).fail)(context, 1);
++                        return 0;
++                    }
++                    *output.add(row) = value & 15;
++                }
++            }
++            0
++        }
++        let mut spec = valid_spec();
++        spec.canonical = Some(canonical as *const () as usize);
++        // SAFETY: Both addresses belong to static functions with the declared
++        // ABIs. The spec has the one-word geometry used by the query callback.
++        let basis = unsafe { super::CompiledBasis::try_new(spec) }.unwrap();
++        let mut arena = super::RuntimeArena::empty(1, 0);
++        let mut output = vec![u64::MAX; 20];
++        assert!(basis
++            .canonical_batch_into(&[255], 1, &mut arena, &mut output)
++            .is_err());
++        for keys in [&[17, 34, 51][..], &[][..], &[5][..]] {
++            basis
++                .canonical_batch_into(keys, keys.len(), &mut arena, &mut output)
++                .unwrap();
++            assert_eq!(
++                output,
++                keys.iter().map(|value| value & 15).collect::<Vec<_>>()
++            );
++            assert_eq!(output, basis.canonical_batch(keys, keys.len()).unwrap());
++        }
++    }
++
++    #[test]
++    fn emission_consumes_the_selected_handle_and_keeps_symbolic_values_alive() {
++        use super::{api_emit_expansion, push_expansion, RuntimeArena};
++        let mut arena = RuntimeArena::new(4, 1, RuntimeScalar::Numeric(0.1.into()));
++        let original = RuntimeScalar::Symbolic(super::Scalar::parameter(2));
++        let selected = push_expansion(
++            &mut arena,
++            arena_terms(vec![RuntimeTerm {
++                key: vec![1, 2, 3, 4],
++                factor: original.clone(),
++            }]),
++        );
++        push_expansion(
++            &mut arena,
++            arena_terms(vec![RuntimeTerm {
++                key: vec![4, 3, 2, 1],
++                factor: RuntimeScalar::Numeric(7.0.into()),
++            }]),
++        );
++        // SAFETY: Both handles belong to this exclusively borrowed live arena.
++        // The selected row is within its declared row count.
++        assert_eq!(
++            unsafe { api_emit_expansion((&mut arena as *mut RuntimeArena).cast(), 0, selected) },
++            0
++        );
++        let emitted = arena.take_emitted();
++        assert!(arena.expansion(selected).is_none());
++        drop(arena);
++        assert_eq!(emitted.len(), 1);
++        assert_eq!(emitted[0].term.key, vec![1, 2, 3, 4]);
++        assert_eq!(emitted[0].term.factor.numeric_value(), None);
++        let RuntimeScalar::Symbolic(value) = &emitted[0].term.factor else {
++            panic!("expected symbolic emission")
++        };
++        let program = super::Scalar::compile(std::slice::from_ref(value));
++        assert_eq!(
++            program.evaluate(&[0.0, 0.0, 0.75]).unwrap(),
++            vec![0.75.into()]
++        );
++    }
++
++    #[test]
+     fn try_new_rejects_null_addresses() {
+         let mut spec = valid_spec();
+         spec.canonical = Some(0);
+--- a/crates/core/src/engine/run.rs
++++ b/crates/core/src/engine/run.rs
+@@ -288,6 +288,7 @@
+     H: GateHook<C>,
+     P: Pos,
+ {
++    let profile_start = std::env::var_os("PROPAQ_WORKER_STATS").map(|_| std::time::Instant::now());
+     let n_units = inp.n_units;
+     let noise = inp.noise;
+     if C::SYMBOLIC_ACTION && inp.cutoff.term.is_some() {
+@@ -446,6 +447,7 @@
+     })
+     .map_err(propagation_err)?;
+     drop(initial_cutoff);
++    let initialized_ns = profile_start.map(|start| start.elapsed().as_nanos());
+     let mut n_terms = Vec::new();
+     let mut gate_records: Vec<GateRecord> = Vec::new();
+     let mut gate_idx = 0usize;
+@@ -611,11 +613,13 @@
+         }
+     }
+ 
++    let gates_finished_ns = profile_start.map(|start| start.elapsed().as_nanos());
+     let phases = op.phase_stats(inline_positions);
+     if H::ACTIVE {
+         hook.finish::<A, P, W>(&mut op, n_units);
+     }
+ 
++    let readout_start = profile_start.map(|_| std::time::Instant::now());
+     let terms = inp.want_terms.then(|| {
+         op.iter::<A>()
+             .map(|(key, sign, c)| {
+@@ -642,6 +646,14 @@
+         ));
+     }
+     let expectation_value = value.re;
++    if let (Some(initial), Some(gates), Some(readout)) =
++        (initialized_ns, gates_finished_ns, readout_start)
++    {
++        eprintln!(
++            "{{\"propaq_run_stats\":{{\"initial_ns\":{initial},\"gates_ns\":{},\"readout_ns\":{}}}}}",
++            gates - initial, readout.elapsed().as_nanos(),
++        );
++    }
+     let terms_below_cutoff = cutoff.min_coeff.map_or(0, |c| op.terms_below(c));
+     Ok(RunOutput {
+         gates: gate_records,

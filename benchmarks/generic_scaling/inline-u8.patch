@@ -1,0 +1,157 @@
+--- a/crates/core/src/algebra/compiled.rs
++++ b/crates/core/src/algebra/compiled.rs
+@@ -274,9 +274,9 @@
+ type ArenaKey = SmallVec<[u64; 2]>;
+ 
+ #[derive(Clone)]
+-struct ArenaTerm {
+-    key: ArenaKey,
+-    factor: RuntimeScalar,
++pub(crate) struct ArenaTerm {
++    pub(crate) key: ArenaKey,
++    pub(crate) factor: RuntimeScalar,
+ }
+ 
+ type ArenaExpansion = SmallVec<[ArenaTerm; 4]>;
+@@ -331,7 +331,7 @@
+     row_count: usize,
+     scalars: Vec<RuntimeScalar>,
+     expansions: Vec<ArenaExpansion>,
+-    emitted: Vec<RuntimeTermWithRow>,
++    emitted: Vec<ArenaEmission>,
+     failed: bool,
+     gate_memo: GateMemo,
+ }
+@@ -343,6 +343,24 @@
+     pub row: usize,
+     /// Emitted term.
+     pub term: RuntimeTerm,
++}
++
++/// Internal emissions retain short keys inline until the engine consumes them.
++pub(crate) struct ArenaEmission {
++    pub(crate) row: usize,
++    pub(crate) term: ArenaTerm,
++}
++
++impl ArenaEmission {
++    fn into_public(self) -> RuntimeTermWithRow {
++        RuntimeTermWithRow {
++            row: self.row,
++            term: RuntimeTerm {
++                key: self.term.key.into_vec(),
++                factor: self.term.factor,
++            },
++        }
++    }
+ }
+ 
+ impl RuntimeArena {
+@@ -393,11 +411,17 @@
+ 
+     /// Take ownership of emitted rows and replace the emission buffer with empty storage.
+     pub fn take_emitted(&mut self) -> Vec<RuntimeTermWithRow> {
+-        std::mem::take(&mut self.emitted)
++        std::mem::take(&mut self.emitted).into_iter().map(ArenaEmission::into_public).collect()
+     }
+ 
+     /// Move emitted rows into a caller-owned buffer, replacing its contents.
+     pub fn drain_emitted_into(&mut self, output: &mut Vec<RuntimeTermWithRow>) {
++        output.clear();
++        output.extend(self.emitted.drain(..).map(ArenaEmission::into_public));
++    }
++
++    /// Move internal emissions without allocating one Vec for each short key.
++    pub(crate) fn drain_inline_emitted_into(&mut self, output: &mut Vec<ArenaEmission>) {
+         output.clear();
+         output.append(&mut self.emitted);
+     }
+@@ -951,13 +975,7 @@
+     };
+     context
+         .emitted
+-        .extend(expansion.into_iter().map(|term| RuntimeTermWithRow {
+-            row,
+-            term: RuntimeTerm {
+-                key: term.key.into_vec(),
+-                factor: term.factor,
+-            },
+-        }));
++        .extend(expansion.into_iter().map(|term| ArenaEmission { row, term }));
+     context.reset_row();
+     0
+ }
+@@ -1826,6 +1844,42 @@
+     }
+ 
+     #[test]
++    fn public_and_internal_emissions_preserve_wide_keys_and_row_order() {
++        for width in [1, 2, 4, 64] {
++            let key: Vec<_> = (0..width).map(|index| u64::MAX - index as u64).collect();
++            let emit = |arena: &mut super::RuntimeArena| {
++                for row in 0..2 {
++                    let pointer = std::ptr::from_mut(arena).cast();
++                    // SAFETY: The live arena owns scalar zero. The key has
++                    // exactly its declared width and remains live through the
++                    // synchronous callback. No arena borrow crosses the call.
++                    let id = unsafe { super::api_expansion_single(pointer, key.as_ptr(), 0) };
++                    // SAFETY: The new expansion ID is live in the same arena.
++                    // Each row is inside its declared row count of two.
++                    assert_eq!(unsafe { super::api_emit_expansion(pointer, row, id) }, 0);
++                }
++            };
++            let mut arena = super::RuntimeArena::new(width, 2, RuntimeScalar::Numeric(0.5.into()));
++            emit(&mut arena);
++            let public = arena.take_emitted();
++            emit(&mut arena);
++            let mut internal = Vec::new();
++            arena.drain_inline_emitted_into(&mut internal);
++            drop(arena);
++            for (row, (left, right)) in public.iter().zip(&internal).enumerate() {
++                assert_eq!(left.row, row);
++                assert_eq!(right.row, row);
++                assert_eq!(left.term.key, key);
++                assert_eq!(right.term.key.as_slice(), key.as_slice());
++                assert_eq!(left.term.factor.numeric_value(), Some(0.5.into()));
++                assert_eq!(right.term.factor.numeric_value(), Some(0.5.into()));
++            }
++            assert_eq!(public.len(), 2);
++            assert_eq!(internal.len(), 2);
++        }
++    }
++
++    #[test]
+     fn numeric_expansions_merge_keys_and_remove_only_exact_zeros() {
+         for copies in [1, 20] {
+             let mut terms = Vec::new();
+--- a/crates/core/src/engine/partition.rs
++++ b/crates/core/src/engine/partition.rs
+@@ -33,8 +33,8 @@
+ use crate::algebra::basis::{Basis, RotationKernel};
+ use crate::algebra::coeff::CoeffRepr;
+ use crate::algebra::compiled::{
+-    ActionCall, CompiledBasis, FixedActionFn, RotationSignFn, RuntimeArena, RuntimeScalar,
+-    RuntimeTermWithRow, ACTION_ROTATION,
++    ActionCall, ArenaEmission, CompiledBasis, FixedActionFn, RotationSignFn, RuntimeArena, RuntimeScalar,
++    ACTION_ROTATION,
+ };
+ use crate::algebra::strings::BasisString;
+ use crate::error::{Error, Result as EngineResult};
+@@ -665,7 +665,7 @@
+     batch_scratch: BatchScratch,
+     runtime_basis: Option<Arc<CompiledBasis>>,
+     runtime_arena: RuntimeArena,
+-    runtime_output: Vec<RuntimeTermWithRow>,
++    runtime_output: Vec<ArenaEmission>,
+     /// Shared failure status for compiled queries.
+     pub runtime_query_failed: Arc<std::sync::atomic::AtomicBool>,
+     /// Set while the current gate uses a compiled binary XOR rotation.
+@@ -1692,7 +1692,7 @@
+             return;
+         }
+         self.runtime_arena
+-            .drain_emitted_into(&mut self.runtime_output);
++            .drain_inline_emitted_into(&mut self.runtime_output);
+         let branches = &self.runtime_output;
+         let canonical_keys = if basis.canonical.is_some() && !branches.is_empty() {
+             let mut keys = Vec::with_capacity(branches.len().saturating_mul(W));

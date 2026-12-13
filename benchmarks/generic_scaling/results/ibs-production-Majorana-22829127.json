@@ -1,0 +1,48 @@
+{
+  "pid": 3720724,
+  "sample_type": 50383,
+  "counts": {
+    "all_process_samples": 128285,
+    "target_samples_all_modes": 127768,
+    "target_user_samples": 123535,
+    "sampled_stores": 28987,
+    "sampled_loads": 25149,
+    "sampled_load_dc_misses": 1443,
+    "sampled_locked_loads": 955
+  },
+  "dc_miss_latency_cycles": {
+    "samples": 1443,
+    "mean": 683.8094248094249,
+    "p50": 378,
+    "p95": 1905,
+    "p99": 9138
+  },
+  "locked_load_dc_miss_latency_cycles": {
+    "samples": 659,
+    "mean": 744.8497723823975,
+    "p50": 652,
+    "p95": 1389,
+    "p99": 3861
+  },
+  "unlocked_load_dc_miss_latency_cycles": {
+    "samples": 784,
+    "mean": 632.5012755102041,
+    "p50": 11,
+    "p95": 4533,
+    "p99": 10994
+  },
+  "tag_to_retire_cycles": {
+    "samples": 123535,
+    "mean": 166.5352086453232,
+    "p50": 46,
+    "p95": 654,
+    "p99": 2731
+  },
+  "completion_to_retire_cycles": {
+    "samples": 123535,
+    "mean": 117.15111506860404,
+    "p50": 36,
+    "p95": 247,
+    "p99": 2198
+  }
+}

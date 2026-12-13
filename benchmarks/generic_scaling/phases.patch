@@ -1,0 +1,292 @@
+diff --git a/crates/core/src/engine/distributed.rs b/crates/core/src/engine/distributed.rs
+index 0f620f5e..36db38ab 100644
+--- a/crates/core/src/engine/distributed.rs
++++ b/crates/core/src/engine/distributed.rs
+@@ -164,14 +164,14 @@ pub struct PartitionedTermSum<C: CoeffRepr, P: Pos, const W: usize> {
+     scan_seconds: f64,
+     absorb_seconds: f64,
+     /// Summed per-worker time inside the two phases
+-    scan_busy_nanos: std::sync::atomic::AtomicU64,
+-    absorb_busy_nanos: std::sync::atomic::AtomicU64,
++    scan_busy_nanos: u64,
++    absorb_busy_nanos: u64,
+     /// Wall seconds for claims
+     claims_seconds: f64,
+     /// Wall seconds in the post-gate action reclaim.
+     reclaim_action_seconds: f64,
+     /// Summed per-worker time inside the pair rule's rescue round
+-    claims_busy_nanos: std::sync::atomic::AtomicU64,
++    claims_busy_nanos: u64,
+     n_units: usize,
+     runtime_basis: Option<std::sync::Arc<CompiledBasis>>,
+ }
+@@ -196,11 +196,11 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
+             defer_cliffords: true,
+             scan_seconds: 0.0,
+             absorb_seconds: 0.0,
+-            scan_busy_nanos: std::sync::atomic::AtomicU64::new(0),
+-            absorb_busy_nanos: std::sync::atomic::AtomicU64::new(0),
++            scan_busy_nanos: 0,
++            absorb_busy_nanos: 0,
+             claims_seconds: 0.0,
+             reclaim_action_seconds: 0.0,
+-            claims_busy_nanos: std::sync::atomic::AtomicU64::new(0),
++            claims_busy_nanos: 0,
+             n_units,
+             runtime_basis: None,
+         }
+@@ -227,11 +227,11 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
+             defer_cliffords: true,
+             scan_seconds: 0.0,
+             absorb_seconds: 0.0,
+-            scan_busy_nanos: std::sync::atomic::AtomicU64::new(0),
+-            absorb_busy_nanos: std::sync::atomic::AtomicU64::new(0),
++            scan_busy_nanos: 0,
++            absorb_busy_nanos: 0,
+             claims_seconds: 0.0,
+             reclaim_action_seconds: 0.0,
+-            claims_busy_nanos: std::sync::atomic::AtomicU64::new(0),
++            claims_busy_nanos: 0,
+             n_units,
+             runtime_basis: None,
+         }
+@@ -617,7 +617,6 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
+         };
+ 
+         let mut outboxes = std::mem::take(&mut self.outboxes);
+-        let scan_busy = &self.scan_busy_nanos;
+         let t_scan = std::time::Instant::now();
+         let gate = ActionGate {
+             angle: runtime_angle,
+@@ -631,12 +630,14 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
+             param,
+             cutoff,
+             &gate,
+-            scan_busy,
+         );
+         self.scan_seconds += t_scan.elapsed().as_secs_f64();
+-        if let Err(error) = scanned {
+-            self.outboxes = outboxes;
+-            return Err(error.into());
++        match scanned {
++            Ok(busy) => self.scan_busy_nanos = self.scan_busy_nanos.saturating_add(busy),
++            Err(error) => {
++                self.outboxes = outboxes;
++                return Err(error.into());
++            }
+         }
+         if !C::SUPPORTS_COMPLEX
+             && (A::HAS_ACTION)
+@@ -652,26 +653,49 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
+             return Err(crate::engine::partition::PropagationError::BatchKernelFailure);
+         }
+ 
++        // These rows already use native rotation emission/claim semantics.
++        // reclaim_action is a no-op unless cosine is exactly zero. Avoid a
++        // third worker-pool synchronization for that no-op on every gate.
++        let direct_binary = !C::SYMBOLIC_ACTION
++            && action_kind == ACTION_ROTATION
++            && phase == Complex64::new(1.0, 0.0)
++            && cutoff.batch_kernel.is_none()
++            && cutoff.runtime_basis.as_ref().is_some_and(|basis| {
++                basis.rotation_sign.is_some()
++                    && basis.has_flag(crate::algebra::compiled::FLAG_BINARY_ROTATION)
++            })
++            && matches!(&gate.angle, Some(RuntimeScalar::Numeric(z))
++                if z.im == 0.0 && z.re.is_finite() && z.re.cos() != 0.0);
++        let needs_reclaim = A::HAS_ACTION && !direct_binary;
++        // Without held-back branches there can be no later rescue messages.
++        // Each owner can prune after draining its inbox in the same pool phase.
++        let merge_reclaim = needs_reclaim
++            && self.partitions.iter().all(|partition| !partition.has_pending_branches());
++        let mut reclaimed = merge_reclaim;
+         let mut rescues = std::mem::take(&mut self.rescue_outboxes);
+         let t_absorb = std::time::Instant::now();
+-        let mut added = Self::absorb_exchange::<A>(
++        let (mut added, busy) = Self::absorb_exchange::<A>(
+             &mut self.partitions,
+             &outboxes,
+             s,
+-            &self.absorb_busy_nanos,
+             Some((ctx, &mut rescues[..])),
++            merge_reclaim.then_some(cutoff),
+         )?;
++        self.absorb_busy_nanos = self.absorb_busy_nanos.saturating_add(busy);
+         self.absorb_seconds += t_absorb.elapsed().as_secs_f64();
+ 
+         if rescues.iter().any(|row| row.iter().any(|b| !b.is_empty())) {
+             let t_claims = std::time::Instant::now();
+-            added += Self::absorb_exchange::<A>(
++            let (rescued, busy) = Self::absorb_exchange::<A>(
+                 &mut self.partitions,
+                 &rescues,
+                 s,
+-                &self.claims_busy_nanos,
+                 None,
++                needs_reclaim.then_some(cutoff),
+             )?;
++            added += rescued;
++            self.claims_busy_nanos = self.claims_busy_nanos.saturating_add(busy);
++            reclaimed = needs_reclaim;
+             self.claims_seconds += t_claims.elapsed().as_secs_f64();
+         }
+ 
+@@ -682,20 +706,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
+         {
+             return Err(crate::engine::partition::PropagationError::BatchKernelFailure);
+         }
+-        // These rows already use native rotation emission/claim semantics.
+-        // reclaim_action is a no-op unless cosine is exactly zero. Avoid a
+-        // third worker-pool synchronization for that no-op on every gate.
+-        let direct_binary = !C::SYMBOLIC_ACTION
+-            && action_kind == ACTION_ROTATION
+-            && phase == Complex64::new(1.0, 0.0)
+-            && cutoff.batch_kernel.is_none()
+-            && cutoff.runtime_basis.as_ref().is_some_and(|basis| {
+-                basis.rotation_sign.is_some()
+-                    && basis.has_flag(crate::algebra::compiled::FLAG_BINARY_ROTATION)
+-            })
+-            && matches!(&gate.angle, Some(RuntimeScalar::Numeric(z))
+-                if z.im == 0.0 && z.re.is_finite() && z.re.cos() != 0.0);
+-        if A::HAS_ACTION && !direct_binary {
++        if needs_reclaim && !reclaimed {
+             let t_reclaim = std::time::Instant::now();
+             self.partitions
+                 .par_iter_mut()
+@@ -712,8 +723,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
+         param: Option<&C::GateParam>,
+         cutoff: &EmitCutoff,
+         gate: &ActionGate,
+-        busy_nanos: &std::sync::atomic::AtomicU64,
+-    ) -> EngineResult<()> {
++    ) -> EngineResult<u64> {
+         let s = partitions.len();
+         let body = |partition: &mut TermSum<C, P, W>, outbox: &mut Vec<Vec<Routed<C, W>>>| {
+             let t = std::time::Instant::now();
+@@ -734,11 +744,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
+                 );
+                 partition.scan_into::<A>(ctx, param, cutoff, s, outbox)?;
+             }
+-            busy_nanos.fetch_add(
+-                u64::try_from(t.elapsed().as_nanos()).unwrap_or(u64::MAX),
+-                std::sync::atomic::Ordering::Relaxed,
+-            );
+-            Ok(())
++            Ok(u64::try_from(t.elapsed().as_nanos()).unwrap_or(u64::MAX))
+         };
+ 
+         if broadcast_applies(partitions.len()) {
+@@ -752,28 +758,28 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
+                 let (partition, outbox) = unsafe { (ps.take(i), obs.take(i)) };
+                 body(partition, outbox)
+             });
+-            for result in results {
+-                result?;
+-            }
+-            return Ok(());
++            return results.into_iter().try_fold(0u64, |total, result| {
++                Ok(total.saturating_add(result?))
++            });
+         }
+         partitions
+             .par_iter_mut()
+             .zip(outboxes.par_iter_mut())
+-            .try_for_each(|(p, o)| body(p, o))
++            .map(|(p, o)| body(p, o))
++            .try_reduce(|| 0u64, |left, right| Ok(left.saturating_add(right)))
+     }
+ 
+     fn absorb_exchange<A: Basis<W>>(
+         partitions: &mut [TermSum<C, P, W>],
+         outboxes: &[Vec<Vec<Routed<C, W>>>],
+         s: usize,
+-        busy_nanos: &std::sync::atomic::AtomicU64,
+         drain_into: Option<DrainTarget<'_, A::GenContext, C, W>>,
+-    ) -> Result<usize, TermIndexCeilingReached> {
++        reclaim: Option<&EmitCutoff>,
++    ) -> Result<(usize, u64), crate::engine::partition::PropagationError> {
+         let drain = drain_into.map(|(ctx, rows)| (ctx, WorkerSlots::new(rows)));
+         let body = |dst: usize,
+                     partition: &mut TermSum<C, P, W>|
+-         -> Result<usize, TermIndexCeilingReached> {
++         -> Result<(usize, u64), crate::engine::partition::PropagationError> {
+             let t = std::time::Instant::now();
+             let mut added = 0usize;
+ 
+@@ -800,11 +806,10 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
+                 }
+                 partition.drain_claims::<A>(ctx, s, outbox);
+             }
+-            busy_nanos.fetch_add(
+-                u64::try_from(t.elapsed().as_nanos()).unwrap_or(u64::MAX),
+-                std::sync::atomic::Ordering::Relaxed,
+-            );
+-            Ok(added)
++            if let Some(cutoff) = reclaim {
++                partition.reclaim_action::<A>(cutoff)?;
++            }
++            Ok((added, u64::try_from(t.elapsed().as_nanos()).unwrap_or(u64::MAX)))
+         };
+ 
+         if broadcast_applies(partitions.len()) {
+@@ -818,19 +823,19 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
+                 // the broadcast returns.
+                 body(dst, unsafe { ps.take(dst) })
+             });
+-            let mut total = 0usize;
+-            for count in counts {
+-                total += count?;
+-            }
+-            return Ok(total);
++            return counts.into_iter().try_fold((0usize, 0u64), |(total, busy), result| {
++                let (added, elapsed) = result?;
++                Ok((total + added, busy.saturating_add(elapsed)))
++            });
+         }
+ 
+-        let counts: Result<Vec<usize>, TermIndexCeilingReached> = partitions
++        partitions
+             .par_iter_mut()
+             .enumerate()
+             .map(|(dst, p)| body(dst, p))
+-            .collect();
+-        Ok(counts?.into_iter().sum())
++            .try_reduce(|| (0usize, 0u64), |(left, a), (right, b)| {
++                Ok((left + right, a.saturating_add(b)))
++            })
+     }
+ 
+     /// Widens the inline row when too many rows have spilled into the overflow
+@@ -1128,13 +1133,10 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
+ 
+     /// Summed per-worker seconds inside the scan, absorb, and claims phases.
+     pub fn phase_busy_seconds(&self) -> (f64, f64, f64) {
+-        let load = |a: &std::sync::atomic::AtomicU64| {
+-            a.load(std::sync::atomic::Ordering::Relaxed) as f64 * 1e-9
+-        };
+         (
+-            load(&self.scan_busy_nanos),
+-            load(&self.absorb_busy_nanos),
+-            load(&self.claims_busy_nanos),
++            self.scan_busy_nanos as f64 * 1e-9,
++            self.absorb_busy_nanos as f64 * 1e-9,
++            self.claims_busy_nanos as f64 * 1e-9,
+         )
+     }
+ 
+diff --git a/crates/core/src/engine/partition.rs b/crates/core/src/engine/partition.rs
+index 02b3ddf4..a60e49ac 100644
+--- a/crates/core/src/engine/partition.rs
++++ b/crates/core/src/engine/partition.rs
+@@ -2557,6 +2557,11 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
+         (self.visited, self.declined)
+     }
+ 
++    /// Whether a later merge can rescue a branch held back by this scan.
++    pub(crate) fn has_pending_branches(&self) -> bool {
++        !self.pending_rows.is_empty()
++    }
++
+     pub(crate) fn action_failed(&self) -> bool {
+         self.action_failed
+     }

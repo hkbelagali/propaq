@@ -288,6 +288,7 @@ where
     H: GateHook<C>,
     P: Pos,
 {
+    let profile_start = std::env::var_os("PROPAQ_WORKER_STATS").map(|_| std::time::Instant::now());
     let n_units = inp.n_units;
     let noise = inp.noise;
     if C::SYMBOLIC_ACTION && inp.cutoff.term.is_some() {
@@ -423,19 +424,21 @@ where
     } else {
         None
     };
-    for (i, (words, coeff)) in inp.observable.iter().enumerate() {
-        let key = if let Some(canonical) = runtime_canonical.as_ref() {
-            let start = i * W;
-            key_from_words::<W>(&canonical[start..start + W])
-        } else {
-            A::canonical_key(&key_from_words::<W>(words), n_units)
-        };
-        let c = coeff.clone();
-        if !c.is_nonzero() {
-            continue;
-        }
-        op.add(&key, c).map_err(runtime_err)?;
-    }
+    let initial = inp
+        .observable
+        .iter()
+        .enumerate()
+        .filter_map(|(i, (words, coeff))| {
+            let key = if let Some(canonical) = runtime_canonical.as_ref() {
+                let start = i * W;
+                key_from_words::<W>(&canonical[start..start + W])
+            } else {
+                A::canonical_key(&key_from_words::<W>(words), n_units)
+            };
+            let c = coeff.clone();
+            c.is_nonzero().then_some((key, c))
+        });
+    op.add_many(initial).map_err(runtime_err)?;
 
     op.retain::<A>(|_, c| c.is_nonzero()).map_err(runtime_err)?;
     let initial_cutoff = inp.cutoff.at_size(op.len());
@@ -444,6 +447,7 @@ where
     })
     .map_err(propagation_err)?;
     drop(initial_cutoff);
+    let initialized_ns = profile_start.map(|start| start.elapsed().as_nanos());
     let mut n_terms = Vec::new();
     let mut gate_records: Vec<GateRecord> = Vec::new();
     let mut gate_idx = 0usize;
@@ -609,11 +613,13 @@ where
         }
     }
 
+    let gates_finished_ns = profile_start.map(|start| start.elapsed().as_nanos());
     let phases = op.phase_stats(inline_positions);
     if H::ACTIVE {
         hook.finish::<A, P, W>(&mut op, n_units);
     }
 
+    let readout_start = profile_start.map(|_| std::time::Instant::now());
     let terms = inp.want_terms.then(|| {
         op.iter::<A>()
             .map(|(key, sign, c)| {
@@ -640,6 +646,14 @@ where
         ));
     }
     let expectation_value = value.re;
+    if let (Some(initial), Some(gates), Some(readout)) =
+        (initialized_ns, gates_finished_ns, readout_start)
+    {
+        eprintln!(
+            "{{\"propaq_run_stats\":{{\"initial_ns\":{initial},\"gates_ns\":{},\"readout_ns\":{}}}}}",
+            gates - initial, readout.elapsed().as_nanos(),
+        );
+    }
     let terms_below_cutoff = cutoff.min_coeff.map_or(0, |c| op.terms_below(c));
     Ok(RunOutput {
         gates: gate_records,

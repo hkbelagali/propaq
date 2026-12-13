@@ -1,0 +1,6 @@
+    Checking num-traits v0.2.19
+    Checking either v1.16.0
+    Checking rayon v1.12.0
+    Checking num-complex v0.4.6
+    Checking propaq-core v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/core)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.12s

@@ -1,0 +1,82 @@
+--- a/crates/core/src/engine/distributed.rs
++++ b/crates/core/src/engine/distributed.rs
+@@ -386,6 +386,53 @@
+         self.partitions[owner].add(key, coeff)
+     }
+ 
++    /// Load initial rows on their owning workers, preserving per-key sum order.
++    ///
++    /// Staging uses temporary storage proportional to the input size. Small
++    /// inputs keep the serial path to avoid a pool phase and staging buffers.
++    pub(crate) fn add_many(
++        &mut self,
++        inputs: impl Iterator<Item = (BasisString<W>, C)>,
++    ) -> Result<(), TermIndexCeilingReached> {
++        let size = self.partitions.len();
++        if size == 1 || inputs.size_hint().1.is_some_and(|count| count < 4096) {
++            for (key, coefficient) in inputs {
++                self.add(&key, coefficient)?;
++            }
++            return Ok(());
++        }
++        let mut groups: Vec<Vec<(BasisString<W>, C)>> = (0..size).map(|_| Vec::new()).collect();
++        for (key, coefficient) in inputs {
++            groups[partition_of(&key, size)].push((key, coefficient));
++        }
++        let load = |partition: &mut TermSum<C, P, W>, rows: &mut Vec<(BasisString<W>, C)>| {
++            for (key, coefficient) in rows.drain(..) {
++                partition.add(&key, coefficient)?;
++            }
++            Ok(())
++        };
++        if broadcast_applies(size) {
++            let partitions = WorkerSlots::new(&mut self.partitions);
++            let groups = WorkerSlots::new(&mut groups);
++            let results = rayon::broadcast(|worker| {
++                let index = worker.index();
++                // SAFETY: Broadcast invokes each worker index once. Both
++                // slices remain exclusively borrowed until all workers return.
++                // Each invocation accesses only its own partition and row list.
++                let (partition, rows) = unsafe { (partitions.take(index), groups.take(index)) };
++                load(partition, rows)
++            });
++            for result in results {
++                result?;
++            }
++            return Ok(());
++        }
++        self.partitions
++            .par_iter_mut()
++            .zip(groups.par_iter_mut())
++            .try_for_each(|(partition, rows)| load(partition, rows))
++    }
++
+     /// Every live term with the deferred tableau applied, partition by partition.
+     pub fn iter<A: Basis<W>>(&self) -> impl Iterator<Item = (BasisString<W>, f64, &C)> + '_ {
+         self.partitions.iter().flat_map(move |p| {
+--- a/crates/core/src/engine/run.rs
++++ b/crates/core/src/engine/run.rs
+@@ -423,7 +423,7 @@
+     } else {
+         None
+     };
+-    for (i, (words, coeff)) in inp.observable.iter().enumerate() {
++    let initial = inp.observable.iter().enumerate().filter_map(|(i, (words, coeff))| {
+         let key = if let Some(canonical) = runtime_canonical.as_ref() {
+             let start = i * W;
+             key_from_words::<W>(&canonical[start..start + W])
+@@ -431,11 +431,9 @@
+             A::canonical_key(&key_from_words::<W>(words), n_units)
+         };
+         let c = coeff.clone();
+-        if !c.is_nonzero() {
+-            continue;
+-        }
+-        op.add(&key, c).map_err(runtime_err)?;
+-    }
++        c.is_nonzero().then_some((key, c))
++    });
++    op.add_many(initial).map_err(runtime_err)?;
+ 
+     op.retain::<A>(|_, c| c.is_nonzero()).map_err(runtime_err)?;
+     let initial_cutoff = inp.cutoff.at_size(op.len());

@@ -1,0 +1,2 @@
+benchmarks/generic_scaling/summarize_numeric.py:87: error: Need type annotation for "hashes" (hint: "hashes: set[<type>] = ...")  [var-annotated]
+Found 1 error in 1 file (checked 1 source file)

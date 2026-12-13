@@ -1,0 +1,16 @@
+   Compiling propaq-core v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/core)
+   Compiling propaq-generic-scaling v0.1.0 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/native)
+    Finished `release` profile [optimized] target(s) in 10.20s
+Built baseline-u8.so
+   Compiling propaq-core v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/core)
+   Compiling propaq-generic-scaling v0.1.0 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/native)
+    Finished `release` profile [optimized] target(s) in 9.78s
+Built bulk-u8.so
+   Compiling propaq-core v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/core)
+   Compiling propaq-generic-scaling v0.1.0 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/native)
+    Finished `release` profile [optimized] target(s) in 9.80s
+Built inline-u8.so
+   Compiling propaq-core v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/core)
+   Compiling propaq-generic-scaling v0.1.0 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/native)
+    Finished `release` profile [optimized] target(s) in 11.70s
+Built lean-u8.so

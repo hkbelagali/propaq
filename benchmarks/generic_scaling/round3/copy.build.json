@@ -1,0 +1,11 @@
+{
+  "binary_sha256": "a3f7dbb4664f5e7dfb62be9c84aa059c1bf8b58e2f9da17d525dbb984a2bcbf7",
+  "source_sha256": {
+    "crates/core/src/algebra/compiled.rs": "f3a1d160838f418cc8c5aa654ec0846b17acbed8a3145dbcbacc013fe24c19db",
+    "crates/core/src/engine/distributed.rs": "388ff3b7c4f89cde23e583630475bb82469136e6151b4d5a3f601db5a7d62f60"
+  },
+  "rustflags": "-C target-cpu=znver2 -C force-frame-pointers=yes",
+  "release_debug": 1,
+  "lto": "thin",
+  "position_bits": 8
+}

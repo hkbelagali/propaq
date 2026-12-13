@@ -117,6 +117,38 @@ emit through the arena. Weights and overlaps are queried in batches. Proven
 position bounds inform inline storage sizing. Other bases retain adaptive
 overflow storage.
 
+The runtime constructs scaled expansion results directly from borrowed terms.
+It retains owned input keys across reentrant product and adjoint callbacks.
+Gate memo entries own independent values.
+Emission transfers terms when it invalidates the row handles.
+Key copies use the bulk slice constructor for all word counts.
+These operations preserve the runtime ABI and numerical compaction order.
+The [copy and dispatch measurements](../../benchmarks/generic_scaling/ROUND3.md) compare the retained changes with the previous engine.
+
+When no direct numeric action is available, bounded numeric expansion groups remain LLVM values.
+The compiler preserves exact-zero behavior, first-key order, and the order of coefficient additions.
+It materializes a group at dynamic boundaries with one buffer callback.
+Symbolic values, unbounded products, and dynamic expansion regions retain arena handles.
+Successful direct numeric kernels retain their previous lowering.
+The selection uses IR bounds and available kernels rather than basis names.
+
+The internal runtime ABI is `2.22`. Matching Python and native extensions must be rebuilt after an ABI change.
+The compiler and benchmark adapters reject mismatched versions before execution.
+The [numeric lowering report](../../benchmarks/generic_scaling/ROUND4.md) contains measurements, limits, and reproduction instructions.
+
+Set `PROPAQ_WORKER_STATS=1` to record scan and exchange durations for each partition.
+The engine writes JSON records to standard error when it collects final phase statistics.
+Each partition record includes input rows and emitted branches for each scan.
+Run records separate initialization, gate execution, and result readout.
+Records describe partitions. They correspond to workers when each pinned worker owns one partition.
+Elapsed durations include stalls and do not measure useful instructions.
+Recording and output add overhead. Use separate runs for profiling and runtime comparisons.
+
+The optional Rust feature `runtime-profiling` counts Runtime API calls in thread-local storage.
+Diagnostic tools must reset and collect those counts on each worker.
+Ordinary builds omit these counters.
+The [CPU measurement report](../../benchmarks/generic_scaling/CPU_REPORT.md) describes separate hardware, callback, allocation, and memory latency measurements.
+
 Direct binary rotations use that shared fold on small partitions too, allowing
 the coefficient precheck to reject a branch before reading its key or calling
 LLVM. The former per-partition size threshold is unnecessary for a shared mask.

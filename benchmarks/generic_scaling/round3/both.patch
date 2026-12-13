@@ -1,0 +1,310 @@
+--- a/crates/core/src/algebra/compiled.rs
++++ b/crates/core/src/algebra/compiled.rs
+@@ -771,15 +771,13 @@
+     let Some(context) = (unsafe { runtime_context(context) }) else {
+         return INVALID_HANDLE;
+     };
+-    let (Some(mut lhs), Some(rhs)) = (
+-        context.expansion(lhs).cloned(),
+-        context.expansion(rhs).cloned(),
+-    ) else {
++    let (Some(lhs), Some(rhs)) = (context.expansion(lhs), context.expansion(rhs)) else {
+         context.failed = true;
+         return INVALID_HANDLE;
+     };
+-    lhs.extend(rhs);
+-    push_expansion(context, lhs)
++    let mut result = ArenaExpansion::with_capacity(lhs.len() + rhs.len());
++    result.extend(lhs.iter().chain(rhs).cloned());
++    push_expansion(context, result)
+ }
+ 
+ unsafe extern "C" fn api_expansion_scale(
+@@ -796,17 +794,26 @@
+     let Some(context) = (unsafe { runtime_context(context) }) else {
+         return INVALID_HANDLE;
+     };
+-    let (Some(mut expansion), Some(scalar)) = (
+-        context.expansion(expansion).cloned(),
+-        context.scalar(scalar).cloned(),
+-    ) else {
++    let (Some(expansion), Some(scalar)) = (context.expansion(expansion), context.scalar(scalar))
++    else {
+         context.failed = true;
+         return INVALID_HANDLE;
+     };
+-    for term in &mut expansion {
+-        term.factor = scalar.mul(&term.factor);
+-    }
+-    push_expansion(context, expansion)
++    let result = expansion
++        .iter()
++        .map(|term| ArenaTerm {
++            key: term.key.clone(),
++            factor: scalar.mul(&term.factor),
++        })
++        .collect();
++    push_expansion(context, result)
++}
++
++fn append_scaled(result: &mut ArenaExpansion, source: &ArenaExpansion, factor: &RuntimeScalar) {
++    result.extend(source.iter().map(|term| ArenaTerm {
++        key: term.key.clone(),
++        factor: factor.mul(&term.factor),
++    }));
+ }
+ 
+ unsafe extern "C" fn api_expansion_product(
+@@ -843,63 +850,54 @@
+             };
+             let memoize =
+                 arena.gate_memo.contains(&left.key) && arena.gate_memo.contains(&right.key);
++            let factor = left.factor.mul(&right.factor);
+             let cached = memoize
+                 .then(|| {
+-                    arena
+-                        .gate_memo
+-                        .products
+-                        .iter()
+-                        .find(|entry| {
+-                            entry.0 == callback as usize
+-                                && entry.1 == left.key
+-                                && entry.2 == right.key
+-                        })
+-                        .map(|entry| entry.3.clone())
++                    arena.gate_memo.products.iter().find(|entry| {
++                        entry.0 == callback as usize && entry.1 == left.key && entry.2 == right.key
++                    })
+                 })
+                 .flatten();
+-            let mut product = if let Some(cached) = cached {
+-                cached
+-            } else {
+-                #[cfg(feature = "runtime-profiling")]
+-                crate::profiling::count(21);
+-                // SAFETY: The callback belongs to the live compiled program.
+-                // Both owned keys outlive the call. No arena borrow is used
+-                // across the call, so the callback may re-enter the runtime.
+-                let expansion = unsafe {
+-                    callback(
+-                        left.key.as_ptr(),
+-                        right.key.as_ptr(),
+-                        runtime_api(),
+-                        context,
+-                    )
+-                };
+-                // SAFETY: The callback has returned and holds no arena borrow.
+-                let Some(arena) = (unsafe { runtime_context(context) }) else {
+-                    return INVALID_HANDLE;
+-                };
+-                let Some(product) = arena.expansion(expansion).cloned() else {
+-                    arena.failed = true;
+-                    return INVALID_HANDLE;
+-                };
+-                if memoize
+-                    && !arena.failed
+-                    && product.len() <= GateMemo::LIMIT
+-                    && arena.gate_memo.products.len() < GateMemo::LIMIT
+-                {
+-                    arena.gate_memo.learn(&product);
+-                    arena.gate_memo.products.push((
+-                        callback as usize,
+-                        left.key.clone(),
+-                        right.key.clone(),
+-                        product.clone(),
+-                    ));
+-                }
+-                product
++            if let Some(cached) = cached {
++                append_scaled(&mut result, &cached.3, &factor);
++                continue;
++            }
++            #[cfg(feature = "runtime-profiling")]
++            crate::profiling::count(21);
++            // SAFETY: The callback belongs to the live compiled program.
++            // Both owned keys outlive the call. No arena borrow is used
++            // across the call, so the callback may re-enter the runtime.
++            let expansion = unsafe {
++                callback(
++                    left.key.as_ptr(),
++                    right.key.as_ptr(),
++                    runtime_api(),
++                    context,
++                )
++            };
++            // SAFETY: The callback has returned and holds no arena borrow.
++            let Some(arena) = (unsafe { runtime_context(context) }) else {
++                return INVALID_HANDLE;
++            };
++            let Some(product) = arena.expansion(expansion) else {
++                arena.failed = true;
++                return INVALID_HANDLE;
+             };
+-            for term in &mut product {
+-                term.factor = left.factor.mul(&right.factor).mul(&term.factor);
++            append_scaled(&mut result, product, &factor);
++            if memoize
++                && !arena.failed
++                && product.len() <= GateMemo::LIMIT
++                && arena.gate_memo.products.len() < GateMemo::LIMIT
++            {
++                let cached = product.clone();
++                arena.gate_memo.learn(&cached);
++                arena.gate_memo.products.push((
++                    callback as usize,
++                    left.key.clone(),
++                    right.key.clone(),
++                    cached,
++                ));
+             }
+-            result.extend(product);
+         }
+     }
+     // SAFETY: `context` is the arena pointer that this module gave to the
+@@ -943,6 +941,7 @@
+             return INVALID_HANDLE;
+         };
+         let memoize = arena.gate_memo.contains(&term.key);
++        let factor = term.factor.unary(0);
+         let cached = memoize
+             .then(|| {
+                 arena
+@@ -950,43 +949,38 @@
+                     .adjoints
+                     .iter()
+                     .find(|entry| entry.0 == callback as usize && entry.1 == term.key)
+-                    .map(|entry| entry.2.clone())
+             })
+             .flatten();
+-        let mut adjoint_terms = if let Some(cached) = cached {
+-            cached
+-        } else {
+-            #[cfg(feature = "runtime-profiling")]
+-            crate::profiling::count(22);
+-            // SAFETY: The callback belongs to the live compiled program. The
+-            // owned key outlives the call and no arena borrow crosses the call.
+-            let adjoint = unsafe { callback(term.key.as_ptr(), runtime_api(), context) };
+-            // SAFETY: The callback has returned and holds no arena borrow.
+-            let Some(arena) = (unsafe { runtime_context(context) }) else {
+-                return INVALID_HANDLE;
+-            };
+-            let Some(values) = arena.expansion(adjoint).cloned() else {
+-                arena.failed = true;
+-                return INVALID_HANDLE;
+-            };
+-            if memoize
+-                && !arena.failed
+-                && values.len() <= GateMemo::LIMIT
+-                && arena.gate_memo.adjoints.len() < GateMemo::LIMIT
+-            {
+-                arena.gate_memo.learn(&values);
+-                arena.gate_memo.adjoints.push((
+-                    callback as usize,
+-                    term.key.clone(),
+-                    values.clone(),
+-                ));
+-            }
+-            values
++        if let Some(cached) = cached {
++            append_scaled(&mut result, &cached.2, &factor);
++            continue;
++        }
++        #[cfg(feature = "runtime-profiling")]
++        crate::profiling::count(22);
++        // SAFETY: The callback belongs to the live compiled program. The
++        // owned key outlives the call and no arena borrow crosses the call.
++        let adjoint = unsafe { callback(term.key.as_ptr(), runtime_api(), context) };
++        // SAFETY: The callback has returned and holds no arena borrow.
++        let Some(arena) = (unsafe { runtime_context(context) }) else {
++            return INVALID_HANDLE;
+         };
+-        for value in &mut adjoint_terms {
+-            value.factor = term.factor.unary(0).mul(&value.factor);
++        let Some(values) = arena.expansion(adjoint) else {
++            arena.failed = true;
++            return INVALID_HANDLE;
++        };
++        append_scaled(&mut result, values, &factor);
++        if memoize
++            && !arena.failed
++            && values.len() <= GateMemo::LIMIT
++            && arena.gate_memo.adjoints.len() < GateMemo::LIMIT
++        {
++            let cached = values.clone();
++            arena.gate_memo.learn(&cached);
++            arena
++                .gate_memo
++                .adjoints
++                .push((callback as usize, term.key.clone(), cached));
+         }
+-        result.extend(adjoint_terms);
+     }
+     // SAFETY: `context` is the arena pointer that this module gave to the
+     // running program (see `invoke_action_into` and the query methods). The call
+@@ -1016,10 +1010,15 @@
+         context.failed = true;
+         return -1;
+     }
+-    let Some(expansion) = context.expansion(expansion).cloned() else {
++    let Some(expansion) = usize::try_from(expansion)
++        .ok()
++        .and_then(|index| context.expansions.get_mut(index))
++        .map(std::mem::take)
++    else {
+         context.failed = true;
+         return -1;
+     };
++    // Emission invalidates the row handles. Transfer the terms before reset.
+     context.emitted.extend(
+         expansion
+             .into_iter()
+--- a/crates/core/src/engine/distributed.rs
++++ b/crates/core/src/engine/distributed.rs
+@@ -794,22 +794,6 @@
+             Ok(())
+         };
+ 
+-        if broadcast_applies(partitions.len()) {
+-            let (ps, obs) = (WorkerSlots::new(partitions), WorkerSlots::new(outboxes));
+-            let results = rayon::broadcast(|worker| {
+-                let i = worker.index();
+-                // SAFETY: `rayon::broadcast` runs this closure once per pool thread and `i`
+-                // is the unique `worker.index()`. No other invocation takes index `i` from
+-                // `ps` or `obs`. `take` checks the bound. The mutable borrows behind `ps`
+-                // and `obs` last until the broadcast returns.
+-                let (partition, outbox) = unsafe { (ps.take(i), obs.take(i)) };
+-                body(partition, outbox)
+-            });
+-            for result in results {
+-                result?;
+-            }
+-            return Ok(());
+-        }
+         partitions
+             .par_iter_mut()
+             .zip(outboxes.par_iter_mut())
+@@ -861,24 +845,6 @@
+             Ok(added)
+         };
+ 
+-        if broadcast_applies(partitions.len()) {
+-            let ps = WorkerSlots::new(partitions);
+-            let counts = rayon::broadcast(|worker| {
+-                let dst = worker.index();
+-
+-                // SAFETY: `rayon::broadcast` runs this closure once per pool thread and
+-                // `worker.index()` is unique per thread. No other invocation takes this
+-                // index. `take` checks the bound. The mutable borrow behind `ps` lasts until
+-                // the broadcast returns.
+-                body(dst, unsafe { ps.take(dst) })
+-            });
+-            let mut total = 0usize;
+-            for count in counts {
+-                total += count?;
+-            }
+-            return Ok(total);
+-        }
+-
+         let counts: Result<Vec<usize>, TermIndexCeilingReached> = partitions
+             .par_iter_mut()
+             .enumerate()

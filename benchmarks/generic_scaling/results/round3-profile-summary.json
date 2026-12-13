@@ -1,0 +1,2037 @@
+[
+  {
+    "variant": "control",
+    "host": "amr-195",
+    "native_sha256": "2fa352c84805ad4452a2392c9f0822757e8654cffc2f90d9acef3f1feacb51e3",
+    "telemetry_sha256": "d82ed1d3651c4d318c8bb1a3326b0855deeeecdf1a92a3cf379366b873a87ca7",
+    "cases": [
+      {
+        "basis": "Pauli",
+        "gates": 1484,
+        "terms": 262144,
+        "gate_seconds": 1.1347195860000001,
+        "ratios": {
+          "ipc": 0.7145721752794072,
+          "instructions_per_gate": 103858502.61118598,
+          "cycles_per_gate": 145458501.61455524,
+          "cache-misses_per_1000_instructions": 3.355416169706932,
+          "stalled-cycles-frontend_per_cycle": 0.007588238134495533,
+          "stalled-cycles-backend_per_cycle": 0.809392970911949,
+          "average_active_cpus": 61.26395321208688,
+          "context_switches_per_second": 18694.625509239875
+        },
+        "counter_medians": {
+          "cycles": 223474469358.0,
+          "instructions": 155233477715.5,
+          "cache-references": 2910924151.0,
+          "cache-misses": 521742307.5,
+          "stalled-cycles-frontend": 1711999092.0,
+          "stalled-cycles-backend": 182538610397.0,
+          "task-clock": 69138.225,
+          "context-switches": 21908.5,
+          "cpu-migrations": 0.0,
+          "minor-faults": 2.5,
+          "major-faults": 0.0
+        },
+        "bad_counters": [],
+        "samples": {
+          "available": true,
+          "categories_percent": {
+            "scan_and_selection": 37.08,
+            "queues_and_scheduling": 30.41,
+            "storage_and_routing": 25.71,
+            "generated_code": 2.2,
+            "other": 4.6000000000000005
+          },
+          "top_symbols": [
+            {
+              "percent": 37.08,
+              "dso": "round3-control.so",
+              "symbol": "<propaq_core::engine::distributed::PartitionedTermSum<num_complex::Complex<f64>, u8, 2>>::scan_phase::<propaq_core::algebra::compiled::RuntimeBasis>::{closure#0}"
+            },
+            {
+              "percent": 16.48,
+              "dso": "round3-control.so",
+              "symbol": "crossbeam_epoch::default::with_handle::<crossbeam_epoch::default::pin::{closure#0}, crossbeam_epoch::guard::Guard>"
+            },
+            {
+              "percent": 11.84,
+              "dso": "round3-control.so",
+              "symbol": "_RNvMs5_NtCshh9B3Xy660J_15crossbeam_epoch8internalNtB5_6Global11try_advance.llvm.932508379045889989"
+            },
+            {
+              "percent": 10.34,
+              "dso": "round3-control.so",
+              "symbol": "<propaq_core::engine::distributed::PartitionedTermSum<num_complex::Complex<f64>, u8, 2>>::absorb_exchange::<propaq_core::engine::noise_action::NoiseAction<propaq_core::algebra::compiled::RuntimeBasis>>::{closure#1}"
+            },
+            {
+              "percent": 8.89,
+              "dso": "round3-control.so",
+              "symbol": "<propaq_core::storage::operator_index::OperatorIndex<u8, 2>>::find_with_hash"
+            },
+            {
+              "percent": 4.37,
+              "dso": "round3-control.so",
+              "symbol": "<propaq_core::storage::operator_index::OperatorIndex<u8, 2>>::row"
+            },
+            {
+              "percent": 2.2,
+              "dso": "[JIT] tid 2568405",
+              "symbol": "propaq_rotation_sign"
+            },
+            {
+              "percent": 2.11,
+              "dso": "round3-control.so",
+              "symbol": "<propaq_core::engine::partition::TermSum<num_complex::Complex<f64>, u8, 2>>::absorb_routed"
+            },
+            {
+              "percent": 1.32,
+              "dso": "ld-linux-x86-64.so.2",
+              "symbol": "__tls_get_addr"
+            },
+            {
+              "percent": 1.06,
+              "dso": "round3-control.so",
+              "symbol": "_RNvMNtCs4l5gxoUnEZv_10rayon_core5sleepNtB2_5Sleep20wake_specific_thread.llvm.15156184739438764612"
+            },
+            {
+              "percent": 1.03,
+              "dso": "round3-control.so",
+              "symbol": "<rayon_core::registry::WorkerThread>::wait_until_cold"
+            },
+            {
+              "percent": 0.65,
+              "dso": "round3-control.so",
+              "symbol": "<std::sys::sync::mutex::futex::Mutex>::lock_contended"
+            },
+            {
+              "percent": 0.35,
+              "dso": "round3-control.so",
+              "symbol": "<propaq_core::engine::partition::EmitCutoff>::admits_child::<propaq_core::engine::noise_action::NoiseAction<propaq_core::algebra::compiled::RuntimeBasis>, num_complex::Complex<f64>, 2>"
+            },
+            {
+              "percent": 0.26,
+              "dso": "[unknown]",
+              "symbol": "0xffffffff91f75a58"
+            },
+            {
+              "percent": 0.13,
+              "dso": "round3-control.so",
+              "symbol": "<propaq_core::engine::distributed::PartitionedTermSum<num_complex::Complex<f64>, u8, 2>>::apply_phased_rotation::<propaq_core::algebra::compiled::RuntimeBasis>"
+            }
+          ],
+          "smallvec_clone_percent": 0,
+          "reported_percent": 98.11
+        },
+        "telemetry": {
+          "runtime_callbacks": 0,
+          "callbacks_per_resident_term_gate": 0.0,
+          "allocation_calls": 4453,
+          "allocation_calls_per_resident_term_gate": 1.1446662347593076e-05,
+          "requested_bytes": 18624416,
+          "requested_bytes_per_resident_term_gate": 0.047875005922548855,
+          "timing_ratio_to_uninstrumented": 1.0336512398932012,
+          "callback_breakdown": {
+            "scalar_constant": 0,
+            "scalar_parameter": 0,
+            "scalar_add": 0,
+            "scalar_mul": 0,
+            "scalar_div": 0,
+            "scalar_conj": 0,
+            "scalar_sin": 0,
+            "scalar_cos": 0,
+            "scalar_sqrt": 0,
+            "scalar_powi": 0,
+            "scalar_component": 0,
+            "expansion_empty": 0,
+            "expansion_single": 0,
+            "expansion_add": 0,
+            "expansion_scale": 0,
+            "expansion_product": 0,
+            "expansion_adjoint": 0,
+            "emit_expansion": 0,
+            "scalar_real_part": 0,
+            "scalar_imag_part": 0,
+            "fail": 0,
+            "product_kernel": 0,
+            "adjoint_kernel": 0
+          }
+        }
+      },
+      {
+        "basis": "Majorana",
+        "gates": 1224,
+        "terms": 262144,
+        "gate_seconds": 0.920909972,
+        "ratios": {
+          "ipc": 0.9279535328244288,
+          "instructions_per_gate": 127853575.03145425,
+          "cycles_per_gate": 137782856.07843137,
+          "cache-misses_per_1000_instructions": 2.6385079587192637,
+          "stalled-cycles-frontend_per_cycle": 0.0058310949909618735,
+          "stalled-cycles-backend_per_cycle": 0.7727728926986673,
+          "average_active_cpus": 59.70441238601106,
+          "context_switches_per_second": 12856.462927297129
+        },
+        "counter_medians": {
+          "cycles": 169341457306.5,
+          "instructions": 156855980358.5,
+          "cache-references": 2278882113.5,
+          "cache-misses": 415318188.5,
+          "stalled-cycles-frontend": 974108685.5,
+          "stalled-cycles-backend": 129073198631.0,
+          "task-clock": 56619.87,
+          "context-switches": 12215.0,
+          "cpu-migrations": 0.0,
+          "minor-faults": 2822.0,
+          "major-faults": 0.0
+        },
+        "bad_counters": [],
+        "samples": {
+          "available": true,
+          "categories_percent": {
+            "scan_and_selection": 31.01,
+            "queues_and_scheduling": 30.39,
+            "storage_and_routing": 30.470000000000002,
+            "generated_code": 1.88,
+            "other": 6.2499999999999964
+          },
+          "top_symbols": [
+            {
+              "percent": 30.89,
+              "dso": "round3-control.so",
+              "symbol": "<propaq_core::engine::distributed::PartitionedTermSum<num_complex::Complex<f64>, u8, 2>>::scan_phase::<propaq_core::algebra::compiled::RuntimeBasis>::{closure#0}"
+            },
+            {
+              "percent": 15.61,
+              "dso": "round3-control.so",
+              "symbol": "crossbeam_epoch::default::with_handle::<crossbeam_epoch::default::pin::{closure#0}, crossbeam_epoch::guard::Guard>"
+            },
+            {
+              "percent": 11.43,
+              "dso": "round3-control.so",
+              "symbol": "_RNvMs5_NtCshh9B3Xy660J_15crossbeam_epoch8internalNtB5_6Global11try_advance.llvm.932508379045889989"
+            },
+            {
+              "percent": 10.71,
+              "dso": "round3-control.so",
+              "symbol": "<propaq_core::storage::operator_index::OperatorIndex<u8, 2>>::find_with_hash"
+            },
+            {
+              "percent": 9.02,
+              "dso": "round3-control.so",
+              "symbol": "<propaq_core::storage::operator_index::OperatorIndex<u8, 2>>::row"
+            },
+            {
+              "percent": 7.76,
+              "dso": "round3-control.so",
+              "symbol": "<propaq_core::engine::distributed::PartitionedTermSum<num_complex::Complex<f64>, u8, 2>>::absorb_exchange::<propaq_core::engine::noise_action::NoiseAction<propaq_core::algebra::compiled::RuntimeBasis>>::{closure#1}"
+            },
+            {
+              "percent": 2.98,
+              "dso": "round3-control.so",
+              "symbol": "<propaq_core::engine::partition::TermSum<num_complex::Complex<f64>, u8, 2>>::absorb_routed"
+            },
+            {
+              "percent": 1.93,
+              "dso": "round3-control.so",
+              "symbol": "<rayon_core::registry::WorkerThread>::wait_until_cold"
+            },
+            {
+              "percent": 1.88,
+              "dso": "[JIT] tid 2568405",
+              "symbol": "propaq_rotation_sign"
+            },
+            {
+              "percent": 1.42,
+              "dso": "round3-control.so",
+              "symbol": "_RNvMNtCs4l5gxoUnEZv_10rayon_core5sleepNtB2_5Sleep20wake_specific_thread.llvm.15156184739438764612"
+            },
+            {
+              "percent": 1.12,
+              "dso": "ld-linux-x86-64.so.2",
+              "symbol": "__tls_get_addr"
+            },
+            {
+              "percent": 1.11,
+              "dso": "round3-control.so",
+              "symbol": "<propaq_core::engine::partition::EmitCutoff>::admits_child::<propaq_core::engine::noise_action::NoiseAction<propaq_core::algebra::compiled::RuntimeBasis>, num_complex::Complex<f64>, 2>"
+            },
+            {
+              "percent": 1.11,
+              "dso": "round3-control.so",
+              "symbol": "<std::sys::sync::mutex::futex::Mutex>::lock_contended"
+            },
+            {
+              "percent": 0.47,
+              "dso": "round3-control.so",
+              "symbol": "<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&usize>"
+            },
+            {
+              "percent": 0.17,
+              "dso": "round3-control.so",
+              "symbol": "<propaq_core::engine::distributed::PartitionedTermSum<num_complex::Complex<f64>, u8, 2>>::apply_phased_rotation::<propaq_core::algebra::compiled::RuntimeBasis>"
+            },
+            {
+              "percent": 0.13,
+              "dso": "[unknown]",
+              "symbol": "0xffffffff91f1a34f"
+            },
+            {
+              "percent": 0.12,
+              "dso": "round3-control.so",
+              "symbol": "<propaq_core::storage::inverted_index::InvertedIndex>::eval_fold::<2>"
+            },
+            {
+              "percent": 0.12,
+              "dso": "[unknown]",
+              "symbol": "0xffffffff91f94f38"
+            }
+          ],
+          "smallvec_clone_percent": 0,
+          "reported_percent": 97.98
+        },
+        "telemetry": {
+          "runtime_callbacks": 0,
+          "callbacks_per_resident_term_gate": 0.0,
+          "allocation_calls": 3673,
+          "allocation_calls_per_resident_term_gate": 1.1447208379608354e-05,
+          "requested_bytes": 14854752,
+          "requested_bytes_per_resident_term_gate": 0.046296063591452205,
+          "timing_ratio_to_uninstrumented": 1.0298311266413347,
+          "callback_breakdown": {
+            "scalar_constant": 0,
+            "scalar_parameter": 0,
+            "scalar_add": 0,
+            "scalar_mul": 0,
+            "scalar_div": 0,
+            "scalar_conj": 0,
+            "scalar_sin": 0,
+            "scalar_cos": 0,
+            "scalar_sqrt": 0,
+            "scalar_powi": 0,
+            "scalar_component": 0,
+            "expansion_empty": 0,
+            "expansion_single": 0,
+            "expansion_add": 0,
+            "expansion_scale": 0,
+            "expansion_product": 0,
+            "expansion_adjoint": 0,
+            "emit_expansion": 0,
+            "scalar_real_part": 0,
+            "scalar_imag_part": 0,
+            "fail": 0,
+            "product_kernel": 0,
+            "adjoint_kernel": 0
+          }
+        }
+      },
+      {
+        "basis": "Dirac",
+        "gates": 36,
+        "terms": 262144,
+        "gate_seconds": 1.015733634,
+        "ratios": {
+          "ipc": 1.9948787178174867,
+          "instructions_per_gate": 10517162608.972221,
+          "cycles_per_gate": 5272090100.027779,
+          "cache-misses_per_1000_instructions": 0.1336822826164667,
+          "stalled-cycles-frontend_per_cycle": 0.010779840555591537,
+          "stalled-cycles-backend_per_cycle": 0.4918541416506756,
+          "average_active_cpus": 60.59414167276055,
+          "context_switches_per_second": 4826.458632325043
+        },
+        "counter_medians": {
+          "cycles": 189629765213.0,
+          "instructions": 378610978077.0,
+          "cache-references": 1003716256.5,
+          "cache-misses": 50614171.5,
+          "stalled-cycles-frontend": 2043539212.0,
+          "stalled-cycles-backend": 93241032109.0,
+          "task-clock": 61499.490000000005,
+          "context-switches": 4899.0,
+          "cpu-migrations": 0.0,
+          "minor-faults": 10502.0,
+          "major-faults": 0.0
+        },
+        "bad_counters": [],
+        "samples": {
+          "available": true,
+          "categories_percent": {
+            "temporary_value_copies_and_drops": 37.339999999999996,
+            "runtime_algebra_and_arena": 40.97,
+            "generated_code": 9.92,
+            "bulk_copy_and_comparison": 5.83,
+            "other": 2.4600000000000053,
+            "queues_and_scheduling": 1.7299999999999998,
+            "storage_and_routing": 1.75
+          },
+          "top_symbols": [
+            {
+              "percent": 15.19,
+              "dso": "round3-control.so",
+              "symbol": "<smallvec::SmallVec<[u64; 2]> as core::clone::Clone>::clone"
+            },
+            {
+              "percent": 13.51,
+              "dso": "round3-control.so",
+              "symbol": "propaq_core::algebra::compiled::push_expansion"
+            },
+            {
+              "percent": 12.14,
+              "dso": "round3-control.so",
+              "symbol": "<smallvec::SmallVec<[propaq_core::algebra::compiled::ArenaTerm; 4]> as core::clone::Clone>::clone"
+            },
+            {
+              "percent": 9.66,
+              "dso": "[JIT] tid 2568405",
+              "symbol": "propaq_numeric_product_callback"
+            },
+            {
+              "percent": 9.22,
+              "dso": "round3-control.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_scale"
+            },
+            {
+              "percent": 5.84,
+              "dso": "round3-control.so",
+              "symbol": "<smallvec::SmallVec<[propaq_core::algebra::compiled::ArenaTerm; 4]> as core::iter::traits::collect::Extend<propaq_core::algebra::compiled::ArenaTerm>>::extend::<smallvec::SmallVec<[propaq_core::algebra::compiled::ArenaTerm; 4]>>"
+            },
+            {
+              "percent": 5.24,
+              "dso": "round3-control.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_product"
+            },
+            {
+              "percent": 4.54,
+              "dso": "libc.so.6",
+              "symbol": "__memcmp_avx2_movbe"
+            },
+            {
+              "percent": 3.98,
+              "dso": "round3-control.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_single"
+            },
+            {
+              "percent": 3.8,
+              "dso": "round3-control.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_add"
+            },
+            {
+              "percent": 3.62,
+              "dso": "round3-control.so",
+              "symbol": "core::ptr::drop_glue::<smallvec::SmallVec<[propaq_core::algebra::compiled::ArenaTerm; 4]>>"
+            },
+            {
+              "percent": 1.83,
+              "dso": "round3-control.so",
+              "symbol": "<propaq_core::engine::partition::TermSum<num_complex::Complex<f64>, u8, 2>>::apply_runtime_rows"
+            },
+            {
+              "percent": 1.72,
+              "dso": "round3-control.so",
+              "symbol": "propaq_core::algebra::compiled::api_scalar_constant"
+            },
+            {
+              "percent": 1.21,
+              "dso": "round3-control.so",
+              "symbol": "propaq_core::algebra::compiled::api_emit_expansion"
+            },
+            {
+              "percent": 1.13,
+              "dso": "round3-control.so",
+              "symbol": "crossbeam_epoch::default::with_handle::<crossbeam_epoch::default::pin::{closure#0}, crossbeam_epoch::guard::Guard>"
+            },
+            {
+              "percent": 1.12,
+              "dso": "round3-control.so",
+              "symbol": "<propaq_core::algebra::compiled::RuntimeScalar>::mul"
+            },
+            {
+              "percent": 1.07,
+              "dso": "libc.so.6",
+              "symbol": "__memmove_avx_unaligned_erms"
+            },
+            {
+              "percent": 1.06,
+              "dso": "round3-control.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_adjoint"
+            },
+            {
+              "percent": 0.77,
+              "dso": "round3-control.so",
+              "symbol": "<propaq_core::storage::operator_index::OperatorIndex<u8, 2>>::find_with_hash"
+            },
+            {
+              "percent": 0.55,
+              "dso": "round3-control.so",
+              "symbol": "core::ptr::drop_glue::<smallvec::IntoIter<[propaq_core::algebra::compiled::ArenaTerm; 4]>>"
+            }
+          ],
+          "smallvec_clone_percent": 27.33,
+          "reported_percent": 99.49
+        },
+        "telemetry": {
+          "runtime_callbacks": 841174272,
+          "callbacks_per_resident_term_gate": 89.134033203125,
+          "allocation_calls": 4723273,
+          "allocation_calls_per_resident_term_gate": 0.5004960166083442,
+          "requested_bytes": 2551014640,
+          "requested_bytes_per_resident_term_gate": 270.3152381049262,
+          "timing_ratio_to_uninstrumented": 1.0730821295221578,
+          "callback_breakdown": {
+            "scalar_constant": 355112064,
+            "scalar_parameter": 0,
+            "scalar_add": 0,
+            "scalar_mul": 0,
+            "scalar_div": 0,
+            "scalar_conj": 0,
+            "scalar_sin": 0,
+            "scalar_cos": 0,
+            "scalar_sqrt": 0,
+            "scalar_powi": 0,
+            "scalar_component": 2304,
+            "expansion_empty": 0,
+            "expansion_single": 182866176,
+            "expansion_add": 88480512,
+            "expansion_scale": 172245888,
+            "expansion_product": 23592960,
+            "expansion_adjoint": 9437184,
+            "emit_expansion": 9437184,
+            "scalar_real_part": 0,
+            "scalar_imag_part": 0,
+            "fail": 0,
+            "product_kernel": 70786944,
+            "adjoint_kernel": 5760
+          }
+        }
+      },
+      {
+        "basis": "Weyl",
+        "gates": 28,
+        "terms": 262144,
+        "gate_seconds": 1.053717154,
+        "ratios": {
+          "ipc": 2.4882114140811504,
+          "instructions_per_gate": 17667587736.946426,
+          "cycles_per_gate": 7100517333.946428,
+          "cache-misses_per_1000_instructions": 0.10003688015986328,
+          "stalled-cycles-frontend_per_cycle": 0.006592101762585971,
+          "stalled-cycles-backend_per_cycle": 0.5311848968366111,
+          "average_active_cpus": 60.86557126544069,
+          "context_switches_per_second": 3900.786519253609
+        },
+        "counter_medians": {
+          "cycles": 198938889867.0,
+          "instructions": 494687672036.5,
+          "cache-references": 1181235191.0,
+          "cache-misses": 49485323.5,
+          "stalled-cycles-frontend": 1312082650.0,
+          "stalled-cycles-backend": 105726278261.5,
+          "task-clock": 63990.06,
+          "context-switches": 4101.0,
+          "cpu-migrations": 0.0,
+          "minor-faults": 13113.0,
+          "major-faults": 0.0
+        },
+        "bad_counters": [],
+        "samples": {
+          "available": true,
+          "categories_percent": {
+            "generated_code": 33.52,
+            "temporary_value_copies_and_drops": 26.29,
+            "runtime_algebra_and_arena": 29.91,
+            "bulk_copy_and_comparison": 5.82,
+            "other": 2.2500000000000058,
+            "queues_and_scheduling": 0.86,
+            "storage_and_routing": 1.1999999999999997,
+            "allocator": 0.15
+          },
+          "top_symbols": [
+            {
+              "percent": 32.49,
+              "dso": "[JIT] tid 2568405",
+              "symbol": "propaq_numeric_product_callback"
+            },
+            {
+              "percent": 10.08,
+              "dso": "round3-control.so",
+              "symbol": "<smallvec::SmallVec<[u64; 2]> as core::clone::Clone>::clone"
+            },
+            {
+              "percent": 9.04,
+              "dso": "round3-control.so",
+              "symbol": "<smallvec::SmallVec<[propaq_core::algebra::compiled::ArenaTerm; 4]> as core::clone::Clone>::clone"
+            },
+            {
+              "percent": 9.02,
+              "dso": "round3-control.so",
+              "symbol": "propaq_core::algebra::compiled::push_expansion"
+            },
+            {
+              "percent": 8.18,
+              "dso": "round3-control.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_scale"
+            },
+            {
+              "percent": 5.79,
+              "dso": "round3-control.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_product"
+            },
+            {
+              "percent": 4.47,
+              "dso": "libc.so.6",
+              "symbol": "__memcmp_avx2_movbe"
+            },
+            {
+              "percent": 4.07,
+              "dso": "round3-control.so",
+              "symbol": "<smallvec::SmallVec<[propaq_core::algebra::compiled::ArenaTerm; 4]> as core::iter::traits::collect::Extend<propaq_core::algebra::compiled::ArenaTerm>>::extend::<smallvec::SmallVec<[propaq_core::algebra::compiled::ArenaTerm; 4]>>"
+            },
+            {
+              "percent": 2.74,
+              "dso": "round3-control.so",
+              "symbol": "core::ptr::drop_glue::<smallvec::SmallVec<[propaq_core::algebra::compiled::ArenaTerm; 4]>>"
+            },
+            {
+              "percent": 2.07,
+              "dso": "round3-control.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_single"
+            },
+            {
+              "percent": 1.35,
+              "dso": "round3-control.so",
+              "symbol": "<propaq_core::engine::partition::TermSum<num_complex::Complex<f64>, u8, 2>>::apply_runtime_rows"
+            },
+            {
+              "percent": 1.34,
+              "dso": "round3-control.so",
+              "symbol": "propaq_core::algebra::compiled::api_scalar_constant"
+            },
+            {
+              "percent": 1.19,
+              "dso": "libc.so.6",
+              "symbol": "__memmove_avx_unaligned_erms"
+            },
+            {
+              "percent": 1.1,
+              "dso": "round3-control.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_adjoint"
+            },
+            {
+              "percent": 1.03,
+              "dso": "[JIT] tid 2568405",
+              "symbol": "propaq_numeric_batch_action"
+            },
+            {
+              "percent": 0.97,
+              "dso": "round3-control.so",
+              "symbol": "propaq_core::algebra::compiled::api_emit_expansion"
+            },
+            {
+              "percent": 0.85,
+              "dso": "round3-control.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_add"
+            },
+            {
+              "percent": 0.65,
+              "dso": "round3-control.so",
+              "symbol": "crossbeam_epoch::default::with_handle::<crossbeam_epoch::default::pin::{closure#0}, crossbeam_epoch::guard::Guard>"
+            },
+            {
+              "percent": 0.58,
+              "dso": "round3-control.so",
+              "symbol": "<propaq_core::storage::operator_index::OperatorIndex<u8, 2>>::find_with_hash"
+            },
+            {
+              "percent": 0.48,
+              "dso": "round3-control.so",
+              "symbol": "<propaq_core::algebra::compiled::RuntimeScalar>::mul"
+            }
+          ],
+          "smallvec_clone_percent": 19.119999999999997,
+          "reported_percent": 99.1
+        },
+        "telemetry": {
+          "runtime_callbacks": 551013120,
+          "callbacks_per_resident_term_gate": 75.069580078125,
+          "allocation_calls": 4132409,
+          "allocation_calls_per_resident_term_gate": 0.5629960468837193,
+          "requested_bytes": 5497231200,
+          "requested_bytes_per_resident_term_gate": 748.9383152553013,
+          "timing_ratio_to_uninstrumented": 1.0781093158515667,
+          "callback_breakdown": {
+            "scalar_constant": 244081152,
+            "scalar_parameter": 0,
+            "scalar_add": 0,
+            "scalar_mul": 0,
+            "scalar_div": 0,
+            "scalar_conj": 0,
+            "scalar_sin": 0,
+            "scalar_cos": 0,
+            "scalar_sqrt": 0,
+            "scalar_powi": 0,
+            "scalar_component": 1792,
+            "expansion_empty": 0,
+            "expansion_single": 125710592,
+            "expansion_add": 20185088,
+            "expansion_scale": 118370560,
+            "expansion_product": 30277632,
+            "expansion_adjoint": 5046272,
+            "emit_expansion": 7340032,
+            "scalar_real_part": 0,
+            "scalar_imag_part": 0,
+            "fail": 0,
+            "product_kernel": 88086656,
+            "adjoint_kernel": 6272
+          }
+        }
+      }
+    ]
+  },
+  {
+    "variant": "stream",
+    "host": "amr-195",
+    "native_sha256": "3db6b59da4c9aa6b6e5f6bcddde0e045622736904bcb61fd8ffbd4e99e7f7876",
+    "telemetry_sha256": "c1c7d53e1c3819cb3f5d3f909f5a1da9297c1f7bc75312fc54f539cde05e6006",
+    "cases": [
+      {
+        "basis": "Pauli",
+        "gates": 1388,
+        "terms": 262144,
+        "gate_seconds": 0.972737255,
+        "ratios": {
+          "ipc": 0.7368612411280168,
+          "instructions_per_gate": 102487221.36779538,
+          "cycles_per_gate": 139168986.16822767,
+          "cache-misses_per_1000_instructions": 3.212844303591524,
+          "stalled-cycles-frontend_per_cycle": 0.005873704459371924,
+          "stalled-cycles-backend_per_cycle": 0.7954685849799037,
+          "average_active_cpus": 62.99054285987444,
+          "context_switches_per_second": 13345.600147487488
+        },
+        "counter_medians": {
+          "cycles": 195623487054.0,
+          "instructions": 142631690573.0,
+          "cache-references": 2615889134.5,
+          "cache-misses": 458255441.0,
+          "stalled-cycles-frontend": 1143022574.0,
+          "stalled-cycles-backend": 154782870925.5,
+          "task-clock": 62975.69500000001,
+          "context-switches": 14083.0,
+          "cpu-migrations": 0.0,
+          "minor-faults": 13.5,
+          "major-faults": 0.0
+        },
+        "bad_counters": [],
+        "samples": {
+          "available": true,
+          "categories_percent": {
+            "scan_and_selection": 35.12,
+            "queues_and_scheduling": 34.220000000000006,
+            "storage_and_routing": 25.240000000000002,
+            "generated_code": 1.57,
+            "other": 3.8500000000000045
+          },
+          "top_symbols": [
+            {
+              "percent": 35.12,
+              "dso": "round3-stream.so",
+              "symbol": "<propaq_core::engine::distributed::PartitionedTermSum<num_complex::Complex<f64>, u8, 2>>::scan_phase::<propaq_core::algebra::compiled::RuntimeBasis>::{closure#0}"
+            },
+            {
+              "percent": 18.35,
+              "dso": "round3-stream.so",
+              "symbol": "crossbeam_epoch::default::with_handle::<crossbeam_epoch::default::pin::{closure#0}, crossbeam_epoch::guard::Guard>"
+            },
+            {
+              "percent": 12.31,
+              "dso": "round3-stream.so",
+              "symbol": "_RNvMs5_NtCshh9B3Xy660J_15crossbeam_epoch8internalNtB5_6Global11try_advance.llvm.932508379045889989"
+            },
+            {
+              "percent": 11.59,
+              "dso": "round3-stream.so",
+              "symbol": "<propaq_core::engine::distributed::PartitionedTermSum<num_complex::Complex<f64>, u8, 2>>::absorb_exchange::<propaq_core::engine::noise_action::NoiseAction<propaq_core::algebra::compiled::RuntimeBasis>>::{closure#1}"
+            },
+            {
+              "percent": 7.2,
+              "dso": "round3-stream.so",
+              "symbol": "<propaq_core::storage::operator_index::OperatorIndex<u8, 2>>::find_with_hash"
+            },
+            {
+              "percent": 4.03,
+              "dso": "round3-stream.so",
+              "symbol": "<propaq_core::storage::operator_index::OperatorIndex<u8, 2>>::row"
+            },
+            {
+              "percent": 2.42,
+              "dso": "round3-stream.so",
+              "symbol": "<propaq_core::engine::partition::TermSum<num_complex::Complex<f64>, u8, 2>>::absorb_routed"
+            },
+            {
+              "percent": 1.93,
+              "dso": "round3-stream.so",
+              "symbol": "<rayon_core::registry::WorkerThread>::wait_until_cold"
+            },
+            {
+              "percent": 1.63,
+              "dso": "round3-stream.so",
+              "symbol": "_RNvMNtCs4l5gxoUnEZv_10rayon_core5sleepNtB2_5Sleep20wake_specific_thread.llvm.15156184739438764612"
+            },
+            {
+              "percent": 1.57,
+              "dso": "[JIT] tid 2576096",
+              "symbol": "propaq_rotation_sign"
+            },
+            {
+              "percent": 1.18,
+              "dso": "round3-stream.so",
+              "symbol": "<std::sys::sync::mutex::futex::Mutex>::lock_contended"
+            },
+            {
+              "percent": 0.38,
+              "dso": "round3-stream.so",
+              "symbol": "<propaq_core::engine::partition::EmitCutoff>::admits_child::<propaq_core::engine::noise_action::NoiseAction<propaq_core::algebra::compiled::RuntimeBasis>, num_complex::Complex<f64>, 2>"
+            },
+            {
+              "percent": 0.17,
+              "dso": "ld-linux-x86-64.so.2",
+              "symbol": "__tls_get_addr"
+            }
+          ],
+          "smallvec_clone_percent": 0,
+          "reported_percent": 97.88
+        },
+        "telemetry": {
+          "runtime_callbacks": 0,
+          "callbacks_per_resident_term_gate": 0.0,
+          "allocation_calls": 4165,
+          "allocation_calls_per_resident_term_gate": 1.1446840137844471e-05,
+          "requested_bytes": 18082208,
+          "requested_bytes_per_resident_term_gate": 0.04969607306488653,
+          "timing_ratio_to_uninstrumented": 1.0986992710585552,
+          "callback_breakdown": {
+            "scalar_constant": 0,
+            "scalar_parameter": 0,
+            "scalar_add": 0,
+            "scalar_mul": 0,
+            "scalar_div": 0,
+            "scalar_conj": 0,
+            "scalar_sin": 0,
+            "scalar_cos": 0,
+            "scalar_sqrt": 0,
+            "scalar_powi": 0,
+            "scalar_component": 0,
+            "expansion_empty": 0,
+            "expansion_single": 0,
+            "expansion_add": 0,
+            "expansion_scale": 0,
+            "expansion_product": 0,
+            "expansion_adjoint": 0,
+            "emit_expansion": 0,
+            "scalar_real_part": 0,
+            "scalar_imag_part": 0,
+            "fail": 0,
+            "product_kernel": 0,
+            "adjoint_kernel": 0
+          }
+        }
+      },
+      {
+        "basis": "Majorana",
+        "gates": 1292,
+        "terms": 262144,
+        "gate_seconds": 0.99230904,
+        "ratios": {
+          "ipc": 0.8694693696371406,
+          "instructions_per_gate": 129383694.20781735,
+          "cycles_per_gate": 148880273.95085138,
+          "cache-misses_per_1000_instructions": 2.728036435313904,
+          "stalled-cycles-frontend_per_cycle": 0.006389413246416887,
+          "stalled-cycles-backend_per_cycle": 0.7770500998718458,
+          "average_active_cpus": 63.29606821045563,
+          "context_switches_per_second": 8072.487735294049
+        },
+        "counter_medians": {
+          "cycles": 196598258625.5,
+          "instructions": 168128195104.0,
+          "cache-references": 2434913136.0,
+          "cache-misses": 459954895.0,
+          "stalled-cycles-frontend": 1265535784.5,
+          "stalled-cycles-backend": 153891367266.0,
+          "task-clock": 59651.68,
+          "context-switches": 7751.5,
+          "cpu-migrations": 0.0,
+          "minor-faults": 0.0,
+          "major-faults": 0.0
+        },
+        "bad_counters": [],
+        "samples": {
+          "available": true,
+          "categories_percent": {
+            "scan_and_selection": 33.95,
+            "queues_and_scheduling": 27.169999999999998,
+            "storage_and_routing": 32.3,
+            "generated_code": 2.22,
+            "other": 4.360000000000001
+          },
+          "top_symbols": [
+            {
+              "percent": 33.84,
+              "dso": "round3-stream.so",
+              "symbol": "<propaq_core::engine::distributed::PartitionedTermSum<num_complex::Complex<f64>, u8, 2>>::scan_phase::<propaq_core::algebra::compiled::RuntimeBasis>::{closure#0}"
+            },
+            {
+              "percent": 16.43,
+              "dso": "round3-stream.so",
+              "symbol": "crossbeam_epoch::default::with_handle::<crossbeam_epoch::default::pin::{closure#0}, crossbeam_epoch::guard::Guard>"
+            },
+            {
+              "percent": 11.56,
+              "dso": "round3-stream.so",
+              "symbol": "<propaq_core::storage::operator_index::OperatorIndex<u8, 2>>::find_with_hash"
+            },
+            {
+              "percent": 9.43,
+              "dso": "round3-stream.so",
+              "symbol": "<propaq_core::storage::operator_index::OperatorIndex<u8, 2>>::row"
+            },
+            {
+              "percent": 9.26,
+              "dso": "round3-stream.so",
+              "symbol": "_RNvMs5_NtCshh9B3Xy660J_15crossbeam_epoch8internalNtB5_6Global11try_advance.llvm.932508379045889989"
+            },
+            {
+              "percent": 7.83,
+              "dso": "round3-stream.so",
+              "symbol": "<propaq_core::engine::distributed::PartitionedTermSum<num_complex::Complex<f64>, u8, 2>>::absorb_exchange::<propaq_core::engine::noise_action::NoiseAction<propaq_core::algebra::compiled::RuntimeBasis>>::{closure#1}"
+            },
+            {
+              "percent": 3.48,
+              "dso": "round3-stream.so",
+              "symbol": "<propaq_core::engine::partition::TermSum<num_complex::Complex<f64>, u8, 2>>::absorb_routed"
+            },
+            {
+              "percent": 2.22,
+              "dso": "[JIT] tid 2576096",
+              "symbol": "propaq_rotation_sign"
+            },
+            {
+              "percent": 1.3,
+              "dso": "round3-stream.so",
+              "symbol": "<propaq_core::engine::partition::EmitCutoff>::admits_child::<propaq_core::engine::noise_action::NoiseAction<propaq_core::algebra::compiled::RuntimeBasis>, num_complex::Complex<f64>, 2>"
+            },
+            {
+              "percent": 0.81,
+              "dso": "round3-stream.so",
+              "symbol": "<rayon_core::registry::WorkerThread>::wait_until_cold"
+            },
+            {
+              "percent": 0.67,
+              "dso": "round3-stream.so",
+              "symbol": "_RNvMNtCs4l5gxoUnEZv_10rayon_core5sleepNtB2_5Sleep20wake_specific_thread.llvm.15156184739438764612"
+            },
+            {
+              "percent": 0.54,
+              "dso": "round3-stream.so",
+              "symbol": "<std::sys::sync::mutex::futex::Mutex>::lock_contended"
+            },
+            {
+              "percent": 0.33,
+              "dso": "round3-stream.so",
+              "symbol": "<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&usize>"
+            },
+            {
+              "percent": 0.22,
+              "dso": "[unknown]",
+              "symbol": "0xffffffff92c0008c"
+            },
+            {
+              "percent": 0.19,
+              "dso": "ld-linux-x86-64.so.2",
+              "symbol": "__tls_get_addr"
+            },
+            {
+              "percent": 0.11,
+              "dso": "round3-stream.so",
+              "symbol": "<propaq_core::storage::inverted_index::InvertedIndex>::eval_fold::<2>"
+            }
+          ],
+          "smallvec_clone_percent": 0,
+          "reported_percent": 98.22
+        },
+        "telemetry": {
+          "runtime_callbacks": 0,
+          "callbacks_per_resident_term_gate": 0.0,
+          "allocation_calls": 3877,
+          "allocation_calls_per_resident_term_gate": 1.1447044348938176e-05,
+          "requested_bytes": 15238816,
+          "requested_bytes_per_resident_term_gate": 0.044993397621178405,
+          "timing_ratio_to_uninstrumented": 1.0646950308948107,
+          "callback_breakdown": {
+            "scalar_constant": 0,
+            "scalar_parameter": 0,
+            "scalar_add": 0,
+            "scalar_mul": 0,
+            "scalar_div": 0,
+            "scalar_conj": 0,
+            "scalar_sin": 0,
+            "scalar_cos": 0,
+            "scalar_sqrt": 0,
+            "scalar_powi": 0,
+            "scalar_component": 0,
+            "expansion_empty": 0,
+            "expansion_single": 0,
+            "expansion_add": 0,
+            "expansion_scale": 0,
+            "expansion_product": 0,
+            "expansion_adjoint": 0,
+            "emit_expansion": 0,
+            "scalar_real_part": 0,
+            "scalar_imag_part": 0,
+            "fail": 0,
+            "product_kernel": 0,
+            "adjoint_kernel": 0
+          }
+        }
+      },
+      {
+        "basis": "Dirac",
+        "gates": 48,
+        "terms": 262144,
+        "gate_seconds": 1.066723429,
+        "ratios": {
+          "ipc": 2.118649919826761,
+          "instructions_per_gate": 8733133710.0625,
+          "cycles_per_gate": 4122028227.958333,
+          "cache-misses_per_1000_instructions": 0.15839379758461639,
+          "stalled-cycles-frontend_per_cycle": 0.0066147623187238795,
+          "stalled-cycles-backend_per_cycle": 0.4654484446216389,
+          "average_active_cpus": 60.396686616807855,
+          "context_switches_per_second": 5489.3670130246355
+        },
+        "counter_medians": {
+          "cycles": 198142705303.5,
+          "instructions": 419190418083.0,
+          "cache-references": 1124630973.0,
+          "cache-misses": 66394310.5,
+          "stalled-cycles-frontend": 1312057364.0,
+          "stalled-cycles-backend": 92323215655.0,
+          "task-clock": 64665.68,
+          "context-switches": 5877.5,
+          "cpu-migrations": 0.0,
+          "minor-faults": 20341.0,
+          "major-faults": 0.0
+        },
+        "bad_counters": [],
+        "samples": {
+          "available": true,
+          "categories_percent": {
+            "runtime_algebra_and_arena": 50.89,
+            "temporary_value_copies_and_drops": 22.560000000000002,
+            "generated_code": 12.14,
+            "bulk_copy_and_comparison": 7.250000000000001,
+            "other": 2.9799999999999978,
+            "queues_and_scheduling": 2.06,
+            "storage_and_routing": 2.12
+          },
+          "top_symbols": [
+            {
+              "percent": 17.54,
+              "dso": "round3-stream.so",
+              "symbol": "propaq_core::algebra::compiled::push_expansion"
+            },
+            {
+              "percent": 15.34,
+              "dso": "round3-stream.so",
+              "symbol": "<smallvec::SmallVec<[u64; 2]> as core::clone::Clone>::clone"
+            },
+            {
+              "percent": 11.57,
+              "dso": "[JIT] tid 2576096",
+              "symbol": "propaq_numeric_product_callback"
+            },
+            {
+              "percent": 9.77,
+              "dso": "round3-stream.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_scale"
+            },
+            {
+              "percent": 5.2,
+              "dso": "libc.so.6",
+              "symbol": "__memcmp_avx2_movbe"
+            },
+            {
+              "percent": 5.15,
+              "dso": "round3-stream.so",
+              "symbol": "core::ptr::drop_glue::<smallvec::SmallVec<[propaq_core::algebra::compiled::ArenaTerm; 4]>>"
+            },
+            {
+              "percent": 4.88,
+              "dso": "round3-stream.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_add"
+            },
+            {
+              "percent": 4.61,
+              "dso": "round3-stream.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_single"
+            },
+            {
+              "percent": 4.28,
+              "dso": "round3-stream.so",
+              "symbol": "propaq_core::algebra::compiled::append_scaled"
+            },
+            {
+              "percent": 3.14,
+              "dso": "round3-stream.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_product"
+            },
+            {
+              "percent": 2.41,
+              "dso": "round3-stream.so",
+              "symbol": "<propaq_core::engine::partition::TermSum<num_complex::Complex<f64>, u8, 2>>::apply_runtime_rows"
+            },
+            {
+              "percent": 2.07,
+              "dso": "round3-stream.so",
+              "symbol": "<smallvec::SmallVec<[propaq_core::algebra::compiled::ArenaTerm; 4]> as core::clone::Clone>::clone"
+            },
+            {
+              "percent": 1.85,
+              "dso": "round3-stream.so",
+              "symbol": "propaq_core::algebra::compiled::api_scalar_constant"
+            },
+            {
+              "percent": 1.85,
+              "dso": "libc.so.6",
+              "symbol": "__memmove_avx_unaligned_erms"
+            },
+            {
+              "percent": 1.85,
+              "dso": "round3-stream.so",
+              "symbol": "<propaq_core::algebra::compiled::RuntimeScalar>::mul"
+            },
+            {
+              "percent": 1.77,
+              "dso": "round3-stream.so",
+              "symbol": "propaq_core::algebra::compiled::api_emit_expansion"
+            },
+            {
+              "percent": 1.07,
+              "dso": "round3-stream.so",
+              "symbol": "crossbeam_epoch::default::with_handle::<crossbeam_epoch::default::pin::{closure#0}, crossbeam_epoch::guard::Guard>"
+            },
+            {
+              "percent": 0.95,
+              "dso": "round3-stream.so",
+              "symbol": "<propaq_core::storage::operator_index::OperatorIndex<u8, 2>>::find_with_hash"
+            },
+            {
+              "percent": 0.86,
+              "dso": "round3-stream.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_adjoint"
+            },
+            {
+              "percent": 0.59,
+              "dso": "round3-stream.so",
+              "symbol": "<propaq_core::storage::operator_index::OperatorIndex<u8, 2>>::row"
+            }
+          ],
+          "smallvec_clone_percent": 17.41,
+          "reported_percent": 99.56
+        },
+        "telemetry": {
+          "runtime_callbacks": 1121565696,
+          "callbacks_per_resident_term_gate": 89.134033203125,
+          "allocation_calls": 6297697,
+          "allocation_calls_per_resident_term_gate": 0.500495990117391,
+          "requested_bytes": 3381554416,
+          "requested_bytes_per_resident_term_gate": 268.74179967244464,
+          "timing_ratio_to_uninstrumented": 1.0899496077347335,
+          "callback_breakdown": {
+            "scalar_constant": 473482752,
+            "scalar_parameter": 0,
+            "scalar_add": 0,
+            "scalar_mul": 0,
+            "scalar_div": 0,
+            "scalar_conj": 0,
+            "scalar_sin": 0,
+            "scalar_cos": 0,
+            "scalar_sqrt": 0,
+            "scalar_powi": 0,
+            "scalar_component": 3072,
+            "expansion_empty": 0,
+            "expansion_single": 243821568,
+            "expansion_add": 117974016,
+            "expansion_scale": 229661184,
+            "expansion_product": 31457280,
+            "expansion_adjoint": 12582912,
+            "emit_expansion": 12582912,
+            "scalar_real_part": 0,
+            "scalar_imag_part": 0,
+            "fail": 0,
+            "product_kernel": 94382592,
+            "adjoint_kernel": 7680
+          }
+        }
+      },
+      {
+        "basis": "Weyl",
+        "gates": 32,
+        "terms": 262144,
+        "gate_seconds": 1.137443191,
+        "ratios": {
+          "ipc": 2.6623515600571803,
+          "instructions_per_gate": 16200386498.78125,
+          "cycles_per_gate": 6084993716.296875,
+          "cache-misses_per_1000_instructions": 0.11136211272681701,
+          "stalled-cycles-frontend_per_cycle": 0.004752218441127462,
+          "stalled-cycles-backend_per_cycle": 0.5291493025927072,
+          "average_active_cpus": 61.26533625907906,
+          "context_switches_per_second": 4546.032559108578
+        },
+        "counter_medians": {
+          "cycles": 194716839816.0,
+          "instructions": 518386703236.5,
+          "cache-references": 966046784.0,
+          "cache-misses": 57728633.0,
+          "stalled-cycles-frontend": 925735056.0,
+          "stalled-cycles-backend": 103077795604.5,
+          "task-clock": 62334.54,
+          "context-switches": 4625.5,
+          "cpu-migrations": 0.0,
+          "minor-faults": 9011.0,
+          "major-faults": 0.0
+        },
+        "bad_counters": [],
+        "samples": {
+          "available": true,
+          "categories_percent": {
+            "generated_code": 37.870000000000005,
+            "runtime_algebra_and_arena": 34.82,
+            "temporary_value_copies_and_drops": 14.34,
+            "bulk_copy_and_comparison": 6.710000000000001,
+            "other": 2.4300000000000046,
+            "storage_and_routing": 1.7699999999999998,
+            "queues_and_scheduling": 1.7,
+            "allocator": 0.36
+          },
+          "top_symbols": [
+            {
+              "percent": 36.56,
+              "dso": "[JIT] tid 2576096",
+              "symbol": "propaq_numeric_product_callback"
+            },
+            {
+              "percent": 10.5,
+              "dso": "round3-stream.so",
+              "symbol": "propaq_core::algebra::compiled::push_expansion"
+            },
+            {
+              "percent": 9.99,
+              "dso": "round3-stream.so",
+              "symbol": "<smallvec::SmallVec<[u64; 2]> as core::clone::Clone>::clone"
+            },
+            {
+              "percent": 6.09,
+              "dso": "round3-stream.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_scale"
+            },
+            {
+              "percent": 5.6,
+              "dso": "round3-stream.so",
+              "symbol": "propaq_core::algebra::compiled::append_scaled"
+            },
+            {
+              "percent": 5.23,
+              "dso": "libc.so.6",
+              "symbol": "__memcmp_avx2_movbe"
+            },
+            {
+              "percent": 4.37,
+              "dso": "round3-stream.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_product"
+            },
+            {
+              "percent": 2.86,
+              "dso": "round3-stream.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_single"
+            },
+            {
+              "percent": 2.4,
+              "dso": "round3-stream.so",
+              "symbol": "core::ptr::drop_glue::<smallvec::SmallVec<[propaq_core::algebra::compiled::ArenaTerm; 4]>>"
+            },
+            {
+              "percent": 1.95,
+              "dso": "round3-stream.so",
+              "symbol": "<smallvec::SmallVec<[propaq_core::algebra::compiled::ArenaTerm; 4]> as core::clone::Clone>::clone"
+            },
+            {
+              "percent": 1.47,
+              "dso": "round3-stream.so",
+              "symbol": "<propaq_core::engine::partition::TermSum<num_complex::Complex<f64>, u8, 2>>::apply_runtime_rows"
+            },
+            {
+              "percent": 1.44,
+              "dso": "round3-stream.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_add"
+            },
+            {
+              "percent": 1.33,
+              "dso": "libc.so.6",
+              "symbol": "__memmove_avx_unaligned_erms"
+            },
+            {
+              "percent": 1.31,
+              "dso": "[JIT] tid 2576096",
+              "symbol": "propaq_numeric_batch_action"
+            },
+            {
+              "percent": 1.29,
+              "dso": "round3-stream.so",
+              "symbol": "<propaq_core::algebra::compiled::RuntimeScalar>::mul"
+            },
+            {
+              "percent": 1.28,
+              "dso": "round3-stream.so",
+              "symbol": "propaq_core::algebra::compiled::api_scalar_constant"
+            },
+            {
+              "percent": 1.02,
+              "dso": "round3-stream.so",
+              "symbol": "propaq_core::algebra::compiled::api_emit_expansion"
+            },
+            {
+              "percent": 0.99,
+              "dso": "round3-stream.so",
+              "symbol": "<propaq_core::storage::operator_index::OperatorIndex<u8, 2>>::find_with_hash"
+            },
+            {
+              "percent": 0.83,
+              "dso": "round3-stream.so",
+              "symbol": "crossbeam_epoch::default::with_handle::<crossbeam_epoch::default::pin::{closure#0}, crossbeam_epoch::guard::Guard>"
+            },
+            {
+              "percent": 0.43,
+              "dso": "round3-stream.so",
+              "symbol": "<propaq_core::engine::distributed::PartitionedTermSum<num_complex::Complex<f64>, u8, 2>>::absorb_exchange::<propaq_core::engine::noise_action::NoiseAction<propaq_core::algebra::compiled::RuntimeBasis>>::{closure#1}"
+            }
+          ],
+          "smallvec_clone_percent": 11.94,
+          "reported_percent": 99.38
+        },
+        "telemetry": {
+          "runtime_callbacks": 629729280,
+          "callbacks_per_resident_term_gate": 75.069580078125,
+          "allocation_calls": 4722753,
+          "allocation_calls_per_resident_term_gate": 0.5629960298538208,
+          "requested_bytes": 6271102816,
+          "requested_bytes_per_resident_term_gate": 747.5737113952637,
+          "timing_ratio_to_uninstrumented": 1.0234312291030276,
+          "callback_breakdown": {
+            "scalar_constant": 278949888,
+            "scalar_parameter": 0,
+            "scalar_add": 0,
+            "scalar_mul": 0,
+            "scalar_div": 0,
+            "scalar_conj": 0,
+            "scalar_sin": 0,
+            "scalar_cos": 0,
+            "scalar_sqrt": 0,
+            "scalar_powi": 0,
+            "scalar_component": 2048,
+            "expansion_empty": 0,
+            "expansion_single": 143669248,
+            "expansion_add": 23068672,
+            "expansion_scale": 135280640,
+            "expansion_product": 34603008,
+            "expansion_adjoint": 5767168,
+            "emit_expansion": 8388608,
+            "scalar_real_part": 0,
+            "scalar_imag_part": 0,
+            "fail": 0,
+            "product_kernel": 100670464,
+            "adjoint_kernel": 7168
+          }
+        }
+      }
+    ]
+  },
+  {
+    "variant": "stream-copy",
+    "host": "amr-195",
+    "native_sha256": "179281f700e8b793e872262e4dc1ac8929b02cb71c74506913e7de31fc6126ed",
+    "telemetry_sha256": "735fe7719ae0cb4342d19fed6999fa774e316391880e9c1c261cbda427930763",
+    "cases": [
+      {
+        "basis": "Pauli",
+        "gates": 1604,
+        "terms": 262144,
+        "gate_seconds": 1.138233125,
+        "ratios": {
+          "ipc": 0.7388295295462088,
+          "instructions_per_gate": 102988570.45573565,
+          "cycles_per_gate": 139395443.3843516,
+          "cache-misses_per_1000_instructions": 3.147530718559489,
+          "stalled-cycles-frontend_per_cycle": 0.006045938440727511,
+          "stalled-cycles-backend_per_cycle": 0.789834892870152,
+          "average_active_cpus": 63.774237529511794,
+          "context_switches_per_second": 5913.746802999955
+        },
+        "counter_medians": {
+          "cycles": 223590291188.5,
+          "instructions": 165193667011.0,
+          "cache-references": 3041225121.5,
+          "cache-misses": 519703107.5,
+          "stalled-cycles-frontend": 1357669391.0,
+          "stalled-cycles-backend": 177350456535.0,
+          "task-clock": 69748.5,
+          "context-switches": 6468.0,
+          "cpu-migrations": 0.0,
+          "minor-faults": 0.0,
+          "major-faults": 0.0
+        },
+        "bad_counters": [],
+        "samples": {
+          "available": true,
+          "categories_percent": {
+            "scan_and_selection": 39.82,
+            "queues_and_scheduling": 28.939999999999998,
+            "storage_and_routing": 26.340000000000003,
+            "generated_code": 1.98,
+            "other": 2.9200000000000026
+          },
+          "top_symbols": [
+            {
+              "percent": 39.82,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<propaq_core::engine::distributed::PartitionedTermSum<num_complex::Complex<f64>, u8, 2>>::scan_phase::<propaq_core::algebra::compiled::RuntimeBasis>::{closure#0}"
+            },
+            {
+              "percent": 15.23,
+              "dso": "round3-stream-copy.so",
+              "symbol": "crossbeam_epoch::default::with_handle::<crossbeam_epoch::default::pin::{closure#0}, crossbeam_epoch::guard::Guard>"
+            },
+            {
+              "percent": 11.61,
+              "dso": "round3-stream-copy.so",
+              "symbol": "_RNvMs5_NtCshh9B3Xy660J_15crossbeam_epoch8internalNtB5_6Global11try_advance.llvm.932508379045889989"
+            },
+            {
+              "percent": 9.68,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<propaq_core::engine::distributed::PartitionedTermSum<num_complex::Complex<f64>, u8, 2>>::absorb_exchange::<propaq_core::engine::noise_action::NoiseAction<propaq_core::algebra::compiled::RuntimeBasis>>::{closure#1}"
+            },
+            {
+              "percent": 9.13,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<propaq_core::storage::operator_index::OperatorIndex<u8, 2>>::find_with_hash"
+            },
+            {
+              "percent": 4.29,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<propaq_core::storage::operator_index::OperatorIndex<u8, 2>>::row"
+            },
+            {
+              "percent": 3.24,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<propaq_core::engine::partition::TermSum<num_complex::Complex<f64>, u8, 2>>::absorb_routed"
+            },
+            {
+              "percent": 1.98,
+              "dso": "[JIT] tid 2582799",
+              "symbol": "propaq_rotation_sign"
+            },
+            {
+              "percent": 1.24,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<rayon_core::registry::WorkerThread>::wait_until_cold"
+            },
+            {
+              "percent": 0.86,
+              "dso": "round3-stream-copy.so",
+              "symbol": "_RNvMNtCs4l5gxoUnEZv_10rayon_core5sleepNtB2_5Sleep20wake_specific_thread.llvm.15156184739438764612"
+            },
+            {
+              "percent": 0.47,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<std::sys::sync::mutex::futex::Mutex>::lock_contended"
+            },
+            {
+              "percent": 0.38,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<propaq_core::engine::partition::EmitCutoff>::admits_child::<propaq_core::engine::noise_action::NoiseAction<propaq_core::algebra::compiled::RuntimeBasis>, num_complex::Complex<f64>, 2>"
+            },
+            {
+              "percent": 0.12,
+              "dso": "ld-linux-x86-64.so.2",
+              "symbol": "__tls_get_addr"
+            }
+          ],
+          "smallvec_clone_percent": 0,
+          "reported_percent": 98.05
+        },
+        "telemetry": {
+          "runtime_callbacks": 0,
+          "callbacks_per_resident_term_gate": 0.0,
+          "allocation_calls": 4813,
+          "allocation_calls_per_resident_term_gate": 1.144647003706554e-05,
+          "requested_bytes": 19302176,
+          "requested_bytes_per_resident_term_gate": 0.045905210728062654,
+          "timing_ratio_to_uninstrumented": 1.0731438377353497,
+          "callback_breakdown": {
+            "scalar_constant": 0,
+            "scalar_parameter": 0,
+            "scalar_add": 0,
+            "scalar_mul": 0,
+            "scalar_div": 0,
+            "scalar_conj": 0,
+            "scalar_sin": 0,
+            "scalar_cos": 0,
+            "scalar_sqrt": 0,
+            "scalar_powi": 0,
+            "scalar_component": 0,
+            "expansion_empty": 0,
+            "expansion_single": 0,
+            "expansion_add": 0,
+            "expansion_scale": 0,
+            "expansion_product": 0,
+            "expansion_adjoint": 0,
+            "emit_expansion": 0,
+            "scalar_real_part": 0,
+            "scalar_imag_part": 0,
+            "fail": 0,
+            "product_kernel": 0,
+            "adjoint_kernel": 0
+          }
+        }
+      },
+      {
+        "basis": "Majorana",
+        "gates": 1316,
+        "terms": 262144,
+        "gate_seconds": 0.962235275,
+        "ratios": {
+          "ipc": 0.8837267846494756,
+          "instructions_per_gate": 129329307.1006839,
+          "cycles_per_gate": 146346578.44756842,
+          "cache-misses_per_1000_instructions": 2.664210909584784,
+          "stalled-cycles-frontend_per_cycle": 0.0064067820388704665,
+          "stalled-cycles-backend_per_cycle": 0.7756222771626267,
+          "average_active_cpus": 61.61605072579072,
+          "context_switches_per_second": 6927.827871916612
+        },
+        "counter_medians": {
+          "cycles": 192869182693.0,
+          "instructions": 170205063426.0,
+          "cache-references": 2405044151.5,
+          "cache-misses": 452792683.5,
+          "stalled-cycles-frontend": 1269976879.0,
+          "stalled-cycles-backend": 153775875335.5,
+          "task-clock": 60269.399999999994,
+          "context-switches": 6774.0,
+          "cpu-migrations": 0.0,
+          "minor-faults": 5110.5,
+          "major-faults": 0.0
+        },
+        "bad_counters": [],
+        "samples": {
+          "available": true,
+          "categories_percent": {
+            "scan_and_selection": 33.910000000000004,
+            "queues_and_scheduling": 31.450000000000003,
+            "storage_and_routing": 28.77,
+            "generated_code": 1.59,
+            "other": 4.279999999999998
+          },
+          "top_symbols": [
+            {
+              "percent": 33.77,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<propaq_core::engine::distributed::PartitionedTermSum<num_complex::Complex<f64>, u8, 2>>::scan_phase::<propaq_core::algebra::compiled::RuntimeBasis>::{closure#0}"
+            },
+            {
+              "percent": 18.6,
+              "dso": "round3-stream-copy.so",
+              "symbol": "crossbeam_epoch::default::with_handle::<crossbeam_epoch::default::pin::{closure#0}, crossbeam_epoch::guard::Guard>"
+            },
+            {
+              "percent": 10.53,
+              "dso": "round3-stream-copy.so",
+              "symbol": "_RNvMs5_NtCshh9B3Xy660J_15crossbeam_epoch8internalNtB5_6Global11try_advance.llvm.932508379045889989"
+            },
+            {
+              "percent": 10.18,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<propaq_core::storage::operator_index::OperatorIndex<u8, 2>>::find_with_hash"
+            },
+            {
+              "percent": 8.25,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<propaq_core::storage::operator_index::OperatorIndex<u8, 2>>::row"
+            },
+            {
+              "percent": 7.4,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<propaq_core::engine::distributed::PartitionedTermSum<num_complex::Complex<f64>, u8, 2>>::absorb_exchange::<propaq_core::engine::noise_action::NoiseAction<propaq_core::algebra::compiled::RuntimeBasis>>::{closure#1}"
+            },
+            {
+              "percent": 2.94,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<propaq_core::engine::partition::TermSum<num_complex::Complex<f64>, u8, 2>>::absorb_routed"
+            },
+            {
+              "percent": 1.59,
+              "dso": "[JIT] tid 2582799",
+              "symbol": "propaq_rotation_sign"
+            },
+            {
+              "percent": 1.22,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<rayon_core::registry::WorkerThread>::wait_until_cold"
+            },
+            {
+              "percent": 1.13,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<propaq_core::engine::partition::EmitCutoff>::admits_child::<propaq_core::engine::noise_action::NoiseAction<propaq_core::algebra::compiled::RuntimeBasis>, num_complex::Complex<f64>, 2>"
+            },
+            {
+              "percent": 1.1,
+              "dso": "round3-stream-copy.so",
+              "symbol": "_RNvMNtCs4l5gxoUnEZv_10rayon_core5sleepNtB2_5Sleep20wake_specific_thread.llvm.15156184739438764612"
+            },
+            {
+              "percent": 0.93,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<std::sys::sync::mutex::futex::Mutex>::lock_contended"
+            },
+            {
+              "percent": 0.27,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<std::hash::random::RandomState as core::hash::BuildHasher>::hash_one::<&usize>"
+            },
+            {
+              "percent": 0.16,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<std::hash::random::DefaultHasher as core::hash::Hasher>::write"
+            },
+            {
+              "percent": 0.14,
+              "dso": "ld-linux-x86-64.so.2",
+              "symbol": "__tls_get_addr"
+            },
+            {
+              "percent": 0.14,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<propaq_core::storage::inverted_index::InvertedIndex>::eval_fold::<2>"
+            },
+            {
+              "percent": 0.1,
+              "dso": "[unknown]",
+              "symbol": "0xffffffff91f75a65"
+            }
+          ],
+          "smallvec_clone_percent": 0,
+          "reported_percent": 98.45
+        },
+        "telemetry": {
+          "runtime_callbacks": 0,
+          "callbacks_per_resident_term_gate": 0.0,
+          "allocation_calls": 3949,
+          "allocation_calls_per_resident_term_gate": 1.1446990503003894e-05,
+          "requested_bytes": 15374368,
+          "requested_bytes_per_resident_term_gate": 0.04456577474947759,
+          "timing_ratio_to_uninstrumented": 1.081845725308709,
+          "callback_breakdown": {
+            "scalar_constant": 0,
+            "scalar_parameter": 0,
+            "scalar_add": 0,
+            "scalar_mul": 0,
+            "scalar_div": 0,
+            "scalar_conj": 0,
+            "scalar_sin": 0,
+            "scalar_cos": 0,
+            "scalar_sqrt": 0,
+            "scalar_powi": 0,
+            "scalar_component": 0,
+            "expansion_empty": 0,
+            "expansion_single": 0,
+            "expansion_add": 0,
+            "expansion_scale": 0,
+            "expansion_product": 0,
+            "expansion_adjoint": 0,
+            "emit_expansion": 0,
+            "scalar_real_part": 0,
+            "scalar_imag_part": 0,
+            "fail": 0,
+            "product_kernel": 0,
+            "adjoint_kernel": 0
+          }
+        }
+      },
+      {
+        "basis": "Dirac",
+        "gates": 52,
+        "terms": 262144,
+        "gate_seconds": 1.067127218,
+        "ratios": {
+          "ipc": 2.207910376061882,
+          "instructions_per_gate": 8181442254.153847,
+          "cycles_per_gate": 3705514608.605769,
+          "cache-misses_per_1000_instructions": 0.17374097292902901,
+          "stalled-cycles-frontend_per_cycle": 0.00405100827331178,
+          "stalled-cycles-backend_per_cycle": 0.41728288605043473,
+          "average_active_cpus": 60.56078180580183,
+          "context_switches_per_second": 6364.651500413855
+        },
+        "counter_medians": {
+          "cycles": 193010052500.0,
+          "instructions": 425463088407.0,
+          "cache-references": 1159303536.5,
+          "cache-misses": 73923738.5,
+          "stalled-cycles-frontend": 783357171.5,
+          "stalled-cycles-backend": 80691013455.5,
+          "task-clock": 63397.24,
+          "context-switches": 6663.0,
+          "cpu-migrations": 0.0,
+          "minor-faults": 4211.5,
+          "major-faults": 0.0
+        },
+        "bad_counters": [],
+        "samples": {
+          "available": true,
+          "categories_percent": {
+            "runtime_algebra_and_arena": 59.419999999999995,
+            "generated_code": 14.62,
+            "bulk_copy_and_comparison": 10.870000000000001,
+            "temporary_value_copies_and_drops": 6.99,
+            "other": 3.019999999999996,
+            "storage_and_routing": 2.86,
+            "queues_and_scheduling": 2.2199999999999998
+          },
+          "top_symbols": [
+            {
+              "percent": 17.62,
+              "dso": "round3-stream-copy.so",
+              "symbol": "propaq_core::algebra::compiled::push_expansion"
+            },
+            {
+              "percent": 14.25,
+              "dso": "[JIT] tid 2582799",
+              "symbol": "propaq_numeric_product_callback"
+            },
+            {
+              "percent": 14.1,
+              "dso": "round3-stream-copy.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_scale"
+            },
+            {
+              "percent": 7.18,
+              "dso": "libc.so.6",
+              "symbol": "__memcmp_avx2_movbe"
+            },
+            {
+              "percent": 6.11,
+              "dso": "round3-stream-copy.so",
+              "symbol": "propaq_core::algebra::compiled::append_scaled"
+            },
+            {
+              "percent": 5.85,
+              "dso": "round3-stream-copy.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_add"
+            },
+            {
+              "percent": 5.44,
+              "dso": "round3-stream-copy.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_single"
+            },
+            {
+              "percent": 4.3,
+              "dso": "round3-stream-copy.so",
+              "symbol": "core::ptr::drop_glue::<smallvec::SmallVec<[propaq_core::algebra::compiled::ArenaTerm; 4]>>"
+            },
+            {
+              "percent": 4.06,
+              "dso": "round3-stream-copy.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_product"
+            },
+            {
+              "percent": 2.69,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<smallvec::SmallVec<[propaq_core::algebra::compiled::ArenaTerm; 4]> as core::clone::Clone>::clone"
+            },
+            {
+              "percent": 2.48,
+              "dso": "libc.so.6",
+              "symbol": "__memmove_avx_unaligned_erms"
+            },
+            {
+              "percent": 2.15,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<propaq_core::algebra::compiled::RuntimeScalar>::mul"
+            },
+            {
+              "percent": 2.09,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<propaq_core::engine::partition::TermSum<num_complex::Complex<f64>, u8, 2>>::apply_runtime_rows"
+            },
+            {
+              "percent": 1.74,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<propaq_core::storage::operator_index::OperatorIndex<u8, 2>>::find_with_hash"
+            },
+            {
+              "percent": 1.58,
+              "dso": "round3-stream-copy.so",
+              "symbol": "propaq_core::algebra::compiled::api_emit_expansion"
+            },
+            {
+              "percent": 1.55,
+              "dso": "round3-stream-copy.so",
+              "symbol": "propaq_core::algebra::compiled::api_scalar_constant"
+            },
+            {
+              "percent": 1.21,
+              "dso": "libc.so.6",
+              "symbol": "__memmove_avx_unaligned"
+            },
+            {
+              "percent": 1.05,
+              "dso": "round3-stream-copy.so",
+              "symbol": "crossbeam_epoch::default::with_handle::<crossbeam_epoch::default::pin::{closure#0}, crossbeam_epoch::guard::Guard>"
+            },
+            {
+              "percent": 0.96,
+              "dso": "round3-stream-copy.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_adjoint"
+            },
+            {
+              "percent": 0.74,
+              "dso": "round3-stream-copy.so",
+              "symbol": "_RNvMs5_NtCshh9B3Xy660J_15crossbeam_epoch8internalNtB5_6Global11try_advance.llvm.932508379045889989"
+            }
+          ],
+          "smallvec_clone_percent": 2.69,
+          "reported_percent": 99.23
+        },
+        "telemetry": {
+          "runtime_callbacks": 1215029504,
+          "callbacks_per_resident_term_gate": 89.134033203125,
+          "allocation_calls": 6822505,
+          "allocation_calls_per_resident_term_gate": 0.500495984004094,
+          "requested_bytes": 3658401008,
+          "requested_bytes_per_resident_term_gate": 268.37869849571814,
+          "timing_ratio_to_uninstrumented": 1.1099534020132171,
+          "callback_breakdown": {
+            "scalar_constant": 512939648,
+            "scalar_parameter": 0,
+            "scalar_add": 0,
+            "scalar_mul": 0,
+            "scalar_div": 0,
+            "scalar_conj": 0,
+            "scalar_sin": 0,
+            "scalar_cos": 0,
+            "scalar_sqrt": 0,
+            "scalar_powi": 0,
+            "scalar_component": 3328,
+            "expansion_empty": 0,
+            "expansion_single": 264140032,
+            "expansion_add": 127805184,
+            "expansion_scale": 248799616,
+            "expansion_product": 34078720,
+            "expansion_adjoint": 13631488,
+            "emit_expansion": 13631488,
+            "scalar_real_part": 0,
+            "scalar_imag_part": 0,
+            "fail": 0,
+            "product_kernel": 102247808,
+            "adjoint_kernel": 8320
+          }
+        }
+      },
+      {
+        "basis": "Weyl",
+        "gates": 36,
+        "terms": 262144,
+        "gate_seconds": 1.259746574,
+        "ratios": {
+          "ipc": 2.764382079846566,
+          "instructions_per_gate": 15657332473.527779,
+          "cycles_per_gate": 5663956130.930555,
+          "cache-misses_per_1000_instructions": 0.11652253357502285,
+          "stalled-cycles-frontend_per_cycle": 0.0032965668111822224,
+          "stalled-cycles-backend_per_cycle": 0.5110967091049092,
+          "average_active_cpus": 52.14363032218799,
+          "context_switches_per_second": 15803.442614717267
+        },
+        "counter_medians": {
+          "cycles": 203950819706.5,
+          "instructions": 563685453134.5,
+          "cache-references": 1200757451.5,
+          "cache-misses": 65682831.0,
+          "stalled-cycles-frontend": 672780499.0,
+          "stalled-cycles-backend": 104308420951.0,
+          "task-clock": 65494.30500000001,
+          "context-switches": 19856.0,
+          "cpu-migrations": 0.0,
+          "minor-faults": 5553.0,
+          "major-faults": 0.0
+        },
+        "bad_counters": [],
+        "samples": {
+          "available": true,
+          "categories_percent": {
+            "generated_code": 39.839999999999996,
+            "runtime_algebra_and_arena": 37.88,
+            "bulk_copy_and_comparison": 10.100000000000001,
+            "temporary_value_copies_and_drops": 5.699999999999999,
+            "other": 2.8100000000000063,
+            "storage_and_routing": 1.41,
+            "queues_and_scheduling": 1.2000000000000002,
+            "allocator": 1.06
+          },
+          "top_symbols": [
+            {
+              "percent": 38.36,
+              "dso": "[JIT] tid 2582799",
+              "symbol": "propaq_numeric_product_callback"
+            },
+            {
+              "percent": 10.65,
+              "dso": "round3-stream-copy.so",
+              "symbol": "propaq_core::algebra::compiled::push_expansion"
+            },
+            {
+              "percent": 8.45,
+              "dso": "round3-stream-copy.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_scale"
+            },
+            {
+              "percent": 6.89,
+              "dso": "libc.so.6",
+              "symbol": "__memcmp_avx2_movbe"
+            },
+            {
+              "percent": 5.52,
+              "dso": "round3-stream-copy.so",
+              "symbol": "propaq_core::algebra::compiled::append_scaled"
+            },
+            {
+              "percent": 3.7,
+              "dso": "round3-stream-copy.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_product"
+            },
+            {
+              "percent": 3.05,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<smallvec::SmallVec<[propaq_core::algebra::compiled::ArenaTerm; 4]> as core::clone::Clone>::clone"
+            },
+            {
+              "percent": 2.99,
+              "dso": "round3-stream-copy.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_single"
+            },
+            {
+              "percent": 2.65,
+              "dso": "round3-stream-copy.so",
+              "symbol": "core::ptr::drop_glue::<smallvec::SmallVec<[propaq_core::algebra::compiled::ArenaTerm; 4]>>"
+            },
+            {
+              "percent": 2.41,
+              "dso": "libc.so.6",
+              "symbol": "__memmove_avx_unaligned_erms"
+            },
+            {
+              "percent": 1.87,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<propaq_core::engine::partition::TermSum<num_complex::Complex<f64>, u8, 2>>::apply_runtime_rows"
+            },
+            {
+              "percent": 1.81,
+              "dso": "round3-stream-copy.so",
+              "symbol": "propaq_core::algebra::compiled::api_scalar_constant"
+            },
+            {
+              "percent": 1.77,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<propaq_core::algebra::compiled::RuntimeScalar>::mul"
+            },
+            {
+              "percent": 1.48,
+              "dso": "[JIT] tid 2582799",
+              "symbol": "propaq_numeric_batch_action"
+            },
+            {
+              "percent": 1.27,
+              "dso": "round3-stream-copy.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_add"
+            },
+            {
+              "percent": 0.8,
+              "dso": "libc.so.6",
+              "symbol": "__memmove_avx_unaligned"
+            },
+            {
+              "percent": 0.78,
+              "dso": "round3-stream-copy.so",
+              "symbol": "propaq_core::algebra::compiled::api_emit_expansion"
+            },
+            {
+              "percent": 0.67,
+              "dso": "round3-stream-copy.so",
+              "symbol": "<propaq_core::storage::operator_index::OperatorIndex<u8, 2>>::find_with_hash"
+            },
+            {
+              "percent": 0.66,
+              "dso": "round3-stream-copy.so",
+              "symbol": "propaq_core::algebra::compiled::api_expansion_adjoint"
+            },
+            {
+              "percent": 0.64,
+              "dso": "round3-stream-copy.so",
+              "symbol": "crossbeam_epoch::default::with_handle::<crossbeam_epoch::default::pin::{closure#0}, crossbeam_epoch::guard::Guard>"
+            }
+          ],
+          "smallvec_clone_percent": 3.05,
+          "reported_percent": 99.21
+        },
+        "telemetry": {
+          "runtime_callbacks": 708445440,
+          "callbacks_per_resident_term_gate": 75.069580078125,
+          "allocation_calls": 5313097,
+          "allocation_calls_per_resident_term_gate": 0.5629960166083442,
+          "requested_bytes": 7044974944,
+          "requested_bytes_per_resident_term_gate": 746.5124070909288,
+          "timing_ratio_to_uninstrumented": 0.9397194939305308,
+          "callback_breakdown": {
+            "scalar_constant": 313818624,
+            "scalar_parameter": 0,
+            "scalar_add": 0,
+            "scalar_mul": 0,
+            "scalar_div": 0,
+            "scalar_conj": 0,
+            "scalar_sin": 0,
+            "scalar_cos": 0,
+            "scalar_sqrt": 0,
+            "scalar_powi": 0,
+            "scalar_component": 2304,
+            "expansion_empty": 0,
+            "expansion_single": 161627904,
+            "expansion_add": 25952256,
+            "expansion_scale": 152190720,
+            "expansion_product": 38928384,
+            "expansion_adjoint": 6488064,
+            "emit_expansion": 9437184,
+            "scalar_real_part": 0,
+            "scalar_imag_part": 0,
+            "fail": 0,
+            "product_kernel": 113254272,
+            "adjoint_kernel": 8064
+          }
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,1742 @@
+[
+  {
+    "job": "22839707",
+    "host": "amr-191",
+    "cases": [
+      {
+        "gates": 129,
+        "basis": "Pauli",
+        "variant": "control",
+        "samples": [
+          0.104521034,
+          0.138252313,
+          0.10300836,
+          0.101206206,
+          0.100792052,
+          0.098569633
+        ],
+        "median_seconds": 0.102107283,
+        "range_seconds": [
+          0.098569633,
+          0.138252313
+        ],
+        "block_medians_seconds": [
+          0.104521034,
+          0.100792052
+        ],
+        "scan_seconds": 0.054059384,
+        "absorb_seconds": 0.025105152999999998,
+        "context_switches": 1728.0,
+        "maximum_error": 0,
+        "speedup": 1.0
+      },
+      {
+        "gates": 129,
+        "basis": "Majorana",
+        "variant": "control",
+        "samples": [
+          0.100841427,
+          0.103270417,
+          0.106918135,
+          0.111722821,
+          0.101365778,
+          0.104416185
+        ],
+        "median_seconds": 0.103843301,
+        "range_seconds": [
+          0.100841427,
+          0.111722821
+        ],
+        "block_medians_seconds": [
+          0.103270417,
+          0.104416185
+        ],
+        "scan_seconds": 0.05454921,
+        "absorb_seconds": 0.027978291999999995,
+        "context_switches": 1656.0,
+        "maximum_error": 0,
+        "speedup": 1.0
+      },
+      {
+        "gates": 129,
+        "basis": "Dirac",
+        "variant": "control",
+        "samples": [
+          3.606953061,
+          3.611361539,
+          3.669993311,
+          3.640722497,
+          3.610657571,
+          3.57627551
+        ],
+        "median_seconds": 3.611009555,
+        "range_seconds": [
+          3.57627551,
+          3.669993311
+        ],
+        "block_medians_seconds": [
+          3.611361539,
+          3.610657571
+        ],
+        "scan_seconds": 3.4605784295000013,
+        "absorb_seconds": 0.08901448900000002,
+        "context_switches": 15195.5,
+        "maximum_error": 0,
+        "speedup": 1.0
+      },
+      {
+        "gates": 129,
+        "basis": "Weyl",
+        "variant": "control",
+        "samples": [
+          5.219157281,
+          4.844460814,
+          4.800961618,
+          5.287069459,
+          4.887377257,
+          4.877268743
+        ],
+        "median_seconds": 4.8823229999999995,
+        "range_seconds": [
+          4.800961618,
+          5.287069459
+        ],
+        "block_medians_seconds": [
+          4.844460814,
+          4.887377257
+        ],
+        "scan_seconds": 4.704431909499999,
+        "absorb_seconds": 0.11111896499999999,
+        "context_switches": 24672.0,
+        "maximum_error": 0,
+        "speedup": 1.0
+      },
+      {
+        "gates": 129,
+        "basis": "Pauli",
+        "variant": "stream",
+        "samples": [
+          0.100960502,
+          0.104158859,
+          0.114247925,
+          0.102464799,
+          0.100334796,
+          0.100228334
+        ],
+        "median_seconds": 0.1017126505,
+        "range_seconds": [
+          0.100228334,
+          0.114247925
+        ],
+        "block_medians_seconds": [
+          0.104158859,
+          0.100334796
+        ],
+        "scan_seconds": 0.054697175,
+        "absorb_seconds": 0.0248925485,
+        "context_switches": 1710.0,
+        "maximum_error": 0,
+        "speedup": 1.0038798762794996
+      },
+      {
+        "gates": 129,
+        "basis": "Majorana",
+        "variant": "stream",
+        "samples": [
+          0.123340043,
+          0.125918276,
+          0.126694907,
+          0.101455268,
+          0.110103014,
+          0.104363354
+        ],
+        "median_seconds": 0.1167215285,
+        "range_seconds": [
+          0.101455268,
+          0.126694907
+        ],
+        "block_medians_seconds": [
+          0.125918276,
+          0.104363354
+        ],
+        "scan_seconds": 0.062048225499999984,
+        "absorb_seconds": 0.032347838,
+        "context_switches": 1896.5,
+        "maximum_error": 0,
+        "speedup": 0.8896670762840464
+      },
+      {
+        "gates": 129,
+        "basis": "Dirac",
+        "variant": "stream",
+        "samples": [
+          2.823017777,
+          2.8406551970000002,
+          2.848373153,
+          2.827747251,
+          2.90508158,
+          2.8580219810000003
+        ],
+        "median_seconds": 2.844514175,
+        "range_seconds": [
+          2.823017777,
+          2.90508158
+        ],
+        "block_medians_seconds": [
+          2.8406551970000002,
+          2.8580219810000003
+        ],
+        "scan_seconds": 2.7009036285,
+        "absorb_seconds": 0.0896657635,
+        "context_switches": 14542.0,
+        "maximum_error": 0,
+        "speedup": 1.2694644262055752
+      },
+      {
+        "gates": 129,
+        "basis": "Weyl",
+        "variant": "stream",
+        "samples": [
+          4.483816539,
+          4.164831116,
+          4.031957658,
+          4.596972768,
+          4.130539675,
+          4.045928064
+        ],
+        "median_seconds": 4.1476853955,
+        "range_seconds": [
+          4.031957658,
+          4.596972768
+        ],
+        "block_medians_seconds": [
+          4.164831116,
+          4.130539675
+        ],
+        "scan_seconds": 3.9814560840000004,
+        "absorb_seconds": 0.10679899450000002,
+        "context_switches": 20625.0,
+        "maximum_error": 0,
+        "speedup": 1.1771198956644684
+      },
+      {
+        "gates": 129,
+        "basis": "Pauli",
+        "variant": "dispatch",
+        "samples": [
+          0.211837182,
+          0.20068376,
+          0.197552881,
+          0.205196785,
+          0.212992077,
+          0.205650784
+        ],
+        "median_seconds": 0.20542378449999998,
+        "range_seconds": [
+          0.197552881,
+          0.212992077
+        ],
+        "block_medians_seconds": [
+          0.20068376,
+          0.205650784
+        ],
+        "scan_seconds": 0.09401816599999997,
+        "absorb_seconds": 0.079110288,
+        "context_switches": 10878.5,
+        "maximum_error": 0,
+        "speedup": 0.49705677095049333
+      },
+      {
+        "gates": 129,
+        "basis": "Majorana",
+        "variant": "dispatch",
+        "samples": [
+          0.144009155,
+          0.141992565,
+          0.150474799,
+          0.179206847,
+          0.188533119,
+          0.187022128
+        ],
+        "median_seconds": 0.164840823,
+        "range_seconds": [
+          0.141992565,
+          0.188533119
+        ],
+        "block_medians_seconds": [
+          0.144009155,
+          0.187022128
+        ],
+        "scan_seconds": 0.07971511300000003,
+        "absorb_seconds": 0.0649286345,
+        "context_switches": 5587.5,
+        "maximum_error": 0,
+        "speedup": 0.6299610685637016
+      },
+      {
+        "gates": 129,
+        "basis": "Dirac",
+        "variant": "dispatch",
+        "samples": [
+          3.8619102400000003,
+          3.87990725,
+          3.9254819149999998,
+          3.934815055,
+          3.888729522,
+          3.838168592
+        ],
+        "median_seconds": 3.8843183860000003,
+        "range_seconds": [
+          3.838168592,
+          3.934815055
+        ],
+        "block_medians_seconds": [
+          3.87990725,
+          3.888729522
+        ],
+        "scan_seconds": 3.6897504315000003,
+        "absorb_seconds": 0.12462587049999997,
+        "context_switches": 20308.0,
+        "maximum_error": 0,
+        "speedup": 0.9296378916864616
+      },
+      {
+        "gates": 129,
+        "basis": "Weyl",
+        "variant": "dispatch",
+        "samples": [
+          5.291120718,
+          5.261748945,
+          5.33697967,
+          5.57431451,
+          5.097629542,
+          5.566630105
+        ],
+        "median_seconds": 5.314050194,
+        "range_seconds": [
+          5.097629542,
+          5.57431451
+        ],
+        "block_medians_seconds": [
+          5.291120718,
+          5.566630105
+        ],
+        "scan_seconds": 5.113447644999999,
+        "absorb_seconds": 0.14684343400000002,
+        "context_switches": 57335.0,
+        "maximum_error": 0,
+        "speedup": 0.9187574113455955
+      },
+      {
+        "gates": 129,
+        "basis": "Pauli",
+        "variant": "both",
+        "samples": [
+          0.150859517,
+          0.143007798,
+          0.144504562,
+          0.149565866,
+          0.144487329,
+          0.141782407
+        ],
+        "median_seconds": 0.1444959455,
+        "range_seconds": [
+          0.141782407,
+          0.150859517
+        ],
+        "block_medians_seconds": [
+          0.144504562,
+          0.144487329
+        ],
+        "scan_seconds": 0.06946255099999998,
+        "absorb_seconds": 0.05799077950000002,
+        "context_switches": 2366.5,
+        "maximum_error": 0,
+        "speedup": 0.7066446234645386
+      },
+      {
+        "gates": 129,
+        "basis": "Majorana",
+        "variant": "both",
+        "samples": [
+          0.155585276,
+          0.179903568,
+          0.181856306,
+          0.171808999,
+          0.191447549,
+          0.185811836
+        ],
+        "median_seconds": 0.180879937,
+        "range_seconds": [
+          0.155585276,
+          0.191447549
+        ],
+        "block_medians_seconds": [
+          0.179903568,
+          0.185811836
+        ],
+        "scan_seconds": 0.0820619155,
+        "absorb_seconds": 0.07130333600000001,
+        "context_switches": 5688.0,
+        "maximum_error": 0,
+        "speedup": 0.5741007141107087
+      },
+      {
+        "gates": 129,
+        "basis": "Dirac",
+        "variant": "both",
+        "samples": [
+          3.237923037,
+          3.248145996,
+          3.171386663,
+          3.25020224,
+          3.2568121469999998,
+          3.173555522
+        ],
+        "median_seconds": 3.2430345165,
+        "range_seconds": [
+          3.171386663,
+          3.2568121469999998
+        ],
+        "block_medians_seconds": [
+          3.237923037,
+          3.25020224
+        ],
+        "scan_seconds": 3.0555819825,
+        "absorb_seconds": 0.1285314655,
+        "context_switches": 18179.5,
+        "maximum_error": 0,
+        "speedup": 1.1134662725998772
+      },
+      {
+        "gates": 129,
+        "basis": "Weyl",
+        "variant": "both",
+        "samples": [
+          4.648343851,
+          5.018742241,
+          4.972535738,
+          4.789558338,
+          4.479624669,
+          5.003854944
+        ],
+        "median_seconds": 4.881047038,
+        "range_seconds": [
+          4.479624669,
+          5.018742241
+        ],
+        "block_medians_seconds": [
+          4.972535738,
+          4.789558338
+        ],
+        "scan_seconds": 4.674999552,
+        "absorb_seconds": 0.15118841950000003,
+        "context_switches": 49382.5,
+        "maximum_error": 0,
+        "speedup": 1.0002614115352846
+      },
+      {
+        "gates": 16,
+        "basis": "Pauli",
+        "variant": "control",
+        "samples": [
+          0.040902448,
+          0.032071425,
+          0.03119793,
+          0.032904732,
+          0.032007272,
+          0.031899258
+        ],
+        "median_seconds": 0.0320393485,
+        "range_seconds": [
+          0.03119793,
+          0.040902448
+        ],
+        "block_medians_seconds": [
+          0.032071425,
+          0.032007272
+        ],
+        "scan_seconds": 0.007908024000000001,
+        "absorb_seconds": 0.00329267,
+        "context_switches": 1196.0,
+        "maximum_error": 0,
+        "speedup": 1.0
+      },
+      {
+        "gates": 16,
+        "basis": "Majorana",
+        "variant": "control",
+        "samples": [
+          0.0316365,
+          0.032567764,
+          0.031931519,
+          0.082439115,
+          0.031015795,
+          0.030673938
+        ],
+        "median_seconds": 0.0317840095,
+        "range_seconds": [
+          0.030673938,
+          0.082439115
+        ],
+        "block_medians_seconds": [
+          0.031931519,
+          0.031015795
+        ],
+        "scan_seconds": 0.008915693499999999,
+        "absorb_seconds": 0.0035058460000000004,
+        "context_switches": 1307.5,
+        "maximum_error": 0,
+        "speedup": 1.0
+      },
+      {
+        "gates": 16,
+        "basis": "Dirac",
+        "variant": "control",
+        "samples": [
+          0.463418861,
+          0.465192881,
+          0.485035066,
+          0.467766902,
+          0.493504231,
+          0.49016635
+        ],
+        "median_seconds": 0.47640098399999997,
+        "range_seconds": [
+          0.463418861,
+          0.493504231
+        ],
+        "block_medians_seconds": [
+          0.465192881,
+          0.49016635
+        ],
+        "scan_seconds": 0.4353662665,
+        "absorb_seconds": 0.011605593,
+        "context_switches": 2226.0,
+        "maximum_error": 0,
+        "speedup": 1.0
+      },
+      {
+        "gates": 16,
+        "basis": "Weyl",
+        "variant": "control",
+        "samples": [
+          0.677903473,
+          0.674861162,
+          0.604092847,
+          0.636163105,
+          0.630058364,
+          0.632702391
+        ],
+        "median_seconds": 0.634432748,
+        "range_seconds": [
+          0.604092847,
+          0.677903473
+        ],
+        "block_medians_seconds": [
+          0.674861162,
+          0.632702391
+        ],
+        "scan_seconds": 0.5905331185,
+        "absorb_seconds": 0.0134481515,
+        "context_switches": 4531.5,
+        "maximum_error": 0,
+        "speedup": 1.0
+      },
+      {
+        "gates": 16,
+        "basis": "Pauli",
+        "variant": "stream",
+        "samples": [
+          0.032194958,
+          0.031479032,
+          0.032409864,
+          0.030549972,
+          0.031796814,
+          0.032584476
+        ],
+        "median_seconds": 0.031995886,
+        "range_seconds": [
+          0.030549972,
+          0.032584476
+        ],
+        "block_medians_seconds": [
+          0.032194958,
+          0.031796814
+        ],
+        "scan_seconds": 0.0080863165,
+        "absorb_seconds": 0.0033346310000000002,
+        "context_switches": 1211.0,
+        "maximum_error": 0,
+        "speedup": 1.001358377761441
+      },
+      {
+        "gates": 16,
+        "basis": "Majorana",
+        "variant": "stream",
+        "samples": [
+          0.176324047,
+          0.20015185,
+          0.21538636,
+          0.040364469,
+          0.035550683,
+          0.034861637
+        ],
+        "median_seconds": 0.108344258,
+        "range_seconds": [
+          0.034861637,
+          0.21538636
+        ],
+        "block_medians_seconds": [
+          0.20015185,
+          0.035550683
+        ],
+        "scan_seconds": 0.040423568,
+        "absorb_seconds": 0.0333845235,
+        "context_switches": 3029.0,
+        "maximum_error": 0,
+        "speedup": 0.2933612734696102
+      },
+      {
+        "gates": 16,
+        "basis": "Dirac",
+        "variant": "stream",
+        "samples": [
+          0.368180737,
+          0.371021878,
+          0.421257239,
+          0.379058094,
+          0.396058809,
+          0.386055205
+        ],
+        "median_seconds": 0.3825566495,
+        "range_seconds": [
+          0.368180737,
+          0.421257239
+        ],
+        "block_medians_seconds": [
+          0.371021878,
+          0.386055205
+        ],
+        "scan_seconds": 0.336807603,
+        "absorb_seconds": 0.012561597500000002,
+        "context_switches": 3174.0,
+        "maximum_error": 0,
+        "speedup": 1.245308334393492
+      },
+      {
+        "gates": 16,
+        "basis": "Weyl",
+        "variant": "stream",
+        "samples": [
+          0.522363105,
+          0.559011696,
+          0.595121137,
+          0.599868394,
+          0.552925397,
+          0.555132939
+        ],
+        "median_seconds": 0.5570723175000001,
+        "range_seconds": [
+          0.522363105,
+          0.599868394
+        ],
+        "block_medians_seconds": [
+          0.559011696,
+          0.555132939
+        ],
+        "scan_seconds": 0.5156015329999999,
+        "absorb_seconds": 0.0126989685,
+        "context_switches": 5473.5,
+        "maximum_error": 0,
+        "speedup": 1.1388696369749156
+      },
+      {
+        "gates": 16,
+        "basis": "Pauli",
+        "variant": "dispatch",
+        "samples": [
+          0.043275872,
+          0.037900021,
+          0.037741572,
+          0.039621331,
+          0.040487722,
+          0.040051737
+        ],
+        "median_seconds": 0.039836534,
+        "range_seconds": [
+          0.037741572,
+          0.043275872
+        ],
+        "block_medians_seconds": [
+          0.037900021,
+          0.040051737
+        ],
+        "scan_seconds": 0.011787087000000002,
+        "absorb_seconds": 0.0091858685,
+        "context_switches": 1771.5,
+        "maximum_error": 0,
+        "speedup": 0.8042704844753814
+      },
+      {
+        "gates": 16,
+        "basis": "Majorana",
+        "variant": "dispatch",
+        "samples": [
+          0.039104923,
+          0.038555383,
+          0.038025079,
+          0.050992495,
+          0.054736224,
+          0.053414241
+        ],
+        "median_seconds": 0.045048709,
+        "range_seconds": [
+          0.038025079,
+          0.054736224
+        ],
+        "block_medians_seconds": [
+          0.038555383,
+          0.053414241
+        ],
+        "scan_seconds": 0.013744394,
+        "absorb_seconds": 0.012280839499999998,
+        "context_switches": 2164.5,
+        "maximum_error": 0,
+        "speedup": 0.7055476217975526
+      },
+      {
+        "gates": 16,
+        "basis": "Dirac",
+        "variant": "dispatch",
+        "samples": [
+          0.490986896,
+          0.500086287,
+          0.505165106,
+          0.518895205,
+          0.527408046,
+          0.509774012
+        ],
+        "median_seconds": 0.507469559,
+        "range_seconds": [
+          0.490986896,
+          0.527408046
+        ],
+        "block_medians_seconds": [
+          0.500086287,
+          0.518895205
+        ],
+        "scan_seconds": 0.45883412599999995,
+        "absorb_seconds": 0.017585331,
+        "context_switches": 3385.0,
+        "maximum_error": 0,
+        "speedup": 0.9387774607382903
+      },
+      {
+        "gates": 16,
+        "basis": "Weyl",
+        "variant": "dispatch",
+        "samples": [
+          0.691718764,
+          0.699700549,
+          0.709957493,
+          0.715971409,
+          0.719340038,
+          0.759244686
+        ],
+        "median_seconds": 0.7129644509999999,
+        "range_seconds": [
+          0.691718764,
+          0.759244686
+        ],
+        "block_medians_seconds": [
+          0.699700549,
+          0.719340038
+        ],
+        "scan_seconds": 0.659048546,
+        "absorb_seconds": 0.019508965000000003,
+        "context_switches": 29661.5,
+        "maximum_error": 0,
+        "speedup": 0.889851867242677
+      },
+      {
+        "gates": 16,
+        "basis": "Pauli",
+        "variant": "both",
+        "samples": [
+          0.03825271,
+          0.038053412,
+          0.036819465,
+          0.037630461,
+          0.037954795,
+          0.038247399
+        ],
+        "median_seconds": 0.0380041035,
+        "range_seconds": [
+          0.036819465,
+          0.03825271
+        ],
+        "block_medians_seconds": [
+          0.038053412,
+          0.037954795
+        ],
+        "scan_seconds": 0.011520256999999997,
+        "absorb_seconds": 0.008829445500000001,
+        "context_switches": 1536.0,
+        "maximum_error": 0,
+        "speedup": 0.8430497117238933
+      },
+      {
+        "gates": 16,
+        "basis": "Majorana",
+        "variant": "both",
+        "samples": [
+          0.046481302,
+          0.038725405,
+          0.039786744,
+          0.051024466,
+          0.053141424,
+          0.052053073
+        ],
+        "median_seconds": 0.048752883999999996,
+        "range_seconds": [
+          0.038725405,
+          0.053141424
+        ],
+        "block_medians_seconds": [
+          0.039786744,
+          0.052053073
+        ],
+        "scan_seconds": 0.014091957500000002,
+        "absorb_seconds": 0.012674577,
+        "context_switches": 2068.5,
+        "maximum_error": 0,
+        "speedup": 0.6519411138836423
+      },
+      {
+        "gates": 16,
+        "basis": "Dirac",
+        "variant": "both",
+        "samples": [
+          0.415143961,
+          0.416245338,
+          0.421171366,
+          0.481047603,
+          0.45895194,
+          0.491082176
+        ],
+        "median_seconds": 0.440061653,
+        "range_seconds": [
+          0.415143961,
+          0.491082176
+        ],
+        "block_medians_seconds": [
+          0.416245338,
+          0.481047603
+        ],
+        "scan_seconds": 0.39112762300000004,
+        "absorb_seconds": 0.019843889499999996,
+        "context_switches": 3267.5,
+        "maximum_error": 0,
+        "speedup": 1.0825778177949987
+      },
+      {
+        "gates": 16,
+        "basis": "Weyl",
+        "variant": "both",
+        "samples": [
+          0.637847196,
+          0.636897878,
+          0.626764399,
+          0.686028868,
+          0.733393553,
+          0.641894249
+        ],
+        "median_seconds": 0.6398707225,
+        "range_seconds": [
+          0.626764399,
+          0.733393553
+        ],
+        "block_medians_seconds": [
+          0.636897878,
+          0.686028868
+        ],
+        "scan_seconds": 0.5890772329999999,
+        "absorb_seconds": 0.0228257195,
+        "context_switches": 24606.0,
+        "maximum_error": 0,
+        "speedup": 0.9915014481694778
+      }
+    ]
+  },
+  {
+    "job": "22839945",
+    "host": "amr-193",
+    "cases": [
+      {
+        "gates": 129,
+        "basis": "Pauli",
+        "variant": "control",
+        "samples": [
+          0.09435812,
+          0.091525107,
+          0.098521013,
+          0.091870968,
+          0.091710305,
+          0.132481316
+        ],
+        "median_seconds": 0.093114544,
+        "range_seconds": [
+          0.091525107,
+          0.132481316
+        ],
+        "block_medians_seconds": [
+          0.09435812,
+          0.091870968
+        ],
+        "scan_seconds": 0.049486027999999994,
+        "absorb_seconds": 0.024860615,
+        "context_switches": 1567.0,
+        "maximum_error": 0,
+        "speedup": 1.0
+      },
+      {
+        "gates": 129,
+        "basis": "Majorana",
+        "variant": "control",
+        "samples": [
+          0.106436464,
+          0.107245821,
+          0.109739445,
+          0.112037581,
+          0.137673551,
+          0.110305083
+        ],
+        "median_seconds": 0.11002226400000001,
+        "range_seconds": [
+          0.106436464,
+          0.137673551
+        ],
+        "block_medians_seconds": [
+          0.107245821,
+          0.112037581
+        ],
+        "scan_seconds": 0.05687616350000001,
+        "absorb_seconds": 0.031710696999999996,
+        "context_switches": 1616.5,
+        "maximum_error": 0,
+        "speedup": 1.0
+      },
+      {
+        "gates": 129,
+        "basis": "Dirac",
+        "variant": "control",
+        "samples": [
+          3.850390941,
+          3.824382363,
+          3.898142322,
+          4.025832866,
+          4.014997219,
+          3.917058237
+        ],
+        "median_seconds": 3.9076002795,
+        "range_seconds": [
+          3.824382363,
+          4.025832866
+        ],
+        "block_medians_seconds": [
+          3.850390941,
+          4.014997219
+        ],
+        "scan_seconds": 3.731863489,
+        "absorb_seconds": 0.117755515,
+        "context_switches": 14162.0,
+        "maximum_error": 0,
+        "speedup": 1.0
+      },
+      {
+        "gates": 129,
+        "basis": "Weyl",
+        "variant": "control",
+        "samples": [
+          5.902623409,
+          5.192011131,
+          5.466338613,
+          5.838036784,
+          5.206793963,
+          5.308910285
+        ],
+        "median_seconds": 5.387624449,
+        "range_seconds": [
+          5.192011131,
+          5.902623409
+        ],
+        "block_medians_seconds": [
+          5.466338613,
+          5.308910285
+        ],
+        "scan_seconds": 5.1705623075,
+        "absorb_seconds": 0.15406923099999997,
+        "context_switches": 32246.0,
+        "maximum_error": 0,
+        "speedup": 1.0
+      },
+      {
+        "gates": 129,
+        "basis": "Pauli",
+        "variant": "stream",
+        "samples": [
+          0.096424119,
+          0.19542541,
+          0.097614275,
+          0.097572021,
+          0.105330517,
+          0.09558313
+        ],
+        "median_seconds": 0.09759314799999999,
+        "range_seconds": [
+          0.09558313,
+          0.19542541
+        ],
+        "block_medians_seconds": [
+          0.097614275,
+          0.097572021
+        ],
+        "scan_seconds": 0.05082656800000001,
+        "absorb_seconds": 0.027942214,
+        "context_switches": 1788.0,
+        "maximum_error": 0,
+        "speedup": 0.9541094421915768
+      },
+      {
+        "gates": 129,
+        "basis": "Majorana",
+        "variant": "stream",
+        "samples": [
+          0.101341726,
+          0.099316115,
+          0.130520016,
+          0.10045012,
+          0.128324353,
+          0.130494596
+        ],
+        "median_seconds": 0.1148330395,
+        "range_seconds": [
+          0.099316115,
+          0.130520016
+        ],
+        "block_medians_seconds": [
+          0.101341726,
+          0.128324353
+        ],
+        "scan_seconds": 0.05692723649999999,
+        "absorb_seconds": 0.029775721499999987,
+        "context_switches": 1502.0,
+        "maximum_error": 0,
+        "speedup": 0.9581063470848911
+      },
+      {
+        "gates": 129,
+        "basis": "Dirac",
+        "variant": "stream",
+        "samples": [
+          3.274604352,
+          3.14885109,
+          2.946535555,
+          3.095155399,
+          3.1684844500000002,
+          3.229500415
+        ],
+        "median_seconds": 3.15866777,
+        "range_seconds": [
+          2.946535555,
+          3.274604352
+        ],
+        "block_medians_seconds": [
+          3.14885109,
+          3.1684844500000002
+        ],
+        "scan_seconds": 2.9565275325000013,
+        "absorb_seconds": 0.13611261249999995,
+        "context_switches": 15314.5,
+        "maximum_error": 0,
+        "speedup": 1.2371039197642493
+      },
+      {
+        "gates": 129,
+        "basis": "Weyl",
+        "variant": "stream",
+        "samples": [
+          4.438675228,
+          4.192773325,
+          4.326828765,
+          4.548729568,
+          5.375484131,
+          5.250322039
+        ],
+        "median_seconds": 4.493702398,
+        "range_seconds": [
+          4.192773325,
+          5.375484131
+        ],
+        "block_medians_seconds": [
+          4.326828765,
+          5.250322039
+        ],
+        "scan_seconds": 4.298010056500002,
+        "absorb_seconds": 0.12598133849999998,
+        "context_switches": 22842.0,
+        "maximum_error": 0,
+        "speedup": 1.1989277374927754
+      },
+      {
+        "gates": 129,
+        "basis": "Pauli",
+        "variant": "copy",
+        "samples": [
+          0.092276938,
+          0.093402551,
+          0.113631821,
+          0.094611285,
+          0.127257288,
+          0.09582811
+        ],
+        "median_seconds": 0.0952196975,
+        "range_seconds": [
+          0.092276938,
+          0.127257288
+        ],
+        "block_medians_seconds": [
+          0.093402551,
+          0.09582811
+        ],
+        "scan_seconds": 0.050208898000000016,
+        "absorb_seconds": 0.024758965,
+        "context_switches": 1794.5,
+        "maximum_error": 0,
+        "speedup": 0.9778916174355625
+      },
+      {
+        "gates": 129,
+        "basis": "Majorana",
+        "variant": "copy",
+        "samples": [
+          0.096507498,
+          0.106513443,
+          0.100901798,
+          0.132271457,
+          0.126211656,
+          0.165441999
+        ],
+        "median_seconds": 0.1163625495,
+        "range_seconds": [
+          0.096507498,
+          0.165441999
+        ],
+        "block_medians_seconds": [
+          0.100901798,
+          0.132271457
+        ],
+        "scan_seconds": 0.05448654900000001,
+        "absorb_seconds": 0.031352860499999996,
+        "context_switches": 1777.0,
+        "maximum_error": 0,
+        "speedup": 0.945512662559873
+      },
+      {
+        "gates": 129,
+        "basis": "Dirac",
+        "variant": "copy",
+        "samples": [
+          3.4699124599999998,
+          3.446016607,
+          3.380731799,
+          3.520540549,
+          3.559515336,
+          3.450522313
+        ],
+        "median_seconds": 3.4602173865,
+        "range_seconds": [
+          3.380731799,
+          3.559515336
+        ],
+        "block_medians_seconds": [
+          3.446016607,
+          3.520540549
+        ],
+        "scan_seconds": 3.2899490780000002,
+        "absorb_seconds": 0.09662487149999999,
+        "context_switches": 14023.5,
+        "maximum_error": 0,
+        "speedup": 1.1292932908624351
+      },
+      {
+        "gates": 129,
+        "basis": "Weyl",
+        "variant": "copy",
+        "samples": [
+          5.758410119,
+          4.693179057,
+          4.726679096,
+          5.5488786,
+          4.682651398,
+          4.863789474
+        ],
+        "median_seconds": 4.795234284999999,
+        "range_seconds": [
+          4.682651398,
+          5.758410119
+        ],
+        "block_medians_seconds": [
+          4.726679096,
+          4.863789474
+        ],
+        "scan_seconds": 4.6076531595,
+        "absorb_seconds": 0.12842987150000001,
+        "context_switches": 18079.5,
+        "maximum_error": 0,
+        "speedup": 1.1235372723816768
+      },
+      {
+        "gates": 129,
+        "basis": "Pauli",
+        "variant": "stream-copy",
+        "samples": [
+          0.100076562,
+          0.092953615,
+          0.129959623,
+          0.092842577,
+          0.134685829,
+          0.093650721
+        ],
+        "median_seconds": 0.0968636415,
+        "range_seconds": [
+          0.092842577,
+          0.134685829
+        ],
+        "block_medians_seconds": [
+          0.100076562,
+          0.093650721
+        ],
+        "scan_seconds": 0.051550535999999966,
+        "absorb_seconds": 0.026349576499999992,
+        "context_switches": 1682.5,
+        "maximum_error": 0,
+        "speedup": 0.9612951005976788
+      },
+      {
+        "gates": 129,
+        "basis": "Majorana",
+        "variant": "stream-copy",
+        "samples": [
+          0.097433515,
+          0.09740927,
+          0.098972098,
+          0.122571146,
+          0.129203908,
+          0.097590453
+        ],
+        "median_seconds": 0.09828127549999999,
+        "range_seconds": [
+          0.09740927,
+          0.129203908
+        ],
+        "block_medians_seconds": [
+          0.097433515,
+          0.122571146
+        ],
+        "scan_seconds": 0.05157317800000002,
+        "absorb_seconds": 0.027657470500000003,
+        "context_switches": 1396.5,
+        "maximum_error": 0,
+        "speedup": 1.1194631270327786
+      },
+      {
+        "gates": 129,
+        "basis": "Dirac",
+        "variant": "stream-copy",
+        "samples": [
+          2.688731115,
+          2.725949747,
+          2.77788106,
+          2.906144115,
+          2.9261557270000003,
+          2.824610834
+        ],
+        "median_seconds": 2.801245947,
+        "range_seconds": [
+          2.688731115,
+          2.9261557270000003
+        ],
+        "block_medians_seconds": [
+          2.725949747,
+          2.906144115
+        ],
+        "scan_seconds": 2.6118529405000004,
+        "absorb_seconds": 0.105984017,
+        "context_switches": 14715.0,
+        "maximum_error": 0,
+        "speedup": 1.3949508016905308
+      },
+      {
+        "gates": 129,
+        "basis": "Weyl",
+        "variant": "stream-copy",
+        "samples": [
+          4.069392312,
+          4.308590515,
+          4.923686626,
+          5.052143758,
+          4.19190868,
+          4.062402816
+        ],
+        "median_seconds": 4.2502495975,
+        "range_seconds": [
+          4.062402816,
+          5.052143758
+        ],
+        "block_medians_seconds": [
+          4.308590515,
+          4.19190868
+        ],
+        "scan_seconds": 4.057970548000001,
+        "absorb_seconds": 0.13449045000000004,
+        "context_switches": 20131.0,
+        "maximum_error": 0,
+        "speedup": 1.2676018961731106
+      },
+      {
+        "gates": 16,
+        "basis": "Pauli",
+        "variant": "control",
+        "samples": [
+          0.029219701,
+          0.029354907,
+          0.027629191,
+          0.029364029,
+          0.029286082,
+          0.059854483
+        ],
+        "median_seconds": 0.029320494500000002,
+        "range_seconds": [
+          0.027629191,
+          0.059854483
+        ],
+        "block_medians_seconds": [
+          0.029219701,
+          0.029364029
+        ],
+        "scan_seconds": 0.008387213000000001,
+        "absorb_seconds": 0.0032848375,
+        "context_switches": 1372.5,
+        "maximum_error": 0,
+        "speedup": 1.0
+      },
+      {
+        "gates": 16,
+        "basis": "Majorana",
+        "variant": "control",
+        "samples": [
+          0.031256052,
+          0.031092134,
+          0.058090814,
+          0.030662138,
+          0.032390339,
+          0.151285008
+        ],
+        "median_seconds": 0.0318231955,
+        "range_seconds": [
+          0.030662138,
+          0.151285008
+        ],
+        "block_medians_seconds": [
+          0.031256052,
+          0.032390339
+        ],
+        "scan_seconds": 0.010744346500000002,
+        "absorb_seconds": 0.004201308499999999,
+        "context_switches": 1579.0,
+        "maximum_error": 0,
+        "speedup": 1.0
+      },
+      {
+        "gates": 16,
+        "basis": "Dirac",
+        "variant": "control",
+        "samples": [
+          0.472721722,
+          0.54253449,
+          0.573183197,
+          0.512366605,
+          0.519916007,
+          0.520231683
+        ],
+        "median_seconds": 0.520073845,
+        "range_seconds": [
+          0.472721722,
+          0.573183197
+        ],
+        "block_medians_seconds": [
+          0.54253449,
+          0.519916007
+        ],
+        "scan_seconds": 0.47092117199999994,
+        "absorb_seconds": 0.0155969855,
+        "context_switches": 2293.0,
+        "maximum_error": 0,
+        "speedup": 1.0
+      },
+      {
+        "gates": 16,
+        "basis": "Weyl",
+        "variant": "control",
+        "samples": [
+          0.674264532,
+          0.781776227,
+          0.740460748,
+          0.636111335,
+          0.631050277,
+          0.655982575
+        ],
+        "median_seconds": 0.6651235535,
+        "range_seconds": [
+          0.631050277,
+          0.781776227
+        ],
+        "block_medians_seconds": [
+          0.740460748,
+          0.636111335
+        ],
+        "scan_seconds": 0.612704133,
+        "absorb_seconds": 0.018135672,
+        "context_switches": 2428.5,
+        "maximum_error": 0,
+        "speedup": 1.0
+      },
+      {
+        "gates": 16,
+        "basis": "Pauli",
+        "variant": "stream",
+        "samples": [
+          0.028598139,
+          0.030378106,
+          0.071610329,
+          0.029222913,
+          0.030136506,
+          0.028879164
+        ],
+        "median_seconds": 0.0296797095,
+        "range_seconds": [
+          0.028598139,
+          0.071610329
+        ],
+        "block_medians_seconds": [
+          0.030378106,
+          0.029222913
+        ],
+        "scan_seconds": 0.0082397845,
+        "absorb_seconds": 0.0033193430000000006,
+        "context_switches": 1504.5,
+        "maximum_error": 0,
+        "speedup": 0.9878969502717001
+      },
+      {
+        "gates": 16,
+        "basis": "Majorana",
+        "variant": "stream",
+        "samples": [
+          0.029541399,
+          0.029350137,
+          0.029698205,
+          0.029559497,
+          0.057090429,
+          0.031804964
+        ],
+        "median_seconds": 0.029628850999999998,
+        "range_seconds": [
+          0.029350137,
+          0.057090429
+        ],
+        "block_medians_seconds": [
+          0.029541399,
+          0.031804964
+        ],
+        "scan_seconds": 0.008602348,
+        "absorb_seconds": 0.0037662190000000003,
+        "context_switches": 1276.0,
+        "maximum_error": 0,
+        "speedup": 1.074061073107425
+      },
+      {
+        "gates": 16,
+        "basis": "Dirac",
+        "variant": "stream",
+        "samples": [
+          0.374640309,
+          0.38559233,
+          0.415668687,
+          0.416699245,
+          0.409920034,
+          0.396770777
+        ],
+        "median_seconds": 0.4033454055,
+        "range_seconds": [
+          0.374640309,
+          0.416699245
+        ],
+        "block_medians_seconds": [
+          0.38559233,
+          0.409920034
+        ],
+        "scan_seconds": 0.34972066450000006,
+        "absorb_seconds": 0.0114082335,
+        "context_switches": 2370.0,
+        "maximum_error": 0,
+        "speedup": 1.2894006920825085
+      },
+      {
+        "gates": 16,
+        "basis": "Weyl",
+        "variant": "stream",
+        "samples": [
+          0.59400514,
+          0.623515911,
+          0.717858083,
+          0.643153459,
+          0.636483846,
+          0.572122149
+        ],
+        "median_seconds": 0.6299998785,
+        "range_seconds": [
+          0.572122149,
+          0.717858083
+        ],
+        "block_medians_seconds": [
+          0.623515911,
+          0.636483846
+        ],
+        "scan_seconds": 0.5744284094999998,
+        "absorb_seconds": 0.016857827500000002,
+        "context_switches": 6839.0,
+        "maximum_error": 0,
+        "speedup": 1.0557518758315123
+      },
+      {
+        "gates": 16,
+        "basis": "Pauli",
+        "variant": "copy",
+        "samples": [
+          0.066610147,
+          0.029745324,
+          0.058368348,
+          0.028828909,
+          0.071886983,
+          0.029572051
+        ],
+        "median_seconds": 0.044056836,
+        "range_seconds": [
+          0.028828909,
+          0.071886983
+        ],
+        "block_medians_seconds": [
+          0.058368348,
+          0.029572051
+        ],
+        "scan_seconds": 0.014246359999999996,
+        "absorb_seconds": 0.006508177,
+        "context_switches": 1780.5,
+        "maximum_error": 0,
+        "speedup": 0.665515210851728
+      },
+      {
+        "gates": 16,
+        "basis": "Majorana",
+        "variant": "copy",
+        "samples": [
+          0.029678447,
+          0.029646677,
+          0.064497772,
+          0.029968901,
+          0.02910517,
+          0.031619173
+        ],
+        "median_seconds": 0.029823674,
+        "range_seconds": [
+          0.02910517,
+          0.064497772
+        ],
+        "block_medians_seconds": [
+          0.029678447,
+          0.029968901
+        ],
+        "scan_seconds": 0.009131236,
+        "absorb_seconds": 0.0037460965,
+        "context_switches": 1392.5,
+        "maximum_error": 0,
+        "speedup": 1.0670447745639922
+      },
+      {
+        "gates": 16,
+        "basis": "Dirac",
+        "variant": "copy",
+        "samples": [
+          0.439698901,
+          0.468767888,
+          0.457760042,
+          0.475854136,
+          0.519186517,
+          0.497939783
+        ],
+        "median_seconds": 0.47231101200000003,
+        "range_seconds": [
+          0.439698901,
+          0.519186517
+        ],
+        "block_medians_seconds": [
+          0.457760042,
+          0.497939783
+        ],
+        "scan_seconds": 0.42233649100000004,
+        "absorb_seconds": 0.015108036,
+        "context_switches": 2129.5,
+        "maximum_error": 0,
+        "speedup": 1.1011258086017268
+      },
+      {
+        "gates": 16,
+        "basis": "Weyl",
+        "variant": "copy",
+        "samples": [
+          0.732961131,
+          0.713976535,
+          0.633010324,
+          0.745847781,
+          0.759454332,
+          0.598972584
+        ],
+        "median_seconds": 0.7234688330000001,
+        "range_seconds": [
+          0.598972584,
+          0.759454332
+        ],
+        "block_medians_seconds": [
+          0.713976535,
+          0.745847781
+        ],
+        "scan_seconds": 0.6550866465,
+        "absorb_seconds": 0.026969150499999997,
+        "context_switches": 7720.0,
+        "maximum_error": 0,
+        "speedup": 0.9193534305298814
+      },
+      {
+        "gates": 16,
+        "basis": "Pauli",
+        "variant": "stream-copy",
+        "samples": [
+          0.066344295,
+          0.030691853,
+          0.031314458,
+          0.027020447,
+          0.058246158,
+          0.033440239
+        ],
+        "median_seconds": 0.0323773485,
+        "range_seconds": [
+          0.027020447,
+          0.066344295
+        ],
+        "block_medians_seconds": [
+          0.031314458,
+          0.033440239
+        ],
+        "scan_seconds": 0.008416962,
+        "absorb_seconds": 0.005269089,
+        "context_switches": 1520.5,
+        "maximum_error": 0,
+        "speedup": 0.905586648023386
+      },
+      {
+        "gates": 16,
+        "basis": "Majorana",
+        "variant": "stream-copy",
+        "samples": [
+          0.029953781,
+          0.030512795,
+          0.048926676,
+          0.041213433,
+          0.068477411,
+          0.028978512
+        ],
+        "median_seconds": 0.035863114,
+        "range_seconds": [
+          0.028978512,
+          0.068477411
+        ],
+        "block_medians_seconds": [
+          0.030512795,
+          0.041213433
+        ],
+        "scan_seconds": 0.0097181845,
+        "absorb_seconds": 0.0035984190000000003,
+        "context_switches": 1271.5,
+        "maximum_error": 0,
+        "speedup": 0.8873517090568319
+      },
+      {
+        "gates": 16,
+        "basis": "Dirac",
+        "variant": "stream-copy",
+        "samples": [
+          0.409203288,
+          0.355297178,
+          0.410026421,
+          0.42057329,
+          0.430809772,
+          0.408708836
+        ],
+        "median_seconds": 0.4096148545,
+        "range_seconds": [
+          0.355297178,
+          0.430809772
+        ],
+        "block_medians_seconds": [
+          0.409203288,
+          0.42057329
+        ],
+        "scan_seconds": 0.350873377,
+        "absorb_seconds": 0.0158040045,
+        "context_switches": 2236.0,
+        "maximum_error": 0,
+        "speedup": 1.2696654901220141
+      },
+      {
+        "gates": 16,
+        "basis": "Weyl",
+        "variant": "stream-copy",
+        "samples": [
+          0.521373951,
+          0.579789719,
+          0.604768555,
+          0.514989137,
+          0.637092279,
+          0.514593461
+        ],
+        "median_seconds": 0.550581835,
+        "range_seconds": [
+          0.514593461,
+          0.637092279
+        ],
+        "block_medians_seconds": [
+          0.579789719,
+          0.514989137
+        ],
+        "scan_seconds": 0.49948302149999996,
+        "absorb_seconds": 0.0156881415,
+        "context_switches": 2376.0,
+        "maximum_error": 0,
+        "speedup": 1.2080375908151781
+      }
+    ]
+  }
+]

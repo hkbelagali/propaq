@@ -1,0 +1,8 @@
+   Compiling pyo3-build-config v0.27.2
+   Compiling propaq-core v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/core)
+   Compiling pyo3-ffi v0.27.2
+   Compiling pyo3-macros-backend v0.27.2
+   Compiling pyo3 v0.27.2
+   Compiling pyo3-macros v0.27.2
+   Compiling propaq-generic-scaling v0.1.0 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/benchmarks/generic_scaling/native)
+    Finished `release` profile [optimized + debuginfo] target(s) in 18.28s

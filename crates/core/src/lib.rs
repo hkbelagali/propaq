@@ -22,6 +22,8 @@ pub mod engine;
 pub mod error;
 pub mod io;
 pub mod policy;
+#[cfg(feature = "runtime-profiling")]
+pub mod profiling;
 pub mod storage;
 pub use algebra::basis::BasisKind;
 pub use algebra::coeff::CoeffRepr;

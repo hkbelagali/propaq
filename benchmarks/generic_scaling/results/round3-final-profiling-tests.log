@@ -1,0 +1,207 @@
+   Compiling propaq-core v0.1.1 (/mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/crates/core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.31s
+     Running unittests src/lib.rs (target/debug/build/propaq-core/8160e523b80515d6/out/propaq_core-8160e523b80515d6)
+
+running 164 tests
+test algebra::bitset::tests::all_ones_upto ... ok
+test algebra::action::tests::interleave_matches_bit_reference_and_slices ... ok
+test algebra::bitset::tests::all_ones_upto_zero_is_empty ... ok
+test algebra::bitset::tests::bit_access_out_of_range ... ok
+test algebra::bitset::tests::bitwise_and_disjoint_is_zero ... ok
+test algebra::bitset::tests::bitwise_and_overlap ... ok
+test algebra::bitset::tests::bitwise_or_union ... ok
+test algebra::bitset::tests::bitwise_xor_symmetric_difference ... ok
+test algebra::bitset::tests::equality_normalized ... ok
+test algebra::bitset::tests::from_le_bytes_single_byte ... ok
+test algebra::bitset::tests::multiword_bit_access ... ok
+test algebra::bitset::tests::multiword_count_ones ... ok
+test algebra::bitset::tests::ord_equal ... ok
+test algebra::bitset::tests::ord_higher_word_dominates ... ok
+test algebra::action::tests::prefix_parity_carries_across_words_and_masks_padding ... ok
+test algebra::bitset::tests::ord_zero_less_than_nonzero ... ok
+test algebra::bitset::tests::roundtrip_le_bytes ... ok
+test algebra::bitset::tests::shl_basic ... ok
+test algebra::bitset::tests::shl_by_zero_is_clone ... ok
+test algebra::bitset::tests::shl_crosses_word_boundary ... ok
+test algebra::bitset::tests::xor_self_is_zero ... ok
+test algebra::bitset::tests::zero_is_empty ... ok
+test algebra::coeff::tests::nonzero_matches_magnitude_for_subnormals_infinities_and_nan ... ok
+test algebra::coeff::tests::numerical_storage_preserves_the_gate_angle ... ok
+test algebra::compiled::tests::emission_consumes_the_selected_handle_and_keeps_symbolic_values_alive ... ok
+test algebra::compiled::tests::gate_products_reuse_values_without_reusing_row_handles_or_coefficients ... ok
+test algebra::compiled::tests::numeric_expansion_order_is_first_key_then_encounter_order ... ok
+test algebra::compiled::tests::numeric_powi_preserves_full_i64_exponent ... ok
+test algebra::compiled::tests::expansion_arithmetic_preserves_reusable_handles_and_symbolic_factors ... ok
+test algebra::compiled::tests::numeric_real_multiplication_preserves_zero_imaginary_component ... ok
+test algebra::compiled::tests::numeric_expansions_merge_keys_and_remove_only_exact_zeros ... ok
+test algebra::compiled::tests::numeric_sqrt_matches_real_scalar_semantics ... ok
+test algebra::compiled::tests::symbolic_expansion_keeps_its_representation ... ok
+test algebra::compiled::tests::public_and_internal_emissions_preserve_wide_keys_and_row_order ... ok
+test algebra::compiled::tests::try_new_accepts_a_consistent_spec ... ok
+test algebra::action::tests::large_expansions_merge_and_cancel_with_a_reused_index ... ok
+test algebra::compiled::tests::try_new_rejects_a_spec_without_action_or_branch_limit ... ok
+test algebra::compiled::tests::try_new_rejects_a_wrong_word_count_and_bad_widths ... ok
+test algebra::compiled::tests::product_inputs_survive_reentrant_arena_growth ... ok
+test algebra::compiled::tests::try_new_rejects_null_addresses ... ok
+test algebra::expansion::tests::addition_merges_duplicates_in_either_input_and_removes_cancellation ... ok
+test algebra::scalar::tests::complex_expressions_share_parameters_and_match_arithmetic ... ok
+test algebra::scalar::tests::invalid_evaluations_are_errors ... ok
+test algebra::scalar::tests::malformed_program_indices_return_errors ... ok
+test algebra::scalar::tests::square_roots_preserve_the_real_scalar_domain ... ok
+test algebra::strings::tests::bit_ops_match_a_word_level_reference ... ok
+test algebra::strings::tests::count_and_and_parity_agree_with_a_naive_reference ... ok
+test algebra::strings::tests::equal_basis_strings_hash_equally_and_differ_otherwise ... ok
+test algebra::strings::tests::pair_swap_exchanges_each_units_two_bits ... ok
+test algebra::strings::tests::pair_swap_preserves_support_and_count ... ok
+test algebra::strings::tests::positions_are_ascending_and_complete ... ok
+test algebra::strings::tests::reference_bit_ops_agree_with_by_value_ops ... ok
+test algebra::strings::tests::set_test_clear_round_trip ... ok
+test algebra::strings::tests::support_counts_units_not_bits ... ok
+test algebra::strings::tests::support_spans_word_boundaries ... ok
+test algebra::strings::tests::xor_is_the_product_key_and_is_involutive ... ok
+test algebra::strings::tests::zero_is_empty ... ok
+test algebra::tableau::tests::a_fresh_tableau_is_the_identity ... ok
+test algebra::tableau::tests::a_non_clifford_angle_is_rejected ... ok
+test algebra::tableau::tests::a_single_qubit_rotation_reproduces_the_per_qubit_behaviour ... ok
+test algebra::tableau::tests::a_two_qubit_rotation_entangles_and_changes_weight ... ok
+test algebra::tableau::tests::conjugation_preserves_commutation_relations ... ok
+test algebra::tableau::tests::rejects_rows_outside_the_key_width - should panic ... ok
+test algebra::tableau::tests::rejects_unit_count_overflow - should panic ... ok
+test algebra::tableau::tests::four_quarter_turns_return_to_the_identity ... ok
+test engine::affinity::tests::pinning_to_a_cpu_beyond_the_kernel_set_fails_without_panicking ... ok
+test engine::affinity::tests::workers_wrap_around_the_cpu_list ... ok
+test engine::distributed::tests::an_empty_operator_is_a_no_op ... ok
+test algebra::tableau::tests::conjugation_preserves_the_sign_magnitude ... ok
+test engine::distributed::tests::basis_noise_does_not_call_the_gate_batch_kernel ... ok
+test engine::distributed::tests::batch_kernel_call_rejects_short_buffers_before_calling ... ok
+test engine::distributed::tests::a_phase_only_rotation_scales_every_partition_without_appending ... ok
+test engine::distributed::tests::a_term_predicate_reclaims_the_terms_outside_its_mask ... ok
+test engine::distributed::tests::batch_metadata_mismatch_is_rejected_before_calling_the_pointer ... ok
+test engine::distributed::tests::initial_frame_allows_one_bit_basis_unit_counts ... ok
+test engine::distributed::tests::batch_status_and_branch_overflow_fail_before_consuming_that_chunk ... ok
+test engine::distributed::tests::lossless_cutoff_preserves_the_batch_kernel ... ok
+test engine::distributed::tests::batch_action_routes_children_and_retains_identity_across_chunks ... ok
+test engine::distributed::tests::one_partition_matches_the_single_partition_engine ... ok
+test algebra::strings::tests::single_word_hash_path_is_still_injective_on_a_sample ... ok
+test engine::distributed::tests::a_term_predicate_holds_across_a_whole_rotation_at_every_partition_count ... ok
+test engine::distributed::tests::a_term_lives_only_in_the_partition_that_owns_its_key ... ok
+test algebra::tableau::tests::composing_matches_conjugating_in_sequence ... ok
+test engine::distributed::tests::reclaim_without_a_cutoff_is_a_no_op ... ok
+test engine::distributed::tests::reclaim_drops_decayed_terms_and_leaves_the_store_usable ... ok
+test engine::distributed::tests::reclaim_keeps_what_the_cutoff_still_admits ... ok
+test engine::partition::tests::a_child_landing_on_an_existing_row_accumulates_rather_than_appending ... ok
+test engine::distributed::tests::scale_by_key_gives_the_same_answer_at_every_partition_count ... ok
+test engine::distributed::tests::scale_by_key_matches_the_single_partition_operator ... ok
+test engine::partition::tests::a_coefficient_cutoff_suppresses_a_small_child_at_emit_time ... ok
+test engine::partition::tests::a_commuting_term_is_untouched_by_a_rotation ... ok
+test algebra::tableau::tests::conjugation_is_injective_on_keys ... ok
+test engine::partition::tests::a_failed_child_predicate_returns_a_propagation_error ... ok
+test engine::partition::tests::a_pair_rescue_does_not_revive_a_branch_neither_half_earned ... ok
+test engine::partition::tests::a_failed_noise_batch_leaves_its_coefficients_unscaled ... ok
+test engine::partition::tests::a_pair_rescue_needs_both_halves_in_the_store ... ok
+test engine::partition::tests::a_pair_rescue_keeps_the_branch_its_partner_paid_for ... ok
+test engine::partition::tests::a_phase_only_rotation_scales_without_appending ... ok
+test engine::partition::tests::a_term_floor_carries_through_a_lossless_copy ... ok
+test engine::partition::tests::a_term_floor_suppresses_the_lossy_predicates_while_the_store_is_small ... ok
+test engine::distributed::tests::expectation_agrees_across_partition_counts ... ok
+test engine::partition::tests::a_term_predicate_refuses_a_child_outside_its_support_mask ... ok
+test engine::partition::tests::a_weight_cutoff_suppresses_the_child_at_emit_time ... ok
+test engine::partition::tests::a_weight_only_kernel_matches_the_table_pass_bit_for_bit ... ok
+test engine::partition::tests::add_folds_a_duplicate_key_instead_of_appending ... ok
+test engine::partition::tests::an_anticommuting_term_splits_into_cos_and_sin_branches ... ok
+test engine::partition::tests::expectation_sums_coefficient_times_trace ... ok
+test engine::partition::tests::reclaim_by_kernel_agrees_with_the_per_term_predicate ... ok
+test engine::partition::tests::repeated_rotations_keep_the_store_deduplicated ... ok
+test engine::partition::tests::rows_are_never_removed_so_indices_stay_stable ... ok
+test engine::partition::tests::runtime_action_canonicalizes_emitted_children_before_routing ... ok
+test engine::partition::tests::runtime_canonical_query_failure_leaves_source_coefficients_unchanged ... ok
+test engine::partition::tests::scale_by_key_damps_only_the_terms_touching_the_chosen_unit ... ok
+test engine::partition::tests::u16_positions_are_wide_enough_for_this_width ... ok
+test engine::partition::tests::the_sine_branch_is_taken_against_the_pre_rotation_coefficient ... ok
+test error::tests::wrapped_errors_retain_their_source ... ok
+test policy::noise::tests::construction_rejects_invalid_factor_lists_and_key_order ... ok
+test policy::noise::tests::dense_and_sparse_tables_repeat_the_final_layer ... ok
+test algebra::tableau::tests::the_two_directions_are_inverses ... ok
+test storage::inverted_index::tests::an_empty_index_yields_an_empty_bitmap ... ok
+test profiling::tests::counts_are_local_to_each_thread ... ok
+test storage::inverted_index::tests::an_empty_fold_selects_nothing ... ok
+test storage::inverted_index::tests::set_bit_iteration_is_ascending_and_complete ... ok
+test engine::partition::tests::scale_by_key_spans_more_than_one_batch_chunk ... ok
+test storage::operator_index::tests::a_row_shrinking_below_inline_width_leaves_no_stale_overflow_entry ... ok
+test io::terms::tests::real_writer_rejects_complex_coefficients_without_consuming_a_slot ... ok
+test storage::inverted_index::tests::or_selection_handles_sparse_columns_and_even_overlaps ... ok
+test storage::inverted_index::tests::xor_semantics_hold_for_a_doubled_column ... ok
+test storage::inverted_index::tests::a_column_promoted_mid_stream_still_answers_correctly ... ok
+test storage::operator_index::tests::an_identity_row_round_trips_as_empty ... ok
+test storage::operator_index::tests::empty_store_finds_nothing ... ok
+test storage::operator_index::tests::find_locates_an_inserted_key ... ok
+test storage::operator_index::tests::find_distinguishes_keys_with_equal_popcount ... ok
+test storage::operator_index::tests::grow_rows_returns_the_pre_growth_base ... ok
+test storage::operator_index::tests::insert_is_idempotent_on_a_duplicate_key ... ok
+test storage::operator_index::tests::memory_accounting_separates_rows_from_the_index ... ok
+test storage::operator_index::tests::narrow_pos_types_carry_their_full_width ... ok
+test storage::inverted_index::tests::both_tiers_are_exercised_and_agree ... ok
+test storage::operator_index::tests::mostly_sparse_stores_keep_sparse_overflow ... ok
+test storage::operator_index::tests::push_then_row_round_trips ... ok
+test storage::operator_index::tests::rows_longer_than_inline_width_spill_to_overflow_losslessly ... ok
+test storage::operator_index::tests::set_rewrites_a_row_in_place_without_moving_any_other_row ... ok
+test storage::inverted_index::tests::incremental_sync_matches_a_full_rebuild ... ok
+test storage::sparse::tests::an_all_zero_row_is_stored_as_an_empty_position_list ... ok
+test storage::operator_index::tests::growing_a_dense_store_with_sparse_holes_does_not_require_a_dense_allocation ... ok
+test storage::sparse::tests::an_oversized_stride_is_a_value_error_not_a_panic ... ok
+test storage::sparse::tests::empty_store_has_one_offset_and_no_positions ... ok
+test storage::sparse::tests::positions_encode_plane_word_and_bit ... ok
+test storage::sparse::tests::shifted_union_count_matches_naive_reference ... ok
+test storage::sparse::tests::multiword_both_plane_rows_round_trip_bit_for_bit ... ok
+test storage::terms::tests::decode_row_reproduces_the_pushed_planes ... ok
+test storage::operator_index::tests::overflow_promotion_demotion_and_overwrites_preserve_rows ... ok
+test algebra::action::tests::bitwise_operations_and_shifts_preserve_zero_padding ... ok
+test storage::terms::tests::production_term_sum_has_no_persistent_dense_planes ... ok
+test engine::distributed::tests::partition_count_does_not_change_the_result ... ok
+test storage::operator_index::tests::the_table_survives_growth_past_its_initial_capacity ... ok
+test algebra::action::tests::strided_counts_match_packed_slices ... ok
+test engine::distributed::tests::the_pair_rescue_is_independent_of_partition_count ... ok
+test algebra::action::tests::slices_match_bit_reference_at_every_width ... ok
+test engine::distributed::tests::bulk_initialization_preserves_duplicate_addition_order ... ok
+test storage::inverted_index::tests::the_bitmap_matches_term_by_term_parity ... ok
+test storage::inverted_index::tests::support_selection_and_swap_removal_match_full_rows_at_three_words ... ok
+test storage::operator_index::tests::bytes_per_term_at_benchmark_width ... ok
+test algebra::scalar::tests::long_histories_compile_evaluate_and_drop_iteratively ... ok
+
+test result: ok. 164 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+     Running tests/term_identity.rs (target/debug/build/propaq-core/5498a3f740b6c54d/out/term_identity-5498a3f740b6c54d)
+
+running 2 tests
+test native_and_custom_declarations_share_intrinsic_identity ... ok
+test incompatible_layouts_and_kinds_retain_their_hashes ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/z2_loop.rs (target/debug/build/propaq-core/49610a510ebaf0b9/out/z2_loop-49610a510ebaf0b9)
+
+running 4 tests
+test initial_truncation_uses_the_merged_live_term_count ... ok
+test compiled_and_standard_truncation_predicates_compose ... ok
+test noise_only_layers_preserve_terms_below_the_budget_floor ... ok
+test f64_and_complex_loops_match_the_reference ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/z4_weyl.rs (target/debug/build/propaq-core/b9bbb029b7504f9c/out/z4_weyl-b9bbb029b7504f9c)
+
+running 5 tests
+test eval_fold_declines_an_unsupported_modulus ... ok
+test weight_noise_and_a_weight_cutoff_match_a_dictionary_reference ... ok
+test the_run_loop_matches_dense_evolution ... ok
+test eval_fold_matches_the_per_row_form ... ok
+test the_branch_rule_matches_dense_evolution_for_one_rotation ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+   Doc-tests propaq_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

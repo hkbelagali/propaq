@@ -16,6 +16,34 @@ fn initial_frame_allows_one_bit_basis_unit_counts() {
     assert_eq!(operator.frame.len(), 64);
 }
 
+#[test]
+fn bulk_initialization_preserves_duplicate_addition_order() {
+    let inputs: Vec<_> = (0..8)
+        .flat_map(|_| {
+            (0..256u64).flat_map(|key| {
+                [1e16, 1.0, -1e16, 2.0]
+                    .into_iter()
+                    .map(move |coefficient| (BasisString::from_words([key]), coefficient))
+            })
+        })
+        .collect();
+    for (workers, partitions) in [(1, 1), (4, 4), (4, 8)] {
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(workers)
+            .build()
+            .unwrap();
+        let mut serial = Part::new(8, partitions);
+        let mut bulk = Part::new(8, partitions);
+        for (key, coefficient) in &inputs {
+            serial.add(key, *coefficient).unwrap();
+        }
+        pool.install(|| bulk.add_many(inputs.iter().copied()))
+            .unwrap();
+        let collect = |part: &Part| values(part.iter::<TestAlgebra>().map(|(k, s, c)| (k, s * c)));
+        assert_eq!(collect(&bulk), collect(&serial));
+    }
+}
+
 /// The same minimal algebra the single-partition tests use.
 struct TestAlgebra;
 

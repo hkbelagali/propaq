@@ -118,6 +118,7 @@ impl RuntimeTermSum {
             let mapping = terms.cast::<PyDict>().map_err(|_| {
                 PyTypeError::new_err("terms must be a mapping from Term to coefficient")
             })?;
+            out.terms.reserve(mapping.len());
             for (key, value) in mapping.iter() {
                 let key = key.extract::<PyRef<crate::raw_basis::RawKey>>()?;
                 if out.n_units == 0 {
@@ -129,8 +130,10 @@ impl RuntimeTermSum {
                     ));
                 }
                 let words = normalize_runtime_key(&key.words, out.n_units, bits_per_unit)?;
-                let coefficient = value.extract::<Complex64>()?;
-                out.insert(words, coefficient)?;
+                let coefficient = out.storage_coefficient(value.extract::<Complex64>()?)?;
+                // RawKey has canonical words and dictionary keys are unique.
+                // Width normalization preserves equality at this unit count.
+                out.terms.push((words, coefficient));
             }
         }
         Ok(out)
@@ -390,19 +393,23 @@ impl RuntimeTermSum {
         })
     }
 
-    fn insert(&mut self, words: Vec<u64>, coeff: Complex64) -> PyResult<()> {
+    fn storage_coefficient(&self, coeff: Complex64) -> PyResult<Complex64> {
         if self.dtype != "complex128" && coeff.im != 0.0 {
             return Err(PyValueError::new_err(
                 "real coefficient storage cannot discard an imaginary component",
             ));
         }
-        let coeff = if self.dtype == "float32" {
+        Ok(if self.dtype == "float32" {
             Complex64::new(f64::from(coeff.re as f32), 0.0)
         } else if self.dtype == "float64" {
             Complex64::new(coeff.re, 0.0)
         } else {
             coeff
-        };
+        })
+    }
+
+    fn insert(&mut self, words: Vec<u64>, coeff: Complex64) -> PyResult<()> {
+        let coeff = self.storage_coefficient(coeff)?;
         if let Some((_, value)) = self.terms.iter_mut().find(|(key, _)| *key == words) {
             *value += coeff;
         } else {

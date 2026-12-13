@@ -13,7 +13,7 @@ use pyo3::types::PyDict;
 #[pyo3_stub_gen::derive::gen_stub_pyfunction(module = "propaq._rust_core")]
 #[pyfunction]
 pub fn compiled_runtime_abi() -> (u32, u32) {
-    (2, 21)
+    propaq_core::algebra::compiled::RUNTIME_ABI_VERSION
 }
 
 /// Immutable descriptor for one compiled basis at one system size.

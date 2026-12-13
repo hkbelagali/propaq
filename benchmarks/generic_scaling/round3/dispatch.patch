@@ -1,0 +1,50 @@
+--- a/crates/core/src/engine/distributed.rs
++++ b/crates/core/src/engine/distributed.rs
+@@ -794,22 +794,6 @@
+             Ok(())
+         };
+ 
+-        if broadcast_applies(partitions.len()) {
+-            let (ps, obs) = (WorkerSlots::new(partitions), WorkerSlots::new(outboxes));
+-            let results = rayon::broadcast(|worker| {
+-                let i = worker.index();
+-                // SAFETY: `rayon::broadcast` runs this closure once per pool thread and `i`
+-                // is the unique `worker.index()`. No other invocation takes index `i` from
+-                // `ps` or `obs`. `take` checks the bound. The mutable borrows behind `ps`
+-                // and `obs` last until the broadcast returns.
+-                let (partition, outbox) = unsafe { (ps.take(i), obs.take(i)) };
+-                body(partition, outbox)
+-            });
+-            for result in results {
+-                result?;
+-            }
+-            return Ok(());
+-        }
+         partitions
+             .par_iter_mut()
+             .zip(outboxes.par_iter_mut())
+@@ -861,24 +845,6 @@
+             Ok(added)
+         };
+ 
+-        if broadcast_applies(partitions.len()) {
+-            let ps = WorkerSlots::new(partitions);
+-            let counts = rayon::broadcast(|worker| {
+-                let dst = worker.index();
+-
+-                // SAFETY: `rayon::broadcast` runs this closure once per pool thread and
+-                // `worker.index()` is unique per thread. No other invocation takes this
+-                // index. `take` checks the bound. The mutable borrow behind `ps` lasts until
+-                // the broadcast returns.
+-                body(dst, unsafe { ps.take(dst) })
+-            });
+-            let mut total = 0usize;
+-            for count in counts {
+-                total += count?;
+-            }
+-            return Ok(total);
+-        }
+-
+         let counts: Result<Vec<usize>, TermIndexCeilingReached> = partitions
+             .par_iter_mut()
+             .enumerate()

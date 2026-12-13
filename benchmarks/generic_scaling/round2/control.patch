@@ -1,0 +1,106 @@
+--- a/crates/core/src/engine/partition.rs
++++ b/crates/core/src/engine/partition.rs
+@@ -31,6 +31,15 @@
+ use num_complex::Complex64;
+ 
+ use crate::algebra::basis::{Basis, RotationKernel};
++
++/// Optional phase samples owned by one partition. Durations are nanoseconds.
++#[derive(Default)]
++pub(crate) struct WorkerTimings {
++    pub(crate) scan_ns: Vec<u64>,
++    pub(crate) absorb_ns: Vec<u64>,
++    pub(crate) input_rows: Vec<usize>,
++    pub(crate) output_branches: Vec<u64>,
++}
+ use crate::algebra::coeff::CoeffRepr;
+ use crate::algebra::compiled::{
+     ActionCall, ArenaEmission, CompiledBasis, FixedActionFn, RotationSignFn, RuntimeArena,
+@@ -666,6 +675,7 @@
+     runtime_basis: Option<Arc<CompiledBasis>>,
+     runtime_arena: RuntimeArena,
+     runtime_output: Vec<ArenaEmission>,
++    pub(crate) worker_timings: Option<WorkerTimings>,
+     /// Shared failure status for compiled queries.
+     pub runtime_query_failed: Arc<std::sync::atomic::AtomicBool>,
+     /// Set while the current gate uses a compiled binary XOR rotation.
+@@ -707,6 +717,8 @@
+             runtime_basis: None,
+             runtime_arena: RuntimeArena::empty(W, 0),
+             runtime_output: Vec::new(),
++            worker_timings: std::env::var_os("PROPAQ_WORKER_STATS")
++                .map(|_| WorkerTimings::default()),
+             runtime_query_failed: Arc::default(),
+             binary_gate: None,
+             binary_rows: Vec::new(),
+@@ -743,6 +755,8 @@
+             runtime_basis: None,
+             runtime_arena: RuntimeArena::empty(W, 0),
+             runtime_output: Vec::new(),
++            worker_timings: std::env::var_os("PROPAQ_WORKER_STATS")
++                .map(|_| WorkerTimings::default()),
+             runtime_query_failed: Arc::default(),
+             binary_gate: None,
+             binary_rows: Vec::new(),
+--- a/crates/core/src/engine/distributed.rs
++++ b/crates/core/src/engine/distributed.rs
+@@ -764,6 +764,8 @@
+         let s = partitions.len();
+         let body = |partition: &mut TermSum<C, P, W>, outbox: &mut Vec<Vec<Routed<C, W>>>| {
+             let t = std::time::Instant::now();
++            let input_rows = partition.len();
++            let emitted_before = partition.exchange_counts().0;
+             for bucket in outbox.iter_mut() {
+                 bucket.clear();
+             }
+@@ -781,10 +783,14 @@
+                 );
+                 partition.scan_into::<A>(ctx, param, cutoff, s, outbox)?;
+             }
+-            busy_nanos.fetch_add(
+-                u64::try_from(t.elapsed().as_nanos()).unwrap_or(u64::MAX),
+-                std::sync::atomic::Ordering::Relaxed,
+-            );
++            let elapsed = u64::try_from(t.elapsed().as_nanos()).unwrap_or(u64::MAX);
++            busy_nanos.fetch_add(elapsed, std::sync::atomic::Ordering::Relaxed);
++            let emitted = partition.exchange_counts().0 - emitted_before;
++            if let Some(timings) = &mut partition.worker_timings {
++                timings.scan_ns.push(elapsed);
++                timings.input_rows.push(input_rows);
++                timings.output_branches.push(emitted);
++            }
+             Ok(())
+         };
+ 
+@@ -847,10 +853,11 @@
+                 }
+                 partition.drain_claims::<A>(ctx, s, outbox);
+             }
+-            busy_nanos.fetch_add(
+-                u64::try_from(t.elapsed().as_nanos()).unwrap_or(u64::MAX),
+-                std::sync::atomic::Ordering::Relaxed,
+-            );
++            let elapsed = u64::try_from(t.elapsed().as_nanos()).unwrap_or(u64::MAX);
++            busy_nanos.fetch_add(elapsed, std::sync::atomic::Ordering::Relaxed);
++            if let Some(timings) = &mut partition.worker_timings {
++                timings.absorb_ns.push(elapsed);
++            }
+             Ok(added)
+         };
+ 
+@@ -1131,6 +1138,15 @@
+ 
+     /// Everything the kernel already counted, gathered for the run's log.
+     pub fn phase_stats(&self, inline_positions: usize) -> PhaseStats {
++        for (index, partition) in self.partitions.iter().enumerate() {
++            if let Some(timings) = &partition.worker_timings {
++                eprintln!(
++                    "{{\"propaq_worker_stats\":{{\"partition\":{index},\"terms\":{},\"scan_ns\":{:?},\"absorb_ns\":{:?},\"input_rows\":{:?},\"output_branches\":{:?}}}}}",
++                    partition.len(), timings.scan_ns, timings.absorb_ns,
++                    timings.input_rows, timings.output_branches,
++                );
++            }
++        }
+         // `PROPAQ_ENGINE_DEBUG` is a documented diagnostic interface (see
+         // docs/architecture/compiler.md). It writes one JSON line to stderr.
+         if std::env::var_os("PROPAQ_ENGINE_DEBUG").is_some() {

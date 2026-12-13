@@ -1,0 +1,38 @@
+patching file crates/core/src/engine/distributed.rs
+patching file crates/core/src/engine/run.rs
+patching file crates/core/src/algebra/compiled.rs
+patching file crates/core/src/engine/partition.rs
+patching file crates/core/src/engine/partition.rs
+patching file crates/core/src/engine/distributed.rs
+Verified control
+patching file crates/core/src/engine/distributed.rs
+patching file crates/core/src/engine/run.rs
+patching file crates/core/src/algebra/compiled.rs
+patching file crates/core/src/engine/partition.rs
+patching file crates/core/src/engine/partition.rs
+patching file crates/core/src/engine/distributed.rs
+patching file crates/core/src/algebra/compiled.rs
+patching file crates/core/src/engine/partition.rs
+Verified canonical
+patching file crates/core/src/engine/distributed.rs
+patching file crates/core/src/engine/run.rs
+patching file crates/core/src/algebra/compiled.rs
+patching file crates/core/src/engine/partition.rs
+patching file crates/core/src/engine/partition.rs
+patching file crates/core/src/engine/distributed.rs
+patching file crates/core/src/algebra/compiled.rs
+patching file crates/core/src/engine/partition.rs
+patching file crates/core/src/algebra/compiled.rs
+Verified move
+patching file crates/core/src/engine/distributed.rs
+patching file crates/core/src/engine/run.rs
+patching file crates/core/src/algebra/compiled.rs
+patching file crates/core/src/engine/partition.rs
+patching file crates/core/src/engine/partition.rs
+patching file crates/core/src/engine/distributed.rs
+patching file crates/core/src/algebra/compiled.rs
+patching file crates/core/src/engine/partition.rs
+patching file crates/core/src/algebra/compiled.rs
+patching file crates/core/src/algebra/compiled.rs
+patching file crates/core/src/engine/run.rs
+Verified flat

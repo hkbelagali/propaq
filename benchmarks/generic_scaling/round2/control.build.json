@@ -1,0 +1,9 @@
+{
+  "binary_sha256": "2270d0e7399db1d9f28728835e3a997e8547f8fe85cc87fd7fc1cc487f204b1c",
+  "source_sha256": {
+    "crates/core/src/algebra/compiled.rs": "0b8fb2e57b15182b918aec23f83d3b1af229b1f7047186efd1b4c9d71a475822",
+    "crates/core/src/engine/partition.rs": "497b22a358652edd2a091bdc2da4b1850d28c5a8372fb05511ea0bfbd6aeef9d",
+    "crates/core/src/engine/distributed.rs": "388ff3b7c4f89cde23e583630475bb82469136e6151b4d5a3f601db5a7d62f60",
+    "crates/core/src/engine/run.rs": "b95251611597547f84bca57a0b46317029af27eabb774f9d835d5541608fd642"
+  }
+}

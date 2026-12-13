@@ -1,0 +1,18 @@
+{
+  "Pauli": {
+    "llvm_sha256": "f7f64be6c3d536360ceef07817949f9863589d44e44f6858f0eb4fcb143e6e08",
+    "effective_limit": 0
+  },
+  "Majorana": {
+    "llvm_sha256": "0a47b90b27a26d2cfc377063ed5c2672c3d3f71936d7cf8609477f62c56ec2b5",
+    "effective_limit": 0
+  },
+  "Dirac": {
+    "llvm_sha256": "326878ff7a23c05245ddbd8c0546ba8d477826f9d8d1c1e35ff91b497bedd114",
+    "effective_limit": 8
+  },
+  "Weyl": {
+    "llvm_sha256": "af0306bee72db7397005c17b84e97dd3357ae6145d4ab20f224fd302843857a9",
+    "effective_limit": 8
+  }
+}

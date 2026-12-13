@@ -1,0 +1,4 @@
+Pauli 129 {'control': 0.160555204, 'candidate': 0.1361013585}
+Pauli 1025 {'control': 0.8401192475, 'candidate': 0.8947695625000001}
+Majorana 129 {'control': 0.10622224350000001, 'candidate': 0.14777398149999998}
+Majorana 1025 {'control': 0.895014293, 'candidate': 0.8618504215}

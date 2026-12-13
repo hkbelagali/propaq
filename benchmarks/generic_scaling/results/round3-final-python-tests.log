@@ -1,0 +1,171 @@
+........................................................................ [  4%]
+........................................................................ [  9%]
+.............ss......ssss....ssssss..................................... [ 14%]
+........................................sss............................. [ 19%]
+......................ss................................................ [ 24%]
+........................................................................ [ 29%]
+........................................................................ [ 34%]
+........................................................................ [ 39%]
+........................................................................ [ 44%]
+.................................................ss..................... [ 49%]
+........................................................................ [ 54%]
+........................................................................ [ 59%]
+........................................................................ [ 63%]
+..........s............................................................. [ 68%]
+.........s.............................................................. [ 73%]
+........................................................................ [ 78%]
+........................................................................ [ 83%]
+.......................................................s................ [ 88%]
+........................................................................ [ 93%]
+........................................................................ [ 98%]
+........................                                                 [100%]
+=============================== warnings summary ===============================
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[h-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:113: GateDecompositionWarning: propaq: gate 'h' is not natively supported and was decomposed into 2 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = PauliCircuit.from_qiskit(qc)
+
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[y-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:113: GateDecompositionWarning: propaq: gate 'y' is not natively supported and was decomposed into 1 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = PauliCircuit.from_qiskit(qc)
+
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[z-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:113: GateDecompositionWarning: propaq: gate 'z' is not natively supported and was decomposed into 1 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = PauliCircuit.from_qiskit(qc)
+
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[s-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:113: GateDecompositionWarning: propaq: gate 's' is not natively supported and was decomposed into 1 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = PauliCircuit.from_qiskit(qc)
+
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[sdg-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:113: GateDecompositionWarning: propaq: gate 'sdg' is not natively supported and was decomposed into 1 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = PauliCircuit.from_qiskit(qc)
+
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[t-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:113: GateDecompositionWarning: propaq: gate 't' is not natively supported and was decomposed into 1 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = PauliCircuit.from_qiskit(qc)
+
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[tdg-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:113: GateDecompositionWarning: propaq: gate 'tdg' is not natively supported and was decomposed into 1 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = PauliCircuit.from_qiskit(qc)
+
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[sx-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:113: GateDecompositionWarning: propaq: gate 'sx' is not natively supported and was decomposed into 1 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = PauliCircuit.from_qiskit(qc)
+
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[u-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:113: GateDecompositionWarning: propaq: gate 'u' is not natively supported and was decomposed into 3 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = PauliCircuit.from_qiskit(qc)
+
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[u-majorana]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:116: GateDecompositionWarning: propaq: gate 'u' is not natively supported and was decomposed into 3 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = MajoranaCircuit.from_qiskit(qc, n_modes=2 * qc.num_qubits)
+
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[cx-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:113: GateDecompositionWarning: propaq: gate 'cx' is not natively supported and was decomposed into 5 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = PauliCircuit.from_qiskit(qc)
+
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[cy-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:113: GateDecompositionWarning: propaq: gate 'cy' is not natively supported and was decomposed into 5 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = PauliCircuit.from_qiskit(qc)
+
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[cz-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:113: GateDecompositionWarning: propaq: gate 'cz' is not natively supported and was decomposed into 1 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = PauliCircuit.from_qiskit(qc)
+
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[ch-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:113: GateDecompositionWarning: propaq: gate 'ch' is not natively supported and was decomposed into 5 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = PauliCircuit.from_qiskit(qc)
+
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[crx-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:113: GateDecompositionWarning: propaq: gate 'crx' is not natively supported and was decomposed into 6 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = PauliCircuit.from_qiskit(qc)
+
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[crx-majorana]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:116: GateDecompositionWarning: propaq: gate 'crx' is not natively supported and was decomposed into 6 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = MajoranaCircuit.from_qiskit(qc, n_modes=2 * qc.num_qubits)
+
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[cry-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:113: GateDecompositionWarning: propaq: gate 'cry' is not natively supported and was decomposed into 6 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = PauliCircuit.from_qiskit(qc)
+
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[cry-majorana]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:116: GateDecompositionWarning: propaq: gate 'cry' is not natively supported and was decomposed into 6 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = MajoranaCircuit.from_qiskit(qc, n_modes=2 * qc.num_qubits)
+
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[crz-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:113: GateDecompositionWarning: propaq: gate 'crz' is not natively supported and was decomposed into 4 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = PauliCircuit.from_qiskit(qc)
+
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[crz-majorana]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:116: GateDecompositionWarning: propaq: gate 'crz' is not natively supported and was decomposed into 4 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = MajoranaCircuit.from_qiskit(qc, n_modes=2 * qc.num_qubits)
+
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[iswap-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:113: GateDecompositionWarning: propaq: gate 'iswap' is not natively supported and was decomposed into 14 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = PauliCircuit.from_qiskit(qc)
+
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[ccx-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:113: GateDecompositionWarning: propaq: gate 'ccx' is not natively supported and was decomposed into 22 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = PauliCircuit.from_qiskit(qc)
+
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[cswap-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:113: GateDecompositionWarning: propaq: gate 'cswap' is not natively supported and was decomposed into 26 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = PauliCircuit.from_qiskit(qc)
+
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[unitary2-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:113: GateDecompositionWarning: propaq: gate 'unitary' is not natively supported and was decomposed into 23 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = PauliCircuit.from_qiskit(qc)
+
+tests/circuits/test_arbitrary_gates.py::test_single_gate_matches_statevector[unitary2-majorana]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:116: GateDecompositionWarning: propaq: gate 'unitary' is not natively supported and was decomposed into 23 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = MajoranaCircuit.from_qiskit(qc, n_modes=2 * qc.num_qubits)
+
+tests/circuits/test_arbitrary_gates.py::test_custom_gates_with_equal_names_keep_distinct_definitions[order0-pauli]
+tests/circuits/test_arbitrary_gates.py::test_custom_gates_with_equal_names_keep_distinct_definitions[order1-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:113: GateDecompositionWarning: propaq: gate 'shared_custom_name' is not natively supported and was decomposed into 2 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = PauliCircuit.from_qiskit(qc)
+
+tests/circuits/test_arbitrary_gates.py::test_custom_gates_with_equal_names_keep_distinct_definitions[order0-pauli]
+tests/circuits/test_arbitrary_gates.py::test_custom_gates_with_equal_names_keep_distinct_definitions[order1-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:113: GateDecompositionWarning: propaq: gate 'shared_custom_name' is not natively supported and was decomposed into 1 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = PauliCircuit.from_qiskit(qc)
+
+tests/circuits/test_arbitrary_gates.py::test_custom_gates_with_equal_names_keep_distinct_definitions[order0-majorana]
+tests/circuits/test_arbitrary_gates.py::test_custom_gates_with_equal_names_keep_distinct_definitions[order1-majorana]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:116: GateDecompositionWarning: propaq: gate 'shared_custom_name' is not natively supported and was decomposed into 2 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = MajoranaCircuit.from_qiskit(qc, n_modes=2 * qc.num_qubits)
+
+tests/circuits/test_arbitrary_gates.py::test_custom_gates_with_equal_names_keep_distinct_definitions[order0-majorana]
+tests/circuits/test_arbitrary_gates.py::test_custom_gates_with_equal_names_keep_distinct_definitions[order1-majorana]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_arbitrary_gates.py:116: GateDecompositionWarning: propaq: gate 'shared_custom_name' is not natively supported and was decomposed into 1 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = MajoranaCircuit.from_qiskit(qc, n_modes=2 * qc.num_qubits)
+
+tests/circuits/test_surrogate_from_qiskit.py::TestFromQiskitAgreesWithConcrete::test_random_arbitrary_gate_circuit_matches_concrete[0-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_surrogate_from_qiskit.py:35: GateDecompositionWarning: propaq: gate 't' is not natively supported and was decomposed into 1 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = SurrogatePauliCircuit.from_qiskit(qc)
+
+tests/circuits/test_surrogate_from_qiskit.py::TestFromQiskitAgreesWithConcrete::test_random_arbitrary_gate_circuit_matches_concrete[0-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/circuits/test_surrogate_from_qiskit.py:35: GateDecompositionWarning: propaq: gate 'cx' is not natively supported and was decomposed into 5 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    circuit = SurrogatePauliCircuit.from_qiskit(qc)
+
+tests/extrapolators/test_zce.py::test_zce_coeff_restores_original_truncation
+tests/extrapolators/test_zce.py::test_zce_weight_restores_original_truncation
+tests/extrapolators/test_zce.py::test_zce_coeff_restores_when_original_truncation_is_none
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/propaq/extrapolators/zce.py:132: OptimizeWarning: Covariance of the parameters could not be estimated
+    popt, pcov = curve_fit(
+
+tests/extrapolators/test_zne.py::test_zne_restores_original_noise_none
+tests/extrapolators/test_zne.py::test_zne_restores_original_noise_model
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/propaq/extrapolators/zne.py:104: OptimizeWarning: Covariance of the parameters could not be estimated
+    popt, pcov = curve_fit(
+
+tests/golden/test_golden_mt.py::test_four_threads_match_one_thread[majorana_fermionic_n6_l4_none_c1e-5]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/propaq/circuits/adapters/lowering.py:180: GateDecompositionWarning: propaq: gate 'cz' is not natively supported and was decomposed into 1 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    else _builtin_terms(basis, framework, instruction, indices, n_units)
+
+tests/propagator/test_loschmidt_random_gates.py::test_loschmidt_qiskit_inverse[0-pauli]
+  /mnt/ffs24/home/belagal1/propaq-benchmark-suite/propaq/tests/propagator/test_loschmidt_random_gates.py:77: GateDecompositionWarning: propaq: gate 'tdg' is not natively supported and was decomposed into 1 native rotation(s) via Qiskit transpilation. This can be expensive to repeat inside a hot loop or a surrogate build.
+    return PauliCircuit.from_qiskit(qc)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1442 passed, 32 skipped, 42 warnings in 315.83s (0:05:15)
