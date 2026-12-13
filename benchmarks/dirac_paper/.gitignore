@@ -1,0 +1,4 @@
+# Full operator checkpoints remain on the shared filesystem.
+full-*/operator-*.bin
+full-*/*.tmp
+full-*/attempt.lock

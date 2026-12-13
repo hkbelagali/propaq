@@ -132,6 +132,13 @@ fn runtime_err(e: impl ToString) -> Error {
     Error::Runtime(e.to_string())
 }
 
+fn propagation_err(error: crate::engine::partition::PropagationError) -> Error {
+    match error {
+        crate::engine::partition::PropagationError::Policy(error) => error,
+        error => runtime_err(error),
+    }
+}
+
 /// What a hook learns about the gate that just ran.
 pub struct GateCtx {
     /// Zero-based index of the gate in the run.
@@ -214,7 +221,6 @@ impl<C: CoeffRepr> GateHook<C> for NoHook {
 struct KeyedKernel<A, const W: usize> {
     table: KeyTable,
     runtime_basis: Option<std::sync::Arc<crate::algebra::compiled::CompiledBasis>>,
-    runtime_query_failed: std::sync::Arc<std::sync::atomic::AtomicBool>,
     _basis: std::marker::PhantomData<fn() -> A>,
 }
 
@@ -224,41 +230,32 @@ impl<A: Basis<W>, const W: usize> NoiseKernel for KeyedKernel<A, W> {
     }
 
     #[inline]
-    fn factor(&self, term: TermView<'_>) -> f64 {
+    fn factor(&self, term: TermView<'_>) -> Result<f64> {
         let key = key_from_words::<W>(term.words);
         let noise_key = if let Some(basis) = &self.runtime_basis {
             basis
                 .integer_query_batch(term.words, 1, true)
-                .map(|keys| keys[0])
-                .unwrap_or_else(|_| {
-                    self.runtime_query_failed
-                        .store(true, std::sync::atomic::Ordering::Relaxed);
-                    0
-                })
+                .map_err(runtime_err)?[0]
         } else {
             A::noise_key(&key, term.n_units)
         };
-        self.table.get(noise_key)
+        Ok(self.table.get(noise_key))
     }
 
-    fn factor_batch(&self, batch: &BatchView<'_>, out: &mut [f64]) {
+    fn factor_batch(&self, batch: &BatchView<'_>, out: &mut [f64]) -> Result<()> {
         if let Some(basis) = &self.runtime_basis {
-            match basis.integer_query_batch(batch.words(), out.len(), true) {
-                Ok(keys) => out
-                    .iter_mut()
-                    .zip(keys)
-                    .for_each(|(output, key)| *output = self.table.get(key)),
-                Err(_) => {
-                    self.runtime_query_failed
-                        .store(true, std::sync::atomic::Ordering::Relaxed);
-                    out.fill(0.0);
-                }
+            let keys = basis
+                .integer_query_batch(batch.words(), batch.len(), true)
+                .map_err(runtime_err)?;
+            for (output, key) in out.iter_mut().zip(keys) {
+                *output = self.table.get(key);
             }
         } else {
-            for (i, slot) in out.iter_mut().enumerate() {
-                *slot = self.factor(batch.term(i));
+            for (i, slot) in out.iter_mut().enumerate().take(batch.len()) {
+                *slot = self.factor(batch.term(i))?;
             }
         }
+        Ok(())
     }
 }
 
@@ -293,6 +290,11 @@ where
 {
     let n_units = inp.n_units;
     let noise = inp.noise;
+    if C::SYMBOLIC_ACTION && inp.cutoff.term.is_some() {
+        return Err(Error::Value(
+            "compiled truncation predicates require numerical coefficients".into(),
+        ));
+    }
     let mut cutoff = if H::MANAGES_TRUNCATION {
         inp.cutoff.lossless()
     } else {
@@ -347,6 +349,15 @@ where
         if cutoff.max_weight.is_some() && basis.weight.is_none() {
             return Err(runtime_err("compiled basis has no weight query"));
         }
+    }
+    if let Some(kernel) = &inp.cutoff.term {
+        let (kind, bits_per_unit) = cutoff
+            .runtime_basis
+            .as_ref()
+            .map_or((A::KIND, A::BITS_PER_UNIT), |basis| {
+                (basis.kind(), basis.bits_per_unit())
+            });
+        kernel.validate_geometry(kind, n_units, bits_per_unit)?;
     }
     let key_bits = cutoff
         .runtime_basis
@@ -428,8 +439,10 @@ where
 
     op.retain::<A>(|_, c| c.is_nonzero()).map_err(runtime_err)?;
     let initial_cutoff = inp.cutoff.at_size(op.len());
-    op.retain::<A>(|key, c| initial_cutoff.admits_initial::<A, C, W>(key, c, n_units))
-        .map_err(runtime_err)?;
+    op.try_retain::<crate::engine::partition::PropagationError>(|key, c| {
+        Ok(initial_cutoff.admits_initial::<A, C, W>(key, c, n_units)?)
+    })
+    .map_err(propagation_err)?;
     drop(initial_cutoff);
     let mut n_terms = Vec::new();
     let mut gate_records: Vec<GateRecord> = Vec::new();
@@ -442,7 +455,7 @@ where
             match noise {
                 ResolvedNoise::BasisAction(strength) => {
                     op.apply_noise_action::<A>(*strength, &cutoff)
-                        .map_err(runtime_err)?;
+                        .map_err(propagation_err)?;
                 }
                 ResolvedNoise::UniformRate(rate) => {
                     let mut factors = std::collections::HashMap::new();
@@ -465,6 +478,9 @@ where
                 ResolvedNoise::WeightTable(table) => {
                     op.scale_by_weight::<A>(|w| table[(w as usize).min(table.len() - 1)]);
                 }
+                ResolvedNoise::CompiledWeightTable(table) => {
+                    op.scale_by_weight_table::<A>(table)?;
+                }
                 ResolvedNoise::LayeredWeightTable(kernel) => {
                     retabulate(
                         kernel.as_ref(),
@@ -475,22 +491,19 @@ where
                         n_units,
                         cutoff.layer,
                         &mut layer_table,
-                    );
-                    op.scale_by_weight::<A>(|w| {
-                        layer_table[(w as usize).min(layer_table.len() - 1)]
-                    });
+                    )?;
+                    op.scale_by_weight_table::<A>(&layer_table)?;
                 }
                 ResolvedNoise::TermKernel(kernel) => {
-                    op.scale_by_key::<A>(kernel.as_ref(), cutoff.layer);
+                    op.scale_by_key::<A>(kernel.as_ref(), cutoff.layer)?;
                 }
                 ResolvedNoise::KeyTable(model) => {
                     let kernel = KeyedKernel::<A, W> {
                         table: model.table_for(layer_idx),
                         runtime_basis: cutoff.runtime_basis.clone(),
-                        runtime_query_failed: cutoff.runtime_query_failed.clone(),
                         _basis: std::marker::PhantomData,
                     };
-                    op.scale_by_key::<A>(&kernel, cutoff.layer);
+                    op.scale_by_key::<A>(&kernel, cutoff.layer)?;
                 }
                 ResolvedNoise::TermCallback(factor) => {
                     op.try_scale_by_key::<A, crate::error::Error>(|key, weight| {
@@ -499,7 +512,7 @@ where
                 }
             }
             if !matches!(noise, ResolvedNoise::BasisAction(_)) {
-                op.reclaim::<A>(&cutoff).map_err(runtime_err)?;
+                op.reclaim::<A>(&cutoff).map_err(propagation_err)?;
             }
         }
         if noise.is_some() && H::ACTIVE {
@@ -546,7 +559,7 @@ where
             let hook_t0 = H::ACTIVE.then(std::time::Instant::now);
             let gained = op
                 .apply_phased_rotation::<A>(&gen, &gate.angle, gate.generator_phase, &cutoff)
-                .map_err(runtime_err)?;
+                .map_err(propagation_err)?;
             let rotate_ms = hook_t0.map_or(0.0, |t| t.elapsed().as_secs_f64() * 1e3);
             if let Some(t0) = t0 {
                 let (l1_after, discarded_coeff_max) = op.discard_stats();

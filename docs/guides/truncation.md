@@ -1,24 +1,16 @@
 # Truncation
 
-Every non-Clifford rotation can split a term in two, so the term count of a
-back-propagated observable grows exponentially with circuit depth. Merging and
-truncation help control the term count.
+Non-Clifford rotations can split each term into multiple terms. Merging sums
+terms with the same key. Truncation removes terms that do not meet a selected
+rule.
 
-- **Merging** - distinct branches that arrive at the same basis operator have
-  their coefficients summed.
-- **Truncation** - terms judged not to matter are discarded.
-
-The truncator pipeline is applied after every gate, unless the live term count is 
-below a floor set by the user. 
-## The truncator pipeline
-
-A propagator applies each truncator after every gate.
+Built-in truncators can be combined in a pipeline.
 
 ```python
 from propaq.propagators import PauliPropagator
 from propaq.truncation import CoefficientTruncator, TermBudget, WeightTruncator
 
-prop = PauliPropagator(
+propagator = PauliPropagator(
     truncation=[
         WeightTruncator(weight=12),
         CoefficientTruncator(coefficient=1e-6),
@@ -27,98 +19,63 @@ prop = PauliPropagator(
 )
 ```
 
-You can also pass a single truncator, or `None` for no truncation. The currently
-installed pipeline is readable back off the propagator via its `truncators`
-property, and replaceable with `set_truncation`.
+`WeightTruncator` removes terms above the selected weight. It does not provide
+a universal error bound. `CoefficientTruncator` removes contributions below
+the selected magnitude. `TermBudget` suppresses the other truncators while the
+live term count is below `min_terms`.
 
-## Available truncators
+## Custom rules
 
-| Truncator | Discards | Applies to |
-| --- | --- | --- |
-| [`WeightTruncator`][propaq.truncation.WeightTruncator] | terms with operator weight above `weight` | both |
-| [`CoefficientTruncator`][propaq.truncation.CoefficientTruncator] | contributions with coefficient magnitude below `coefficient` | both |
-| [`TermBudget`][propaq.truncation.TermBudget] | nothing directly - suppresses the other truncators below `min_terms` | both |
-| [`FrequencyTruncator`][propaq.truncation.FrequencyTruncator] | monomials whose trig-factor count exceeds `frequency` | surrogate only |
-| [`Simplify`][propaq.truncation.Simplify] | nothing - lossless collapse of monomials sharing a canonical trig-factor run | surrogate only |
-| [`NativeTruncator`][propaq.truncation.NativeTruncator] | whatever your plugin decides | numerical only |
-
-### Weight
+Subclass `CompiledTruncator` and implement `keep`. The method returns `True`
+to retain a term. It receives a read-only `PolicyTerm` and the real coefficient
+magnitude. It can use the full key, weight, circuit layer, and numeric model
+parameters.
 
 ```python
-WeightTruncator(weight=12)
-```
-`WeightTruncator` removes terms above the selected weight and can reduce the
-amount of work. This is a heuristic and gives no universal error bound. The
-effect on the result depends on the observable, circuit, and initial state.
-Compare against a suitable reference when you need an error estimate.
+from propaq.math import exp
+from propaq.policies import CompiledTruncator, PolicyTerm
 
-### Coefficient
 
-```python
-CoefficientTruncator(coefficient=1e-6)
-```
+class JointScoreCutoff(CompiledTruncator):
+    def __init__(self, threshold: float, alpha: float) -> None:
+        self.threshold = threshold
+        self.alpha = alpha
 
-Drops contributions whose magnitude has fallen below the cutoff. Pairs naturally
-with a noise model, which drives coefficients down as depth increases, and so
-lets this truncator do progressively more work deeper into the circuit.
-
-For numerical binary rotations, the emit cutoff applies to newly emitted sine
-branches. If both branches are below the cutoff, both are declined. If one
-branch is admitted, the backend can also retain its below-cutoff partner when
-that partner's key already exists. The source term follows its cosine branch,
-even if its coefficient falls below the cutoff. The backend does not apply a
-global coefficient sweep after this rotation. The initial term sum is filtered
-before propagation. A later reclaim can remove retained low coefficients.
-
-### Budget
-
-```python
-TermBudget(min_terms=1_000_000)
+    def keep(self, term: PolicyTerm, magnitude: float) -> bool:
+        score = magnitude * exp(-self.alpha * term.weight)
+        return score >= self.threshold
 ```
 
-A budget does not discard anything by itself. `min_terms` defines a floor 
-for the live term count. Below this floor, the other truncators are suppressed, 
-so that we don't truncate too aggressively when it's unnecessary.
+Pass the definition to `truncation=`. It supplies the custom predicate slot in
+the resolved truncation configuration. The current configuration selects one
+custom predicate. Existing built-in weight and coefficient rules keep their
+engine admission points. A custom rule returns a decision and cannot reweight
+a retained coefficient.
 
-## Choosing a pipeline
+## Engine cutoffs
 
-A reasonable numerical starting point is the following pipeline.
+The engine applies truncation at its existing admission and reclaim points.
+For a numerical binary rotation, the emit cutoff applies to new sine branches.
+The backend can retain a below-cutoff partner when that key already exists.
+The source term follows its cosine branch. The engine does not apply a global
+coefficient sweep after each rotation. The initial term sum is filtered before
+propagation. A later reclaim step can remove retained low coefficients.
 
-```python
-truncation = [
-    WeightTruncator(weight=10),
-    CoefficientTruncator(coefficient=1e-5),
-    TermBudget(min_terms=1_000_000),
-]
-```
+Global top-K selection is an engine operation. It is not the same as an
+independent keep decision for each term.
 
-Truncations are heuristic, and the right cutoffs must be tailored to your
-problem. These strategies can help.
+## Seeded thinning
 
-1. Enable a [`Logger`](logging.md) and look at `terms_before`/`terms_after` and
-   `discarded_coeff_l1` for each truncation event. A large discarded \(L^1\)
-   norm indicates aggressive truncation. The \(L^1\) norm is often a pessimistic
-   estimate of the actual error in the expectation value.
-2. If you need to *quantify* the truncation error rather than only bound it,
-   sweep the cutoff and extrapolate to zero. See
-   [extrapolation](extrapolation.md).
+A seeded rule can hash every key word and compare the result with a keep
+probability. The shipped example uses `min(1, magnitude / threshold)`. It gives
+the same decision for the same key, coefficient magnitude, and seed. The
+current custom truncation contract returns only a boolean. It does not multiply
+a retained coefficient by the inverse keep probability. Therefore seeded
+thinning without reweighting is biased.
 
-## Legacy `TruncationPolicy`
+## Examples
 
-Older code configures truncation with a single
-[`TruncationPolicy`][propaq.truncation.TruncationPolicy] object.
-
-```python
-from propaq.truncation import TruncationPolicy
-
-TruncationPolicy(weight_cutoff=10, coeff_cutoff=1e-5, min_terms=1_000_000)
-```
-
-This is still accepted, and is decomposed internally into the equivalent
-truncator list. New code should use the pipeline form, which composes and is
-easier to inspect.
-
-## Worked examples
-
-- [Notebook 03 - Truncation pipelines](../examples/usage/03_truncation_pipelines.ipynb)
-- [Notebook 07 - Zero cutoff extrapolation](../examples/usage/07_zero_cutoff_extrapolation.ipynb)
+- [Compiled truncation models](https://github.com/hkbelagali/propaq/blob/main/examples/policies/02_truncation_models.py)
+- [Batch policy evaluation](../examples/policies/03_batch_policy_performance.ipynb)
+- [Truncation pipelines](../examples/usage/03_truncation_pipelines.ipynb)
+- [Zero cutoff extrapolation](../examples/usage/07_zero_cutoff_extrapolation.ipynb)

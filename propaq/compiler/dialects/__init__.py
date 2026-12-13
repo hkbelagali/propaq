@@ -51,6 +51,8 @@ from .types import (
     TERM,
     BitsType,
     ExpansionType,
+    PolicyModelType,
+    PolicyTermType,
     TermType,
 )
 
@@ -60,7 +62,7 @@ for _operation in VALUE_OPS.values():
 Propaq = Dialect(
     "propaq",
     [*VALUE_OPS.values(), IfOp, LoopOp, ReturnOp, YieldOp, EmitOp, UnreachableOp],
-    [BitsType, TermType, ExpansionType],
+    [BitsType, TermType, ExpansionType, PolicyModelType, PolicyTermType],
 )
 
 __all__ = [
@@ -74,6 +76,8 @@ __all__ = [
     "BitsType",
     "TermType",
     "ExpansionType",
+    "PolicyModelType",
+    "PolicyTermType",
     "Propaq",
     "VALUE_OPS",
     "IfOp",

@@ -32,7 +32,7 @@ from xdsl.irdl import (
 from xdsl.traits import IsTerminator
 from xdsl.utils.exceptions import VerifyException
 
-from .types import BITS, BOOL, COMPLEX, EXPANSION, INT, REAL, TERM
+from .types import BITS, BOOL, COMPLEX, EXPANSION, INT, POLICY_MODEL, POLICY_TERM, REAL, TERM, UINT
 
 
 def _encode(value: Any) -> Attribute:
@@ -85,16 +85,61 @@ def _ancestors(operation: Operation) -> Iterator[Operation]:
         yield current
 
 
+# Policy operations have fixed input and output types. Parameter loads also
+# undergo schema verification against their binding before code generation.
+POLICY_OP_TYPES = {
+    "policy_key": ((POLICY_TERM,), (BITS,)),
+    "policy_identity": ((POLICY_TERM,), (BOOL,)),
+    "policy_word": ((POLICY_TERM, INT), (UINT,)),
+    **{
+        f"policy_{field}": ((POLICY_TERM,), (INT,))
+        for field in (
+            "weight",
+            "layer_index",
+            "n_layers",
+            "basis_kind",
+            "n_bits",
+            "word_count",
+            "n_units",
+        )
+    },
+    "policy_param": ((POLICY_MODEL,), (BOOL, INT, UINT, REAL, BITS)),
+    "policy_table": ((POLICY_MODEL, INT), (BOOL, INT, UINT, REAL)),
+    "policy_next": ((POLICY_MODEL,), (UINT,)),
+    "u64_cast": ((INT,), (UINT,)),
+    "u64_float": ((UINT,), (REAL,)),
+    "u64_invert": ((UINT,), (UINT,)),
+    "u64_hash": ((UINT,), (UINT,)),
+    **{
+        f"u64_{op}": ((UINT, UINT), (UINT,))
+        for op in ("add", "sub", "mul", "and", "or", "xor", "floordiv", "mod")
+    },
+    **{f"u64_{op}": ((UINT, UINT), (UINT,)) for op in ("shl", "shr")},
+    **{f"u64_{op}": ((UINT, UINT), (BOOL,)) for op in ("eq", "ne", "lt", "le", "gt", "ge")},
+    "exp": ((REAL,), (REAL,)),
+    "pow_real": ((REAL, REAL), (REAL,)),
+}
+
+_POLICY_PARAMETER_OPS = {"policy_param", "policy_table", "policy_next"}
+
+
 def _make_value_class(mnemonic: str) -> type[IRDLOperation]:
     """Create a distinct, registered IRDL operation class for an expression."""
 
     def verify_(self: Any) -> None:
         argc = len(self.args)
+        if mnemonic in POLICY_OP_TYPES:
+            inputs, outputs = POLICY_OP_TYPES[mnemonic]
+            if tuple(arg.type for arg in self.args) != inputs or self.res.type not in outputs:
+                raise VerifyException(f"{mnemonic} has an invalid operand or result type")
+            if mnemonic in _POLICY_PARAMETER_OPS and not isinstance(self.data, StringAttr):
+                raise VerifyException(f"{mnemonic} must name a bound parameter")
+            return
         if mnemonic == "constant":
             if argc != 0 or "data" not in self.attributes:
                 raise VerifyException("constant needs a native literal attribute and no operands")
             literal_attr = self.data
-            if self.res.type in {BOOL, INT}:
+            if self.res.type in {BOOL, INT, UINT}:
                 if not isinstance(literal_attr, IntegerAttr) or literal_attr.type != self.res.type:
                     raise VerifyException(
                         "integer and boolean constants need matching integer attributes"
@@ -455,6 +500,9 @@ for _name in (
 ):
     _register(_name)
 
+for _name in POLICY_OP_TYPES:
+    _register(_name)
+
 
 @irdl_op_definition
 class ReturnOp(IRDLOperation):
@@ -613,7 +661,11 @@ def make_value(
 ) -> SSAValue:
     """Build an expression op detached from a block and return its single result."""
     op_class = VALUE_OPS[mnemonic]
-    attrs = {"data": _encode(value)} if value is not None else {}
+    attrs: dict[str, Attribute]
+    if mnemonic == "constant" and result_type == UINT:
+        attrs = {"data": IntegerAttr(value, UINT)}
+    else:
+        attrs = {"data": _encode(value)} if value is not None else {}
     op = op_class.build(operands=[list(args)], result_types=[result_type], attributes=attrs)
     if location is not None:
         op.location = location

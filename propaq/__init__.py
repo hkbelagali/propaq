@@ -67,8 +67,9 @@ from .models import MajoranaSurrogateModel as MajoranaSurrogateModel
 from .models import PauliSurrogateModel as PauliSurrogateModel
 from .models import VariationalSurrogateModel as VariationalSurrogateModel
 from .noise import BasisNoise as BasisNoise
+from .noise import CompiledNoise as CompiledNoise
+from .noise import DepolarizingNoise as DepolarizingNoise
 from .noise import GateNoiseModel as GateNoiseModel
-from .noise import NativeNoiseModel as NativeNoiseModel
 from .noise import NoiseModel as NoiseModel
 from .noise import UniformNoiseModel as UniformNoiseModel
 from .propagators import AbstractPropagator as AbstractPropagator
@@ -81,9 +82,9 @@ from .propagators import PropagationResult as PropagationResult
 from .propagators import Propagator as Propagator
 from .propagators import SurrogatePropagator as SurrogatePropagator
 from .truncation import CoefficientTruncator as CoefficientTruncator
+from .truncation import CompiledTruncator as CompiledTruncator
 from .truncation import FrequencyTruncationPolicy as FrequencyTruncationPolicy
 from .truncation import FrequencyTruncator as FrequencyTruncator
-from .truncation import NativeTruncator as NativeTruncator
 from .truncation import ResolvedTruncation as ResolvedTruncation
 from .truncation import Simplify as Simplify
 from .truncation import TermBudget as TermBudget

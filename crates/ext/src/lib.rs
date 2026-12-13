@@ -17,9 +17,9 @@ use propaq_python::truncators::{
     CoefficientTruncator, FrequencyTruncator, Simplify, TermBudget, WeightTruncator,
 };
 use propaq_python::{
-    CompiledBasis, GateNoiseModel, KeyedNoiseModel, Logger, NativeNoiseModel, NativeTruncator,
-    PropagationResult, RuntimePropagator, RuntimeTermStreamer, RuntimeTermSum, TruncationPolicy,
-    UniformNoiseModel,
+    CompiledBasis, CompiledNoisePolicy, CompiledTruncationPolicy, GateNoiseModel, KeyedNoiseModel,
+    Logger, PropagationResult, RuntimePropagator, RuntimeTermStreamer, RuntimeTermSum,
+    TruncationPolicy, UniformNoiseModel,
 };
 
 /// Report whether the native extension is available.
@@ -54,7 +54,7 @@ fn _rust_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<UniformNoiseModel>()?;
     m.add_class::<GateNoiseModel>()?;
     m.add_class::<KeyedNoiseModel>()?;
-    m.add_class::<NativeNoiseModel>()?;
+    m.add_class::<CompiledNoisePolicy>()?;
     m.add_class::<PropagationResult>()?;
     m.add_class::<Logger>()?;
     m.add_class::<FrequencyTruncationPolicy>()?;
@@ -62,7 +62,7 @@ fn _rust_core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<CoefficientTruncator>()?;
     m.add_class::<WeightTruncator>()?;
     m.add_class::<TermBudget>()?;
-    m.add_class::<NativeTruncator>()?;
+    m.add_class::<CompiledTruncationPolicy>()?;
     m.add_class::<Simplify>()?;
     m.add_class::<ActionModel>()?;
     m.add_function(wrap_pyfunction!(hybrid_expectation, m)?)?;
@@ -101,6 +101,8 @@ mod tests {
         let names: HashSet<_> = module.class.values().map(|class| class.name).collect();
         assert_eq!(names.len(), module.class.len());
         assert!(names.contains("CompiledBasis"));
+        assert!(names.contains("CompiledNoisePolicy"));
+        assert!(names.contains("CompiledTruncationPolicy"));
         assert!(names.contains("RuntimePropagator"));
         assert!(names.contains("RuntimeTermSum"));
         assert!(names.contains("RuntimeTermStreamer"));

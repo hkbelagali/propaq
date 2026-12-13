@@ -27,8 +27,7 @@ API reference for propaq, including the public modules, classes, and methods.
 
     ---
 
-    Built-in uniform damping, the Python delegation wrapper, and native plugin
-    loading.
+    Built-in uniform damping and compiled noise policy definitions.
 
 -   __[`propaq.truncation`](truncation.md)__
 

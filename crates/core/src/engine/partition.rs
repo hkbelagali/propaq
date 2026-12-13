@@ -37,6 +37,7 @@ use crate::algebra::compiled::{
     RuntimeTermWithRow, ACTION_ROTATION,
 };
 use crate::algebra::strings::BasisString;
+use crate::error::{Error, Result as EngineResult};
 use crate::policy::term_kernel::{
     BatchView, LayerContext, NoiseKernel, TermView, TruncationKernel, KERNEL_BATCH,
 };
@@ -118,7 +119,7 @@ pub struct EmitCutoff {
     pub max_weight: Option<u32>,
     /// Magnitude bound on the emitted branch. A child below it is never created.
     pub min_coeff: Option<f64>,
-    /// A loaded truncation plugin.
+    /// A compiled truncation predicate.
     pub term: Option<Arc<dyn TruncationKernel>>,
     /// Live-term floor from `TermBudget::min_terms`. Lossy truncation is
     /// inhibited until the operator has at least this many terms.
@@ -349,7 +350,7 @@ impl std::fmt::Display for BatchLayoutError {
 impl std::error::Error for BatchLayoutError {}
 
 impl EmitCutoff {
-    /// Copy the cutoff with lossy magnitude, weight and plugin limits disabled.
+    /// Copy the cutoff with lossy magnitude, weight and predicate limits disabled.
     pub fn lossless(&self) -> Self {
         EmitCutoff {
             min_terms: self.min_terms,
@@ -388,7 +389,7 @@ impl From<&ResolvedConfig> for EmitCutoff {
         EmitCutoff {
             max_weight: cfg.weight,
             min_coeff: cfg.coefficient,
-            term: cfg.native.clone(),
+            term: cfg.compiled.clone(),
             min_terms: cfg.min_terms,
             layer: LayerContext::default(),
             use_keep: true,
@@ -406,7 +407,7 @@ impl EmitCutoff {
         Self::default()
     }
 
-    /// True if the truncation plugin reads term keys
+    /// True if the truncation predicate reads term keys.
     pub fn depends_on_key(&self) -> bool {
         self.term.as_ref().is_some_and(|k| k.depends().key())
     }
@@ -465,11 +466,17 @@ impl EmitCutoff {
         key: &BasisString<W>,
         coeff: &C,
         n_units: usize,
-    ) -> bool {
+    ) -> EngineResult<bool> {
         if !self.admits_coeff(coeff) {
-            return false;
+            return Ok(false);
         }
         if let Some(kernel) = &self.term {
+            let weight = match &self.runtime_basis {
+                Some(basis) => basis
+                    .weight_batch(key.words(), 1)
+                    .map_err(|error| Error::Runtime(error.into()))?[0],
+                None => A::weight(key, n_units),
+            };
             return kernel.keep(
                 TermView {
                     basis_kind: self
@@ -478,35 +485,30 @@ impl EmitCutoff {
                         .map_or(A::KIND, |basis| basis.kind()),
                     words: key.words(),
                     n_units,
-                    weight: self.runtime_basis.as_ref().map_or_else(
-                        || A::weight(key, n_units),
-                        |basis| {
-                            basis.weight_batch(key.words(), 1).map_or_else(
-                                |_| {
-                                    self.runtime_query_failed
-                                        .store(true, std::sync::atomic::Ordering::Relaxed);
-                                    u32::MAX
-                                },
-                                |value| value[0],
-                            )
-                        },
-                    ),
+                    weight,
                     layer: self.layer,
                 },
                 coeff.magnitude(),
             );
         }
-        self.admits_coeff(coeff)
+        Ok(true)
     }
 
     /// True if a term belongs in the term sum.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the compiled predicate cannot evaluate.
     pub fn admits_initial<A: Basis<W>, C: CoeffRepr, const W: usize>(
         &self,
         key: &BasisString<W>,
         coeff: &C,
         n_units: usize,
-    ) -> bool {
-        self.admits_key::<A, W>(key, n_units) && self.admits_child::<A, C, W>(key, coeff, n_units)
+    ) -> EngineResult<bool> {
+        if !self.admits_key::<A, W>(key, n_units) {
+            return Ok(false);
+        }
+        self.admits_child::<A, C, W>(key, coeff, n_units)
     }
 
     /// True if a branch of this magnitude is worth carrying.
@@ -558,6 +560,8 @@ pub enum PropagationError {
     BatchKernelFailure,
     /// A compiled numeric action needs a real rotation angle and the gate has none.
     MissingRealAngle,
+    /// A compiled truncation predicate failed.
+    Policy(Error),
 }
 
 impl From<TermIndexCeilingReached> for PropagationError {
@@ -566,10 +570,17 @@ impl From<TermIndexCeilingReached> for PropagationError {
     }
 }
 
+impl From<Error> for PropagationError {
+    fn from(error: Error) -> Self {
+        Self::Policy(error)
+    }
+}
+
 impl std::fmt::Display for PropagationError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Capacity(error) => error.fmt(f),
+            Self::Policy(error) => error.fmt(f),
             Self::NonRealFactor => write!(
                 f,
                 "complex propagation coefficients require complex128 storage"
@@ -584,7 +595,15 @@ impl std::fmt::Display for PropagationError {
     }
 }
 
-impl std::error::Error for PropagationError {}
+impl std::error::Error for PropagationError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Capacity(error) => Some(error),
+            Self::Policy(error) => Some(error),
+            _ => None,
+        }
+    }
+}
 
 /// Builds a key from a slice of exactly `W` words.
 ///
@@ -826,42 +845,90 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         Ok(())
     }
 
-    /// Scales every coefficient by a kernel's factor for that term's key.
-    pub fn scale_by_key<A: Basis<W>>(&mut self, kernel: &dyn NoiseKernel, layer: LayerContext) {
+    pub(crate) fn scale_by_weight_table<A: Basis<W>>(&mut self, table: &[f64]) -> EngineResult<()> {
+        let factor = |weight: u32| {
+            table.get(weight as usize).copied().ok_or_else(|| {
+                Error::Runtime(format!(
+                    "term weight {weight} exceeds the compiled noise table"
+                ))
+            })
+        };
+        let n = self.store.len();
+        if let Some(basis) = &self.runtime_basis {
+            let mut keys = Vec::with_capacity(n * W);
+            for row in 0..n {
+                keys.extend_from_slice(self.store.row(row).words());
+            }
+            let weights = basis
+                .weight_batch(&keys, n)
+                .map_err(|error| Error::Runtime(error.into()))?;
+            for (coeff, weight) in self.coeffs[..n].iter_mut().zip(weights) {
+                coeff.scale_real(factor(weight)?);
+            }
+        } else {
+            for row in 0..n {
+                let weight = A::weight(&self.store.row(row), self.n_units);
+                self.coeffs[row].scale_real(factor(weight)?);
+            }
+        }
+        Ok(())
+    }
+
+    /// Scales every coefficient by a kernel's factor for that term.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the kernel or the basis weight query fails.
+    pub fn scale_by_key<A: Basis<W>>(
+        &mut self,
+        kernel: &dyn NoiseKernel,
+        layer: LayerContext,
+    ) -> EngineResult<()> {
         let n = self.store.len();
         if n == 0 {
-            return;
+            return Ok(());
         }
         let chunk = KERNEL_BATCH.min(n);
-        let mut words = vec![0u64; chunk * W];
+        let mut words = Vec::with_capacity(chunk * W);
         let mut weights = vec![0u32; chunk];
         let mut factors = vec![0f64; chunk];
-        let mut start = 0usize;
-        while start < n {
+        let needs_keys = kernel.depends().key();
+        let kind = self
+            .runtime_basis
+            .as_ref()
+            .map_or(A::KIND, |basis| basis.kind());
+        for start in (0..n).step_by(chunk) {
             let len = chunk.min(n - start);
-            for j in 0..len {
-                let key = self.store.row(start + j);
-                words[j * W..(j + 1) * W].copy_from_slice(key.words());
+            words.clear();
+            if let Some(basis) = &self.runtime_basis {
+                for row in start..start + len {
+                    words.extend_from_slice(self.store.row(row).words());
+                }
+                let values = basis
+                    .weight_batch(&words, len)
+                    .map_err(|error| Error::Runtime(error.into()))?;
+                weights[..len].copy_from_slice(&values);
+            } else {
+                for (j, weight) in weights[..len].iter_mut().enumerate() {
+                    let key = self.store.row(start + j);
+                    if needs_keys {
+                        words.extend_from_slice(key.words());
+                    }
+                    *weight = A::weight(&key, self.n_units);
+                }
             }
-            weights[..len].copy_from_slice(&self.runtime_weights::<A>(&words[..len * W], len));
-            let basis_kind = self
-                .runtime_basis
-                .as_ref()
-                .map_or(A::KIND, |basis| basis.kind());
-            let batch = BatchView::new(
-                basis_kind,
-                &words[..len * W],
-                W,
-                &weights[..len],
-                self.n_units,
-                layer,
-            );
-            kernel.factor_batch(&batch, &mut factors[..len]);
-            for (j, &factor) in factors[..len].iter().enumerate() {
-                self.coeffs[start + j].scale_real(factor);
+            let (keys, stride) = if needs_keys {
+                (words.as_slice(), W)
+            } else {
+                (&[][..], 0)
+            };
+            let batch = BatchView::new(kind, keys, stride, &weights[..len], self.n_units, layer);
+            kernel.factor_batch(&batch, &mut factors[..len])?;
+            for (coeff, &factor) in self.coeffs[start..start + len].iter_mut().zip(&factors) {
+                coeff.scale_real(factor);
             }
-            start += len;
         }
+        Ok(())
     }
 
     /// [`TermSum::scale_by_key`] for a factor that can fail.
@@ -883,11 +950,15 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
     }
 
     /// Batched reclaim of terms by a kernel.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the predicate fails or the term index cannot rebuild.
     pub fn reclaim_by_kernel<A: Basis<W>>(
         &mut self,
         kernel: &dyn TruncationKernel,
         layer: LayerContext,
-    ) -> Result<usize, TermIndexCeilingReached> {
+    ) -> Result<usize, PropagationError> {
         let n = self.store.len();
         if n == 0 {
             return Ok(0);
@@ -920,32 +991,17 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                 n_units,
                 layer,
             );
-            let batched = kernel.keep_batch(&batch, &magnitudes[..len], &mut decided[..len]);
-            if batched {
-                flags.extend(decided[..len].iter().map(|&k| k != 0));
-            } else {
-                for j in 0..len {
-                    flags.push(kernel.keep(
-                        TermView {
-                            basis_kind,
-                            words: &words[j * W..(j + 1) * W],
-                            n_units,
-                            weight: weights[j],
-                            layer,
-                        },
-                        magnitudes[j],
-                    ));
-                }
-            }
+            kernel.keep_batch(&batch, &magnitudes[..len], &mut decided[..len])?;
+            flags.extend(decided[..len].iter().map(|&k| k != 0));
             start += len;
         }
 
         let mut i = 0usize;
-        self.reclaim(|_, _| {
+        Ok(self.reclaim(|_, _| {
             let keep = flags[i];
             i += 1;
             keep
-        })
+        })?)
     }
 
     /// Visits every live term as `(key, &mut coefficient)`, in row order.
@@ -981,12 +1037,19 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         &mut self,
         mut keep: impl FnMut(&BasisString<W>, &C) -> bool,
     ) -> Result<usize, TermIndexCeilingReached> {
+        self.try_reclaim(|key, coeff| Ok(keep(key, coeff)))
+    }
+
+    pub(crate) fn try_reclaim<E: From<TermIndexCeilingReached>>(
+        &mut self,
+        mut keep: impl FnMut(&BasisString<W>, &C) -> Result<bool, E>,
+    ) -> Result<usize, E> {
         let before = self.store.len();
         // Row indices stay below the term index ceiling of `u32::MAX`, so the
         // casts to `u32` in this function are lossless.
         let mut removed: Vec<u32> = Vec::new();
         for i in 0..before {
-            if !keep(&self.store.row(i), &self.coeffs[i]) {
+            if !keep(&self.store.row(i), &self.coeffs[i])? {
                 removed.push(i as u32);
             }
         }
@@ -1035,7 +1098,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
     pub(crate) fn reclaim_with_cutoff<A: Basis<W>>(
         &mut self,
         cutoff: &EmitCutoff,
-    ) -> Result<usize, TermIndexCeilingReached> {
+    ) -> Result<usize, PropagationError> {
         self.reclaim_with_cutoff_impl::<A>(cutoff, false)
     }
 
@@ -1043,20 +1106,20 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         &mut self,
         cutoff: &EmitCutoff,
         record_stats: bool,
-    ) -> Result<usize, TermIndexCeilingReached> {
+    ) -> Result<usize, PropagationError> {
         let Some(basis) = cutoff.runtime_basis.as_ref() else {
             let mut declined = 0;
             let mut l1 = 0.0;
             let mut maximum = 0.0f64;
             let n_units = self.n_units;
-            let removed = self.reclaim(|key, coeff| {
-                let keep = cutoff.admits_initial::<A, C, W>(key, coeff, n_units);
+            let removed = self.try_reclaim(|key, coeff| {
+                let keep = cutoff.admits_initial::<A, C, W>(key, coeff, n_units)?;
                 if record_stats && !keep && coeff.magnitude() > 0.0 {
                     declined += 1;
                     l1 += coeff.magnitude();
                     maximum = maximum.max(coeff.magnitude());
                 }
-                keep
+                Ok::<_, PropagationError>(keep)
             })?;
             if record_stats {
                 self.declined += declined;
@@ -1128,26 +1191,12 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         } else {
             vec![1; n]
         };
-        let mut native_decisions = vec![1u8; n];
+        let mut policy_decisions = vec![1u8; n];
         if let Some(kernel) = &cutoff.term {
             let magnitudes: Vec<_> = self.coeffs[..n].iter().map(C::magnitude).collect();
             let batch =
                 BatchView::new(basis.kind(), &keys, W, &weights, self.n_units, cutoff.layer);
-            let batched = kernel.keep_batch(&batch, &magnitudes, &mut native_decisions);
-            if !batched {
-                for row in 0..n {
-                    native_decisions[row] = u8::from(kernel.keep(
-                        TermView {
-                            basis_kind: basis.kind(),
-                            words: &keys[row * W..(row + 1) * W],
-                            n_units: self.n_units,
-                            weight: weights[row],
-                            layer: cutoff.layer,
-                        },
-                        magnitudes[row],
-                    ));
-                }
-            }
+            kernel.keep_batch(&batch, &magnitudes, &mut policy_decisions)?;
         }
         let mut row = 0usize;
         let mut declined = 0;
@@ -1161,7 +1210,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                 && cutoff
                     .max_weight
                     .is_none_or(|maximum| weights[index] <= maximum)
-                && native_decisions[index] != 0
+                && policy_decisions[index] != 0
                 && cutoff.admits_coeff(coeff);
             if record_stats && !keep && coeff.magnitude() > 0.0 {
                 declined += 1;
@@ -1250,6 +1299,10 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
     ///
     /// `outbox` holds one bucket for each of the `n_partitions` partitions.
     ///
+    /// # Errors
+    ///
+    /// Returns an error if a compiled truncation predicate fails.
+    ///
     /// # Panics
     ///
     /// Panics if a compiled action needs a numeric angle and `param` has none.
@@ -1260,7 +1313,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         cutoff: &EmitCutoff,
         n_partitions: usize,
         outbox: &mut [Vec<Routed<C, W>>],
-    ) {
+    ) -> EngineResult<()> {
         let route = &mut Outbox::new(n_partitions, outbox);
         if A::HAS_ACTION {
             let runtime_angle = if C::SYMBOLIC_ACTION {
@@ -1273,8 +1326,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                 phase: Complex64::new(1.0, 0.0),
                 kind: ACTION_ROTATION,
             };
-            self.scan_action_into::<A>(ctx, Some(param), cutoff, gate, route);
-            return;
+            return self.scan_action_into::<A>(ctx, Some(param), cutoff, gate, route);
         }
         self.reset_pending();
         self.action_failed = false;
@@ -1315,12 +1367,13 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
 
         let plan = EmitPlan { precheck, factors };
         for &i in rows.iter() {
-            self.emit_from_row::<A>(i, ctx, param, cutoff, route, plan);
+            self.emit_from_row::<A>(i, ctx, param, cutoff, route, plan)?;
         }
 
         self.scan_bitmap = bitmap;
         self.scan_hi = hi;
         self.scan_rows = rows;
+        Ok(())
     }
 
     pub(crate) fn scan_action_into<A: Basis<W>>(
@@ -1330,7 +1383,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         cutoff: &EmitCutoff,
         gate: ActionGate,
         route: &mut Outbox<'_, C, W>,
-    ) {
+    ) -> EngineResult<()> {
         let ActionGate {
             angle: runtime_angle,
             phase,
@@ -1383,7 +1436,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                     self.batch_failed = true;
                     self.scan_bitmap = bitmap;
                     self.scan_hi = hi;
-                    return;
+                    return Ok(());
                 }
             }
         } else {
@@ -1432,11 +1485,11 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                     },
                     cutoff,
                     route,
-                );
+                )?;
                 self.scan_rows = rows;
                 self.scan_bitmap = bitmap;
                 self.scan_hi = hi;
-                return;
+                return Ok(());
             }
         }
         if let Some(kernel) = cutoff.batch_kernel.as_ref() {
@@ -1476,14 +1529,14 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                     factors,
                     cutoff,
                     route,
-                );
+                )?;
             } else {
                 self.apply_batch_rows(kernel, &rows, generator, theta, route);
             }
             self.scan_rows = rows;
             self.scan_bitmap = bitmap;
             self.scan_hi = hi;
-            return;
+            return Ok(());
         }
         if let Some(runtime) = cutoff.runtime_basis.as_ref() {
             let mut rows = std::mem::take(&mut self.scan_rows);
@@ -1532,11 +1585,11 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                     factors,
                     cutoff,
                     route,
-                );
+                )?;
                 self.scan_rows = rows;
                 self.scan_bitmap = bitmap;
                 self.scan_hi = hi;
-                return;
+                return Ok(());
             }
             let gate = ActionGate {
                 angle: runtime_angle,
@@ -1548,7 +1601,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             self.scan_rows = rows;
             self.scan_bitmap = bitmap;
             self.scan_hi = hi;
-            return;
+            return Ok(());
         }
         if folded {
             debug_assert!(hi.is_empty());
@@ -1563,6 +1616,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         }
         self.scan_bitmap = bitmap;
         self.scan_hi = hi;
+        Ok(())
     }
 
     pub(crate) fn batch_failed(&self) -> bool {
@@ -1864,7 +1918,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         factors: Option<(f64, f64)>,
         cutoff: &EmitCutoff,
         route: &mut Outbox<'_, C, W>,
-    ) {
+    ) -> EngineResult<()> {
         let RowSelection { rows, folded } = selection;
         let Rotation { generator, angle } = rotation;
         if kernel.words != W
@@ -1874,7 +1928,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             || !angle.is_finite()
         {
             self.batch_failed = true;
-            return;
+            return Ok(());
         }
         let precheck = if folded {
             EmitPrecheck::for_gate(factors, cutoff)
@@ -1945,7 +1999,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                     if !cutoff.admits_key::<A, W>(&child, self.n_units) {
                         continue;
                     }
-                    if !cutoff.admits_child::<A, C, W>(&child, &sin_branch, self.n_units) {
+                    if !cutoff.admits_child::<A, C, W>(&child, &sin_branch, self.n_units)? {
                         self.declined += 1;
                         if self.pending_needs_phase {
                             let mut held = source.clone();
@@ -1972,6 +2026,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         }
         self.batch_scratch = scratch;
         self.binary_rows = work;
+        Ok(())
     }
 
     /// Apply a compiler-proven XOR rotation in one pass over selected rows.
@@ -1984,7 +2039,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         rotation: Rotation<'_, W>,
         cutoff: &EmitCutoff,
         route: &mut Outbox<'_, C, W>,
-    ) {
+    ) -> EngineResult<()> {
         let RowSelection { rows, folded } = selection;
         let Rotation { generator, angle } = rotation;
         let factors = angle.sin_cos();
@@ -2048,7 +2103,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
             if checks_key && !cutoff.admits_key::<A, W>(&child, self.n_units) {
                 continue;
             }
-            if !cutoff.admits_child::<A, C, W>(&child, &branch, self.n_units) {
+            if !cutoff.admits_child::<A, C, W>(&child, &branch, self.n_units)? {
                 self.declined += 1;
                 if self.pending_needs_phase {
                     branch.scale_real(f64::from(sign));
@@ -2067,6 +2122,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                 },
             );
         }
+        Ok(())
     }
 
     /// Runs the batch kernel on `rows` and checks its output.
@@ -2419,7 +2475,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         cutoff: &EmitCutoff,
         route: &mut Outbox<'_, C, W>,
         plan: EmitPlan,
-    ) {
+    ) -> EngineResult<()> {
         let EmitPlan { precheck, factors } = plan;
         self.visited += 1;
         if let Some(pre) = precheck {
@@ -2429,7 +2485,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                 held.scale_real(pre.sin);
                 self.hold_back(i, held);
                 self.coeffs[i].scale_real(pre.cos);
-                return;
+                return Ok(());
             }
         }
         let mono = self.store.row(i);
@@ -2445,12 +2501,12 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         let sin_branch = self.coeffs[i].apply_rotation_with(param, factors, phase);
 
         if !cutoff.admits_key::<A, W>(&child, self.n_units) {
-            return;
+            return Ok(());
         }
-        if !cutoff.admits_child::<A, C, W>(&child, &sin_branch, self.n_units) {
+        if !cutoff.admits_child::<A, C, W>(&child, &sin_branch, self.n_units)? {
             self.hold_back(i, sin_branch);
             self.declined += 1;
-            return;
+            return Ok(());
         }
 
         let hash = OperatorIndex::<P, W>::hash_of(&child);
@@ -2463,6 +2519,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                 coeff: sin_branch,
             },
         );
+        Ok(())
     }
 
     /// Issues a prefetch for the table slot `hash` will probe.
@@ -2547,7 +2604,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         }
 
         let mut outbox = [Vec::new()];
-        self.scan_into::<A>(&ctx, param, cutoff, 1, &mut outbox);
+        self.scan_into::<A>(&ctx, param, cutoff, 1, &mut outbox)?;
         if self.action_failed {
             return Err(PropagationError::NonRealFactor);
         }
@@ -2668,7 +2725,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
     pub fn reclaim_action<A: Basis<W>>(
         &mut self,
         cutoff: &EmitCutoff,
-    ) -> Result<usize, TermIndexCeilingReached> {
+    ) -> Result<usize, PropagationError> {
         if self.binary_gate.is_some() {
             // A binary rotation applies the cutoff when it emits, like the
             // native rotation path. Only a gate whose cosine is exactly zero
@@ -2678,7 +2735,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                 .as_ref()
                 .is_some_and(|gate| gate.angle.cos() == 0.0);
             if zero_cos && !self.coeffs.iter().all(C::is_nonzero) {
-                return self.reclaim(|_, coeff| coeff.is_nonzero());
+                return Ok(self.reclaim(|_, coeff| coeff.is_nonzero())?);
             }
             return Ok(0);
         }
@@ -2694,7 +2751,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
                 return Ok(0);
             }
             self.discarded_coeff_max = 0.0;
-            return self.reclaim(|_, coeff| coeff.is_nonzero());
+            return Ok(self.reclaim(|_, coeff| coeff.is_nonzero())?);
         }
         if cutoff.runtime_basis.is_some() {
             return self.reclaim_with_cutoff_impl::<A>(cutoff, true);
@@ -2703,15 +2760,15 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
         let mut declined = 0;
         let mut l1 = 0.0;
         let mut maximum = 0.0f64;
-        let removed = self.reclaim(|key, coeff| {
+        let removed = self.try_reclaim(|key, coeff| {
             let magnitude = coeff.magnitude();
-            let keep = magnitude > 0.0 && cutoff.admits_initial::<A, C, W>(key, coeff, n);
+            let keep = magnitude > 0.0 && cutoff.admits_initial::<A, C, W>(key, coeff, n)?;
             if !keep && magnitude > 0.0 {
                 declined += 1;
                 l1 += magnitude;
                 maximum = maximum.max(magnitude);
             }
-            keep
+            Ok::<_, PropagationError>(keep)
         })?;
         self.declined += declined;
         self.discarded_coeff_l1 += l1;

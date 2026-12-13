@@ -1,0 +1,11 @@
+native/target/
+native/Cargo.lock
+__pycache__/
+.pytest_cache/
+!results/
+!results/*.json
+!results/*.png
+!results/*.pdf
+!results/*.xdsl
+!results/*.ll
+!results/*.log

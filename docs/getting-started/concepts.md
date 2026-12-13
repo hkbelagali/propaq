@@ -75,9 +75,9 @@ ansatz both ways and compares them directly.
 A noise model damps terms as they propagate, which both models a noisy device
 *and* accelerates the simulation by shrinking coefficients below the truncation
 cutoff sooner. The built-in
-[`UniformNoiseModel`][propaq.noise.UniformNoiseModel] is uniform-depolarizing noise, and scales a term of weight
-\(w\) by \(e^{-\gamma w}\). You can also supply a Python model, or load a native
-one written in C, Rust or Julia. See the [noise guide](../guides/noise.md).
+[`UniformNoiseModel`][propaq.noise.UniformNoiseModel] scales a term of weight
+`w` by `exp(-damping * w)`. Define a custom model with the compiled policy API.
+See the [noise guide](../guides/noise.md).
 
 ## Surrogate (symbolic) propagation
 

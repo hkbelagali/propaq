@@ -73,7 +73,7 @@ This section covers the crates `core`, `surrogate`, `hybrid` and `bases`.
 
 ### Unsafe code
 
-Unsafe operations have adjacent safety explanations. Public unsafe constructors document the caller obligations. The ABI forwarding helpers remain private. The standalone Rust plugin examples now document the context, buffer, and destruction contracts of their exported unsafe functions.
+Unsafe operations have adjacent safety explanations. Public unsafe constructors document the caller obligations. Runtime policy methods use the checked compiler path and do not load external model code.
 
 `BatchKernel::call` is a safe function. It takes slices and checks the key, generator and output lengths before it calls the kernel. The unsafe obligation is in `BatchKernel::try_new`. That function must receive a live function address. A short buffer returns `BatchLayoutError`. The engine treats it as a kernel failure.
 
@@ -87,7 +87,7 @@ Numerical propagation writes completed gate events during the run. A recording e
 
 ### Construction
 
-Functions with many arguments take parameter structs. In `core` these are `ActionCall`, `ActionGate`, `Outbox`, `RowSelection`, `Rotation` and `EmitPlan`. `surrogate` has two `BuildInputs` types. External plugin ABIs and public Python keyword signatures retain documented argument-count exceptions. The plugin trait methods `factor_batch` and `keep_batch` are implemented in `crates/python`. The symbolic builder and the Python extension use the same input record.
+Functions with many arguments take parameter structs. In `core` these are `ActionCall`, `ActionGate`, `Outbox`, `RowSelection`, `Rotation` and `EmitPlan`. `surrogate` has two `BuildInputs` types. Public Python keyword signatures retain documented argument-count exceptions. Compiled policy methods use the shared scalar and batch entry points.
 
 Rust `RunInputs` keeps its public fields and literal construction. Gate observations use an additive `GateHook::on_gate_record` default method. This keeps existing callers valid.
 
@@ -99,11 +99,13 @@ Existing public Rust exports retain their visibility. The review restored 167 ex
 
 ## Native boundary
 
-### Plugin loading and ownership
+### Compiled policy binding
 
-The `plugin` module in `propaq-python` holds the shared steps to load a native noise or truncation library. It owns the library, resolves the required and optional symbols, and checks the ABI version and the dependency mask. It also creates the plugin context. `PluginContext` owns the context and the library together. Its destructor calls the plugin `destroy` function before the library unloads. The `Send` and `Sync` implementations exist only on this type. Their safety comments name the ABI rule that makes concurrent calls valid. `NativeNoiseModel` and `NativeTruncator` do not repeat these steps. The error types and messages stay the same. One message now uses a full stop in place of a semicolon.
-
-Native noise handles own shared references to their plugin library and context. The handle is cloneable and not copyable. Each clone keeps the resources it needs until it is dropped. A Rust caller must clone a `NativeNoiseHandle` to create another owner.
+Python policy definitions compile through the shared xDSL frontend and LLVM
+lowering. Binding validates the supported parameter values and retains the
+compiled entry points, parameter storage, and explicit counter state. An
+explicitly bound policy can be shared across propagators. A new compile call
+creates fresh state.
 
 ### Run parameters and the interpreter lock
 
@@ -115,7 +117,7 @@ Long Rust-only work releases the interpreter lock. This includes term file save 
 
 Compiled executable descriptors keep unsafe constructors. Rust callers must provide the required pointer, layout, and lifetime guarantees. The Python boundary checks dimensions and nonzero addresses and retains the executable owner. A builder cannot prove the machine-code ABI or the executable lifetime.
 
-`RunConfig::set_batch_kernel` is an `unsafe fn` with a `# Safety` section. The private Python method `_set_batch_kernel` and the public `CompiledBasis` constructor accept function addresses from Python. They reject null addresses and inconsistent layouts. A nonzero address that does not point to a function with the declared ABI is not memory safe. Only the compiler front end may call them. The class documentation records this limit. Batch callbacks pass raw pointers to the plugin. The length checks that guard those pointers are `assert_eq!` calls. They run once per batch and not once per term. A release build keeps them.
+`RunConfig::set_batch_kernel` is an `unsafe fn` with a `# Safety` section. The private Python method `_set_batch_kernel` and the public `CompiledBasis` constructor accept function addresses from Python. They reject null addresses and inconsistent layouts. A nonzero address that does not point to a function with the declared ABI is not memory safe. Only the compiler front end may call them. The class documentation records this limit. Batch callbacks pass raw pointers to compiled code. The length checks that guard those pointers are `assert_eq!` calls. They run once per batch and not once per term. A release build keeps them.
 
 ### Compiled-code boundary and batch kernels
 
@@ -123,7 +125,7 @@ Compiled descriptors are built with `try_new`. The constructor rejects null addr
 
 A batch kernel follows the same rule through `BatchKernel::try_new`.
 
-Native noise and truncation plugins receive a borrowed `BatchView`. The view checks the key buffer length once per batch. The trait documents the length contract for the output slices. Tests cover the plugin loader errors for a missing symbol, a create function without a destroy function, and a bad ABI version.
+Compiled noise and truncation policies receive packed keys through a checked batch view. The view checks the key buffer length once per batch. The runtime documents the length contract for output slices.
 
 `Mps` and `MpsTensor` keep their fields private. Callers use accessors and the validating constructor.
 
@@ -145,7 +147,7 @@ Historical test counts in the LLVM migration page carry their date. They are not
 4. `tests/compiler/test_generic_scaling.py` collects without exclusions. It must
    remain part of the full test run, including its numerical and logging regressions.
 5. Optional Cirq, quimb and other dependency paths can be skipped by the configured tests. The notebook check validates API references. It does not execute all notebook cells.
-6. The Julia toolchain and the typos checker were unavailable. The seven Julia plugin examples remain unverified. C plugin examples received syntax checks, which do not constitute a formal C safety review.
+6. The controlled-language dictionary was unavailable. The policy examples require execution against the built extension before release.
 7. Python sources parse under Python 3.11 grammar. This is a syntax check and does not replace execution on Python 3.11.
 
 
@@ -158,13 +160,13 @@ The review found defects beyond the construction refactor.
 - Python expansion construction validates basis identity and unit counts independently. Empty expansions keep explicit metadata when terms are combined.
 - Mutable and custom Qiskit instructions do not share decomposition cache entries by name. Immutable standard gate cache entries include their concrete class.
 - Python symbolic parameter records retain the framework-specific parameter type. Parameter indices reject negative values, booleans and nonintegers at construction.
-- Native executable owners participate in Python garbage collection. Clearing a cycle drops callback tables before releasing their executable owners. Plugin policy reuse retains the supplied context instead of creating another context.
+- Native executable owners participate in Python garbage collection. Clearing a cycle drops callback tables before releasing their executable owners. Bound policy reuse retains its parameter and state storage.
 - Native term containers reject mixed system sizes before changing a populated sum. Empty containers still adopt the first term size. Construction, addition, assignment, merge and streaming share the same check.
 - Term readers reject inconsistent and overflowing headers and report truncated records. Empty native readers defer key-buffer allocation. Real writers reject complex coefficients before consuming a record slot and propagate final flush failures.
 - Saved surrogate models validate global operand order, parameter ranges, term roots and trailing data. Validation occurs after the shards are joined because shard operands use global indices.
 - Hybrid contractions reject zero and nonfinite normalization and keys that act beyond the MPS. Local table and tensor dimension products are checked.
 - UCJ evaluation handles empty one-body and two-body contribution groups. A zero or nonfinite retained norm raises an error before energy normalization.
-- Native plugin direct calls accept custom basis kind 2, which matches the engine path. A custom plugin must understand the key layout of that basis.
+- Compiled policy methods accept the custom basis key layout through `PolicyTerm.key` and `PolicyTerm.words`.
 - Tableau construction rejects rows beyond the storage width. The initial partition frame permits one-bit bases until the runtime descriptor sets the exact frame width.
 
 Each numerical change has an analytical, independent-reference or failure-mode regression. The rotation cutoff policy described above is retained.
@@ -177,18 +179,18 @@ Several Rust interfaces change to enforce construction and ownership contracts.
 
 - Executable descriptors use checked `try_new` constructors. A valid address and its lifetime remain a caller obligation.
 - `CompiledBasis::core` is unsafe because every cloned callback table must retain the Python executable owner.
-- `NativeNoiseHandle` is cloneable and no longer copyable. Each clone retains the plugin context and library.
 - `SparseRows::new` and the legacy stored `TermSum::new` return a result for unsupported widths.
 - `KeyedFactors` uses `try_new` instead of public field construction. Keys must be strictly ordered and each factor list must be nonempty.
 - `Mps` and `MpsTensor` dimensions use read-only accessors. Checked construction keeps dimensions consistent with storage.
 - `CompiledCoeff::deserialize` and phase-log writing return results. Callers must handle read and write failures.
 - Action invocation uses `ActionCall`. Scanning uses `Outbox`. Surrogate builders use `BuildInputs`. Python binding orchestration uses `CircuitRun`, `RunOutputs` and `ProgressSettings` in place of the removed long-argument wrappers.
 
-These are source-level Rust migrations. The plugin C ABI and Python constructor keyword names are retained.
+These are source-level Rust migrations. The compiled policy API uses Python model definitions.
 
 ## Architecture assessment
 
-Validated direct constructors and named factories remain the default. Frozen options hold cross-field compiler rules. Owned plugin contexts use RAII and shared ownership when more than one policy or run retains them. Borrowed parameter records group data that travels together across a boundary.
+Validated constructors remain the default. Bound policy objects retain compiled
+code, parameter values, and state for each policy run.
 
 The basis family and circuit families use abstract base classes for required project-owned behavior. Structural noise hooks and external framework adapters use protocols. Compiler passes remain functions where they have no independent state. There is one LLVM backend, so an abstract backend factory would add an unused dispatch layer.
 
@@ -197,7 +199,7 @@ The review retained these patterns because they express current ownership and di
 
 ## File review record
 
-The [source audit record](source_audit.json) lists each source and configuration file with its content hash and review method. Implementation reviews, targeted generated-code reviews, test validation and syntax checks are distinct methods. A test-file entry does not assert that optional dependency tests ran. The record is not a line-by-line or formal language certification.
+The [source audit record](source_audit.json) preserves the previous review data. Records for removed shared-library policy files are pruned. The remaining hashes and notes are historical and do not claim review of files changed after that audit.
 
 The Python package and Rust workspace received construction, interface and error-path review. Operational benchmark modules now put profiling and file-writing work behind entry-point guards. The profiler resolves its workload directory relative to the checkout. Both summary commands were exercised on copies of archived records in a temporary directory. Existing benchmark results were retained.
 
@@ -220,10 +222,8 @@ Checks ran on Linux with Python 3.12 and Rust 1.100. The extension was rebuilt i
 | Ruff, including explicit operational Python files | Passed |
 | mypy for the Python package | Passed for 88 source files |
 | Published notebook API references | 15 notebooks passed |
-| Standalone Rust plugin examples | All 9 passed strict Clippy |
-| C plugin examples | All 9 passed strict C11 syntax checks |
 | Slurm scripts | All 4 passed Bash syntax checks |
 | Dirac and reduced Hubbard examples | Passed independent numerical comparisons |
 | Archived benchmark summary commands | Both passed on temporary copies of their input records |
 
-An attempted Rust test run with all features fails to link when the PyO3 `extension-module` feature disables libpython linking. Default-feature workspace tests and the all-feature Clippy check pass. The strict MkDocs build, optional Julia examples and the other limits listed above remain unverified.
+An attempted Rust test run with all features fails to link when the PyO3 `extension-module` feature disables libpython linking. Default-feature workspace tests and the all-feature Clippy check pass. The strict MkDocs build and the other limits listed above remain unverified.

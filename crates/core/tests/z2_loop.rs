@@ -237,11 +237,15 @@ fn noise_only_layers_preserve_terms_below_the_budget_floor() {
 }
 
 #[test]
-fn native_and_standard_truncation_predicates_compose() {
+fn compiled_and_standard_truncation_predicates_compose() {
     struct Accept;
     impl propaq_core::policy::term_kernel::TruncationKernel for Accept {
-        fn keep(&self, _: propaq_core::policy::term_kernel::TermView<'_>, _: f64) -> bool {
-            true
+        fn keep(
+            &self,
+            _: propaq_core::policy::term_kernel::TermView<'_>,
+            _: f64,
+        ) -> propaq_core::error::Result<bool> {
+            Ok(true)
         }
     }
     let cutoff = EmitCutoff {

@@ -127,8 +127,8 @@ It requires a proven binary rotation and single-term products with the needed
 phase structure. The Python frontend conservatively disables deferral whenever noise or
 truncation is configured, so policies always see physical keys.
 
-Uniform and keyed damping, basis-defined noise, truncation, live-term floors,
-native plugins, logging, progress, compressed term files, and streaming remain
+Uniform and keyed damping, basis-defined noise, compiled custom policies,
+truncation, live-term floors, logging, progress, compressed term files, and streaming remain
 shared engine mechanisms. Policy metadata uses the descriptor's basis kind.
 A proven weight bound permits weight-only noise tables. Unproven bounds retain
 the dynamic resolver without clamping custom weights.

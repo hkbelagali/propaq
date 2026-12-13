@@ -90,13 +90,12 @@ print(result.expectation_value)
     Compile a parameterized circuit into a symbolic model once, then
     evaluate expectation values for any parameter assignment at significantly lower cost, designed for variational algorithms.
 
--   __Native plugin ABI__
+-   __Compiled policy definitions__
 
     ---
 
-    Write custom noise models and truncation policies in C, Rust or
-    AOT-compiled Julia and load them as shared libraries, allowing for 
-    low-overhead customization of the propagation engine.
+    Define custom noise and truncation methods in Python. Propaq checks them
+    through xDSL and compiles them to LLVM for the propagation engine.
 
 -   __Extrapolation__
 

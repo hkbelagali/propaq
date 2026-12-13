@@ -2,22 +2,10 @@
 
 from __future__ import annotations
 
-from abc import ABC
 from collections.abc import Sequence
 from typing import Protocol, TypeAlias
 
-
-class NoiseModel(ABC):
-    """Nominal base for noise models that a propagator accepts.
-
-    The built-in models run in native code. They join this class by
-    `NoiseModel.register`, so `isinstance` works for them without inheritance.
-    The class has no abstract method on purpose. The supported noise hooks have
-    three different signatures. A model can supply more than one hook, so this
-    marker does not require one particular signature. The structural contracts
-    `WeightDampingNoise`, `KeyDampingNoise` and `LayerDampingNoise` describe the
-    hook families. `AbstractPropagator` reads them at run time.
-    """
+from propaq._policy_base import NoiseModel as NoiseModel
 
 
 class WeightDampingNoise(Protocol):
@@ -52,7 +40,7 @@ class KeyDampingNoise(Protocol):
 
 
 class LayerDampingNoise(Protocol):
-    """A noise model that depends on the circuit position, like a native plugin."""
+    """A noise model that depends on the circuit position."""
 
     @property
     def depends(self) -> int:

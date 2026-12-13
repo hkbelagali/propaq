@@ -16,7 +16,7 @@ below. A speedup is not required.
 
 Python basis methods remain the frontend. `Basis.ir()` and `compile_basis()`
 return a verified xDSL `builtin.ModuleOp`. Users never construct IR operations
-to define a basis. `Basis.compile()` continues to produce a native extension.
+to define a basis. `Basis.compile()` continues to produce native kernels.
 Source errors retain basis, method, and line information.
 
 xDSL operations, regions, values, types, and attributes are the sole compiler
@@ -155,9 +155,8 @@ outside steady execution timings.
 Start with compiler-only verifier/frontend/pass tests, then guarded Rust/JIT
 integration, full Python and Rust checks, fresh packaging, and examples. Existing
 coverage includes 1,121 Python and 260 Rust tests. Counts may grow. Run all
-14 previously passing notebooks and both Dirac scripts. The Julia AOT notebook
-has an existing 1,500 MiB image-build limitation. Report it separately and do not
-declare it fixed or relax the guard as part of this migration.
+14 previously passing notebooks and both Dirac scripts. Policy examples now use
+Python definitions that compile through xDSL and LLVM.
 
 ## Resource budget
 

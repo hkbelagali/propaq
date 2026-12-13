@@ -50,15 +50,46 @@ def _check_runtime_abi() -> None:
 class _Backend:
     """Own one native propagator without a per-instance class/closure cycle."""
 
-    def __init__(self, module: CompiledModule, native: Any, batch_size: int) -> None:
+    def __init__(
+        self,
+        module: CompiledModule,
+        native: Any,
+        batch_size: int,
+        noise: Any = None,
+        truncation: Any = None,
+    ) -> None:
         self.module = module
         self.native = native
         self.batch_size = batch_size
+        self._noise = noise
+        self._truncation = truncation
+        self._policy_bindings: dict[tuple[int, int], tuple[object, Any]] = {}
+
+    def _policy(self, value: Any, n_units: int) -> Any:
+        """Bind source definitions once for each model and observable geometry."""
+        from propaq.policies import CompiledNoise, CompiledTruncator
+
+        if isinstance(value, list | tuple):
+            return [self._policy(item, n_units) for item in value]
+        if isinstance(value, CompiledNoise | CompiledTruncator):
+            key = (id(value), n_units)
+            if key not in self._policy_bindings:
+                self._policy_bindings[key] = (
+                    value,
+                    value.compile(self.module.basis, n_units),
+                )
+            return self._policy_bindings[key][1]
+        if isinstance(value, _rust_core.CompiledNoisePolicy | _rust_core.CompiledTruncationPolicy):
+            if value.n_units != n_units or value.basis is not self.module.basis:
+                raise ValueError("compiled policy and observable have different basis geometry")
+        return value
 
     def _bind(self, terms: Any) -> None:
         """Attach the compiled program for the width of `terms` to the native propagator."""
         program = self.module.program(terms.n_units)
         self.native._set_compiled_basis(self.module.descriptor(terms.n_units))
+        self.native.set_noise(self._policy(self._noise, terms.n_units))
+        self.native.set_truncation(self._policy(self._truncation, terms.n_units))
         if self.batch_size != _DEFAULT_BATCH_SIZE:
             fixed = program.fixed_action
             if fixed is None:
@@ -113,20 +144,33 @@ class _Backend:
     @property
     def noise(self) -> Any:
         """Return the active noise model of the native propagator."""
-        return self.native.noise
+        return self._noise
 
     @property
     def truncators(self) -> Any:
         """Return the active truncators of the native propagator."""
-        return self.native.truncators
+        from propaq.propagators._policies import public_truncators
+
+        return public_truncators(self._truncation)
 
     def set_noise(self, noise: Any = None) -> Any:
         """Replace the noise model of the native propagator."""
-        return self.native.set_noise(noise)
+        self.native.set_noise(_without_policy_definitions(noise))
+        self._noise = noise
 
     def set_truncation(self, truncation: Any = None) -> Any:
         """Replace the truncation policy of the native propagator."""
-        return self.native.set_truncation(truncation)
+        self.native.set_truncation(_without_policy_definitions(truncation))
+        self._truncation = truncation
+
+
+def _without_policy_definitions(value: Any) -> Any:
+    """Keep native settings while deferring source policies until geometry is known."""
+    from propaq.policies import CompiledNoise, CompiledTruncator
+
+    if isinstance(value, list | tuple):
+        return [item for item in value if not isinstance(item, CompiledNoise | CompiledTruncator)]
+    return None if isinstance(value, CompiledNoise | CompiledTruncator) else value
 
 
 class CompiledModule:
@@ -137,8 +181,8 @@ class CompiledModule:
     UniformNoiseModel = _rust_core.UniformNoiseModel
     GateNoiseModel = _rust_core.GateNoiseModel
     KeyedNoiseModel = _rust_core.KeyedNoiseModel
-    NativeNoiseModel = _rust_core.NativeNoiseModel
-    NativeTruncator = _rust_core.NativeTruncator
+    CompiledNoisePolicy = _rust_core.CompiledNoisePolicy
+    CompiledTruncationPolicy = _rust_core.CompiledTruncationPolicy
     CoefficientTruncator = _rust_core.CoefficientTruncator
     FrequencyTruncator = _rust_core.FrequencyTruncator
     FrequencyTruncationPolicy = _rust_core.FrequencyTruncationPolicy
@@ -323,9 +367,18 @@ class CompiledModule:
             or not 1 <= batch_size <= _MAX_BATCH_SIZE
         ):
             raise ValueError("batch_size must be an integer from 1 through 1024")
+        from propaq.policies import CompiledNoise, CompiledTruncator
+
+        truncators = truncation if isinstance(truncation, list | tuple) else [truncation]
+        if isinstance(noise, CompiledTruncator) or any(
+            isinstance(item, CompiledNoise) for item in truncators
+        ):
+            raise TypeError("noise and truncation require their respective policy families")
+        if symbolic and any(isinstance(item, CompiledTruncator) for item in truncators):
+            raise ValueError("CompiledTruncator only applies to numerical propagation")
         native = _rust_core.RuntimePropagator(
-            noise=noise,
-            truncation=truncation,
+            noise=_without_policy_definitions(noise),
+            truncation=_without_policy_definitions(truncation),
             n_threads=n_threads,
             logger=logger,
             pin_threads=pin_threads,
@@ -334,7 +387,7 @@ class CompiledModule:
             symbolic=symbolic,
             bounded_weight=self.bounded_weight,
         )
-        return _Backend(self, native, batch_size)
+        return _Backend(self, native, batch_size, noise, truncation)
 
     @cached_property
     def Propagator(self) -> _PropagatorFactory:

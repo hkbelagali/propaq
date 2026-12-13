@@ -19,7 +19,6 @@ pyo3-stub-gen = "0.23"
 num-complex = "0.4"
 rustc-hash = "2"
 smallvec = { version = "1", features = ["union"] }
-libloading = "0.8"
 rayon = "1.10"
 numpy = { version = "0.27", optional = true }
 

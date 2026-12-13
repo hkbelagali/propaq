@@ -1,0 +1,797 @@
+builtin.module attributes {propaq.name = "BufferKernels", propaq.bits_per_unit = 0 : i64, propaq.clifford_frame = false} {
+  func.func @gram(%blocks: memref<?xf64>, %output: memref<?xf64>, %count: i64) -> i64 {
+    %0 = "propaq.constant"() {data = 0 : i64} : () -> i64
+    %1 = "propaq.constant"() {data = 256 : i64} : () -> i64
+    "propaq.loop"(%0, %1) ({
+    ^bb0(%2: i64):
+      %3 = "propaq.constant"() {data = 0.000000e+00 : f64} : () -> f64
+      %4 = "propaq.buffer_store"(%output, %2, %3) : (memref<?xf64>, i64, f64) -> i64
+      "propaq.yield"() : () -> ()
+    }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+    %5 = "propaq.constant"() {data = 0 : i64} : () -> i64
+    "propaq.loop"(%5, %count) ({
+    ^bb0(%6: i64):
+      %7 = "propaq.constant"() {data = 0 : i64} : () -> i64
+      %8 = "propaq.constant"() {data = 16 : i64} : () -> i64
+      "propaq.loop"(%7, %8) ({
+      ^bb0(%9: i64):
+        %10 = "propaq.constant"() {data = 0 : i64} : () -> i64
+        %11 = "propaq.constant"() {data = 16 : i64} : () -> i64
+        "propaq.loop"(%10, %11) ({
+        ^bb0(%12: i64):
+          %13 = "propaq.constant"() {data = 16 : i64} : () -> i64
+          %14 = "propaq.mul"(%9, %13) : (i64, i64) -> i64
+          %index = "propaq.add"(%14, %12) : (i64, i64) -> i64
+          %15 = "propaq.buffer_load"(%output, %index) : (memref<?xf64>, i64) -> f64
+          %16 = "propaq.constant"() {data = 16 : i64} : () -> i64
+          %17 = "propaq.mul"(%6, %16) : (i64, i64) -> i64
+          %18 = "propaq.add"(%17, %9) : (i64, i64) -> i64
+          %19 = "propaq.buffer_load"(%blocks, %18) : (memref<?xf64>, i64) -> f64
+          %20 = "propaq.constant"() {data = 16 : i64} : () -> i64
+          %21 = "propaq.mul"(%6, %20) : (i64, i64) -> i64
+          %22 = "propaq.add"(%21, %12) : (i64, i64) -> i64
+          %23 = "propaq.buffer_load"(%blocks, %22) : (memref<?xf64>, i64) -> f64
+          %24 = "propaq.mul"(%19, %23) : (f64, f64) -> f64
+          %25 = "propaq.add"(%15, %24) : (f64, f64) -> f64
+          %26 = "propaq.buffer_store"(%output, %index, %25) : (memref<?xf64>, i64, f64) -> i64
+          "propaq.yield"() : () -> ()
+        }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+        "propaq.yield"() : () -> ()
+      }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+      "propaq.yield"() : () -> ()
+    }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+    %27 = "propaq.constant"() {data = 0 : i64} : () -> i64
+    "propaq.return"(%27) : (i64) -> ()
+  }
+  func.func @compose(%transfer: memref<?xf64>, %first: memref<?xf64>, %second: memref<?xf64>, %output: memref<?xf64>) -> i64 {
+    %0 = "propaq.constant"() {data = 0 : i64} : () -> i64
+    %1 = "propaq.constant"() {data = 16 : i64} : () -> i64
+    "propaq.loop"(%0, %1) ({
+    ^bb0(%2: i64):
+      %3 = "propaq.constant"() {data = 0 : i64} : () -> i64
+      %4 = "propaq.constant"() {data = 16 : i64} : () -> i64
+      "propaq.loop"(%3, %4) ({
+      ^bb0(%5: i64):
+        %total = "propaq.constant"() {data = 0.000000e+00 : f64} : () -> f64
+        %6 = "propaq.constant"() {data = 0 : i64} : () -> i64
+        %7 = "propaq.constant"() {data = 16 : i64} : () -> i64
+        %total_1 = "propaq.loop"(%6, %7, %total) ({
+        ^bb0(%8: i64, %9: f64):
+          %10 = "propaq.constant"() {data = 16 : i64} : () -> i64
+          %11 = "propaq.mul"(%2, %10) : (i64, i64) -> i64
+          %12 = "propaq.add"(%11, %8) : (i64, i64) -> i64
+          %13 = "propaq.buffer_load"(%transfer, %12) : (memref<?xf64>, i64) -> f64
+          %14 = "propaq.constant"() {data = 4 : i64} : () -> i64
+          %15 = "propaq.mod"(%8, %14) : (i64, i64) -> i64
+          %16 = "propaq.constant"() {data = 4 : i64} : () -> i64
+          %17 = "propaq.mul"(%15, %16) : (i64, i64) -> i64
+          %18 = "propaq.constant"() {data = 4 : i64} : () -> i64
+          %19 = "propaq.mod"(%5, %18) : (i64, i64) -> i64
+          %20 = "propaq.add"(%17, %19) : (i64, i64) -> i64
+          %21 = "propaq.buffer_load"(%first, %20) : (memref<?xf64>, i64) -> f64
+          %22 = "propaq.mul"(%13, %21) : (f64, f64) -> f64
+          %23 = "propaq.constant"() {data = 4 : i64} : () -> i64
+          %24 = "propaq.floordiv"(%8, %23) : (i64, i64) -> i64
+          %25 = "propaq.constant"() {data = 4 : i64} : () -> i64
+          %26 = "propaq.mul"(%24, %25) : (i64, i64) -> i64
+          %27 = "propaq.constant"() {data = 4 : i64} : () -> i64
+          %28 = "propaq.floordiv"(%5, %27) : (i64, i64) -> i64
+          %29 = "propaq.add"(%26, %28) : (i64, i64) -> i64
+          %30 = "propaq.buffer_load"(%second, %29) : (memref<?xf64>, i64) -> f64
+          %31 = "propaq.mul"(%22, %30) : (f64, f64) -> f64
+          %total_2 = "propaq.add"(%9, %31) : (f64, f64) -> f64
+          "propaq.yield"(%total_2) : (f64) -> ()
+        }) {kind = "range", n_bounds = 2 : i64} : (i64, i64, f64) -> f64
+        %32 = "propaq.constant"() {data = 16 : i64} : () -> i64
+        %33 = "propaq.mul"(%2, %32) : (i64, i64) -> i64
+        %34 = "propaq.add"(%33, %5) : (i64, i64) -> i64
+        %35 = "propaq.buffer_store"(%output, %34, %total_1) : (memref<?xf64>, i64, f64) -> i64
+        "propaq.yield"() : () -> ()
+      }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+      "propaq.yield"() : () -> ()
+    }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+    %36 = "propaq.constant"() {data = 0 : i64} : () -> i64
+    "propaq.return"(%36) : (i64) -> ()
+  }
+  func.func @polarization(%action: memref<?xf64>, %density: memref<?xf64>, %left: memref<?xf64>, %right: memref<?xf64>, %work: memref<?xf64>) -> i64 {
+    %0 = "propaq.constant"() {data = 0 : i64} : () -> i64
+    %1 = "propaq.constant"() {data = 16 : i64} : () -> i64
+    "propaq.loop"(%0, %1) ({
+    ^bb0(%2: i64):
+      %3 = "propaq.constant"() {data = 0 : i64} : () -> i64
+      %4 = "propaq.constant"() {data = 16 : i64} : () -> i64
+      "propaq.loop"(%3, %4) ({
+      ^bb0(%5: i64):
+        %total = "propaq.constant"() {data = 0.000000e+00 : f64} : () -> f64
+        %6 = "propaq.constant"() {data = 0 : i64} : () -> i64
+        %7 = "propaq.constant"() {data = 16 : i64} : () -> i64
+        %total_1 = "propaq.loop"(%6, %7, %total) ({
+        ^bb0(%8: i64, %9: f64):
+          %10 = "propaq.constant"() {data = 16 : i64} : () -> i64
+          %11 = "propaq.mul"(%2, %10) : (i64, i64) -> i64
+          %12 = "propaq.add"(%11, %8) : (i64, i64) -> i64
+          %13 = "propaq.buffer_load"(%action, %12) : (memref<?xf64>, i64) -> f64
+          %14 = "propaq.constant"() {data = 16 : i64} : () -> i64
+          %15 = "propaq.mul"(%8, %14) : (i64, i64) -> i64
+          %16 = "propaq.add"(%15, %5) : (i64, i64) -> i64
+          %17 = "propaq.buffer_load"(%density, %16) : (memref<?xf64>, i64) -> f64
+          %18 = "propaq.mul"(%13, %17) : (f64, f64) -> f64
+          %total_2 = "propaq.add"(%9, %18) : (f64, f64) -> f64
+          "propaq.yield"(%total_2) : (f64) -> ()
+        }) {kind = "range", n_bounds = 2 : i64} : (i64, i64, f64) -> f64
+        %19 = "propaq.constant"() {data = 16 : i64} : () -> i64
+        %20 = "propaq.mul"(%2, %19) : (i64, i64) -> i64
+        %21 = "propaq.add"(%20, %5) : (i64, i64) -> i64
+        %22 = "propaq.buffer_store"(%work, %21, %total_1) : (memref<?xf64>, i64, f64) -> i64
+        "propaq.yield"() : () -> ()
+      }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+      "propaq.yield"() : () -> ()
+    }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+    %23 = "propaq.constant"() {data = 0 : i64} : () -> i64
+    %24 = "propaq.constant"() {data = 16 : i64} : () -> i64
+    "propaq.loop"(%23, %24) ({
+    ^bb0(%25: i64):
+      %26 = "propaq.constant"() {data = 0 : i64} : () -> i64
+      %27 = "propaq.constant"() {data = 16 : i64} : () -> i64
+      "propaq.loop"(%26, %27) ({
+      ^bb0(%28: i64):
+        %total_3 = "propaq.constant"() {data = 0.000000e+00 : f64} : () -> f64
+        %29 = "propaq.constant"() {data = 0 : i64} : () -> i64
+        %30 = "propaq.constant"() {data = 16 : i64} : () -> i64
+        %total_4 = "propaq.loop"(%29, %30, %total_3) ({
+        ^bb0(%31: i64, %32: f64):
+          %33 = "propaq.constant"() {data = 16 : i64} : () -> i64
+          %34 = "propaq.mul"(%25, %33) : (i64, i64) -> i64
+          %35 = "propaq.add"(%34, %31) : (i64, i64) -> i64
+          %36 = "propaq.buffer_load"(%work, %35) : (memref<?xf64>, i64) -> f64
+          %37 = "propaq.constant"() {data = 16 : i64} : () -> i64
+          %38 = "propaq.mul"(%28, %37) : (i64, i64) -> i64
+          %39 = "propaq.add"(%38, %31) : (i64, i64) -> i64
+          %40 = "propaq.buffer_load"(%action, %39) : (memref<?xf64>, i64) -> f64
+          %41 = "propaq.mul"(%36, %40) : (f64, f64) -> f64
+          %total_5 = "propaq.add"(%32, %41) : (f64, f64) -> f64
+          "propaq.yield"(%total_5) : (f64) -> ()
+        }) {kind = "range", n_bounds = 2 : i64} : (i64, i64, f64) -> f64
+        %42 = "propaq.constant"() {data = 256 : i64} : () -> i64
+        %43 = "propaq.constant"() {data = 16 : i64} : () -> i64
+        %44 = "propaq.mul"(%25, %43) : (i64, i64) -> i64
+        %45 = "propaq.add"(%42, %44) : (i64, i64) -> i64
+        %46 = "propaq.add"(%45, %28) : (i64, i64) -> i64
+        %47 = "propaq.buffer_store"(%work, %46, %total_4) : (memref<?xf64>, i64, f64) -> i64
+        "propaq.yield"() : () -> ()
+      }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+      "propaq.yield"() : () -> ()
+    }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+    %48 = "propaq.constant"() {data = 0 : i64} : () -> i64
+    %49 = "propaq.constant"() {data = 3 : i64} : () -> i64
+    "propaq.loop"(%48, %49) ({
+    ^bb0(%50: i64):
+      %51 = "propaq.constant"() {data = 0 : i64} : () -> i64
+      %52 = "propaq.constant"() {data = 3 : i64} : () -> i64
+      "propaq.loop"(%51, %52) ({
+      ^bb0(%53: i64):
+        %left_sum = "propaq.constant"() {data = 0.000000e+00 : f64} : () -> f64
+        %right_sum = "propaq.constant"() {data = 0.000000e+00 : f64} : () -> f64
+        %54 = "propaq.constant"() {data = 0 : i64} : () -> i64
+        %55 = "propaq.constant"() {data = 4 : i64} : () -> i64
+        %left_sum_1, %right_sum_1 = "propaq.loop"(%54, %55, %left_sum, %right_sum) ({
+        ^bb0(%56: i64, %57: f64, %58: f64):
+          %59 = "propaq.constant"() {data = 256 : i64} : () -> i64
+          %60 = "propaq.constant"() {data = 1 : i64} : () -> i64
+          %61 = "propaq.add"(%50, %60) : (i64, i64) -> i64
+          %62 = "propaq.constant"() {data = 4 : i64} : () -> i64
+          %63 = "propaq.mul"(%62, %56) : (i64, i64) -> i64
+          %64 = "propaq.add"(%61, %63) : (i64, i64) -> i64
+          %65 = "propaq.constant"() {data = 16 : i64} : () -> i64
+          %66 = "propaq.mul"(%64, %65) : (i64, i64) -> i64
+          %67 = "propaq.add"(%59, %66) : (i64, i64) -> i64
+          %68 = "propaq.add"(%67, %53) : (i64, i64) -> i64
+          %69 = "propaq.constant"() {data = 1 : i64} : () -> i64
+          %70 = "propaq.add"(%68, %69) : (i64, i64) -> i64
+          %71 = "propaq.constant"() {data = 4 : i64} : () -> i64
+          %72 = "propaq.mul"(%71, %56) : (i64, i64) -> i64
+          %73 = "propaq.add"(%70, %72) : (i64, i64) -> i64
+          %74 = "propaq.buffer_load"(%work, %73) : (memref<?xf64>, i64) -> f64
+          %left_sum_2 = "propaq.add"(%57, %74) : (f64, f64) -> f64
+          %75 = "propaq.constant"() {data = 256 : i64} : () -> i64
+          %76 = "propaq.constant"() {data = 4 : i64} : () -> i64
+          %77 = "propaq.constant"() {data = 1 : i64} : () -> i64
+          %78 = "propaq.add"(%50, %77) : (i64, i64) -> i64
+          %79 = "propaq.mul"(%76, %78) : (i64, i64) -> i64
+          %80 = "propaq.add"(%56, %79) : (i64, i64) -> i64
+          %81 = "propaq.constant"() {data = 16 : i64} : () -> i64
+          %82 = "propaq.mul"(%80, %81) : (i64, i64) -> i64
+          %83 = "propaq.add"(%75, %82) : (i64, i64) -> i64
+          %84 = "propaq.add"(%83, %56) : (i64, i64) -> i64
+          %85 = "propaq.constant"() {data = 4 : i64} : () -> i64
+          %86 = "propaq.constant"() {data = 1 : i64} : () -> i64
+          %87 = "propaq.add"(%53, %86) : (i64, i64) -> i64
+          %88 = "propaq.mul"(%85, %87) : (i64, i64) -> i64
+          %89 = "propaq.add"(%84, %88) : (i64, i64) -> i64
+          %90 = "propaq.buffer_load"(%work, %89) : (memref<?xf64>, i64) -> f64
+          %right_sum_2 = "propaq.add"(%58, %90) : (f64, f64) -> f64
+          "propaq.yield"(%left_sum_2, %right_sum_2) : (f64, f64) -> ()
+        }) {kind = "range", n_bounds = 2 : i64} : (i64, i64, f64, f64) -> (f64, f64)
+        %91 = "propaq.constant"() {data = 3 : i64} : () -> i64
+        %92 = "propaq.mul"(%50, %91) : (i64, i64) -> i64
+        %93 = "propaq.add"(%92, %53) : (i64, i64) -> i64
+        %94 = "propaq.buffer_store"(%left, %93, %left_sum_1) : (memref<?xf64>, i64, f64) -> i64
+        %95 = "propaq.constant"() {data = 3 : i64} : () -> i64
+        %96 = "propaq.mul"(%50, %95) : (i64, i64) -> i64
+        %97 = "propaq.add"(%96, %53) : (i64, i64) -> i64
+        %98 = "propaq.buffer_store"(%right, %97, %right_sum_1) : (memref<?xf64>, i64, f64) -> i64
+        "propaq.yield"() : () -> ()
+      }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+      "propaq.yield"() : () -> ()
+    }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+    %99 = "propaq.constant"() {data = 0 : i64} : () -> i64
+    "propaq.return"(%99) : (i64) -> ()
+  }
+  func.func @eigenframe(%polarization: memref<?xf64>, %previous: memref<?xf64>, %output: memref<?xf64>, %work: memref<?xf64>) -> i64 {
+    %0 = "propaq.constant"() {data = 0 : i64} : () -> i64
+    %1 = "propaq.constant"() {data = 16 : i64} : () -> i64
+    "propaq.loop"(%0, %1) ({
+    ^bb0(%2: i64):
+      %3 = "propaq.buffer_load"(%previous, %2) : (memref<?xf64>, i64) -> f64
+      %4 = "propaq.buffer_store"(%output, %2, %3) : (memref<?xf64>, i64, f64) -> i64
+      "propaq.yield"() : () -> ()
+    }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+    %5 = "propaq.constant"() {data = 0 : i64} : () -> i64
+    %6 = "propaq.buffer_load"(%polarization, %5) : (memref<?xf64>, i64) -> f64
+    %7 = "propaq.constant"() {data = 4 : i64} : () -> i64
+    %8 = "propaq.buffer_load"(%polarization, %7) : (memref<?xf64>, i64) -> f64
+    %9 = "propaq.add"(%6, %8) : (f64, f64) -> f64
+    %10 = "propaq.constant"() {data = 8 : i64} : () -> i64
+    %11 = "propaq.buffer_load"(%polarization, %10) : (memref<?xf64>, i64) -> f64
+    %trace = "propaq.add"(%9, %11) : (f64, f64) -> f64
+    %12 = "propaq.constant"() {data = 1.000000e-14 : f64} : () -> f64
+    %13 = "propaq.ge"(%trace, %12) : (f64, f64) -> i1
+    "propaq.if"(%13) ({
+      %14 = "propaq.constant"() {data = 0 : i64} : () -> i64
+      %15 = "propaq.constant"() {data = 3 : i64} : () -> i64
+      "propaq.loop"(%14, %15) ({
+      ^bb0(%16: i64):
+        %17 = "propaq.constant"() {data = 0 : i64} : () -> i64
+        %18 = "propaq.constant"() {data = 3 : i64} : () -> i64
+        "propaq.loop"(%17, %18) ({
+        ^bb0(%19: i64):
+          %20 = "propaq.constant"() {data = 3 : i64} : () -> i64
+          %21 = "propaq.mul"(%16, %20) : (i64, i64) -> i64
+          %22 = "propaq.add"(%21, %19) : (i64, i64) -> i64
+          %23 = "propaq.constant"() {data = 3 : i64} : () -> i64
+          %24 = "propaq.mul"(%16, %23) : (i64, i64) -> i64
+          %25 = "propaq.add"(%24, %19) : (i64, i64) -> i64
+          %26 = "propaq.buffer_load"(%polarization, %25) : (memref<?xf64>, i64) -> f64
+          %27 = "propaq.constant"() {data = 3 : i64} : () -> i64
+          %28 = "propaq.mul"(%19, %27) : (i64, i64) -> i64
+          %29 = "propaq.add"(%28, %16) : (i64, i64) -> i64
+          %30 = "propaq.buffer_load"(%polarization, %29) : (memref<?xf64>, i64) -> f64
+          %31 = "propaq.add"(%26, %30) : (f64, f64) -> f64
+          %32 = "propaq.constant"() {data = 2.000000e+00 : f64} : () -> f64
+          %33 = "propaq.mul"(%32, %trace) : (f64, f64) -> f64
+          %34 = "propaq.div"(%31, %33) : (f64, f64) -> f64
+          %35 = "propaq.buffer_store"(%work, %22, %34) : (memref<?xf64>, i64, f64) -> i64
+          %component = "propaq.constant"() {data = 0.000000e+00 : f64} : () -> f64
+          %36 = "propaq.eq"(%16, %19) : (i64, i64) -> i1
+          %component_1 = "propaq.if"(%36) ({
+            %component_2 = "propaq.constant"() {data = 1.000000e+00 : f64} : () -> f64
+            "propaq.yield"(%component_2) : (f64) -> ()
+          }, {
+            "propaq.yield"(%component) : (f64) -> ()
+          }) : (i1) -> f64
+          %37 = "propaq.constant"() {data = 9 : i64} : () -> i64
+          %38 = "propaq.constant"() {data = 3 : i64} : () -> i64
+          %39 = "propaq.mul"(%16, %38) : (i64, i64) -> i64
+          %40 = "propaq.add"(%37, %39) : (i64, i64) -> i64
+          %41 = "propaq.add"(%40, %19) : (i64, i64) -> i64
+          %42 = "propaq.buffer_store"(%work, %41, %component_1) : (memref<?xf64>, i64, f64) -> i64
+          "propaq.yield"() : () -> ()
+        }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+        "propaq.yield"() : () -> ()
+      }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+      %43 = "propaq.constant"() {data = 0 : i64} : () -> i64
+      %44 = "propaq.constant"() {data = 40 : i64} : () -> i64
+      "propaq.loop"(%43, %44) ({
+      ^bb0(%45: i64):
+        %46 = "propaq.constant"() {data = 0 : i64} : () -> i64
+        %47 = "propaq.constant"() {data = 3 : i64} : () -> i64
+        "propaq.loop"(%46, %47) ({
+        ^bb0(%48: i64):
+          %first = "propaq.constant"() {data = 0 : i64} : () -> i64
+          %second = "propaq.constant"() {data = 1 : i64} : () -> i64
+          %49 = "propaq.constant"() {data = 1 : i64} : () -> i64
+          %50 = "propaq.eq"(%48, %49) : (i64, i64) -> i1
+          %second_1 = "propaq.if"(%50) ({
+            %second_2 = "propaq.constant"() {data = 2 : i64} : () -> i64
+            "propaq.yield"(%second_2) : (i64) -> ()
+          }, {
+            "propaq.yield"(%second) : (i64) -> ()
+          }) : (i1) -> i64
+          %51 = "propaq.constant"() {data = 2 : i64} : () -> i64
+          %52 = "propaq.eq"(%48, %51) : (i64, i64) -> i1
+          %first_1, %second_3 = "propaq.if"(%52) ({
+            %first_2 = "propaq.constant"() {data = 1 : i64} : () -> i64
+            %second_4 = "propaq.constant"() {data = 2 : i64} : () -> i64
+            "propaq.yield"(%first_2, %second_4) : (i64, i64) -> ()
+          }, {
+            "propaq.yield"(%first, %second_1) : (i64, i64) -> ()
+          }) : (i1) -> (i64, i64)
+          %53 = "propaq.constant"() {data = 3 : i64} : () -> i64
+          %54 = "propaq.mul"(%first_1, %53) : (i64, i64) -> i64
+          %55 = "propaq.add"(%54, %second_3) : (i64, i64) -> i64
+          %off = "propaq.buffer_load"(%work, %55) : (memref<?xf64>, i64) -> f64
+          %56 = "propaq.constant"() {data = 1.000000e-15 : f64} : () -> f64
+          %57 = "propaq.gt"(%off, %56) : (f64, f64) -> i1
+          %58 = "propaq.if"(%57) ({
+            "propaq.yield"(%57) : (i1) -> ()
+          }, {
+            %59 = "propaq.constant"() {data = 1.000000e-15 : f64} : () -> f64
+            %60 = "propaq.neg"(%59) : (f64) -> f64
+            %61 = "propaq.lt"(%off, %60) : (f64, f64) -> i1
+            "propaq.yield"(%61) : (i1) -> ()
+          }) : (i1) -> i1
+          "propaq.if"(%58) ({
+            %62 = "propaq.constant"() {data = 3 : i64} : () -> i64
+            %63 = "propaq.mul"(%second_3, %62) : (i64, i64) -> i64
+            %64 = "propaq.add"(%63, %second_3) : (i64, i64) -> i64
+            %65 = "propaq.buffer_load"(%work, %64) : (memref<?xf64>, i64) -> f64
+            %66 = "propaq.constant"() {data = 3 : i64} : () -> i64
+            %67 = "propaq.mul"(%first_1, %66) : (i64, i64) -> i64
+            %68 = "propaq.add"(%67, %first_1) : (i64, i64) -> i64
+            %69 = "propaq.buffer_load"(%work, %68) : (memref<?xf64>, i64) -> f64
+            %70 = "propaq.sub"(%65, %69) : (f64, f64) -> f64
+            %71 = "propaq.constant"() {data = 2.000000e+00 : f64} : () -> f64
+            %72 = "propaq.mul"(%71, %off) : (f64, f64) -> f64
+            %magnitude = "propaq.div"(%70, %72) : (f64, f64) -> f64
+            %sign = "propaq.constant"() {data = 1.000000e+00 : f64} : () -> f64
+            %73 = "propaq.constant"() {data = 0.000000e+00 : f64} : () -> f64
+            %74 = "propaq.lt"(%magnitude, %73) : (f64, f64) -> i1
+            %magnitude_1, %sign_1 = "propaq.if"(%74) ({
+              %magnitude_2 = "propaq.neg"(%magnitude) : (f64) -> f64
+              %75 = "propaq.constant"() {data = 1.000000e+00 : f64} : () -> f64
+              %sign_2 = "propaq.neg"(%75) : (f64) -> f64
+              "propaq.yield"(%magnitude_2, %sign_2) : (f64, f64) -> ()
+            }, {
+              "propaq.yield"(%magnitude, %sign) : (f64, f64) -> ()
+            }) : (i1) -> (f64, f64)
+            %76 = "propaq.constant"() {data = 1.000000e+00 : f64} : () -> f64
+            %77 = "propaq.mul"(%magnitude, %magnitude) : (f64, f64) -> f64
+            %78 = "propaq.add"(%76, %77) : (f64, f64) -> f64
+            %79 = "propaq.sqrt"(%78) : (f64) -> f64
+            %80 = "propaq.add"(%magnitude_1, %79) : (f64, f64) -> f64
+            %tangent = "propaq.div"(%sign_1, %80) : (f64, f64) -> f64
+            %81 = "propaq.constant"() {data = 1.000000e+00 : f64} : () -> f64
+            %82 = "propaq.constant"() {data = 1.000000e+00 : f64} : () -> f64
+            %83 = "propaq.mul"(%tangent, %tangent) : (f64, f64) -> f64
+            %84 = "propaq.add"(%82, %83) : (f64, f64) -> f64
+            %85 = "propaq.sqrt"(%84) : (f64) -> f64
+            %cosine = "propaq.div"(%81, %85) : (f64, f64) -> f64
+            %sine = "propaq.mul"(%tangent, %cosine) : (f64, f64) -> f64
+            %86 = "propaq.constant"() {data = 3 : i64} : () -> i64
+            %87 = "propaq.mul"(%first_1, %86) : (i64, i64) -> i64
+            %88 = "propaq.add"(%87, %first_1) : (i64, i64) -> i64
+            %89 = "propaq.constant"() {data = 3 : i64} : () -> i64
+            %90 = "propaq.mul"(%first_1, %89) : (i64, i64) -> i64
+            %91 = "propaq.add"(%90, %first_1) : (i64, i64) -> i64
+            %92 = "propaq.buffer_load"(%work, %91) : (memref<?xf64>, i64) -> f64
+            %93 = "propaq.mul"(%tangent, %off) : (f64, f64) -> f64
+            %94 = "propaq.sub"(%92, %93) : (f64, f64) -> f64
+            %95 = "propaq.buffer_store"(%work, %88, %94) : (memref<?xf64>, i64, f64) -> i64
+            %96 = "propaq.constant"() {data = 3 : i64} : () -> i64
+            %97 = "propaq.mul"(%second_3, %96) : (i64, i64) -> i64
+            %98 = "propaq.add"(%97, %second_3) : (i64, i64) -> i64
+            %99 = "propaq.constant"() {data = 3 : i64} : () -> i64
+            %100 = "propaq.mul"(%second_3, %99) : (i64, i64) -> i64
+            %101 = "propaq.add"(%100, %second_3) : (i64, i64) -> i64
+            %102 = "propaq.buffer_load"(%work, %101) : (memref<?xf64>, i64) -> f64
+            %103 = "propaq.mul"(%tangent, %off) : (f64, f64) -> f64
+            %104 = "propaq.add"(%102, %103) : (f64, f64) -> f64
+            %105 = "propaq.buffer_store"(%work, %98, %104) : (memref<?xf64>, i64, f64) -> i64
+            %106 = "propaq.constant"() {data = 3 : i64} : () -> i64
+            %107 = "propaq.mul"(%first_1, %106) : (i64, i64) -> i64
+            %108 = "propaq.add"(%107, %second_3) : (i64, i64) -> i64
+            %109 = "propaq.constant"() {data = 0.000000e+00 : f64} : () -> f64
+            %110 = "propaq.buffer_store"(%work, %108, %109) : (memref<?xf64>, i64, f64) -> i64
+            %111 = "propaq.constant"() {data = 3 : i64} : () -> i64
+            %112 = "propaq.mul"(%second_3, %111) : (i64, i64) -> i64
+            %113 = "propaq.add"(%112, %first_1) : (i64, i64) -> i64
+            %114 = "propaq.constant"() {data = 0.000000e+00 : f64} : () -> f64
+            %115 = "propaq.buffer_store"(%work, %113, %114) : (memref<?xf64>, i64, f64) -> i64
+            %116 = "propaq.constant"() {data = 0 : i64} : () -> i64
+            %117 = "propaq.constant"() {data = 3 : i64} : () -> i64
+            "propaq.loop"(%116, %117) ({
+            ^bb0(%118: i64):
+              %119 = "propaq.ne"(%118, %first_1) : (i64, i64) -> i1
+              %120 = "propaq.if"(%119) ({
+                %121 = "propaq.ne"(%118, %second_3) : (i64, i64) -> i1
+                "propaq.yield"(%121) : (i1) -> ()
+              }, {
+                "propaq.yield"(%119) : (i1) -> ()
+              }) : (i1) -> i1
+              "propaq.if"(%120) ({
+                %122 = "propaq.constant"() {data = 3 : i64} : () -> i64
+                %123 = "propaq.mul"(%118, %122) : (i64, i64) -> i64
+                %124 = "propaq.add"(%123, %first_1) : (i64, i64) -> i64
+                %old_first = "propaq.buffer_load"(%work, %124) : (memref<?xf64>, i64) -> f64
+                %125 = "propaq.constant"() {data = 3 : i64} : () -> i64
+                %126 = "propaq.mul"(%118, %125) : (i64, i64) -> i64
+                %127 = "propaq.add"(%126, %second_3) : (i64, i64) -> i64
+                %old_second = "propaq.buffer_load"(%work, %127) : (memref<?xf64>, i64) -> f64
+                %128 = "propaq.mul"(%cosine, %old_first) : (f64, f64) -> f64
+                %129 = "propaq.mul"(%sine, %old_second) : (f64, f64) -> f64
+                %new_first = "propaq.sub"(%128, %129) : (f64, f64) -> f64
+                %130 = "propaq.mul"(%sine, %old_first) : (f64, f64) -> f64
+                %131 = "propaq.mul"(%cosine, %old_second) : (f64, f64) -> f64
+                %new_second = "propaq.add"(%130, %131) : (f64, f64) -> f64
+                %132 = "propaq.constant"() {data = 3 : i64} : () -> i64
+                %133 = "propaq.mul"(%118, %132) : (i64, i64) -> i64
+                %134 = "propaq.add"(%133, %first_1) : (i64, i64) -> i64
+                %135 = "propaq.buffer_store"(%work, %134, %new_first) : (memref<?xf64>, i64, f64) -> i64
+                %136 = "propaq.constant"() {data = 3 : i64} : () -> i64
+                %137 = "propaq.mul"(%first_1, %136) : (i64, i64) -> i64
+                %138 = "propaq.add"(%137, %118) : (i64, i64) -> i64
+                %139 = "propaq.buffer_store"(%work, %138, %new_first) : (memref<?xf64>, i64, f64) -> i64
+                %140 = "propaq.constant"() {data = 3 : i64} : () -> i64
+                %141 = "propaq.mul"(%118, %140) : (i64, i64) -> i64
+                %142 = "propaq.add"(%141, %second_3) : (i64, i64) -> i64
+                %143 = "propaq.buffer_store"(%work, %142, %new_second) : (memref<?xf64>, i64, f64) -> i64
+                %144 = "propaq.constant"() {data = 3 : i64} : () -> i64
+                %145 = "propaq.mul"(%second_3, %144) : (i64, i64) -> i64
+                %146 = "propaq.add"(%145, %118) : (i64, i64) -> i64
+                %147 = "propaq.buffer_store"(%work, %146, %new_second) : (memref<?xf64>, i64, f64) -> i64
+                "propaq.yield"() : () -> ()
+              }, {
+                "propaq.yield"() : () -> ()
+              }) : (i1) -> ()
+              %148 = "propaq.constant"() {data = 9 : i64} : () -> i64
+              %149 = "propaq.constant"() {data = 3 : i64} : () -> i64
+              %150 = "propaq.mul"(%118, %149) : (i64, i64) -> i64
+              %151 = "propaq.add"(%148, %150) : (i64, i64) -> i64
+              %152 = "propaq.add"(%151, %first_1) : (i64, i64) -> i64
+              %vector_first = "propaq.buffer_load"(%work, %152) : (memref<?xf64>, i64) -> f64
+              %153 = "propaq.constant"() {data = 9 : i64} : () -> i64
+              %154 = "propaq.constant"() {data = 3 : i64} : () -> i64
+              %155 = "propaq.mul"(%118, %154) : (i64, i64) -> i64
+              %156 = "propaq.add"(%153, %155) : (i64, i64) -> i64
+              %157 = "propaq.add"(%156, %second_3) : (i64, i64) -> i64
+              %vector_second = "propaq.buffer_load"(%work, %157) : (memref<?xf64>, i64) -> f64
+              %158 = "propaq.constant"() {data = 9 : i64} : () -> i64
+              %159 = "propaq.constant"() {data = 3 : i64} : () -> i64
+              %160 = "propaq.mul"(%118, %159) : (i64, i64) -> i64
+              %161 = "propaq.add"(%158, %160) : (i64, i64) -> i64
+              %162 = "propaq.add"(%161, %first_1) : (i64, i64) -> i64
+              %163 = "propaq.mul"(%cosine, %vector_first) : (f64, f64) -> f64
+              %164 = "propaq.mul"(%sine, %vector_second) : (f64, f64) -> f64
+              %165 = "propaq.sub"(%163, %164) : (f64, f64) -> f64
+              %166 = "propaq.buffer_store"(%work, %162, %165) : (memref<?xf64>, i64, f64) -> i64
+              %167 = "propaq.constant"() {data = 9 : i64} : () -> i64
+              %168 = "propaq.constant"() {data = 3 : i64} : () -> i64
+              %169 = "propaq.mul"(%118, %168) : (i64, i64) -> i64
+              %170 = "propaq.add"(%167, %169) : (i64, i64) -> i64
+              %171 = "propaq.add"(%170, %second_3) : (i64, i64) -> i64
+              %172 = "propaq.mul"(%sine, %vector_first) : (f64, f64) -> f64
+              %173 = "propaq.mul"(%cosine, %vector_second) : (f64, f64) -> f64
+              %174 = "propaq.add"(%172, %173) : (f64, f64) -> f64
+              %175 = "propaq.buffer_store"(%work, %171, %174) : (memref<?xf64>, i64, f64) -> i64
+              "propaq.yield"() : () -> ()
+            }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+            "propaq.yield"() : () -> ()
+          }, {
+            "propaq.yield"() : () -> ()
+          }) : (i1) -> ()
+          "propaq.yield"() : () -> ()
+        }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+        "propaq.yield"() : () -> ()
+      }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+      %176 = "propaq.constant"() {data = 1 : i64} : () -> i64
+      %177 = "propaq.buffer_load"(%work, %176) : (memref<?xf64>, i64) -> f64
+      %178 = "propaq.constant"() {data = 1 : i64} : () -> i64
+      %179 = "propaq.buffer_load"(%work, %178) : (memref<?xf64>, i64) -> f64
+      %180 = "propaq.mul"(%177, %179) : (f64, f64) -> f64
+      %181 = "propaq.constant"() {data = 2 : i64} : () -> i64
+      %182 = "propaq.buffer_load"(%work, %181) : (memref<?xf64>, i64) -> f64
+      %183 = "propaq.constant"() {data = 2 : i64} : () -> i64
+      %184 = "propaq.buffer_load"(%work, %183) : (memref<?xf64>, i64) -> f64
+      %185 = "propaq.mul"(%182, %184) : (f64, f64) -> f64
+      %186 = "propaq.add"(%180, %185) : (f64, f64) -> f64
+      %187 = "propaq.constant"() {data = 5 : i64} : () -> i64
+      %188 = "propaq.buffer_load"(%work, %187) : (memref<?xf64>, i64) -> f64
+      %189 = "propaq.constant"() {data = 5 : i64} : () -> i64
+      %190 = "propaq.buffer_load"(%work, %189) : (memref<?xf64>, i64) -> f64
+      %191 = "propaq.mul"(%188, %190) : (f64, f64) -> f64
+      %residual = "propaq.add"(%186, %191) : (f64, f64) -> f64
+      %192 = "propaq.constant"() {data = 1.000000e-24 : f64} : () -> f64
+      %193 = "propaq.gt"(%residual, %192) : (f64, f64) -> i1
+      "propaq.if"(%193) ({
+        %194 = "propaq.constant"() {data = 2 : i64} : () -> i64
+        "propaq.return"(%194) : (i64) -> ()
+      }, {
+        "propaq.yield"() : () -> ()
+      }) : (i1) -> ()
+      %195 = "propaq.constant"() {data = 0 : i64} : () -> i64
+      %196 = "propaq.constant"() {data = 3 : i64} : () -> i64
+      "propaq.loop"(%195, %196) ({
+      ^bb0(%197: i64):
+        %198 = "propaq.constant"() {data = 0 : i64} : () -> i64
+        %199 = "propaq.constant"() {data = 2 : i64} : () -> i64
+        "propaq.loop"(%198, %199) ({
+        ^bb0(%200: i64):
+          %201 = "propaq.constant"() {data = 1 : i64} : () -> i64
+          %second_5 = "propaq.add"(%200, %201) : (i64, i64) -> i64
+          %202 = "propaq.constant"() {data = 3 : i64} : () -> i64
+          %203 = "propaq.mul"(%200, %202) : (i64, i64) -> i64
+          %204 = "propaq.add"(%203, %200) : (i64, i64) -> i64
+          %205 = "propaq.buffer_load"(%work, %204) : (memref<?xf64>, i64) -> f64
+          %206 = "propaq.constant"() {data = 3 : i64} : () -> i64
+          %207 = "propaq.mul"(%second_5, %206) : (i64, i64) -> i64
+          %208 = "propaq.add"(%207, %second_5) : (i64, i64) -> i64
+          %209 = "propaq.buffer_load"(%work, %208) : (memref<?xf64>, i64) -> f64
+          %210 = "propaq.gt"(%205, %209) : (f64, f64) -> i1
+          "propaq.if"(%210) ({
+            %211 = "propaq.constant"() {data = 3 : i64} : () -> i64
+            %212 = "propaq.mul"(%200, %211) : (i64, i64) -> i64
+            %213 = "propaq.add"(%212, %200) : (i64, i64) -> i64
+            %old = "propaq.buffer_load"(%work, %213) : (memref<?xf64>, i64) -> f64
+            %214 = "propaq.constant"() {data = 3 : i64} : () -> i64
+            %215 = "propaq.mul"(%200, %214) : (i64, i64) -> i64
+            %216 = "propaq.add"(%215, %200) : (i64, i64) -> i64
+            %217 = "propaq.constant"() {data = 3 : i64} : () -> i64
+            %218 = "propaq.mul"(%second_5, %217) : (i64, i64) -> i64
+            %219 = "propaq.add"(%218, %second_5) : (i64, i64) -> i64
+            %220 = "propaq.buffer_load"(%work, %219) : (memref<?xf64>, i64) -> f64
+            %221 = "propaq.buffer_store"(%work, %216, %220) : (memref<?xf64>, i64, f64) -> i64
+            %222 = "propaq.constant"() {data = 3 : i64} : () -> i64
+            %223 = "propaq.mul"(%second_5, %222) : (i64, i64) -> i64
+            %224 = "propaq.add"(%223, %second_5) : (i64, i64) -> i64
+            %225 = "propaq.buffer_store"(%work, %224, %old) : (memref<?xf64>, i64, f64) -> i64
+            %226 = "propaq.constant"() {data = 0 : i64} : () -> i64
+            %227 = "propaq.constant"() {data = 3 : i64} : () -> i64
+            %old_1 = "propaq.loop"(%226, %227, %old) ({
+            ^bb0(%228: i64, %229: f64):
+              %230 = "propaq.constant"() {data = 9 : i64} : () -> i64
+              %231 = "propaq.constant"() {data = 3 : i64} : () -> i64
+              %232 = "propaq.mul"(%228, %231) : (i64, i64) -> i64
+              %233 = "propaq.add"(%230, %232) : (i64, i64) -> i64
+              %234 = "propaq.add"(%233, %200) : (i64, i64) -> i64
+              %old_2 = "propaq.buffer_load"(%work, %234) : (memref<?xf64>, i64) -> f64
+              %235 = "propaq.constant"() {data = 9 : i64} : () -> i64
+              %236 = "propaq.constant"() {data = 3 : i64} : () -> i64
+              %237 = "propaq.mul"(%228, %236) : (i64, i64) -> i64
+              %238 = "propaq.add"(%235, %237) : (i64, i64) -> i64
+              %239 = "propaq.add"(%238, %200) : (i64, i64) -> i64
+              %240 = "propaq.constant"() {data = 9 : i64} : () -> i64
+              %241 = "propaq.constant"() {data = 3 : i64} : () -> i64
+              %242 = "propaq.mul"(%228, %241) : (i64, i64) -> i64
+              %243 = "propaq.add"(%240, %242) : (i64, i64) -> i64
+              %244 = "propaq.add"(%243, %second_5) : (i64, i64) -> i64
+              %245 = "propaq.buffer_load"(%work, %244) : (memref<?xf64>, i64) -> f64
+              %246 = "propaq.buffer_store"(%work, %239, %245) : (memref<?xf64>, i64, f64) -> i64
+              %247 = "propaq.constant"() {data = 9 : i64} : () -> i64
+              %248 = "propaq.constant"() {data = 3 : i64} : () -> i64
+              %249 = "propaq.mul"(%228, %248) : (i64, i64) -> i64
+              %250 = "propaq.add"(%247, %249) : (i64, i64) -> i64
+              %251 = "propaq.add"(%250, %second_5) : (i64, i64) -> i64
+              %252 = "propaq.buffer_store"(%work, %251, %old_2) : (memref<?xf64>, i64, f64) -> i64
+              "propaq.yield"(%old_2) : (f64) -> ()
+            }) {kind = "range", n_bounds = 2 : i64} : (i64, i64, f64) -> f64
+            "propaq.yield"() : () -> ()
+          }, {
+            "propaq.yield"() : () -> ()
+          }) : (i1) -> ()
+          "propaq.yield"() : () -> ()
+        }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+        "propaq.yield"() : () -> ()
+      }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+      %253 = "propaq.constant"() {data = 0 : i64} : () -> i64
+      %254 = "propaq.constant"() {data = 16 : i64} : () -> i64
+      "propaq.loop"(%253, %254) ({
+      ^bb0(%255: i64):
+        %256 = "propaq.constant"() {data = 0.000000e+00 : f64} : () -> f64
+        %257 = "propaq.buffer_store"(%output, %255, %256) : (memref<?xf64>, i64, f64) -> i64
+        "propaq.yield"() : () -> ()
+      }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+      %258 = "propaq.constant"() {data = 0 : i64} : () -> i64
+      %259 = "propaq.constant"() {data = 1.000000e+00 : f64} : () -> f64
+      %260 = "propaq.buffer_store"(%output, %258, %259) : (memref<?xf64>, i64, f64) -> i64
+      %261 = "propaq.constant"() {data = 0 : i64} : () -> i64
+      %262 = "propaq.constant"() {data = 3 : i64} : () -> i64
+      "propaq.loop"(%261, %262) ({
+      ^bb0(%263: i64):
+        %264 = "propaq.constant"() {data = 1 : i64} : () -> i64
+        %265 = "propaq.add"(%263, %264) : (i64, i64) -> i64
+        %266 = "propaq.constant"() {data = 4 : i64} : () -> i64
+        %267 = "propaq.mul"(%265, %266) : (i64, i64) -> i64
+        %268 = "propaq.constant"() {data = 1 : i64} : () -> i64
+        %269 = "propaq.add"(%267, %268) : (i64, i64) -> i64
+        %270 = "propaq.constant"() {data = 9 : i64} : () -> i64
+        %271 = "propaq.constant"() {data = 3 : i64} : () -> i64
+        %272 = "propaq.mul"(%263, %271) : (i64, i64) -> i64
+        %273 = "propaq.add"(%270, %272) : (i64, i64) -> i64
+        %274 = "propaq.buffer_load"(%work, %273) : (memref<?xf64>, i64) -> f64
+        %275 = "propaq.buffer_store"(%output, %269, %274) : (memref<?xf64>, i64, f64) -> i64
+        %276 = "propaq.constant"() {data = 1 : i64} : () -> i64
+        %277 = "propaq.add"(%263, %276) : (i64, i64) -> i64
+        %278 = "propaq.constant"() {data = 4 : i64} : () -> i64
+        %279 = "propaq.mul"(%277, %278) : (i64, i64) -> i64
+        %280 = "propaq.constant"() {data = 2 : i64} : () -> i64
+        %281 = "propaq.add"(%279, %280) : (i64, i64) -> i64
+        %282 = "propaq.constant"() {data = 11 : i64} : () -> i64
+        %283 = "propaq.constant"() {data = 3 : i64} : () -> i64
+        %284 = "propaq.mul"(%263, %283) : (i64, i64) -> i64
+        %285 = "propaq.add"(%282, %284) : (i64, i64) -> i64
+        %286 = "propaq.buffer_load"(%work, %285) : (memref<?xf64>, i64) -> f64
+        %287 = "propaq.buffer_store"(%output, %281, %286) : (memref<?xf64>, i64, f64) -> i64
+        %288 = "propaq.constant"() {data = 1 : i64} : () -> i64
+        %289 = "propaq.add"(%263, %288) : (i64, i64) -> i64
+        %290 = "propaq.constant"() {data = 4 : i64} : () -> i64
+        %291 = "propaq.mul"(%289, %290) : (i64, i64) -> i64
+        %292 = "propaq.constant"() {data = 3 : i64} : () -> i64
+        %293 = "propaq.add"(%291, %292) : (i64, i64) -> i64
+        %294 = "propaq.constant"() {data = 10 : i64} : () -> i64
+        %295 = "propaq.constant"() {data = 3 : i64} : () -> i64
+        %296 = "propaq.mul"(%263, %295) : (i64, i64) -> i64
+        %297 = "propaq.add"(%294, %296) : (i64, i64) -> i64
+        %298 = "propaq.buffer_load"(%work, %297) : (memref<?xf64>, i64) -> f64
+        %299 = "propaq.buffer_store"(%output, %293, %298) : (memref<?xf64>, i64, f64) -> i64
+        "propaq.yield"() : () -> ()
+      }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+      %300 = "propaq.constant"() {data = 5 : i64} : () -> i64
+      %301 = "propaq.buffer_load"(%output, %300) : (memref<?xf64>, i64) -> f64
+      %302 = "propaq.constant"() {data = 10 : i64} : () -> i64
+      %303 = "propaq.buffer_load"(%output, %302) : (memref<?xf64>, i64) -> f64
+      %304 = "propaq.constant"() {data = 15 : i64} : () -> i64
+      %305 = "propaq.buffer_load"(%output, %304) : (memref<?xf64>, i64) -> f64
+      %306 = "propaq.mul"(%303, %305) : (f64, f64) -> f64
+      %307 = "propaq.constant"() {data = 11 : i64} : () -> i64
+      %308 = "propaq.buffer_load"(%output, %307) : (memref<?xf64>, i64) -> f64
+      %309 = "propaq.constant"() {data = 14 : i64} : () -> i64
+      %310 = "propaq.buffer_load"(%output, %309) : (memref<?xf64>, i64) -> f64
+      %311 = "propaq.mul"(%308, %310) : (f64, f64) -> f64
+      %312 = "propaq.sub"(%306, %311) : (f64, f64) -> f64
+      %313 = "propaq.mul"(%301, %312) : (f64, f64) -> f64
+      %314 = "propaq.constant"() {data = 6 : i64} : () -> i64
+      %315 = "propaq.buffer_load"(%output, %314) : (memref<?xf64>, i64) -> f64
+      %316 = "propaq.constant"() {data = 9 : i64} : () -> i64
+      %317 = "propaq.buffer_load"(%output, %316) : (memref<?xf64>, i64) -> f64
+      %318 = "propaq.constant"() {data = 15 : i64} : () -> i64
+      %319 = "propaq.buffer_load"(%output, %318) : (memref<?xf64>, i64) -> f64
+      %320 = "propaq.mul"(%317, %319) : (f64, f64) -> f64
+      %321 = "propaq.constant"() {data = 11 : i64} : () -> i64
+      %322 = "propaq.buffer_load"(%output, %321) : (memref<?xf64>, i64) -> f64
+      %323 = "propaq.constant"() {data = 13 : i64} : () -> i64
+      %324 = "propaq.buffer_load"(%output, %323) : (memref<?xf64>, i64) -> f64
+      %325 = "propaq.mul"(%322, %324) : (f64, f64) -> f64
+      %326 = "propaq.sub"(%320, %325) : (f64, f64) -> f64
+      %327 = "propaq.mul"(%315, %326) : (f64, f64) -> f64
+      %328 = "propaq.sub"(%313, %327) : (f64, f64) -> f64
+      %329 = "propaq.constant"() {data = 7 : i64} : () -> i64
+      %330 = "propaq.buffer_load"(%output, %329) : (memref<?xf64>, i64) -> f64
+      %331 = "propaq.constant"() {data = 9 : i64} : () -> i64
+      %332 = "propaq.buffer_load"(%output, %331) : (memref<?xf64>, i64) -> f64
+      %333 = "propaq.constant"() {data = 14 : i64} : () -> i64
+      %334 = "propaq.buffer_load"(%output, %333) : (memref<?xf64>, i64) -> f64
+      %335 = "propaq.mul"(%332, %334) : (f64, f64) -> f64
+      %336 = "propaq.constant"() {data = 10 : i64} : () -> i64
+      %337 = "propaq.buffer_load"(%output, %336) : (memref<?xf64>, i64) -> f64
+      %338 = "propaq.constant"() {data = 13 : i64} : () -> i64
+      %339 = "propaq.buffer_load"(%output, %338) : (memref<?xf64>, i64) -> f64
+      %340 = "propaq.mul"(%337, %339) : (f64, f64) -> f64
+      %341 = "propaq.sub"(%335, %340) : (f64, f64) -> f64
+      %342 = "propaq.mul"(%330, %341) : (f64, f64) -> f64
+      %determinant = "propaq.add"(%328, %342) : (f64, f64) -> f64
+      %343 = "propaq.constant"() {data = 0.000000e+00 : f64} : () -> f64
+      %344 = "propaq.lt"(%determinant, %343) : (f64, f64) -> i1
+      "propaq.if"(%344) ({
+        %345 = "propaq.constant"() {data = 0 : i64} : () -> i64
+        %346 = "propaq.constant"() {data = 3 : i64} : () -> i64
+        "propaq.loop"(%345, %346) ({
+        ^bb0(%347: i64):
+          %348 = "propaq.constant"() {data = 1 : i64} : () -> i64
+          %349 = "propaq.add"(%347, %348) : (i64, i64) -> i64
+          %350 = "propaq.constant"() {data = 4 : i64} : () -> i64
+          %351 = "propaq.mul"(%349, %350) : (i64, i64) -> i64
+          %352 = "propaq.constant"() {data = 1 : i64} : () -> i64
+          %index = "propaq.add"(%351, %352) : (i64, i64) -> i64
+          %353 = "propaq.buffer_load"(%output, %index) : (memref<?xf64>, i64) -> f64
+          %354 = "propaq.neg"(%353) : (f64) -> f64
+          %355 = "propaq.buffer_store"(%output, %index, %354) : (memref<?xf64>, i64, f64) -> i64
+          "propaq.yield"() : () -> ()
+        }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+        "propaq.yield"() : () -> ()
+      }, {
+        "propaq.yield"() : () -> ()
+      }) : (i1) -> ()
+      "propaq.yield"() : () -> ()
+    }, {
+      "propaq.yield"() : () -> ()
+    }) : (i1) -> ()
+    %356 = "propaq.constant"() {data = 0 : i64} : () -> i64
+    "propaq.return"(%356) : (i64) -> ()
+  }
+  func.func @merge(%first: memref<?xf64>, %second: memref<?xf64>, %action: memref<?xf64>, %output: memref<?xf64>) -> i64 {
+    %0 = "propaq.constant"() {data = 0 : i64} : () -> i64
+    %1 = "propaq.constant"() {data = 16 : i64} : () -> i64
+    "propaq.loop"(%0, %1) ({
+    ^bb0(%2: i64):
+      %3 = "propaq.constant"() {data = 0 : i64} : () -> i64
+      %4 = "propaq.constant"() {data = 16 : i64} : () -> i64
+      "propaq.loop"(%3, %4) ({
+      ^bb0(%5: i64):
+        %total = "propaq.constant"() {data = 0.000000e+00 : f64} : () -> f64
+        %6 = "propaq.constant"() {data = 0 : i64} : () -> i64
+        %7 = "propaq.constant"() {data = 16 : i64} : () -> i64
+        %total_1 = "propaq.loop"(%6, %7, %total) ({
+        ^bb0(%8: i64, %9: f64):
+          %10 = "propaq.constant"() {data = 4 : i64} : () -> i64
+          %11 = "propaq.mod"(%8, %10) : (i64, i64) -> i64
+          %12 = "propaq.constant"() {data = 4 : i64} : () -> i64
+          %13 = "propaq.mul"(%11, %12) : (i64, i64) -> i64
+          %14 = "propaq.constant"() {data = 4 : i64} : () -> i64
+          %15 = "propaq.mod"(%2, %14) : (i64, i64) -> i64
+          %16 = "propaq.add"(%13, %15) : (i64, i64) -> i64
+          %17 = "propaq.buffer_load"(%first, %16) : (memref<?xf64>, i64) -> f64
+          %18 = "propaq.constant"() {data = 4 : i64} : () -> i64
+          %19 = "propaq.floordiv"(%8, %18) : (i64, i64) -> i64
+          %20 = "propaq.constant"() {data = 4 : i64} : () -> i64
+          %21 = "propaq.mul"(%19, %20) : (i64, i64) -> i64
+          %22 = "propaq.constant"() {data = 4 : i64} : () -> i64
+          %23 = "propaq.floordiv"(%2, %22) : (i64, i64) -> i64
+          %24 = "propaq.add"(%21, %23) : (i64, i64) -> i64
+          %25 = "propaq.buffer_load"(%second, %24) : (memref<?xf64>, i64) -> f64
+          %26 = "propaq.mul"(%17, %25) : (f64, f64) -> f64
+          %27 = "propaq.constant"() {data = 16 : i64} : () -> i64
+          %28 = "propaq.mul"(%8, %27) : (i64, i64) -> i64
+          %29 = "propaq.add"(%28, %5) : (i64, i64) -> i64
+          %30 = "propaq.buffer_load"(%action, %29) : (memref<?xf64>, i64) -> f64
+          %31 = "propaq.mul"(%26, %30) : (f64, f64) -> f64
+          %total_2 = "propaq.add"(%9, %31) : (f64, f64) -> f64
+          "propaq.yield"(%total_2) : (f64) -> ()
+        }) {kind = "range", n_bounds = 2 : i64} : (i64, i64, f64) -> f64
+        %32 = "propaq.constant"() {data = 16 : i64} : () -> i64
+        %33 = "propaq.mul"(%2, %32) : (i64, i64) -> i64
+        %34 = "propaq.add"(%33, %5) : (i64, i64) -> i64
+        %35 = "propaq.buffer_store"(%output, %34, %total_1) : (memref<?xf64>, i64, f64) -> i64
+        "propaq.yield"() : () -> ()
+      }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+      "propaq.yield"() : () -> ()
+    }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+    %36 = "propaq.constant"() {data = 0 : i64} : () -> i64
+    "propaq.return"(%36) : (i64) -> ()
+  }
+  func.func @apply(%blocks: memref<?xf64>, %action: memref<?xf64>, %output: memref<?xf64>, %count: i64) -> i64 {
+    %0 = "propaq.constant"() {data = 0 : i64} : () -> i64
+    "propaq.loop"(%0, %count) ({
+    ^bb0(%1: i64):
+      %2 = "propaq.constant"() {data = 0 : i64} : () -> i64
+      %3 = "propaq.constant"() {data = 16 : i64} : () -> i64
+      "propaq.loop"(%2, %3) ({
+      ^bb0(%4: i64):
+        %total = "propaq.constant"() {data = 0.000000e+00 : f64} : () -> f64
+        %5 = "propaq.constant"() {data = 0 : i64} : () -> i64
+        %6 = "propaq.constant"() {data = 16 : i64} : () -> i64
+        %total_1 = "propaq.loop"(%5, %6, %total) ({
+        ^bb0(%7: i64, %8: f64):
+          %9 = "propaq.constant"() {data = 16 : i64} : () -> i64
+          %10 = "propaq.mul"(%4, %9) : (i64, i64) -> i64
+          %11 = "propaq.add"(%10, %7) : (i64, i64) -> i64
+          %12 = "propaq.buffer_load"(%action, %11) : (memref<?xf64>, i64) -> f64
+          %13 = "propaq.constant"() {data = 16 : i64} : () -> i64
+          %14 = "propaq.mul"(%1, %13) : (i64, i64) -> i64
+          %15 = "propaq.add"(%14, %7) : (i64, i64) -> i64
+          %16 = "propaq.buffer_load"(%blocks, %15) : (memref<?xf64>, i64) -> f64
+          %17 = "propaq.mul"(%12, %16) : (f64, f64) -> f64
+          %total_2 = "propaq.add"(%8, %17) : (f64, f64) -> f64
+          "propaq.yield"(%total_2) : (f64) -> ()
+        }) {kind = "range", n_bounds = 2 : i64} : (i64, i64, f64) -> f64
+        %18 = "propaq.constant"() {data = 16 : i64} : () -> i64
+        %19 = "propaq.mul"(%1, %18) : (i64, i64) -> i64
+        %20 = "propaq.add"(%19, %4) : (i64, i64) -> i64
+        %21 = "propaq.buffer_store"(%output, %20, %total_1) : (memref<?xf64>, i64, f64) -> i64
+        "propaq.yield"() : () -> ()
+      }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+      "propaq.yield"() : () -> ()
+    }) {kind = "range", n_bounds = 2 : i64} : (i64, i64) -> ()
+    %22 = "propaq.constant"() {data = 0 : i64} : () -> i64
+    "propaq.return"(%22) : (i64) -> ()
+  }
+}

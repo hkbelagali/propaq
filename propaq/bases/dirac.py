@@ -52,34 +52,18 @@ class Dirac(Basis):
         aa = self.bits[1::2]
         bc = other.bits[0::2]
         ba = other.bits[1::2]
+        # Reject nilpotent local products across the whole register.
+        if ((ac & bc & ~aa) | (aa & ba & ~bc)).any():
+            return 0
         contractions = (~ac & aa) & (bc & ~ba)
+        creation = ac | (bc & ~aa)
+        annihilation = ba | (aa & ~bc)
         crossings = ((ac ^ aa) & (bc ^ ba).prefix_parity()).count()
         result = 0 * self
+        # A contraction contributes identity minus density. Each selected
+        # subset bit adds the density factor to both output planes.
         for subset in contractions.subsets():
-            key = BitMask(0, n_bits=self.n_bits)
-            for site in range(self.n_units):
-                a = self.bits[2 * site : 2 * site + 2].to_int()
-                b = other.bits[2 * site : 2 * site + 2].to_int()
-                if a == 0:
-                    local = b
-                elif b == 0:
-                    local = a
-                elif a == 1 and b == 2:
-                    local = 3
-                elif a == 2 and b == 1:
-                    if subset[site] == 1:
-                        local = 3
-                    else:
-                        local = 0
-                elif a == 3 and b == 1:
-                    local = 1
-                elif a == 2 and b == 3:
-                    local = 2
-                elif a == 3 and b == 3:
-                    local = 3
-                else:
-                    return 0
-                key = key | (BitMask(local, n_bits=self.n_bits) << (2 * site))
+            key = (creation | subset).interleave(annihilation | subset)
             result = result + ((-1) ** (crossings + subset.count())) * self.with_bits(key)
         return result
 

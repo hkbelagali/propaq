@@ -1,0 +1,5 @@
+..........                                                               [100%]
+10 passed in 7.31s
+Tilted product strings 16 -> 1
+Adaptive False, terms 16, HS error 0.000695747, value 0.74248274
+Adaptive True, terms 16, HS error 6.51625e-05, value 0.74284976

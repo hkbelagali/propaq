@@ -190,7 +190,7 @@ nav:
       - Streaming and I/O: guides/streaming.md
       - Hybrid simulation: guides/hybrid.md
       - Logging and profiling: guides/logging.md
-      - Native plugins: guides/plugins.md
+      - Compiled policies: guides/compiled-policies.md
       - Define a basis: guides/custom-basis.md
   - Examples:
       - examples/index.md
@@ -206,11 +206,8 @@ nav:
           - examples/usage/09_custom_gate_registration.ipynb
           - examples/usage/10_hybrid_schrodinger_heisenberg.ipynb
           - examples/usage/11_custom_basis_qudit_weyl.ipynb
-      - Native plugins:
-          - examples/plugins/01_c_plugins.ipynb
-          - examples/plugins/02_rust_plugins.ipynb
-          - examples/plugins/03_julia_aot_plugins.ipynb
-          - examples/plugins/04_batch_abi_benchmark.ipynb
+      - Compiled policies:
+          - examples/policies/03_batch_policy_performance.ipynb
   - API reference:
       - reference/index.md
       - propaq.datatypes: reference/datatypes.md

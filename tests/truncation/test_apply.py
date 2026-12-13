@@ -1,15 +1,11 @@
 """Tests for `resolve_truncation` / `ResolvedTruncation`, the generic truncation interpreter."""
 
-import shutil
-import subprocess
-import sys
-
 import pytest
 
 from propaq.truncation import (
     CoefficientTruncator,
+    CompiledTruncator,
     FrequencyTruncator,
-    NativeTruncator,
     ResolvedTruncation,
     Simplify,
     TermBudget,
@@ -54,16 +50,19 @@ def test_surrogate_only_truncators_are_rejected(bad):
         resolve_truncation(bad)
 
 
-@pytest.mark.skipif(
-    shutil.which("cc") is None or sys.platform == "win32",
-    reason="needs a C compiler to build the example plugin",
-)
-def test_native_truncator_is_rejected(tmp_path):
-    source = "examples/plugins/c/truncation/weight_truncator.c"
-    out = tmp_path / "weight_truncator.so"
-    subprocess.run(["cc", "-shared", "-fPIC", "-O2", "-o", str(out), source, "-lm"], check=True)
-    with pytest.raises(TypeError, match="NativeTruncator"):
-        resolve_truncation(NativeTruncator(str(out)))
+def test_compiled_truncator_is_engine_only():
+    from propaq import Pauli
+    from propaq.policies import PolicyTerm
+
+    class KeepAll(CompiledTruncator):
+        def keep(self, term: PolicyTerm, magnitude: float) -> bool:
+            return True
+
+    model = KeepAll()
+    with pytest.raises(TypeError, match="CompiledTruncator"):
+        resolve_truncation(model)
+    with pytest.raises(TypeError, match="CompiledTruncator"):
+        resolve_truncation(model.compile(Pauli, 1))
 
 
 def test_junk_input_raises_type_error():

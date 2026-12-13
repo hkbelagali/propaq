@@ -1,7 +1,7 @@
 //! Noise models after resolution to the form the engine applies.
 
 use crate::algebra::basis::BasisKind;
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::policy::noise::KeyedFactors;
 use crate::policy::term_kernel::{LayerContext, NoiseKernel, TermView};
 use std::sync::Arc;
@@ -22,9 +22,11 @@ pub enum ResolvedNoise {
     WeightCallback(Arc<WeightCallback>),
     /// Damping factor looked up by weight.
     WeightTable(NoiseTable),
-    /// Plugin factor by weight and layer, tabulated again for each layer.
+    /// Compiled factor by weight, tabulated again for each layer.
     LayeredWeightTable(Arc<dyn NoiseKernel>),
-    /// Plugin factor that reads the key words of each term.
+    /// Compiled factor table for a proven weight domain.
+    CompiledWeightTable(NoiseTable),
+    /// Compiled factor evaluated for every term.
     TermKernel(Arc<dyn NoiseKernel>),
     /// Damping factor computed from the key words by a callback.
     TermCallback(Arc<TermCallback>),
@@ -32,7 +34,7 @@ pub enum ResolvedNoise {
     KeyTable(KeyedFactors),
 }
 impl ResolvedNoise {
-    /// Whether this resolved model requires a term key rather than weight alone.
+    /// Whether this model must apply to the physical term store.
     pub fn depends_on_key(&self) -> bool {
         matches!(
             self,
@@ -40,25 +42,34 @@ impl ResolvedNoise {
         )
     }
 }
-/// Fills `out` with the factors of `kernel` for weights 0 to `max_weight` in
+/// Fills `out` with the factors of `kernel` for weights 0 to `n_units` in
 /// layer `layer`.
+///
+/// # Errors
+///
+/// Returns an error if the kernel cannot evaluate a factor.
 pub fn retabulate(
     kernel: &dyn NoiseKernel,
     basis_kind: BasisKind,
-    max_weight: usize,
+    n_units: usize,
     layer: LayerContext,
     out: &mut NoiseTable,
-) {
+) -> Result<()> {
+    let maximum = u32::try_from(n_units)
+        .map_err(|_| Error::Value("the weight table exceeds the supported weight range".into()))?;
+    let len = n_units
+        .checked_add(1)
+        .ok_or_else(|| Error::Value("the weight table exceeds the supported length".into()))?;
     out.clear();
-    out.reserve(max_weight + 1);
-    for w in 0..=max_weight {
+    out.reserve(len);
+    for weight in 0..=maximum {
         out.push(kernel.factor(TermView {
             basis_kind,
             words: &[],
-            n_units: max_weight,
-            // Weights are at most the number of key bits, so they fit in `u32`.
-            weight: w as u32,
+            n_units,
+            weight,
             layer,
-        }));
+        })?);
     }
+    Ok(())
 }

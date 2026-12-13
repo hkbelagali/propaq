@@ -1,24 +1,14 @@
-//!
-//! Resolve compiled noise actions or damping models into the engine's backend.
-//!
-//! The strategy follows what the model *declares it depends on*, not a version
-//! number. A model that reads weight alone is collapsed into a lookup table
-//! indexed by weight, so the hot loop never crosses the FFI (or GIL) boundary
-//! again. A model that also reads the circuit position keeps that fast path,
-//! but the table is rebuilt at each layer boundary. Only a model that reads the
-//! term's key has to be called per term, which is also what costs the run its
-//! Clifford deferral.
-//!
+//! Resolve noise models into the form the engine applies.
 
 use std::sync::Arc;
 
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
-use crate::native_noise::NativeNoiseModel;
+use crate::compiled_policy::{CompiledNoisePolicy, EvaluationScope};
 use crate::noise::{KeyedNoiseModel, UniformNoiseModel};
 use propaq_core::algebra::basis::BasisKind;
-use propaq_core::policy::term_kernel::LayerContext;
+use propaq_core::policy::term_kernel::{Depends, LayerContext, NoiseKernel};
 
 /// The method a Python model defines to opt into per-term, key-aware damping.
 pub const PYTHON_TERM_HOOK: &str = "damping_factor_term";
@@ -34,6 +24,7 @@ pub fn resolve_action_noise(
     model: Option<&Bound<'_, PyAny>>,
     max_weight: usize,
     kind: BasisKind,
+    bits_per_unit: usize,
 ) -> PyResult<Option<ResolvedNoise>> {
     let Some(model) = model else { return Ok(None) };
     if let Ok(rate) = model.extract::<f64>() {
@@ -42,10 +33,8 @@ pub fn resolve_action_noise(
     if let Ok(uniform) = model.extract::<PyRef<UniformNoiseModel>>() {
         return Ok(Some(ResolvedNoise::UniformRate(uniform.damping)));
     }
-    if let Ok(native) = model.extract::<PyRef<NativeNoiseModel>>() {
-        return Ok(Some(ResolvedNoise::TermKernel(Arc::new(
-            native.handle().clone(),
-        ))));
+    if let Ok(compiled) = model.extract::<PyRef<CompiledNoisePolicy>>() {
+        return resolve_compiled(&compiled, max_weight, kind, bits_per_unit, false).map(Some);
     }
     if let Ok(dict) = model.cast::<PyDict>() {
         let resolved = resolve_noise_dict(dict, max_weight)?;
@@ -57,7 +46,7 @@ pub fn resolve_action_noise(
     if !model.hasattr(PYTHON_TERM_HOOK)? && model.hasattr("damping_factor")? {
         return Ok(Some(python_weight(model.clone().unbind())));
     }
-    resolve_noise(Some(model), max_weight, kind)
+    resolve_noise(Some(model), max_weight, kind, bits_per_unit)
 }
 
 fn uniform_table(damping: f64, max_weight: usize) -> ResolvedNoise {
@@ -117,6 +106,7 @@ pub fn resolve_noise(
     model: Option<&Bound<'_, PyAny>>,
     max_weight: usize,
     basis_kind: BasisKind,
+    bits_per_unit: usize,
 ) -> PyResult<Option<ResolvedNoise>> {
     let Some(model) = model else {
         return Ok(None);
@@ -138,24 +128,8 @@ pub fn resolve_noise(
         return Ok(Some(ResolvedNoise::KeyTable(keyed.resolved())));
     }
 
-    if let Ok(native) = model.extract::<PyRef<NativeNoiseModel>>() {
-        let handle = native.handle().clone();
-        let depends = handle.depends();
-        if depends.key() {
-            return Ok(Some(ResolvedNoise::TermKernel(Arc::new(handle))));
-        }
-        if depends.layer() {
-            return Ok(Some(ResolvedNoise::LayeredWeightTable(Arc::new(handle))));
-        }
-        let mut table = NoiseTable::new();
-        retabulate(
-            &handle,
-            basis_kind,
-            max_weight,
-            LayerContext::new(0, 0),
-            &mut table,
-        );
-        return Ok(Some(ResolvedNoise::WeightTable(table)));
+    if let Ok(compiled) = model.extract::<PyRef<CompiledNoisePolicy>>() {
+        return resolve_compiled(&compiled, max_weight, basis_kind, bits_per_unit, true).map(Some);
     }
 
     // A GateNoiseModel subclass (or any other custom Python noise object)
@@ -177,6 +151,38 @@ pub fn resolve_noise(
         );
     }
     Ok(Some(ResolvedNoise::WeightTable(table)))
+}
+
+fn resolve_compiled(
+    policy: &CompiledNoisePolicy,
+    n_units: usize,
+    kind: BasisKind,
+    bits_per_unit: usize,
+    bounded_weight: bool,
+) -> PyResult<ResolvedNoise> {
+    policy.validate_geometry(kind, n_units, bits_per_unit)?;
+    let scope = policy.scope();
+    if scope == EvaluationScope::WeightTable && !bounded_weight {
+        return Err(pyo3::exceptions::PyValueError::new_err(
+            "weight-table noise requires a proven weight bound",
+        ));
+    }
+    let depends = NoiseKernel::depends(policy);
+    let stateful = depends.contains(Depends::STATE);
+    if scope == EvaluationScope::Term
+        || !bounded_weight
+        || depends.key()
+        || (stateful && scope == EvaluationScope::Auto)
+    {
+        return Ok(ResolvedNoise::TermKernel(Arc::new(policy.clone())));
+    }
+    if depends.layer() {
+        return Ok(ResolvedNoise::LayeredWeightTable(Arc::new(policy.clone())));
+    }
+    let mut table = NoiseTable::new();
+    retabulate(policy, kind, n_units, LayerContext::default(), &mut table)
+        .map_err(crate::error::into_py)?;
+    Ok(ResolvedNoise::CompiledWeightTable(table))
 }
 
 fn python_weight(model: Py<PyAny>) -> ResolvedNoise {

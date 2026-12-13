@@ -120,6 +120,19 @@ class CompiledProgram:
         return self.queries
 
 
+def _constant_unit_phase(value: SSAValue) -> complex | None:
+    """Return a constant phase in the set 1, -1, i and -i."""
+    op = opcode(value)
+    if op == "neg":
+        parent = _constant_unit_phase(operands(value)[0])
+        return None if parent is None else -parent
+    if op != "constant" or value.type not in {BOOL, INT, REAL, COMPLEX}:
+        return None
+    raw = literal(value)
+    number = complex(*raw) if value.type == COMPLEX else complex(raw)
+    return number if number in {1, -1, 1j, -1j} else None
+
+
 def _identifier(name: str) -> str:
     return re.sub(r"[^a-zA-Z0-9_]", "_", name)
 
@@ -354,12 +367,13 @@ class _ProgramEmitter(DynamicBitMasks, _Emitter):
             start = self._eval(args[1], env, builder)
             step = self._eval(args[2], env, builder)
             static_start, static_step = self._const_int(start), self._const_int(step)
-            if static_step == 2 and static_start in {0, 1}:
-                select = 0x5555555555555555 << static_start
-                selected = _Bits(
-                    tuple(builder.and_(word, self._c(self.i64, select)) for word in bits.words),
-                    bits.width,
-                )
+            if (
+                static_step is not None
+                and static_step > 0
+                and static_start is not None
+                and static_start >= 0
+            ):
+                selected = self._select_stride(builder, bits, static_start, static_step)
                 return (
                     self._any(builder, selected)
                     if op == "any_stride"
@@ -481,7 +495,14 @@ class _ProgramEmitter(DynamicBitMasks, _Emitter):
         if op == "pow" and not self.symbolic:
             base = self._eval(args[0], env, builder)
             exponent = self._eval(args[1], env, builder)
-            result = self._pow_complex(builder, base, exponent)
+            phase = _constant_unit_phase(args[0])
+            if phase is None:
+                result = self._pow_complex(builder, base, exponent)
+            else:
+                constant = _Complex(
+                    self._c(self.double, phase.real), self._c(self.double, phase.imag)
+                )
+                result = self._complex_pow_i(builder, constant, exponent)
             env[value] = result
             return result
         if op == "div" and not self.symbolic and value.type == COMPLEX:
@@ -1196,10 +1217,27 @@ class _LLVMProgramLowerer:
         after = fn.append_basic_block("batch.exit")
         builder = ir.IRBuilder(entry)
         generator = self._load_term(builder, generator_ptr)
+        numeric_angle = None
+        if mode == "numeric":
+            load_angle = fn.append_basic_block("angle.load")
+            angle_ready = fn.append_basic_block("angle.ready")
+            needs_angle = builder.and_(
+                builder.icmp_unsigned("<", kind, ir.Constant(i32, 2)),
+                builder.icmp_unsigned("!=", rows, ir.Constant(i64, 0)),
+            )
+            builder.cbranch(needs_angle, load_angle, angle_ready)
+            builder.position_at_end(load_angle)
+            value = emitter._api_call(builder, 10, [angle_id, ir.Constant(i32, 0)])
+            builder.branch(angle_ready)
+            builder.position_at_end(angle_ready)
+            numeric_angle = builder.phi(f64, name="angle")
+            numeric_angle.add_incoming(ir.Constant(f64, 0.0), entry)
+            numeric_angle.add_incoming(value, load_angle)
+        preheader = builder.block
         builder.branch(header)
         builder.position_at_end(header)
         row = builder.phi(i64, name="row")
-        row.add_incoming(ir.Constant(i64, 0), entry)
+        row.add_incoming(ir.Constant(i64, 0), preheader)
         more = builder.icmp_unsigned("<", row, rows)
         builder.cbranch(more, body, after)
         builder.position_at_end(body)
@@ -1232,11 +1270,7 @@ class _LLVMProgramLowerer:
             source_args = function_args(source_fn)
             helper_values = list(values)
             if takes_angle:
-                angle = (
-                    angle_id
-                    if mode == "symbolic"
-                    else emitter._api_call(builder, 10, [angle_id, ir.Constant(i32, 0)])
-                )
+                angle = angle_id if mode == "symbolic" else numeric_angle
                 helper_values[2 if helper_name == "conjugate" else 1] = angle
             if helper_name == "conjugate" and len(source_args) == 4:
                 phase = (
@@ -1720,7 +1754,7 @@ class _LLVMProgramLowerer:
                 self.binding.get_default_triple(),
                 self.binding.get_host_cpu_name(),
                 self.binding.get_host_cpu_features().flatten(),
-                3,
+                5,
                 self.symbols,
             )
         )

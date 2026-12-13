@@ -8,6 +8,8 @@ import typing
 __all__ = [
     "CoefficientTruncator",
     "CompiledBasis",
+    "CompiledNoisePolicy",
+    "CompiledTruncationPolicy",
     "FrequencyTruncationPolicy",
     "FrequencyTruncator",
     "GateNoiseModel",
@@ -16,8 +18,6 @@ __all__ = [
     "MajoranaMonomial",
     "MajoranaTermStreamer",
     "MajoranaTermSum",
-    "NativeNoiseModel",
-    "NativeTruncator",
     "PauliString",
     "PauliTermStreamer",
     "PauliTermSum",
@@ -92,6 +92,144 @@ class CompiledBasis:
     @property
     def owner(self) -> typing.Any: ...
     def __new__(cls, basis_name: builtins.str, file_identity: builtins.str, source_hash: builtins.str, kind: builtins.str, n_units: builtins.int, bits_per_unit: builtins.int, state_bits_per_unit: builtins.int, word_count: builtins.int, flags: builtins.int, addresses: dict, owner: typing.Any, max_fixed_branches: builtins.int = 0, max_positions_per_weight: typing.Optional[builtins.int] = None) -> CompiledBasis: ...
+
+@typing.final
+class CompiledNoisePolicy:
+    r"""
+    Compiled noise code and its immutable parameters and shared counters.
+    """
+    @property
+    def depends(self) -> builtins.int:
+        r"""
+        Inferred key, layer, state and magnitude dependencies as bits.
+        """
+    @property
+    def n_units(self) -> builtins.int:
+        r"""
+        Number of basis units this policy was compiled for.
+        """
+    @property
+    def word_count(self) -> builtins.int:
+        r"""
+        Number of logical key words per term.
+        """
+    @property
+    def basis_kind(self) -> builtins.int:
+        r"""
+        Basis kind identifier.
+        """
+    @property
+    def bits_per_unit(self) -> builtins.int:
+        r"""
+        Number of key bits per basis unit.
+        """
+    @property
+    def basis(self) -> typing.Any:
+        r"""
+        Basis used to specialize the policy.
+        """
+    @property
+    def evaluation_scope(self) -> builtins.str:
+        r"""
+        Policy evaluation scope.
+        """
+    @property
+    def ir(self) -> typing.Any:
+        r"""
+        Verified policy intermediate representation.
+        """
+    @property
+    def llvm_ir(self) -> builtins.str:
+        r"""
+        Generated LLVM intermediate representation.
+        """
+    @staticmethod
+    def _from_compiler(version: builtins.int, scalar_address: builtins.int, batch_address: builtins.int, dependency_bits: builtins.int, n_units: builtins.int, word_count: builtins.int, basis_kind: builtins.int, real_params: typing.Sequence[builtins.float], int_params: typing.Sequence[builtins.int], counter_initials: typing.Sequence[builtins.int], real_param_count: builtins.int, int_param_count: builtins.int, counter_count: builtins.int, evaluation_scope: builtins.str, owner: typing.Any) -> CompiledNoisePolicy: ...
+    def state_values(self) -> builtins.list[builtins.int]:
+        r"""
+        Read the current value of each counter in declaration order.
+        """
+    def reset_state(self) -> None:
+        r"""
+        Restore the bound counter values. Use between runs for reproducibility.
+        """
+    def factor_term(self, words: typing.Sequence[builtins.int], weight: builtins.int, layer: builtins.int = 0, n_layers: builtins.int = 0) -> builtins.float:
+        r"""
+        Evaluate a factor on one key.
+        """
+    def factor_batch(self, keys: typing.Sequence[builtins.int], weights: typing.Sequence[builtins.int], layer: builtins.int = 0, n_layers: builtins.int = 0) -> builtins.list[builtins.float]:
+        r"""
+        Evaluate factors for a flat row-major key buffer.
+        """
+
+@typing.final
+class CompiledTruncationPolicy:
+    r"""
+    Compiled truncation code and its immutable parameters and shared counters.
+    """
+    @property
+    def depends(self) -> builtins.int:
+        r"""
+        Inferred key, layer, state and magnitude dependencies as bits.
+        """
+    @property
+    def n_units(self) -> builtins.int:
+        r"""
+        Number of basis units this policy was compiled for.
+        """
+    @property
+    def word_count(self) -> builtins.int:
+        r"""
+        Number of logical key words per term.
+        """
+    @property
+    def basis_kind(self) -> builtins.int:
+        r"""
+        Basis kind identifier.
+        """
+    @property
+    def bits_per_unit(self) -> builtins.int:
+        r"""
+        Number of key bits per basis unit.
+        """
+    @property
+    def basis(self) -> typing.Any:
+        r"""
+        Basis used to specialize the policy.
+        """
+    @property
+    def evaluation_scope(self) -> builtins.str:
+        r"""
+        Policy evaluation scope.
+        """
+    @property
+    def ir(self) -> typing.Any:
+        r"""
+        Verified policy intermediate representation.
+        """
+    @property
+    def llvm_ir(self) -> builtins.str:
+        r"""
+        Generated LLVM intermediate representation.
+        """
+    @staticmethod
+    def _from_compiler(version: builtins.int, scalar_address: builtins.int, batch_address: builtins.int, dependency_bits: builtins.int, n_units: builtins.int, word_count: builtins.int, basis_kind: builtins.int, real_params: typing.Sequence[builtins.float], int_params: typing.Sequence[builtins.int], counter_initials: typing.Sequence[builtins.int], real_param_count: builtins.int, int_param_count: builtins.int, counter_count: builtins.int, evaluation_scope: builtins.str, owner: typing.Any) -> CompiledTruncationPolicy: ...
+    def state_values(self) -> builtins.list[builtins.int]:
+        r"""
+        Read the current value of each counter in declaration order.
+        """
+    def reset_state(self) -> None:
+        r"""
+        Restore the bound counter values. Use between runs for reproducibility.
+        """
+    def keep_term(self, words: typing.Sequence[builtins.int], weight: builtins.int, magnitude: builtins.float, layer: builtins.int = 0, n_layers: builtins.int = 0) -> builtins.bool:
+        r"""
+        Evaluate the keep decision on one key and coefficient magnitude.
+        """
+    def keep_batch(self, keys: typing.Sequence[builtins.int], weights: typing.Sequence[builtins.int], magnitudes: typing.Sequence[builtins.float], layer: builtins.int = 0, n_layers: builtins.int = 0) -> builtins.list[builtins.bool]:
+        r"""
+        Evaluate keep decisions for a flat row-major key buffer.
+        """
 
 @typing.final
 class FrequencyTruncationPolicy:
@@ -431,125 +569,6 @@ class MajoranaTermSum:
             path: Destination file path.
         """
 
-class NativeNoiseModel:
-    r"""
-    Noise model backed by a native plugin library.
-
-    The plugin is a shared library built from C, Rust, or AOT-compiled Julia.
-    Loading it runs its code in this process with no sandbox. Load only
-    trusted libraries. Propagation can call the plugin from several threads at
-    the same time.
-
-    Arguments:
-        path: Path to the plugin shared library (.so, .dylib, or .dll).
-        config: Optional JSON string. The constructor passes it once to
-            `propaq_noise_create`. The plugin ignores it when it does not
-            export that function.
-
-    Raises:
-        OSError: The library cannot be loaded.
-        ValueError: The library does not follow the plugin ABI, or `config`
-            contains a NUL character.
-    """
-    @property
-    def abi_version(self) -> builtins.int:
-        r"""
-        The ABI version the loaded plugin declared.
-        """
-    @property
-    def depends(self) -> builtins.int:
-        r"""
-        The dependency bitmask of the plugin.
-
-        Bit value 1 means the plugin reads the term key. Bit value 2 means it
-        reads the layer index. The value 0 means the factor depends on the
-        weight alone.
-        """
-    def __new__(cls, path: builtins.str, config: typing.Optional[builtins.str] = None) -> NativeNoiseModel: ...
-    def factor_term(self, basis_kind: builtins.int, words: typing.Sequence[builtins.int], n_units: builtins.int, weight: builtins.int, layer_index: builtins.int = 0, n_layers: builtins.int = 0) -> builtins.float:
-        r"""
-        Call `propaq_noise_factor` of the plugin for one term.
-
-        Use this method to test a plugin from Python without a circuit.
-        Propagation calls the same entry point from the worker pool.
-
-        Arguments:
-            basis_kind: 0 for Pauli, 1 for Majorana, and 2 for a custom basis.
-            words: The raw key words in the basis's declared layout.
-                The call passes NULL instead when the plugin does not read keys.
-            n_units: Number of basis units. Each Majorana unit has two Majorana operators.
-            weight: Weight of the term.
-            layer_index: Zero-based circuit layer.
-            n_layers: Number of layers in the circuit.
-
-        Returns:
-            The damping factor that the plugin returns.
-
-        Raises:
-            ValueError: `basis_kind` is unknown or `n_units` exceeds the ABI limit.
-        """
-    def __repr__(self) -> builtins.str: ...
-
-class NativeTruncator:
-    r"""
-    Truncation policy backed by a native plugin library.
-
-    The plugin is a shared library built from C, Rust, or AOT-compiled Julia.
-    Loading it runs its code in this process with no sandbox. Load only
-    trusted libraries. Propagation can call the plugin from several threads at
-    the same time.
-
-    Arguments:
-        path: Path to the plugin shared library (.so, .dylib, or .dll).
-        config: Optional JSON string. The constructor passes it once to
-            `propaq_truncator_create`. The plugin ignores it when it does not
-            export that function.
-
-    Raises:
-        OSError: The library cannot be loaded.
-        ValueError: The library does not follow the plugin ABI, or `config`
-            contains a NUL character.
-    """
-    @property
-    def abi_version(self) -> builtins.int:
-        r"""
-        The ABI version the loaded plugin declared.
-        """
-    @property
-    def depends(self) -> builtins.int:
-        r"""
-        The dependency bitmask of the plugin.
-
-        Bit value 1 means the plugin reads the term key. Bit value 2 means it
-        reads the layer index. The value 0 means the decision depends on the
-        weight and the coefficient magnitude alone.
-        """
-    def __new__(cls, path: builtins.str, config: typing.Optional[builtins.str] = None) -> NativeTruncator: ...
-    def keep_term(self, basis_kind: builtins.int, words: typing.Sequence[builtins.int], n_units: builtins.int, weight: builtins.int, coeff_magnitude: builtins.float, layer_index: builtins.int = 0, n_layers: builtins.int = 0) -> builtins.bool:
-        r"""
-        Call `propaq_truncator_keep` of the plugin for one term.
-
-        Use this method to test a plugin from Python without a circuit.
-        Propagation calls the same entry point from the worker pool.
-
-        Arguments:
-            basis_kind: 0 for Pauli, 1 for Majorana, and 2 for a custom basis.
-            words: The raw key words in the basis's declared layout.
-                The call passes NULL instead when the plugin does not read keys.
-            n_units: Number of basis units. Each Majorana unit has two Majorana operators.
-            weight: Weight of the term.
-            coeff_magnitude: Magnitude of the coefficient of the term.
-            layer_index: Zero-based circuit layer.
-            n_layers: Number of layers in the circuit.
-
-        Returns:
-            True when the plugin keeps the term.
-
-        Raises:
-            ValueError: `basis_kind` is unknown or `n_units` exceeds the ABI limit.
-        """
-    def __repr__(self) -> builtins.str: ...
-
 @typing.final
 class PauliString:
     r"""
@@ -800,6 +819,21 @@ class RuntimePropagator:
     def _set_batch_kernel(self, address: builtins.int, words: builtins.int, n_units: builtins.int, max_branches: builtins.int, owner: typing.Any, batch_size: builtins.int = 256) -> None: ...
     def set_noise(self, noise: typing.Optional[typing.Any]) -> None: ...
     def set_truncation(self, truncation: typing.Optional[typing.Any]) -> None: ...
+    def _profile_action(self, keys: typing.Sequence[builtins.int], generator: typing.Sequence[builtins.int], angle: builtins.float, *, repeats: builtins.int = 1, batch_size: builtins.int = 256) -> tuple[builtins.float, builtins.int, builtins.int]:
+        r"""
+        Measure general-action evaluation on fixed input keys with this worker pool.
+
+        This diagnostic includes the shared scalar and expansion arena. It excludes
+        coefficient propagation, key routing, merging, pruning and readout. The
+        executable owner remains borrowed until all worker calls return.
+        """
+    def _capture_action(self, keys: typing.Sequence[builtins.int], generator: typing.Sequence[builtins.int], angle: builtins.float) -> builtins.list[tuple[builtins.int, builtins.list[builtins.int], builtins.complex]]:
+        r"""
+        Capture ordered numeric action branches for fixed input keys.
+
+        Each result contains the source row, destination key and numeric factor.
+        This untimed diagnostic retains the executable owner for the full call.
+        """
     def propagate(self, terms: RuntimeTermSum, circuit: typing.Any, filename: typing.Optional[builtins.str]) -> RuntimeTermSum: ...
     def expectation_value(self, terms: RuntimeTermSum, circuit: typing.Any, initial_state: typing.Optional[typing.Any], filename: typing.Optional[builtins.str]) -> PropagationResult: ...
     def build(self, terms: RuntimeTermSum, n_units: builtins.int, circuit: typing.Any, initial_state: typing.Optional[typing.Any]) -> SurrogateModel: ...

@@ -197,9 +197,9 @@ reload it or `MyBasis.stream_terms(filename)` for lazy iteration. Files carry
 the algebra identity and complex coefficients. Propagation methods also accept
 `filename=` to save the evolved observable.
 
-Pass `NativeNoiseModel` and `NativeTruncator` to use ABI plugins. Each compiled
-propagator opens its own plugin instance using the supplied path and configuration.
-Key-aware plugins receive the custom basis kind and the term's packed words.
+Pass a `CompiledNoise` or `CompiledTruncator` definition to the propagator to
+use a custom policy. Propaq compiles it for the custom basis and system size.
+The policy receives the full logical key and its packed words.
 
 For hybrid simulation, pass a propagated expansion to
 `hybrid_expectation_value(expansion, mps)`. Define `local_dim` and a static

@@ -572,12 +572,16 @@ struct QubitLocalNoise {
 }
 
 impl crate::policy::term_kernel::NoiseKernel for QubitLocalNoise {
-    fn factor(&self, term: crate::policy::term_kernel::TermView<'_>) -> f64 {
-        if term.words[self.unit / 64] >> (self.unit % 64) & 1 != 0 {
+    fn depends(&self) -> crate::policy::term_kernel::Depends {
+        crate::policy::term_kernel::Depends::KEY
+    }
+
+    fn factor(&self, term: crate::policy::term_kernel::TermView<'_>) -> crate::error::Result<f64> {
+        Ok(if term.words[self.unit / 64] >> (self.unit % 64) & 1 != 0 {
             self.factor
         } else {
             1.0
-        }
+        })
     }
 }
 
@@ -586,8 +590,16 @@ struct SupportOnly {
 }
 
 impl crate::policy::term_kernel::TruncationKernel for SupportOnly {
-    fn keep(&self, term: crate::policy::term_kernel::TermView<'_>, _coeff_magnitude: f64) -> bool {
-        term.words[0] & !self.allowed == 0
+    fn depends(&self) -> crate::policy::term_kernel::Depends {
+        crate::policy::term_kernel::Depends::KEY
+    }
+
+    fn keep(
+        &self,
+        term: crate::policy::term_kernel::TermView<'_>,
+        _coeff_magnitude: f64,
+    ) -> crate::error::Result<bool> {
+        Ok(term.words[0] & !self.allowed == 0)
     }
 
     fn keep_batch(
@@ -595,11 +607,11 @@ impl crate::policy::term_kernel::TruncationKernel for SupportOnly {
         batch: &crate::policy::term_kernel::BatchView<'_>,
         _coeff_magnitudes: &[f64],
         out: &mut [u8],
-    ) -> bool {
+    ) -> crate::error::Result<()> {
         for (i, slot) in out.iter_mut().enumerate() {
             *slot = u8::from(batch.term(i).words[0] & !self.allowed == 0);
         }
-        true
+        Ok(())
     }
 }
 
@@ -618,7 +630,8 @@ fn scale_by_key_gives_the_same_answer_at_every_partition_count() {
                 factor: 0.125,
             },
             crate::policy::term_kernel::LayerContext::default(),
-        );
+        )
+        .unwrap();
         let got = values(part.iter::<TestAlgebra>().map(|(k, sign, c)| (k, sign * c)));
         match baseline {
             None => baseline = Some(got),
@@ -641,8 +654,10 @@ fn scale_by_key_matches_the_single_partition_operator() {
         factor: 0.25,
     };
     single
-        .scale_by_key::<TestAlgebra>(&kernel, crate::policy::term_kernel::LayerContext::default());
-    part.scale_by_key::<TestAlgebra>(&kernel, crate::policy::term_kernel::LayerContext::default());
+        .scale_by_key::<TestAlgebra>(&kernel, crate::policy::term_kernel::LayerContext::default())
+        .unwrap();
+    part.scale_by_key::<TestAlgebra>(&kernel, crate::policy::term_kernel::LayerContext::default())
+        .unwrap();
     assert_eq!(
         values(part.iter::<TestAlgebra>().map(|(k, sign, c)| (k, sign * c))),
         values(single.iter().map(|(k, c)| (k, *c))),

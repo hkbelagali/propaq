@@ -12,10 +12,10 @@ from propaq import (
     AbstractTermSum,
     Basis,
     BasisNoise,
+    CompiledNoise,
     GateNoiseModel,
     MajoranaCircuit,
     MajoranaMonomial,
-    NativeNoiseModel,
     NoiseModel,
     Pauli,
     PauliCircuit,
@@ -39,6 +39,7 @@ from propaq.noise import WeightDampingNoise
 from propaq.propagators import MajoranaPropagator
 from propaq.truncation import (
     CoefficientTruncator,
+    CompiledTruncator,
     FrequencyTruncator,
     Simplify,
     TermBudget,
@@ -51,6 +52,8 @@ ABSTRACT_FAMILIES = [
     AbstractPropagator,
     ZeroCutoffExtrapolator,
     Basis,
+    CompiledNoise,
+    CompiledTruncator,
 ]
 
 
@@ -91,7 +94,7 @@ def test_marker_bases_have_no_abstract_members():
     assert not Truncator.__abstractmethods__
 
 
-@pytest.mark.parametrize("model", [UniformNoiseModel(0.1), GateNoiseModel(), NativeNoiseModel])
+@pytest.mark.parametrize("model", [UniformNoiseModel(0.1), GateNoiseModel(), CompiledNoise])
 def test_builtin_noise_models_register_with_the_marker(model):
     cls = model if isinstance(model, type) else type(model)
     assert issubclass(cls, NoiseModel)

@@ -16,7 +16,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 #: Source notebook directory -> destination directory, relative to ``docs/``.
 NOTEBOOK_SOURCES: dict[str, str] = {
     "examples/usage": "examples/usage",
-    "examples/plugins/notebooks": "examples/plugins",
+    "examples/policies/notebooks": "examples/policies",
 }
 
 STRIPPED_METADATA = ("widgets", "vscode")

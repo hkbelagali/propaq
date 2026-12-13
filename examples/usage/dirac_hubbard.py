@@ -83,6 +83,8 @@ def validate(
                 if np.allclose(eta, eta.conj().T)
                 else phase * eta + phase.conjugate() * eta.conj().T
             )
+            if not isinstance(rotation.angle, float):
+                raise ValueError("the numeric reference requires bound angles")
             matrices[key] = expm(-0.5j * rotation.angle * generator)
         state = matrices[key] @ state
     reference = float(np.vdot(state, sector_matrix(15, modes, states) @ state).real)

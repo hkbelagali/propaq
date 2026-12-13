@@ -1,7 +1,7 @@
 {
   "date": "2026-12-12",
-  "scope": "Python, Rust, C, Julia and Slurm source files plus TOML and root build and CI configuration. Archived results, notebooks and generated build products are separate artifacts.",
-  "interpretation": "Each entry records the review or validation method. It is not a line-by-line or formal controlled-language certification. Optional toolchains and dependencies retain the limits stated in the compliance report.",
+  "scope": "Python and Rust source files plus TOML and root build and CI configuration. Policy examples use the compiled Python API. Archived results, notebooks and generated build products are separate artifacts.",
+  "interpretation": "Each entry records the review or validation method. It is not a line-by-line or formal controlled-language certification. Removed shared-library policy extension sources are not part of this audit.",
   "files": [
     {
       "path": ".github/workflows/benchmarks.yml",
@@ -774,20 +774,6 @@
       "notes": "Reviewed changed code and generated API signatures, detached IO and named constructors."
     },
     {
-      "path": "crates/python/src/native_noise.rs",
-      "sha256": "18e770d186b998e8ff4a8d33973adee8ffa59f4dfbce1b594fe095d7b3e4d339",
-      "lines": 419,
-      "method": "implementation_or_targeted_review",
-      "notes": "Reviewed trusted library ABI, Arc ownership and scalar/batch buffer/lifetime contracts. Existing scalar fallback on batch decline retained."
-    },
-    {
-      "path": "crates/python/src/native_truncator.rs",
-      "sha256": "8812831bf8ba42565b7b9e4cf9aa798308c9cd187bca73f4c0a624ba7d2068e5",
-      "lines": 436,
-      "method": "implementation_or_targeted_review",
-      "notes": "Reviewed trusted ABI, shared context ownership, batch preconditions and explicit fallback contract."
-    },
-    {
       "path": "crates/python/src/noise.rs",
       "sha256": "2e158b19f08c9a6bc5a4753c94f73184f95df34774d51607776ea6ff8dcb7f7a",
       "lines": 196,
@@ -795,25 +781,11 @@
       "notes": "Reviewed changed code and factor construction invariants. Shared checked engine constructor replaces record literals."
     },
     {
-      "path": "crates/python/src/noise_resolver.rs",
-      "sha256": "5988ae01d4e7ee359ecbe7166e5dfe9b72c65382368e0bcf0923d95bf2c6bd97",
-      "lines": 206,
-      "method": "implementation_or_targeted_review",
-      "notes": "Reviewed changed code and callers, plugin owner cloning and hook priority."
-    },
-    {
       "path": "crates/python/src/parameter.rs",
       "sha256": "4a94eba4d3c652866378ee7e364c08fd7221b40671edca498918afc593e65c5b",
       "lines": 76,
       "method": "implementation_or_targeted_review",
       "notes": "Reviewed responsibility, construction, type/ownership and error contracts. Existing shared records and trait defaults retained unless separately noted."
-    },
-    {
-      "path": "crates/python/src/plugin.rs",
-      "sha256": "1e654901a9bb8d3f4d1c46b91a0ab93ce49378758da602e7069f7dfbdbc97c10",
-      "lines": 303,
-      "method": "implementation_or_targeted_review",
-      "notes": "Reviewed symbol ABI, dependency validation, RAII create/destroy/library ownership and Send/Sync obligations."
     },
     {
       "path": "crates/python/src/progress.rs",
@@ -1010,244 +982,6 @@
       "lines": 918,
       "method": "test_and_static_validation",
       "notes": "Included in workspace formatting and compilation checks. Workspace default-feature tests exercise the registered unit and integration modules."
-    },
-    {
-      "path": "examples/plugins/c/noise/depth_dependent_noise.c",
-      "sha256": "3c2c6106c0e75ac05a211c37a991678b39f46b46ce4e29e5aadfe44e99ccbc62",
-      "lines": 76,
-      "method": "syntax_validation",
-      "notes": "The example passes gcc C11 syntax checks with warnings treated as errors. This is not a formal C safety audit."
-    },
-    {
-      "path": "examples/plugins/c/noise/drifting_noise.c",
-      "sha256": "70a1011d55d3f01cdb62b4f85e4da7ca804a52806ce8448b84ba85aedec1fabc",
-      "lines": 78,
-      "method": "syntax_validation",
-      "notes": "The example passes gcc C11 syntax checks with warnings treated as errors. This is not a formal C safety audit."
-    },
-    {
-      "path": "examples/plugins/c/noise/qubit_local_noise.c",
-      "sha256": "feae97cc165c64c956833bfb9ebbefd9fce4177d342b398ee276859b844a02b6",
-      "lines": 96,
-      "method": "syntax_validation",
-      "notes": "The example passes gcc C11 syntax checks with warnings treated as errors. This is not a formal C safety audit."
-    },
-    {
-      "path": "examples/plugins/c/noise/thermal_decay_noise.c",
-      "sha256": "e9d07ce57df46b152f41c873ffda5022e5f3430c3221147d160f6d074ed93efd",
-      "lines": 68,
-      "method": "syntax_validation",
-      "notes": "The example passes gcc C11 syntax checks with warnings treated as errors. This is not a formal C safety audit."
-    },
-    {
-      "path": "examples/plugins/c/noise/uniform_noise.c",
-      "sha256": "054df3abc5584f41e95c15b65df3c38e214f3e6f2ef2d7f6dbc04a16bed01509",
-      "lines": 61,
-      "method": "syntax_validation",
-      "notes": "The example passes gcc C11 syntax checks with warnings treated as errors. This is not a formal C safety audit."
-    },
-    {
-      "path": "examples/plugins/c/truncation/pareto_truncator.c",
-      "sha256": "0ff98f7da267b3372ed944b035b14532a18d401f7f73757a5fac5ee7880b4e26",
-      "lines": 77,
-      "method": "syntax_validation",
-      "notes": "The example passes gcc C11 syntax checks with warnings treated as errors. This is not a formal C safety audit."
-    },
-    {
-      "path": "examples/plugins/c/truncation/stochastic_truncator.c",
-      "sha256": "ebc52acef7177ca20f42e2ce50244ded518bd086686980748253d7ee62dec4a5",
-      "lines": 101,
-      "method": "syntax_validation",
-      "notes": "The example passes gcc C11 syntax checks with warnings treated as errors. This is not a formal C safety audit."
-    },
-    {
-      "path": "examples/plugins/c/truncation/support_truncator.c",
-      "sha256": "53d1023eb8c1d74ae715697d392468222c59b0a5776d30270aafd0e37b7ae5b1",
-      "lines": 104,
-      "method": "syntax_validation",
-      "notes": "The example passes gcc C11 syntax checks with warnings treated as errors. This is not a formal C safety audit."
-    },
-    {
-      "path": "examples/plugins/c/truncation/weight_truncator.c",
-      "sha256": "822204efad788e965ff6484519d0a9353d72b515c179c071b197694e65561ee2",
-      "lines": 59,
-      "method": "syntax_validation",
-      "notes": "The example passes gcc C11 syntax checks with warnings treated as errors. This is not a formal C safety audit."
-    },
-    {
-      "path": "examples/plugins/julia/noise/depth_dependent_noise.jl",
-      "sha256": "8ca9725158f6221479390d6807905e272379e39ae76320aafc0e78260033e39e",
-      "lines": 80,
-      "method": "inventory_only",
-      "notes": "Optional Julia example. No Julia toolchain was available for execution or syntax validation. No compliance certification is claimed for this file."
-    },
-    {
-      "path": "examples/plugins/julia/noise/drifting_noise.jl",
-      "sha256": "c03da7410765041ce4cab86ed09270ff4b3c329b0b20f069819fccc5f2768dc6",
-      "lines": 79,
-      "method": "inventory_only",
-      "notes": "Optional Julia example. No Julia toolchain was available for execution or syntax validation. No compliance certification is claimed for this file."
-    },
-    {
-      "path": "examples/plugins/julia/noise/thermal_decay_noise.jl",
-      "sha256": "b45db224c42e9f4c381fa651ac96a806c301668cb7293b6fba94a1c984045d9d",
-      "lines": 68,
-      "method": "inventory_only",
-      "notes": "Optional Julia example. No Julia toolchain was available for execution or syntax validation. No compliance certification is claimed for this file."
-    },
-    {
-      "path": "examples/plugins/julia/noise/uniform_noise.jl",
-      "sha256": "8f55510d13401f1b39164bc6da317da6e58df021d0dcb8fceac6c59472937058",
-      "lines": 63,
-      "method": "inventory_only",
-      "notes": "Optional Julia example. No Julia toolchain was available for execution or syntax validation. No compliance certification is claimed for this file."
-    },
-    {
-      "path": "examples/plugins/julia/truncation/pareto_truncator.jl",
-      "sha256": "b6e83a4eaf7c8a0f441a2d84c74ff67715bf0a02dc041cf842b31e8ba6f7e48f",
-      "lines": 78,
-      "method": "inventory_only",
-      "notes": "Optional Julia example. No Julia toolchain was available for execution or syntax validation. No compliance certification is claimed for this file."
-    },
-    {
-      "path": "examples/plugins/julia/truncation/stochastic_truncator.jl",
-      "sha256": "e24bc6af63e526f870476f12df58f36e8a2617e2215019d38b8a6f8082a8b233",
-      "lines": 104,
-      "method": "inventory_only",
-      "notes": "Optional Julia example. No Julia toolchain was available for execution or syntax validation. No compliance certification is claimed for this file."
-    },
-    {
-      "path": "examples/plugins/julia/truncation/weight_truncator.jl",
-      "sha256": "d71d97c9e955007a846260edd58fe67da822eb5859bc2b1413c9c558ef64c693",
-      "lines": 64,
-      "method": "inventory_only",
-      "notes": "Optional Julia example. No Julia toolchain was available for execution or syntax validation. No compliance certification is claimed for this file."
-    },
-    {
-      "path": "examples/plugins/rust/noise/depth_dependent_noise/Cargo.toml",
-      "sha256": "72b15a51b7b0500a5f8ec0d69b29d9fd2787d506fce48a463192088fda0cd55d",
-      "lines": 14,
-      "method": "configuration_validation",
-      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
-    },
-    {
-      "path": "examples/plugins/rust/noise/depth_dependent_noise/src/lib.rs",
-      "sha256": "9ca20dc381690f3ba722581c1989eac2da08d7c29b27289c019a9cd03ead7a22",
-      "lines": 162,
-      "method": "implementation_review",
-      "notes": "Reviewed complete plugin context and buffer ownership. Added exported safety contracts and adjacent unsafe-operation explanations. The standalone crate passes strict Clippy."
-    },
-    {
-      "path": "examples/plugins/rust/noise/drifting_noise/Cargo.toml",
-      "sha256": "5a818b0e662c32e78dfc2e576f42c41a8ac35de6529737943e17ca7d9803d25e",
-      "lines": 14,
-      "method": "configuration_validation",
-      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
-    },
-    {
-      "path": "examples/plugins/rust/noise/drifting_noise/src/lib.rs",
-      "sha256": "25066eebda05006fe82c132d0f5b7f0390f57fd2930d622bbf02cd1a3844b93e",
-      "lines": 153,
-      "method": "implementation_review",
-      "notes": "Reviewed complete plugin context and buffer ownership. Added exported safety contracts and adjacent unsafe-operation explanations. The standalone crate passes strict Clippy."
-    },
-    {
-      "path": "examples/plugins/rust/noise/qubit_local_noise/Cargo.toml",
-      "sha256": "8c95359a5dc4f71e42c8477a974e052772b95856a15e5612bd4713f2a92c0d31",
-      "lines": 14,
-      "method": "configuration_validation",
-      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
-    },
-    {
-      "path": "examples/plugins/rust/noise/qubit_local_noise/src/lib.rs",
-      "sha256": "8396360c0cfd61336900bc06bfbab40eb311bb74d7923a17e17e718ec266ec85",
-      "lines": 207,
-      "method": "implementation_review",
-      "notes": "Reviewed complete plugin context and buffer ownership. Added exported safety contracts and adjacent unsafe-operation explanations. The standalone crate passes strict Clippy."
-    },
-    {
-      "path": "examples/plugins/rust/noise/thermal_decay_noise/Cargo.toml",
-      "sha256": "4661c31b5530b894d61d6d15d7fed39051347a56f2037818bda12e110009eea2",
-      "lines": 14,
-      "method": "configuration_validation",
-      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
-    },
-    {
-      "path": "examples/plugins/rust/noise/thermal_decay_noise/src/lib.rs",
-      "sha256": "a7e0d7fe6b332729edc20d5f1c1ba637c4e34b952d7256ea5925dc6035587db4",
-      "lines": 139,
-      "method": "implementation_review",
-      "notes": "Reviewed complete plugin context and buffer ownership. Added exported safety contracts and adjacent unsafe-operation explanations. The standalone crate passes strict Clippy."
-    },
-    {
-      "path": "examples/plugins/rust/noise/uniform_noise/Cargo.toml",
-      "sha256": "40c16120e804be76db5a1895a2297ffea7c6a13ceb2987aa4b57cdd31ca084a7",
-      "lines": 14,
-      "method": "configuration_validation",
-      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
-    },
-    {
-      "path": "examples/plugins/rust/noise/uniform_noise/src/lib.rs",
-      "sha256": "3b3fb3ca03070ca7d2416681507786f2c716d19dd7ec4e6735aec2e06aff2a0a",
-      "lines": 132,
-      "method": "implementation_review",
-      "notes": "Reviewed complete plugin context and buffer ownership. Added exported safety contracts and adjacent unsafe-operation explanations. The standalone crate passes strict Clippy."
-    },
-    {
-      "path": "examples/plugins/rust/truncation/pareto_truncator/Cargo.toml",
-      "sha256": "2c4db08726bef350f45278670eba45f85e456af2ade5866a59c39ff24213d4a0",
-      "lines": 14,
-      "method": "configuration_validation",
-      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
-    },
-    {
-      "path": "examples/plugins/rust/truncation/pareto_truncator/src/lib.rs",
-      "sha256": "28de0b6ffc5381f73d662fb81d4226f8453b51ddfea574ca0606c9ab0e180ce3",
-      "lines": 149,
-      "method": "implementation_review",
-      "notes": "Reviewed complete plugin context and buffer ownership. Added exported safety contracts and adjacent unsafe-operation explanations. The standalone crate passes strict Clippy."
-    },
-    {
-      "path": "examples/plugins/rust/truncation/stochastic_truncator/Cargo.toml",
-      "sha256": "a8a370c7e84831683c2cba5e498dfbdb6ab18869abf8f33c884a085d4d35d3a3",
-      "lines": 14,
-      "method": "configuration_validation",
-      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
-    },
-    {
-      "path": "examples/plugins/rust/truncation/stochastic_truncator/src/lib.rs",
-      "sha256": "ac6c7960c8c29e7d949fafaa9c8fbd4ac4f0dd78452607c15209fb14d9f81960",
-      "lines": 193,
-      "method": "implementation_review",
-      "notes": "Reviewed complete plugin context and buffer ownership. Added exported safety contracts and adjacent unsafe-operation explanations. The standalone crate passes strict Clippy."
-    },
-    {
-      "path": "examples/plugins/rust/truncation/support_truncator/Cargo.toml",
-      "sha256": "62daa4d558ae9373e1c3f39fe3ae78d337b35665b1a126204f1bfc3b81ff146b",
-      "lines": 14,
-      "method": "configuration_validation",
-      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
-    },
-    {
-      "path": "examples/plugins/rust/truncation/support_truncator/src/lib.rs",
-      "sha256": "71811d6a5c45c3491b4aeb0fe12a699a0b769ded97fdd19afc4774d19b8ce632",
-      "lines": 219,
-      "method": "implementation_review",
-      "notes": "Reviewed complete plugin context and buffer ownership. Added exported safety contracts and adjacent unsafe-operation explanations. The standalone crate passes strict Clippy."
-    },
-    {
-      "path": "examples/plugins/rust/truncation/weight_truncator/Cargo.toml",
-      "sha256": "7b4a490fba21c022fcfbb7afd2e88d85b6bb38a048f9b15d41aeee9c3bf16170",
-      "lines": 14,
-      "method": "configuration_validation",
-      "notes": "Parsed as TOML. Reviewed build and dependency roles against workspace or standalone example checks."
-    },
-    {
-      "path": "examples/plugins/rust/truncation/weight_truncator/src/lib.rs",
-      "sha256": "679446f4732dc6d781160783c17de92c9768813d1969685e7b1426ebb288efda",
-      "lines": 134,
-      "method": "implementation_review",
-      "notes": "Reviewed complete plugin context and buffer ownership. Added exported safety contracts and adjacent unsafe-operation explanations. The standalone crate passes strict Clippy."
     },
     {
       "path": "examples/usage/dirac_hubbard.py",
@@ -1789,13 +1523,6 @@
       "notes": "Reviewed full source, exports, constructor or pass contract, and dependency direction. ABI declarations independently match the Rust vtable where applicable."
     },
     {
-      "path": "propaq/noise/native.py",
-      "sha256": "389701ca62c12f1ab525cc3d5bcc5fbd0989ba38a90c7c7e5ed74a32e974fb80",
-      "lines": 28,
-      "method": "implementation_or_targeted_review",
-      "notes": "Reviewed full source, exports, constructor or pass contract, and dependency direction. ABI declarations independently match the Rust vtable where applicable."
-    },
-    {
       "path": "propaq/noise/uniform.py",
       "sha256": "a56520c6f80cb6463b729fd18d09bc5eab14b258c6cc7ceda7cf40b7596d57e8",
       "lines": 19,
@@ -1821,7 +1548,7 @@
       "sha256": "6b8da9c6b4e03ee444cf014402175ded4ced3882b2502e1cdb3bd9c13a5d1620",
       "lines": 107,
       "method": "implementation_or_targeted_review",
-      "notes": "Reviewed policy lowering, native-plugin recreation and dictionary/list normalization."
+      "notes": "Reviewed policy lowering, compiled policy binding and dictionary/list normalization."
     },
     {
       "path": "propaq/propagators/abstract.py",
@@ -2181,13 +1908,6 @@
       "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
     },
     {
-      "path": "tests/compiler/test_plugin_identity.py",
-      "sha256": "612010b98f3ebe81f35cb1d00c13bc8973fdf4321936f0c1197527235680a3c4",
-      "lines": 33,
-      "method": "test_and_static_validation",
-      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
-    },
-    {
       "path": "tests/compiler/test_projection.py",
       "sha256": "72d75a998c8b7ba49bf5099e52cf5888ba2af84c6bdd44c2a3d7c5b085ccc9f5",
       "lines": 68,
@@ -2501,20 +2221,6 @@
       "lines": 26,
       "method": "test_and_static_validation",
       "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
-    },
-    {
-      "path": "tests/noise/test_native_plugins.py",
-      "sha256": "1dcdb564114d957dad17aeb92e84003c521b525c9fa3f7aebf3e39e9dcb35d8e",
-      "lines": 416,
-      "method": "test_and_static_validation",
-      "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
-    },
-    {
-      "path": "tests/noise/test_plugin_loader_errors.py",
-      "sha256": "1e6b9fc03c141de16b4114615c06f06fc76c459643b46553544ecd6e52d74022",
-      "lines": 209,
-      "method": "implementation_or_targeted_review",
-      "notes": "Reviewed constructor and interface contracts, policy or parameter transitions, and associated error and lifetime boundaries. Regression checks pending final suite."
     },
     {
       "path": "tests/noise/test_term_aware_python.py",

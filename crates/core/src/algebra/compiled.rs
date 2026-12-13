@@ -3,6 +3,7 @@
 use std::ffi::c_void;
 
 use num_complex::Complex64;
+use smallvec::{smallvec, SmallVec};
 
 use super::basis::{Basis, BasisKind, NoRotation};
 use super::fold::LinearFold;
@@ -73,9 +74,15 @@ pub type ScalarPartFn = unsafe extern "C" fn(*mut c_void, ScalarId) -> ScalarId;
 pub type RuntimeFailFn = unsafe extern "C" fn(*mut c_void, u32);
 
 /// Generated basis-product callback used during expansion products.
+///
+/// The result depends only on its keys and compiled system size. The runtime
+/// can reuse that value within a batch.
 pub type ProductCallback =
     unsafe extern "C" fn(*const u64, *const u64, *const RuntimeApi, *mut c_void) -> ExpansionId;
 /// Generated basis-adjoint callback used during expansion adjoints.
+///
+/// The result depends only on its key and compiled system size. The runtime
+/// can reuse that value within a batch.
 pub type AdjointCallback =
     unsafe extern "C" fn(*const u64, *const RuntimeApi, *mut c_void) -> ExpansionId;
 
@@ -264,14 +271,69 @@ pub struct RuntimeTerm {
 /// Linear combination of runtime terms.
 pub type RuntimeExpansion = Vec<RuntimeTerm>;
 
+type ArenaKey = SmallVec<[u64; 2]>;
+
+#[derive(Clone)]
+struct ArenaTerm {
+    key: ArenaKey,
+    factor: RuntimeScalar,
+}
+
+type ArenaExpansion = SmallVec<[ArenaTerm; 4]>;
+
+#[cfg(test)]
+impl From<RuntimeTerm> for ArenaTerm {
+    fn from(term: RuntimeTerm) -> Self {
+        Self {
+            key: SmallVec::from_vec(term.key),
+            factor: term.factor,
+        }
+    }
+}
+
+/// Bounded reuse of pure basis operations on keys derived from the gate.
+///
+/// Entries own their values rather than arena handles. Resetting a batch removes
+/// every entry. Cached addresses are used only during the call that retains
+/// their compiled owner.
+#[derive(Default)]
+struct GateMemo {
+    keys: Vec<ArenaKey>,
+    products: Vec<(usize, ArenaKey, ArenaKey, ArenaExpansion)>,
+    adjoints: Vec<(usize, ArenaKey, ArenaExpansion)>,
+}
+
+impl GateMemo {
+    const LIMIT: usize = 32;
+
+    fn clear(&mut self) {
+        self.keys.clear();
+        self.products.clear();
+        self.adjoints.clear();
+    }
+
+    fn contains(&self, key: &[u64]) -> bool {
+        self.keys.iter().any(|value| value.as_slice() == key)
+    }
+
+    fn learn(&mut self, expansion: &ArenaExpansion) {
+        for term in expansion {
+            if self.keys.len() < Self::LIMIT && !self.contains(&term.key) {
+                self.keys.push(term.key.clone());
+            }
+        }
+    }
+}
+
 /// Per-batch context passed opaquely to the `RuntimeApi` callbacks.
 pub struct RuntimeArena {
     word_count: usize,
     row_count: usize,
     scalars: Vec<RuntimeScalar>,
-    expansions: Vec<RuntimeExpansion>,
+    expansions: Vec<ArenaExpansion>,
     emitted: Vec<RuntimeTermWithRow>,
     failed: bool,
+    gate_memo: GateMemo,
 }
 
 /// Emitted term together with the input row that produced it.
@@ -295,6 +357,7 @@ impl RuntimeArena {
             expansions: Vec::new(),
             emitted: Vec::new(),
             failed: false,
+            gate_memo: GateMemo::default(),
         }
     }
 
@@ -307,6 +370,7 @@ impl RuntimeArena {
             expansions: Vec::new(),
             emitted: Vec::new(),
             failed: false,
+            gate_memo: GateMemo::default(),
         }
     }
 
@@ -319,6 +383,7 @@ impl RuntimeArena {
         self.expansions.clear();
         self.emitted.clear();
         self.failed = false;
+        self.gate_memo.clear();
     }
 
     /// Handle of the current angle, valid until the next reset.
@@ -346,7 +411,7 @@ impl RuntimeArena {
         self.scalars.get(usize::try_from(id).ok()?)
     }
 
-    fn expansion(&self, id: ExpansionId) -> Option<&RuntimeExpansion> {
+    fn expansion(&self, id: ExpansionId) -> Option<&ArenaExpansion> {
         self.expansions.get(usize::try_from(id).ok()?)
     }
 
@@ -378,9 +443,58 @@ fn push_scalar(context: &mut RuntimeArena, scalar: RuntimeScalar) -> ScalarId {
     id
 }
 
-fn push_expansion(context: &mut RuntimeArena, expansion: RuntimeExpansion) -> ExpansionId {
+/// Match numeric expansion semantics before later products multiply branch counts.
+///
+/// Keep first-key order and sum each key in encounter order. Remove exact zeros
+/// without a coefficient cutoff. Symbolic expansions retain their existing form.
+fn compact_expansion(mut expansion: ArenaExpansion) -> ArenaExpansion {
+    if expansion.len() <= 1 {
+        if expansion.first().is_some_and(|term| {
+            matches!(&term.factor, RuntimeScalar::Numeric(value) if *value == Complex64::new(0.0, 0.0))
+        }) {
+            expansion.clear();
+        }
+        return expansion;
+    }
+    if expansion
+        .iter()
+        .any(|term| matches!(term.factor, RuntimeScalar::Symbolic(_)))
+    {
+        return expansion;
+    }
+    let zero = Some(Complex64::new(0.0, 0.0));
+    // Linear lookup avoids a hash table for the usual small local expansion.
+    // Larger expansions use an index to bound the cost of key lookup.
+    let mut index = (expansion.len() > 32).then(std::collections::HashMap::new);
+    let mut kept = 0;
+    for read in 0..expansion.len() {
+        if expansion[read].factor.numeric_value() == zero {
+            continue;
+        }
+        let position = match index.as_ref() {
+            Some(index) => index.get(&expansion[read].key).copied(),
+            None => expansion[..kept]
+                .iter()
+                .position(|value| value.key == expansion[read].key),
+        };
+        if let Some(position) = position {
+            expansion[position].factor = expansion[position].factor.add(&expansion[read].factor);
+        } else {
+            if let Some(index) = index.as_mut() {
+                index.insert(expansion[read].key.clone(), kept);
+            }
+            expansion.swap(kept, read);
+            kept += 1;
+        }
+    }
+    expansion.truncate(kept);
+    expansion.retain(|term| term.factor.numeric_value() != zero);
+    expansion
+}
+
+fn push_expansion(context: &mut RuntimeArena, expansion: ArenaExpansion) -> ExpansionId {
     let id = context.expansions.len() as u64;
-    context.expansions.push(expansion);
+    context.expansions.push(compact_expansion(expansion));
     id
 }
 
@@ -556,7 +670,7 @@ unsafe extern "C" fn api_expansion_empty(context: *mut c_void) -> ExpansionId {
     let Some(context) = (unsafe { runtime_context(context) }) else {
         return INVALID_HANDLE;
     };
-    push_expansion(context, Vec::new())
+    push_expansion(context, SmallVec::new())
 }
 
 unsafe extern "C" fn api_expansion_single(
@@ -582,8 +696,8 @@ unsafe extern "C" fn api_expansion_single(
     // SAFETY: `key` is non-null (checked above). The program contract for
     // `expansion_single` is that `key` points to one readable key of
     // `context.word_count` words. The slice is copied before the call returns.
-    let key = unsafe { std::slice::from_raw_parts(key, context.word_count) }.to_vec();
-    push_expansion(context, vec![RuntimeTerm { key, factor }])
+    let key = SmallVec::from_slice(unsafe { std::slice::from_raw_parts(key, context.word_count) });
+    push_expansion(context, smallvec![ArenaTerm { key, factor }])
 }
 
 unsafe extern "C" fn api_expansion_add(
@@ -656,32 +770,66 @@ unsafe extern "C" fn api_expansion_product(
         }
         return INVALID_HANDLE;
     };
-    let mut result = Vec::new();
+    let mut result = SmallVec::new();
     for left in &lhs {
         for right in &rhs {
-            // SAFETY: `callback` comes from the generated program that called this
-            // function, so it has the declared ABI. Both key pointers refer to
-            // `left` and `right`, which are owned clones that outlive the call.
-            // `context` is still the arena pointer. No reference to the arena
-            // is live here, so the callback may re-enter through `runtime_api`.
-            let expansion = unsafe {
-                callback(
-                    left.key.as_ptr(),
-                    right.key.as_ptr(),
-                    runtime_api(),
-                    context,
-                )
-            };
-            // SAFETY: `context` is the arena pointer that this module gave to the
-            // running program (see `invoke_action_into` and the query methods). The call
-            // holds no other reference to the arena, and the reference ends before any
-            // callback runs.
-            let Some(context_ref) = (unsafe { runtime_context(context) }) else {
+            // SAFETY: This is the arena supplied by the running program. The
+            // borrow ends before the callback can re-enter the arena.
+            let Some(arena) = (unsafe { runtime_context(context) }) else {
                 return INVALID_HANDLE;
             };
-            let Some(mut product) = context_ref.expansion(expansion).cloned() else {
-                context_ref.failed = true;
-                return INVALID_HANDLE;
+            let memoize =
+                arena.gate_memo.contains(&left.key) && arena.gate_memo.contains(&right.key);
+            let cached = memoize
+                .then(|| {
+                    arena
+                        .gate_memo
+                        .products
+                        .iter()
+                        .find(|entry| {
+                            entry.0 == callback as usize
+                                && entry.1 == left.key
+                                && entry.2 == right.key
+                        })
+                        .map(|entry| entry.3.clone())
+                })
+                .flatten();
+            let mut product = if let Some(cached) = cached {
+                cached
+            } else {
+                // SAFETY: The callback belongs to the live compiled program.
+                // Both owned keys outlive the call. No arena borrow is used
+                // across the call, so the callback may re-enter the runtime.
+                let expansion = unsafe {
+                    callback(
+                        left.key.as_ptr(),
+                        right.key.as_ptr(),
+                        runtime_api(),
+                        context,
+                    )
+                };
+                // SAFETY: The callback has returned and holds no arena borrow.
+                let Some(arena) = (unsafe { runtime_context(context) }) else {
+                    return INVALID_HANDLE;
+                };
+                let Some(product) = arena.expansion(expansion).cloned() else {
+                    arena.failed = true;
+                    return INVALID_HANDLE;
+                };
+                if memoize
+                    && !arena.failed
+                    && product.len() <= GateMemo::LIMIT
+                    && arena.gate_memo.products.len() < GateMemo::LIMIT
+                {
+                    arena.gate_memo.learn(&product);
+                    arena.gate_memo.products.push((
+                        callback as usize,
+                        left.key.clone(),
+                        right.key.clone(),
+                        product.clone(),
+                    ));
+                }
+                product
             };
             for term in &mut product {
                 term.factor = left.factor.mul(&right.factor).mul(&term.factor);
@@ -720,24 +868,51 @@ unsafe extern "C" fn api_expansion_adjoint(
         }
         return INVALID_HANDLE;
     };
-    let mut result = Vec::new();
+    let mut result = SmallVec::new();
     for term in &expansion {
-        // SAFETY: `callback` comes from the generated program that called this
-        // function, so it has the declared ABI. The key pointer refers to
-        // `term`, an owned clone that outlives the call. `context` is still the
-        // arena pointer. No reference to the arena is live here, so the
-        // callback may re-enter through `runtime_api`.
-        let adjoint = unsafe { callback(term.key.as_ptr(), runtime_api(), context) };
-        // SAFETY: `context` is the arena pointer that this module gave to the
-        // running program (see `invoke_action_into` and the query methods). The call
-        // holds no other reference to the arena, and the reference ends before any
-        // callback runs.
-        let Some(context_ref) = (unsafe { runtime_context(context) }) else {
+        // SAFETY: This is the arena supplied by the running program. The
+        // borrow ends before the callback can re-enter the arena.
+        let Some(arena) = (unsafe { runtime_context(context) }) else {
             return INVALID_HANDLE;
         };
-        let Some(mut adjoint_terms) = context_ref.expansion(adjoint).cloned() else {
-            context_ref.failed = true;
-            return INVALID_HANDLE;
+        let memoize = arena.gate_memo.contains(&term.key);
+        let cached = memoize
+            .then(|| {
+                arena
+                    .gate_memo
+                    .adjoints
+                    .iter()
+                    .find(|entry| entry.0 == callback as usize && entry.1 == term.key)
+                    .map(|entry| entry.2.clone())
+            })
+            .flatten();
+        let mut adjoint_terms = if let Some(cached) = cached {
+            cached
+        } else {
+            // SAFETY: The callback belongs to the live compiled program. The
+            // owned key outlives the call and no arena borrow crosses the call.
+            let adjoint = unsafe { callback(term.key.as_ptr(), runtime_api(), context) };
+            // SAFETY: The callback has returned and holds no arena borrow.
+            let Some(arena) = (unsafe { runtime_context(context) }) else {
+                return INVALID_HANDLE;
+            };
+            let Some(values) = arena.expansion(adjoint).cloned() else {
+                arena.failed = true;
+                return INVALID_HANDLE;
+            };
+            if memoize
+                && !arena.failed
+                && values.len() <= GateMemo::LIMIT
+                && arena.gate_memo.adjoints.len() < GateMemo::LIMIT
+            {
+                arena.gate_memo.learn(&values);
+                arena.gate_memo.adjoints.push((
+                    callback as usize,
+                    term.key.clone(),
+                    values.clone(),
+                ));
+            }
+            values
         };
         for value in &mut adjoint_terms {
             value.factor = term.factor.unary(0).mul(&value.factor);
@@ -774,11 +949,15 @@ unsafe extern "C" fn api_emit_expansion(
         context.failed = true;
         return -1;
     };
-    context.emitted.extend(
-        expansion
-            .into_iter()
-            .map(|term| RuntimeTermWithRow { row, term }),
-    );
+    context
+        .emitted
+        .extend(expansion.into_iter().map(|term| RuntimeTermWithRow {
+            row,
+            term: RuntimeTerm {
+                key: term.key.into_vec(),
+                factor: term.factor,
+            },
+        }));
     context.reset_row();
     0
 }
@@ -1245,6 +1424,12 @@ impl CompiledBasis {
             return Err("compiled action input width mismatch");
         }
         arena.reset(self.word_count, rows, angle);
+        if !symbolic && kind == ACTION_ROTATION {
+            arena.gate_memo.keys.push(SmallVec::from_slice(generator));
+            if generator.iter().any(|word| *word != 0) {
+                arena.gate_memo.keys.push(smallvec![0; self.word_count]);
+            }
+        }
         // SAFETY: `function` is a live function with the descriptor ABI, by the
         // contract of `CompiledBasis::try_new`. The checks above give
         // `keys.len() == rows * word_count` and `generator.len() == word_count`.
@@ -1630,10 +1815,133 @@ impl<const W: usize> Basis<W> for RuntimeBasis {
 #[cfg(test)]
 mod tests {
     use super::{
-        numeric_mul, numeric_powi, BasisKind, CompiledBasis, CompiledBasisError, CompiledBasisSpec,
-        RuntimeScalar, FLAG_HAS_ACTION,
+        compact_expansion, numeric_mul, numeric_powi, BasisKind, CompiledBasis, CompiledBasisError,
+        CompiledBasisSpec, RuntimeScalar, RuntimeTerm, FLAG_HAS_ACTION,
     };
     use num_complex::Complex64;
+    use smallvec::smallvec;
+
+    fn arena_terms(terms: super::RuntimeExpansion) -> super::ArenaExpansion {
+        terms.into_iter().map(super::ArenaTerm::from).collect()
+    }
+
+    #[test]
+    fn numeric_expansions_merge_keys_and_remove_only_exact_zeros() {
+        for copies in [1, 20] {
+            let mut terms = Vec::new();
+            for _ in 0..copies {
+                for (key, value) in [(3, 2.0), (1, 0.0), (3, -2.0), (2, 1e-300)] {
+                    terms.push(RuntimeTerm {
+                        key: vec![key, 7],
+                        factor: RuntimeScalar::Numeric(Complex64::new(value, 0.0)),
+                    });
+                }
+            }
+            let result = compact_expansion(arena_terms(terms));
+            assert_eq!(result.len(), 1);
+            assert_eq!(result[0].key.as_slice(), &[2, 7]);
+            let value = result[0].factor.numeric_value().unwrap().re;
+            assert!((value / (copies as f64 * 1e-300) - 1.0).abs() < 1e-14);
+        }
+    }
+
+    #[test]
+    fn numeric_expansion_order_is_first_key_then_encounter_order() {
+        let terms = [(9, 1e16), (2, 4.0), (9, -1e16), (9, 1.0)]
+            .into_iter()
+            .map(|(key, value)| RuntimeTerm {
+                key: vec![key],
+                factor: RuntimeScalar::Numeric(Complex64::new(value, 0.0)),
+            })
+            .collect();
+        let result = compact_expansion(arena_terms(terms));
+        assert_eq!(
+            result.iter().map(|term| term.key[0]).collect::<Vec<_>>(),
+            vec![9, 2]
+        );
+        assert_eq!(
+            result[0].factor.numeric_value(),
+            Some(Complex64::new(1.0, 0.0))
+        );
+    }
+
+    #[test]
+    fn symbolic_expansion_keeps_its_representation() {
+        let terms = vec![
+            RuntimeTerm {
+                key: vec![1],
+                factor: RuntimeScalar::Symbolic(super::Scalar::parameter(0)),
+            },
+            RuntimeTerm {
+                key: vec![1],
+                factor: RuntimeScalar::Numeric(Complex64::new(0.0, 0.0)),
+            },
+        ];
+        let result = compact_expansion(arena_terms(terms));
+        assert_eq!(result.len(), 2);
+        assert!(matches!(result[0].factor, RuntimeScalar::Symbolic(_)));
+    }
+
+    #[test]
+    fn gate_products_reuse_values_without_reusing_row_handles_or_coefficients() {
+        use super::{api_expansion_product, push_expansion, RuntimeApi, RuntimeArena};
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        static CALLS: AtomicUsize = AtomicUsize::new(0);
+        unsafe extern "C" fn product(
+            left: *const u64,
+            right: *const u64,
+            api: *const RuntimeApi,
+            context: *mut std::ffi::c_void,
+        ) -> u64 {
+            CALLS.fetch_add(1, Ordering::Relaxed);
+            // SAFETY: The test invokes this callback with two one-word keys,
+            // the static runtime vtable and its exclusively borrowed arena.
+            unsafe {
+                let key = *left ^ *right;
+                let scalar = ((*api).scalar_constant)(context, 5.0, 0.0);
+                ((*api).expansion_single)(context, &key, scalar)
+            }
+        }
+        let mut arena = RuntimeArena::new(1, 2, RuntimeScalar::Numeric(Complex64::new(0.1, 0.0)));
+        arena.gate_memo.keys.push(smallvec![1]);
+        for _ in 0..2 {
+            let left = push_expansion(
+                &mut arena,
+                arena_terms(vec![RuntimeTerm {
+                    key: vec![1],
+                    factor: RuntimeScalar::Numeric(Complex64::new(2.0, 0.0)),
+                }]),
+            );
+            let right = push_expansion(
+                &mut arena,
+                arena_terms(vec![RuntimeTerm {
+                    key: vec![1],
+                    factor: RuntimeScalar::Numeric(Complex64::new(3.0, 0.0)),
+                }]),
+            );
+            // SAFETY: The arena is exclusively borrowed for this synchronous
+            // call. Both handles are live and the callback has the declared ABI.
+            let output = unsafe {
+                api_expansion_product(
+                    (&mut arena as *mut RuntimeArena).cast(),
+                    left,
+                    right,
+                    product,
+                )
+            };
+            let values = arena.expansion(output).unwrap();
+            assert_eq!(values[0].key.as_slice(), &[0]);
+            assert_eq!(
+                values[0].factor.numeric_value(),
+                Some(Complex64::new(30.0, 0.0))
+            );
+            arena.reset_row();
+        }
+        assert_eq!(CALLS.load(Ordering::Relaxed), 1);
+        arena.reset(1, 2, RuntimeScalar::Numeric(Complex64::new(0.2, 0.0)));
+        assert!(arena.gate_memo.keys.is_empty());
+        assert!(arena.gate_memo.products.is_empty());
+    }
 
     unsafe extern "C" fn fixed_stub(
         _keys: *const u64,

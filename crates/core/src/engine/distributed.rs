@@ -37,6 +37,7 @@ use crate::algebra::strings::BasisString;
 use crate::algebra::tableau::CliffordTableau;
 use crate::engine::noise_action::NoiseAction;
 use crate::engine::partition::{partition_of, ActionGate, EmitCutoff, Outbox, Routed, TermSum};
+use crate::error::Result as EngineResult;
 use crate::policy::term_kernel::{LayerContext, NoiseKernel};
 use crate::storage::operator_index::{Pos, TermIndexCeilingReached};
 
@@ -303,7 +304,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
         &mut self,
         max_weight: Option<u32>,
         min_coeff: Option<f64>,
-    ) -> Result<usize, TermIndexCeilingReached> {
+    ) -> Result<usize, crate::engine::partition::PropagationError> {
         let Some(basis) = self.runtime_basis.clone() else {
             return Ok(0);
         };
@@ -623,7 +624,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
             phase,
             kind: action_kind,
         };
-        Self::scan_phase::<A>(
+        let scanned = Self::scan_phase::<A>(
             &mut self.partitions,
             &mut outboxes,
             ctx,
@@ -633,6 +634,10 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
             scan_busy,
         );
         self.scan_seconds += t_scan.elapsed().as_secs_f64();
+        if let Err(error) = scanned {
+            self.outboxes = outboxes;
+            return Err(error.into());
+        }
         if !C::SUPPORTS_COMPLEX
             && (A::HAS_ACTION)
             && self.partitions.iter().any(TermSum::action_failed)
@@ -708,7 +713,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
         cutoff: &EmitCutoff,
         gate: &ActionGate,
         busy_nanos: &std::sync::atomic::AtomicU64,
-    ) {
+    ) -> EngineResult<()> {
         let s = partitions.len();
         let body = |partition: &mut TermSum<C, P, W>, outbox: &mut Vec<Vec<Routed<C, W>>>| {
             let t = std::time::Instant::now();
@@ -722,36 +727,40 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
                     cutoff,
                     gate.clone(),
                     &mut Outbox::new(s, outbox),
-                );
+                )?;
             } else {
                 let param = param.expect(
                     "only noise actions pass no parameter, and they always take the action path",
                 );
-                partition.scan_into::<A>(ctx, param, cutoff, s, outbox);
+                partition.scan_into::<A>(ctx, param, cutoff, s, outbox)?;
             }
             busy_nanos.fetch_add(
                 u64::try_from(t.elapsed().as_nanos()).unwrap_or(u64::MAX),
                 std::sync::atomic::Ordering::Relaxed,
             );
+            Ok(())
         };
 
         if broadcast_applies(partitions.len()) {
             let (ps, obs) = (WorkerSlots::new(partitions), WorkerSlots::new(outboxes));
-            rayon::broadcast(|worker| {
+            let results = rayon::broadcast(|worker| {
                 let i = worker.index();
                 // SAFETY: `rayon::broadcast` runs this closure once per pool thread and `i`
                 // is the unique `worker.index()`. No other invocation takes index `i` from
                 // `ps` or `obs`. `take` checks the bound. The mutable borrows behind `ps`
                 // and `obs` last until the broadcast returns.
                 let (partition, outbox) = unsafe { (ps.take(i), obs.take(i)) };
-                body(partition, outbox);
+                body(partition, outbox)
             });
-            return;
+            for result in results {
+                result?;
+            }
+            return Ok(());
         }
         partitions
             .par_iter_mut()
             .zip(outboxes.par_iter_mut())
-            .for_each(|(p, o)| body(p, o));
+            .try_for_each(|(p, o)| body(p, o))
     }
 
     fn absorb_exchange<A: Basis<W>>(
@@ -877,22 +886,42 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
         Ok(())
     }
 
-    /// Scales every coefficient by a term-aware kernel's factor, across every
-    /// partition.
-    pub fn scale_by_key<A: Basis<W>>(&mut self, kernel: &dyn NoiseKernel, layer: LayerContext) {
-        let body = |partition: &mut TermSum<C, P, W>| partition.scale_by_key::<A>(kernel, layer);
+    /// Scales every coefficient by a kernel's factor, across every partition.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the kernel or the basis weight query fails.
+    pub fn scale_by_key<A: Basis<W>>(
+        &mut self,
+        kernel: &dyn NoiseKernel,
+        layer: LayerContext,
+    ) -> EngineResult<()> {
+        self.try_scale_partitions(|partition| partition.scale_by_key::<A>(kernel, layer))
+    }
+
+    pub(crate) fn scale_by_weight_table<A: Basis<W>>(&mut self, table: &[f64]) -> EngineResult<()> {
+        self.try_scale_partitions(|partition| partition.scale_by_weight_table::<A>(table))
+    }
+
+    fn try_scale_partitions(
+        &mut self,
+        body: impl Fn(&mut TermSum<C, P, W>) -> EngineResult<()> + Sync + Send,
+    ) -> EngineResult<()> {
         if broadcast_applies(self.partitions.len()) {
             let ps = WorkerSlots::new(&mut self.partitions);
-            rayon::broadcast(|worker| {
+            let results = rayon::broadcast(|worker| {
                 // SAFETY: `rayon::broadcast` runs this closure once per pool thread and
                 // `worker.index()` is unique per thread. No other invocation takes this
                 // index. `take` checks the bound. The mutable borrow behind `ps` lasts until
                 // the broadcast returns.
                 body(unsafe { ps.take(worker.index()) })
             });
-            return;
+            for result in results {
+                result?;
+            }
+            return Ok(());
         }
-        self.partitions.par_iter_mut().for_each(body);
+        self.partitions.par_iter_mut().try_for_each(body)
     }
 
     /// [`PartitionedTermSum::scale_by_key`] for a factor that can fail.
@@ -952,7 +981,14 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
         &mut self,
         keep: impl Fn(&BasisString<W>, &C) -> bool + Sync,
     ) -> Result<usize, TermIndexCeilingReached> {
-        let body = |partition: &mut TermSum<C, P, W>| partition.reclaim(&keep);
+        self.try_retain(|key, coeff| Ok(keep(key, coeff)))
+    }
+
+    pub(crate) fn try_retain<E: From<TermIndexCeilingReached> + Send>(
+        &mut self,
+        keep: impl Fn(&BasisString<W>, &C) -> Result<bool, E> + Sync,
+    ) -> Result<usize, E> {
+        let body = |partition: &mut TermSum<C, P, W>| partition.try_reclaim(&keep);
         if broadcast_applies(self.partitions.len()) {
             let ps = WorkerSlots::new(&mut self.partitions);
             let counts = rayon::broadcast(|worker| {
@@ -968,8 +1004,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
             }
             return Ok(total);
         }
-        let counts: Result<Vec<usize>, TermIndexCeilingReached> =
-            self.partitions.par_iter_mut().map(body).collect();
+        let counts: Result<Vec<usize>, E> = self.partitions.par_iter_mut().map(body).collect();
         Ok(counts?.into_iter().sum())
     }
 
@@ -979,12 +1014,11 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
     ///
     /// # Errors
     ///
-    /// Returns [`TermIndexCeilingReached`] if a partition cannot rebuild its
-    /// index for the kept terms.
+    /// Returns an error if a predicate fails or the term index cannot rebuild.
     pub fn reclaim<A: Basis<W>>(
         &mut self,
         cutoff: &EmitCutoff,
-    ) -> Result<usize, TermIndexCeilingReached> {
+    ) -> Result<usize, crate::engine::partition::PropagationError> {
         let effective = cutoff.at_size(self.len());
         let cutoff = &*effective;
         if cutoff.max_weight.is_none()
@@ -1002,14 +1036,16 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
             }
             match &cutoff.term {
                 Some(kernel) => {
-                    let native = partition.reclaim_by_kernel::<A>(kernel.as_ref(), cutoff.layer)?;
+                    let compiled =
+                        partition.reclaim_by_kernel::<A>(kernel.as_ref(), cutoff.layer)?;
                     let standard = partition.reclaim(|key, coefficient| {
                         cutoff.admits_key::<A, W>(key, n_units) && cutoff.admits_coeff(coefficient)
                     })?;
-                    Ok(native + standard)
+                    Ok(compiled + standard)
                 }
-                None => partition
-                    .reclaim(|key, coeff| cutoff.admits_initial::<A, C, W>(key, coeff, n_units)),
+                None => partition.try_reclaim(|key, coeff| {
+                    Ok(cutoff.admits_initial::<A, C, W>(key, coeff, n_units)?)
+                }),
             }
         };
 
@@ -1028,7 +1064,7 @@ impl<C: CoeffRepr, P: Pos, const W: usize> PartitionedTermSum<C, P, W> {
             }
             return Ok(total);
         }
-        let counts: Result<Vec<usize>, TermIndexCeilingReached> =
+        let counts: Result<Vec<usize>, crate::engine::partition::PropagationError> =
             self.partitions.par_iter_mut().map(body).collect();
         Ok(counts?.into_iter().sum())
     }

@@ -11,7 +11,7 @@ The package supports these features.
 
 - Hybrid Schrodinger-Heisenberg simulation for quantum circuits, with functionality for both Pauli and Majorana propagation.
 - Support for both Pauli and Majorana propagation, with integration with Qiskit and Cirq.
-- Support for custom, composable noise models and truncation policies, written in C, Rust, AOT Julia, or Python via a plugin ABI.
+- Support for custom noise models and truncation policies defined in Python and compiled through xDSL and LLVM.
 - Support to define fast paths for custom unitary gates. 
 - Logging and profiling capabilities for propagation runs, as well as lazy I/O operations for saving and loading results.
 - Extrapolation methods for estimating expectation values in the limit of zero noise and/or zero truncation error.
@@ -89,7 +89,7 @@ print("Expectation value:", result.expectation_value)
 For a more detailed introduction, see the [documentation](https://hkbelagali.github.io/propaq).
 
 - [Getting started](https://hkbelagali.github.io/propaq/getting-started/) - installation, quickstart, core concepts
-- [Guides](https://hkbelagali.github.io/propaq/guides/) - truncation, noise, surrogate propagation, extrapolation, streaming, plugins
+- [Guides](https://hkbelagali.github.io/propaq/guides/) - truncation, noise, compiled policies, surrogate propagation, extrapolation, and streaming
 - [Examples](https://hkbelagali.github.io/propaq/examples/) - the notebooks under [`examples/`](examples), rendered
 - [API reference](https://hkbelagali.github.io/propaq/reference/)
 

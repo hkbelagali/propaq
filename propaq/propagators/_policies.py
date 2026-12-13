@@ -31,10 +31,9 @@ _CUTOFF_CLASSES: Final[dict[str, type]] = {
 
 
 def noise_spec(value: Any, module: Any, basis: type[Basis]) -> Any:
-    """Lower damping, plugins, or a compiled basis channel.
+    """Lower damping settings or a compiled basis channel.
 
-    Native plugins already use the shared runtime classes. Keep their context
-    instead of loading the library and constructing another plugin instance.
+    Source policies bind after the observable supplies its geometry.
 
     Args:
         value: The public noise specification.
@@ -55,10 +54,7 @@ def noise_spec(value: Any, module: Any, basis: type[Basis]) -> Any:
 
 
 def truncation_spec(value: Any, module: Any) -> Any:
-    """Lower shared numerical and symbolic truncator specifications.
-
-    Native plugin instances retain their existing context.
-    """
+    """Lower shared numerical and symbolic truncator specifications."""
     if isinstance(value, list | tuple):
         return [truncation_spec(item, module) for item in value]
     name = type(value).__name__

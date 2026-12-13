@@ -204,7 +204,13 @@ class _Emitter:
         self.double_ptr = self.double.as_pointer()
         self.i32_ptr = self.i32.as_pointer()
         self.pext = self.pdep = None
-        if module.triple.startswith("x86_64") and binding.get_host_cpu_features().get("bmi2"):
+        # Zen 1 and Zen 2 use slow microcoded bit permutations. The existing
+        # mask-and-shift implementation avoids that cost on these targets.
+        if (
+            module.triple.startswith("x86_64")
+            and binding.get_host_cpu_features().get("bmi2")
+            and binding.get_host_cpu_name() not in {"znver1", "znver2"}
+        ):
             signature = ir.FunctionType(self.i64, [self.i64, self.i64])
             self.pext = _get_or_declare(ir, module, "llvm.x86.bmi.pext.64", signature)
             self.pdep = _get_or_declare(ir, module, "llvm.x86.bmi.pdep.64", signature)
@@ -362,6 +368,17 @@ class _Emitter:
             carry = builder.xor(carry, builder.sub(self._c(self.i64, 0), odd))
         return self._mask_tail(builder, _Bits(tuple(words), source.width))
 
+    def _select_stride(self, builder, bits: _Bits, start: int, step: int) -> _Bits:
+        """Select fixed bit positions without packing them before a reduction."""
+        selected = []
+        for index, word in enumerate(bits.words):
+            offset = 64 * index
+            first = max(start, offset)
+            first += (start - first) % step
+            mask = sum(1 << (position - offset) for position in range(first, offset + 64, step))
+            selected.append(builder.and_(word, self._c(self.i64, mask)))
+        return _Bits(tuple(selected), bits.width)
+
     def _count(self, builder, bits: _Bits):
         result = self._c(self.i64, 0)
         for word in bits.words:
@@ -453,12 +470,8 @@ class _Emitter:
                 step = self._const_int(self._eval(args[2], env, builder))
                 if start is None or step is None:
                     raise LLVMCompileUnsupported("mask stride must be compile-time constant")
-                if step == 2 and start in {0, 1}:
-                    select = 0x5555555555555555 << start
-                    selected = _Bits(
-                        tuple(builder.and_(word, self._c(self.i64, select)) for word in bits.words),
-                        bits.width,
-                    )
+                if step > 0 and start >= 0:
+                    selected = self._select_stride(builder, bits, start, step)
                     if op == "any_stride":
                         return self._any(builder, selected)
                     return self._count(builder, selected)

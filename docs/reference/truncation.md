@@ -1,9 +1,9 @@
 # `propaq.truncation`
 
-Composable truncation operators, applied together after every gate by both the
-numerical and the surrogate propagators.
+Built-in truncation settings and operations.
 
-See the [truncation guide](../guides/truncation.md).
+See the [truncation guide](../guides/truncation.md) and
+[compiled policy guide](../guides/compiled-policies.md).
 
 ::: propaq.truncation
     options:
@@ -13,9 +13,17 @@ See the [truncation guide](../guides/truncation.md).
         - TermBudget
         - FrequencyTruncator
         - Simplify
-        - NativeTruncator
         - Truncator
         - TruncationPolicy
         - FrequencyTruncationPolicy
         - resolve_truncation
         - ResolvedTruncation
+
+::: propaq.policies
+    options:
+      members:
+        - CompiledTruncator
+        - PolicyTerm
+        - PolicyCounter
+        - u64
+        - splitmix64

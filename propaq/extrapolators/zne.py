@@ -12,7 +12,7 @@ from propaq.noise import UniformNoiseModel
 from propaq.propagators.abstract import SweepablePropagator
 
 if TYPE_CHECKING:
-    from propaq.noise import BasisNoise, GateNoiseModel, NativeNoiseModel
+    from propaq.noise import BasisNoise, CompiledNoise, GateNoiseModel
     from propaq.noise.base import NoiseHooks
 
 
@@ -53,7 +53,7 @@ class ZeroNoiseExtrapolator:
 
     def build_noise(
         self, value: float
-    ) -> UniformNoiseModel | GateNoiseModel | NativeNoiseModel | BasisNoise | NoiseHooks:
+    ) -> UniformNoiseModel | GateNoiseModel | CompiledNoise | BasisNoise | NoiseHooks:
         """Build a fresh noise model carrying the given sweep value.
 
         The default is `UniformNoiseModel(value)`. This hook is optional by

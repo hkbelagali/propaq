@@ -25,13 +25,20 @@ from propaq.propagators._policies import (
 )
 
 if TYPE_CHECKING:
-    from propaq._rust_core import Logger
+    from propaq._rust_core import CompiledNoisePolicy, Logger
     from propaq.circuits.circuit import Circuit
-    from propaq.noise import BasisNoise, GateNoiseModel, NativeNoiseModel, UniformNoiseModel
+    from propaq.noise import BasisNoise, CompiledNoise, GateNoiseModel, UniformNoiseModel
     from propaq.noise.base import NoiseHooks
     from propaq.truncation import TruncationPolicy
 
-    NoiseSpec = BasisNoise | UniformNoiseModel | GateNoiseModel | NativeNoiseModel | NoiseHooks
+    NoiseSpec = (
+        BasisNoise
+        | UniformNoiseModel
+        | GateNoiseModel
+        | CompiledNoise
+        | CompiledNoisePolicy
+        | NoiseHooks
+    )
     TruncationSpec = object | list[object] | tuple[object, ...] | TruncationPolicy
 
 

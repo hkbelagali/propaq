@@ -88,15 +88,13 @@ The counts below are a historical record from the migration of 2026-12-10. They 
   a user basis with an empty executable search path and no bundled Rust sources.
 - All 270 workspace Rust tests passed. Strict Clippy, mypy, Ruff, and formatting
   checks passed. Native stubs include the universal runtime classes.
-- All eleven usage notebooks, two Dirac scripts, and the C, Rust, and batch ABI
-  plugin notebooks passed. Executed copies and logs are under
-  `target/examples-llvm`.
+- All eleven usage notebooks and two Dirac scripts passed at migration time.
+  Executed copies and logs are under `target/examples-llvm`.
 - Final release builds peaked at 1,053 MiB RSS. The scale matrix peaked at
   692 MiB. Guards retained the 1,500 MiB RSS budget and 4 GiB address-space limit.
   The example runner caps allocator arenas and global library thread pools.
 
-Julia AOT image generation remains unverified within the pre-existing guard
-budget. The 27-million-term golden case was excluded from the local reference
-capture. Neither limit was raised. General expansion-valued and symbolic kernels
+The 27-million-term golden case was excluded from the local reference capture.
+General expansion-valued and symbolic kernels
 have correctness coverage, but the scale throughput comparisons above cover
 Pauli and Majorana numerical propagation.

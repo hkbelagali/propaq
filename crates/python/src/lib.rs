@@ -7,6 +7,8 @@ pub mod builtin;
 /// Basis layouts and coefficient conversions at the Python boundary.
 pub mod codec;
 pub mod compiled;
+/// Bound compiler-produced noise and truncation policies.
+pub mod compiled_policy;
 /// Preserve and translate errors across Python and Rust.
 pub mod error;
 pub mod helpers;
@@ -17,13 +19,10 @@ pub mod logger;
 /// Read and validate Python circuit rotations.
 pub mod lowering;
 mod macros;
-pub mod native_noise;
-pub mod native_truncator;
 pub mod noise;
 pub mod noise_resolver;
 /// Parameter codecs and typed runner selection.
 pub mod parameter;
-mod plugin;
 pub mod progress;
 /// Native propagation orchestration and streamed gate records.
 pub mod propagation;
@@ -44,9 +43,8 @@ pub mod term_io;
 pub mod terms;
 pub mod truncators;
 pub use compiled::CompiledBasis;
+pub use compiled_policy::{CompiledNoisePolicy, CompiledTruncationPolicy};
 pub use logger::Logger;
-pub use native_noise::NativeNoiseModel;
-pub use native_truncator::NativeTruncator;
 pub use noise::{GateNoiseModel, KeyedNoiseModel, UniformNoiseModel};
 pub use results::PropagationResult;
 pub use runtime::{RuntimePropagator, RuntimeTermStreamer, RuntimeTermSum};

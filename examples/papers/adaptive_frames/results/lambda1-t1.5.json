@@ -1,0 +1,87 @@
+{
+  "paper": "https://arxiv.org/abs/2611.11647",
+  "host": "amr-000",
+  "machine": "x86_64",
+  "python": "3.12.3",
+  "threads": 1,
+  "dtype": "float64",
+  "compile_seconds": 0.8476896183565259,
+  "case": {
+    "n_units": 10,
+    "lambda": 1.0,
+    "time": 1.5,
+    "dt": 0.05,
+    "gates": 270,
+    "exact_seconds": 2.0253081619739532,
+    "rows": [
+      {
+        "budget": 256,
+        "fixed": {
+          "squared_hs_error": 0.500507521549813,
+          "native_seconds": 0.053929703775793314,
+          "terms": 256,
+          "discarded_bound": 2.083449707550853
+        },
+        "adaptive": {
+          "squared_hs_error": 0.17220995110385898,
+          "native_seconds": 0.06833644909784198,
+          "terms": 256,
+          "discarded_bound": 1.3984917765516436
+        },
+        "error_gain": 2.90637979014325,
+        "runtime_ratio": 1.2671393371998312
+      },
+      {
+        "budget": 1024,
+        "fixed": {
+          "squared_hs_error": 0.12401002242102974,
+          "native_seconds": 0.2246083109639585,
+          "terms": 1024,
+          "discarded_bound": 0.9645449911191722
+        },
+        "adaptive": {
+          "squared_hs_error": 0.017628343855051534,
+          "native_seconds": 0.2730962969362736,
+          "terms": 1024,
+          "discarded_bound": 0.42750596123871787
+        },
+        "error_gain": 7.034695002587763,
+        "runtime_ratio": 1.2158779689149422
+      },
+      {
+        "budget": 4096,
+        "fixed": {
+          "squared_hs_error": 0.015128569400103258,
+          "native_seconds": 0.9402069258503616,
+          "terms": 4096,
+          "discarded_bound": 0.3219365830483265
+        },
+        "adaptive": {
+          "squared_hs_error": 0.0011730014520269076,
+          "native_seconds": 1.0908577642403543,
+          "terms": 4096,
+          "discarded_bound": 0.10895806482851914
+        },
+        "error_gain": 12.897315151623719,
+        "runtime_ratio": 1.1602315769517841
+      },
+      {
+        "budget": 16384,
+        "fixed": {
+          "squared_hs_error": 0.0008735665465266568,
+          "native_seconds": 3.7957993550226092,
+          "terms": 16384,
+          "discarded_bound": 0.07462880268872917
+        },
+        "adaptive": {
+          "squared_hs_error": 3.7496940048232434e-05,
+          "native_seconds": 4.26631177496165,
+          "terms": 16384,
+          "discarded_bound": 0.018645880625584532
+        },
+        "error_gain": 23.29700891334027,
+        "runtime_ratio": 1.1239560830096191
+      }
+    ]
+  }
+}

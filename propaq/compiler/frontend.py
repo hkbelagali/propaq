@@ -48,6 +48,10 @@ RETURNS = {
 class _Frontend:
     """Build function regions and expression SSA values while walking Python AST."""
 
+    error_type: type[TypeError] = BasisCompileError
+    return_types = RETURNS
+    method_family = "basis"
+
     def __init__(self, basis):
         self.basis = basis
         self.functions = []
@@ -62,7 +66,7 @@ class _Frontend:
 
     def _error(self, node, message):
         line = self.source_line + getattr(node, "lineno", 1) - 1
-        raise BasisCompileError(f"{self.basis.__name__}.{self.current}:{line}: {message}")
+        raise self.error_type(f"{self.basis.__name__}.{self.current}:{line}: {message}")
 
     @staticmethod
     def _type(value):
@@ -72,22 +76,27 @@ class _Frontend:
         if name in self.signatures:
             signature = self.signatures[name]
             if signature[0] != tuple(arguments):
-                raise BasisCompileError(f"inconsistent argument types for {name}")
+                raise self.error_type(f"inconsistent argument types for {name}")
             return signature
         if name in self.active:
-            raise BasisCompileError(f"recursive basis method {name} is unsupported")
+            raise self.error_type(f"recursive {self.method_family} method {name} is unsupported")
         member = inspect.getattr_static(self.basis, name)
         fn = member.fget if isinstance(member, property) else member
         try:
             lines, first = inspect.getsourcelines(fn)
         except (OSError, TypeError) as exc:
-            raise BasisCompileError(f"cannot read source for {self.basis.__name__}.{name}") from exc
+            raise self.error_type(f"cannot read source for {self.basis.__name__}.{name}") from exc
         node = ast.parse(textwrap.dedent("".join(lines))).body[0]
         if not isinstance(node, ast.FunctionDef):
-            raise BasisCompileError(f"{name} must be an ordinary function")
-        names = [arg.arg for arg in node.args.args]
-        if len(names) != len(arguments) or node.args.vararg or node.args.kwarg:
-            raise BasisCompileError(f"wrong signature for {self.basis.__name__}.{name}")
+            raise self.error_type(f"{name} must be an ordinary function")
+        names = [arg.arg for arg in (*node.args.posonlyargs, *node.args.args)]
+        if (
+            len(names) != len(arguments)
+            or node.args.vararg
+            or node.args.kwarg
+            or node.args.kwonlyargs
+        ):
+            raise self.error_type(f"wrong signature for {self.basis.__name__}.{name}")
         previous = self.current, self.source_line, self.source_file, self.globals
         self.current, self.source_line = name, first
         self.source_file = inspect.getsourcefile(fn) or "<unknown>"
@@ -100,10 +109,10 @@ class _Frontend:
         block = Block(arg_types=arguments)
         env = dict(zip(names, block.args))
         try:
-            result, returns = self._block(node.body, env, block, RETURNS.get(name))
+            result, returns = self._block(node.body, env, block, self.return_types.get(name))
             if result is None or not returns:
                 self._error(node, "every path must return a value")
-            result = RETURNS.get(name, result)
+            result = self.return_types.get(name, result)
             function = make_function(name, names, arguments, result, block)
             mutated = [arg_name for arg_name in names if arg_name in self.mutated_arguments]
             if mutated:
@@ -269,6 +278,7 @@ class _Frontend:
                     isinstance(iterator, ast.Call)
                     and isinstance(iterator.func, ast.Name)
                     and iterator.func.id == "range"
+                    and not iterator.keywords
                 ):
                     bounds = [
                         self._coerce(self._expression(a, env), INT, node) for a in iterator.args
@@ -285,6 +295,7 @@ class _Frontend:
                     and isinstance(iterator.func, ast.Attribute)
                     and iterator.func.attr == "subsets"
                     and not iterator.args
+                    and not iterator.keywords
                 ):
                     bounds = [self._coerce(self._expression(iterator.func.value, env), BITS, node)]
                     kind, item_type = "subsets", BITS
@@ -312,8 +323,13 @@ class _Frontend:
                 for name, value in zip(names, loop.results):
                     value.name_hint = name
                 continue
+            if isinstance(node, ast.Expr) and self._expression_statement(node, env, block):
+                continue
             self._error(node, f"unsupported statement {type(node).__name__}")
         return result_type, returns
+
+    def _expression_statement(self, node, env, block):
+        return False
 
     @staticmethod
     def _assigned_names(nodes):
@@ -371,67 +387,9 @@ class _Frontend:
                 return self._expression(ast.copy_location(ast.Constant(value=constant), node), env)
             self._error(node, f"unknown value {node.id!r}")
         if isinstance(node, ast.Attribute):
-            receiver = self._expression(node.value, env)
-            typ = self._type(receiver)
-            if typ == TERM:
-                if node.attr == "bits":
-                    return make_value("bits", BITS, (receiver,), location=loc)
-                if node.attr == "n_units":
-                    return make_value("units", INT, (receiver,), location=loc)
-                if node.attr == "n_bits":
-                    return make_value(
-                        "width",
-                        INT,
-                        (make_value("bits", BITS, (receiver,), location=loc),),
-                        location=loc,
-                    )
-                member = inspect.getattr_static(self.basis, node.attr, None)
-                if isinstance(member, property):
-                    args, result = self._method(node.attr, [TERM])
-                    return make_value("call", result, (receiver,), value=node.attr, location=loc)
-                if isinstance(member, bool | int | float | complex):
-                    return self._expression(
-                        ast.copy_location(ast.Constant(value=member), node), env
-                    )
-            if typ == BITS and node.attr in {"bits", "n_bits"}:
-                return (
-                    receiver
-                    if node.attr == "bits"
-                    else make_value("width", INT, (receiver,), location=loc)
-                )
-            if typ == COMPLEX and node.attr in {"real", "imag"}:
-                return make_value(node.attr, REAL, (receiver,), location=loc)
-            self._error(node, f"unsupported attribute {node.attr}")
+            return self._attribute_value(node, self._expression(node.value, env))
         if isinstance(node, ast.Subscript):
-            receiver = self._coerce(self._expression(node.value, env), BITS, node)
-            if isinstance(node.slice, ast.Slice):
-                sl = node.slice
-                start = (
-                    self._expression(sl.lower, env)
-                    if sl.lower
-                    else make_value("constant", INT, value=0, location=loc)
-                )
-                stop = (
-                    self._expression(sl.upper, env)
-                    if sl.upper
-                    else make_value("width", INT, (receiver,), location=loc)
-                )
-                step = (
-                    self._expression(sl.step, env)
-                    if sl.step
-                    else make_value("constant", INT, value=1, location=loc)
-                )
-                from .dialects.ops import literal, opcode
-
-                if opcode(step) != "constant" or literal(step) < 1:
-                    self._error(node, "slice steps must be positive constants")
-                return make_value("slice", BITS, (receiver, start, stop, step), location=loc)
-            return make_value(
-                "bit",
-                INT,
-                (receiver, self._coerce(self._expression(node.slice, env), INT, node)),
-                location=loc,
-            )
+            return self._subscript(node, env)
         if isinstance(node, ast.UnaryOp):
             operand = self._expression(node.operand, env)
             typ = self._type(operand)
@@ -450,7 +408,6 @@ class _Frontend:
             return make_value(op, result_type, (operand,), location=loc)
         if isinstance(node, ast.BinOp):
             a, b = self._expression(node.left, env), self._expression(node.right, env)
-            ta, tb = self._type(a), self._type(b)
             op = {
                 ast.Add: "add",
                 ast.Sub: "sub",
@@ -467,49 +424,9 @@ class _Frontend:
             }.get(type(node.op))
             if op is None:
                 self._error(node, "unsupported binary operator")
-            if ta in {TERM, EXPANSION} or tb in {TERM, EXPANSION}:
-                if op in {"add", "sub"}:
-                    a, b = self._coerce(a, EXPANSION, node), self._coerce(b, EXPANSION, node)
-                    result = EXPANSION
-                elif op == "mul" and (ta in SCALARS or tb in SCALARS):
-                    if tb in SCALARS:
-                        a, b = b, a
-                        ta, tb = tb, ta
-                    a, b = self._coerce(a, COMPLEX, node), self._coerce(b, EXPANSION, node)
-                    result = EXPANSION
-                else:
-                    self._error(node, "use .product(other) to multiply operators")
-            elif BITS in {ta, tb}:
-                if (
-                    ta != BITS
-                    or op not in {"and", "or", "xor", "shl", "shr"}
-                    or tb not in {BITS, INT}
-                ):
-                    self._error(node, "invalid bitmask operation")
-                result = BITS
-            else:
-                if ta not in SCALARS or tb not in SCALARS:
-                    self._error(node, "expected scalar operands")
-                if op in {"and", "or", "xor", "shl", "shr", "mod", "floordiv"}:
-                    if ta != INT or tb != INT:
-                        self._error(node, "integer operation requires integer operands")
-                    result = INT
-                elif op == "pow":
-                    if tb != INT:
-                        self._error(node, "powers need an integer exponent")
-                    result = COMPLEX
-                else:
-                    result = (
-                        COMPLEX
-                        if COMPLEX in {ta, tb}
-                        else REAL
-                        if REAL in {ta, tb} or op == "div"
-                        else INT
-                    )
-            return make_value(op, result, (a, b), location=loc)
+            return self._binary_value(op, a, b, node)
         if isinstance(node, ast.Compare) and len(node.ops) == 1:
             a, b = self._expression(node.left, env), self._expression(node.comparators[0], env)
-            ta, tb = self._type(a), self._type(b)
             op = {
                 ast.Eq: "eq",
                 ast.NotEq: "ne",
@@ -518,11 +435,16 @@ class _Frontend:
                 ast.Gt: "gt",
                 ast.GtE: "ge",
             }.get(type(node.ops[0]))
-            if op in {"eq", "ne"} and ta == tb and ta in {BITS, TERM}:
-                return make_value(op, BOOL, (a, b), location=loc)
-            if op is None or ta not in SCALARS or tb not in SCALARS:
-                self._error(node, "comparison needs scalar operands")
-            return make_value(op, BOOL, (a, b), location=loc)
+            return self._comparison_value(op, a, b, node)
+        if isinstance(node, ast.IfExp):
+            condition = self._coerce(self._expression(node.test, env), BOOL, node)
+            yes = self._expression(node.body, env)
+            no = self._coerce(self._expression(node.orelse, env), self._type(yes), node)
+            blocks = [Block(), Block()]
+            for branch, selected in zip(blocks, (yes, no), strict=True):
+                emit_value(branch, selected)
+                branch.add_op(make_yield([selected], location=loc))
+            return make_if(condition, *blocks, [self._type(yes)], location=loc).results[0]
         if isinstance(node, ast.BoolOp):
             result = self._coerce(self._expression(node.values[0], env), BOOL, node)
             for right_node in node.values[1:]:
@@ -548,6 +470,121 @@ class _Frontend:
         if isinstance(node, ast.Call):
             return self._call(node, env)
         self._error(node, f"unsupported expression {type(node).__name__}")
+
+    def _attribute_value(self, node, receiver):
+        loc = self._loc(node)
+        typ = self._type(receiver)
+        if typ == TERM:
+            if node.attr == "bits":
+                return make_value("bits", BITS, (receiver,), location=loc)
+            if node.attr == "n_units":
+                return make_value("units", INT, (receiver,), location=loc)
+            if node.attr == "n_bits":
+                return make_value(
+                    "width",
+                    INT,
+                    (make_value("bits", BITS, (receiver,), location=loc),),
+                    location=loc,
+                )
+            member = inspect.getattr_static(self.basis, node.attr, None)
+            if isinstance(member, property):
+                args, result = self._method(node.attr, [TERM])
+                return make_value("call", result, (receiver,), value=node.attr, location=loc)
+            if isinstance(member, bool | int | float | complex):
+                return self._expression(ast.copy_location(ast.Constant(value=member), node), {})
+        if typ == BITS and node.attr in {"bits", "n_bits"}:
+            return (
+                receiver
+                if node.attr == "bits"
+                else make_value("width", INT, (receiver,), location=loc)
+            )
+        if typ == COMPLEX and node.attr in {"real", "imag"}:
+            return make_value(node.attr, REAL, (receiver,), location=loc)
+        self._error(node, f"unsupported attribute {node.attr}")
+
+    def _subscript(self, node, env):
+        return self._subscript_value(node, self._expression(node.value, env), env)
+
+    def _subscript_value(self, node, receiver, env):
+        loc = self._loc(node)
+        receiver = self._coerce(receiver, BITS, node)
+        if isinstance(node.slice, ast.Slice):
+            sl = node.slice
+            start = (
+                self._expression(sl.lower, env)
+                if sl.lower
+                else make_value("constant", INT, value=0, location=loc)
+            )
+            stop = (
+                self._expression(sl.upper, env)
+                if sl.upper
+                else make_value("width", INT, (receiver,), location=loc)
+            )
+            step = (
+                self._expression(sl.step, env)
+                if sl.step
+                else make_value("constant", INT, value=1, location=loc)
+            )
+            from .dialects.ops import literal, opcode
+
+            if opcode(step) != "constant" or literal(step) < 1:
+                self._error(node, "slice steps must be positive constants")
+            return make_value("slice", BITS, (receiver, start, stop, step), location=loc)
+        return make_value(
+            "bit",
+            INT,
+            (receiver, self._coerce(self._expression(node.slice, env), INT, node)),
+            location=loc,
+        )
+
+    def _binary_value(self, op, a, b, node):
+        loc = self._loc(node)
+        ta, tb = self._type(a), self._type(b)
+        if ta in {TERM, EXPANSION} or tb in {TERM, EXPANSION}:
+            if op in {"add", "sub"}:
+                a, b = self._coerce(a, EXPANSION, node), self._coerce(b, EXPANSION, node)
+                result = EXPANSION
+            elif op == "mul" and (ta in SCALARS or tb in SCALARS):
+                if tb in SCALARS:
+                    a, b = b, a
+                    ta, tb = tb, ta
+                a, b = self._coerce(a, COMPLEX, node), self._coerce(b, EXPANSION, node)
+                result = EXPANSION
+            else:
+                self._error(node, "use .product(other) to multiply operators")
+        elif BITS in {ta, tb}:
+            if ta != BITS or op not in {"and", "or", "xor", "shl", "shr"} or tb not in {BITS, INT}:
+                self._error(node, "invalid bitmask operation")
+            result = BITS
+        else:
+            if ta not in SCALARS or tb not in SCALARS:
+                self._error(node, "expected scalar operands")
+            if op in {"and", "or", "xor", "shl", "shr", "mod", "floordiv"}:
+                if ta != INT or tb != INT:
+                    self._error(node, "integer operation requires integer operands")
+                result = INT
+            elif op == "pow":
+                if tb != INT:
+                    self._error(node, "powers need an integer exponent")
+                result = COMPLEX
+            else:
+                result = (
+                    COMPLEX
+                    if COMPLEX in {ta, tb}
+                    else REAL
+                    if REAL in {ta, tb} or op == "div"
+                    else INT
+                )
+        return make_value(op, result, (a, b), location=loc)
+
+    def _comparison_value(self, op, a, b, node):
+        loc = self._loc(node)
+        ta, tb = self._type(a), self._type(b)
+        if op in {"eq", "ne"} and ta == tb and ta in {BITS, TERM}:
+            return make_value(op, BOOL, (a, b), location=loc)
+        if op is None or ta not in SCALARS or tb not in SCALARS:
+            self._error(node, "comparison needs scalar operands")
+        return make_value(op, BOOL, (a, b), location=loc)
 
     def _call(self, node, env):
         args = tuple(self._expression(a, env) for a in node.args)
@@ -575,6 +612,10 @@ class _Frontend:
         if not isinstance(node.func, ast.Attribute) or node.keywords:
             self._error(node, "unsupported call")
         receiver = self._expression(node.func.value, env)
+        return self._method_call(node, receiver, args)
+
+    def _method_call(self, node, receiver, args):
+        loc = self._loc(node)
         typ = self._type(receiver)
         name = node.func.attr
         if typ == COMPLEX and name == "conjugate" and not args:

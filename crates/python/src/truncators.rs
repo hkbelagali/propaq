@@ -5,7 +5,7 @@
 //!
 use pyo3::prelude::*;
 
-use crate::native_truncator::NativeTruncator;
+use crate::compiled_policy::CompiledTruncationPolicy;
 
 /// Limit the number of trigonometric factors in a symbolic monomial.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
@@ -161,12 +161,12 @@ pub enum Truncator {
     TermBudget(TermBudget),
     /// Lossless symbolic simplification.
     Simplify(Simplify),
-    /// An owned native truncation plugin.
-    Native(NativeTruncator),
+    /// A bound compiled truncation predicate.
+    Compiled(CompiledTruncationPolicy),
 }
 
 impl Truncator {
-    /// Create a Python wrapper that retains the policy and any plugin owner.
+    /// Create a Python wrapper that retains the policy and its executable owner.
     pub fn to_object(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         use pyo3::IntoPyObjectExt;
         match self {
@@ -175,7 +175,7 @@ impl Truncator {
             Truncator::Weight(t) => t.clone().into_py_any(py),
             Truncator::TermBudget(t) => t.clone().into_py_any(py),
             Truncator::Simplify(t) => t.clone().into_py_any(py),
-            Truncator::Native(t) => t.clone().into_py_any(py),
+            Truncator::Compiled(t) => t.clone().into_py_any(py),
         }
     }
 
@@ -186,7 +186,7 @@ impl Truncator {
 
     /// Whether this operation requires numerical propagation.
     pub fn is_numerical_only(&self) -> bool {
-        matches!(self, Truncator::Native(_))
+        matches!(self, Truncator::Compiled(_))
     }
 }
 
@@ -213,7 +213,7 @@ pub fn reject_surrogate_only(truncators: &[Truncator]) -> PyResult<()> {
 pub fn reject_numerical_only(truncators: &[Truncator]) -> PyResult<()> {
     if truncators.iter().any(Truncator::is_numerical_only) {
         return Err(pyo3::exceptions::PyValueError::new_err(
-            "NativeTruncator only applies to numerical propagation, use it with PauliPropagator/MajoranaPropagator instead",
+            "compiled truncation predicates require numerical coefficients",
         ));
     }
     Ok(())
@@ -231,7 +231,7 @@ pub fn resolve_config(truncators: &[Truncator]) -> ResolvedConfig {
             Truncator::Weight(x) => r.weight = x.weight,
             Truncator::TermBudget(x) => r.min_terms = x.min_terms,
             Truncator::Simplify(x) => r.simplify = x.enabled,
-            Truncator::Native(x) => r.native = Some(x.as_term_kernel()),
+            Truncator::Compiled(x) => r.compiled = Some(std::sync::Arc::new(x.clone())),
         }
     }
     r
@@ -372,7 +372,7 @@ pub fn resolve_truncation(truncation: Option<&Bound<'_, PyAny>>) -> PyResult<Vec
     }
     Err(pyo3::exceptions::PyTypeError::new_err(
         "truncation must be a truncator (FrequencyTruncator/CoefficientTruncator/\
-         WeightTruncator/TermBudget/Simplify/NativeTruncator), a list of truncators, a \
+         WeightTruncator/TermBudget/Simplify/CompiledTruncationPolicy), a list of truncators, a \
          TruncationPolicy, or None",
     ))
 }

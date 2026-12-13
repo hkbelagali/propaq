@@ -1,12 +1,15 @@
 """Custom basis definitions shared by integration tests."""
 
+from __future__ import annotations
+
 import cmath
 import math
 from math import pi as PI
+from typing import Literal
 
 import numpy as np
 
-from propaq import Basis, BitMask
+from propaq import Basis, BitMask, Dirac, Expansion
 from propaq.math import cos, sin
 
 
@@ -119,3 +122,44 @@ class Weyl(Basis):
         x = np.roll(np.eye(cls.dimension), 1, axis=0)
         z = np.diag(cls.omega ** np.arange(cls.dimension))
         return cls.tau ** (a * b) * np.linalg.matrix_power(x, a) @ np.linalg.matrix_power(z, b)
+
+
+class SitewiseDirac(Dirac):
+    """Scalar local multiplication used as an independent algebra reference."""
+
+    def product(self, other: Dirac) -> Expansion | Literal[0]:
+        """Canonical multiplication, including contractions and zero products."""
+        ac = self.bits[0::2]
+        aa = self.bits[1::2]
+        bc = other.bits[0::2]
+        ba = other.bits[1::2]
+        contractions = (~ac & aa) & (bc & ~ba)
+        crossings = ((ac ^ aa) & (bc ^ ba).prefix_parity()).count()
+        result = 0 * self
+        for subset in contractions.subsets():
+            key = BitMask(0, n_bits=self.n_bits)
+            for site in range(self.n_units):
+                a = self.bits[2 * site : 2 * site + 2].to_int()
+                b = other.bits[2 * site : 2 * site + 2].to_int()
+                if a == 0:
+                    local = b
+                elif b == 0:
+                    local = a
+                elif a == 1 and b == 2:
+                    local = 3
+                elif a == 2 and b == 1:
+                    if subset[site] == 1:
+                        local = 3
+                    else:
+                        local = 0
+                elif a == 3 and b == 1:
+                    local = 1
+                elif a == 2 and b == 3:
+                    local = 2
+                elif a == 3 and b == 3:
+                    local = 3
+                else:
+                    return 0
+                key = key | (BitMask(local, n_bits=self.n_bits) << (2 * site))
+            result = result + ((-1) ** (crossings + subset.count())) * self.with_bits(key)
+        return result

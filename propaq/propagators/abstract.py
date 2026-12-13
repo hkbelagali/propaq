@@ -14,7 +14,7 @@ from propaq.truncation._apply import ResolvedTruncation, resolve_truncation
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from propaq.noise import GateNoiseModel, NativeNoiseModel, UniformNoiseModel
+    from propaq.noise import CompiledNoise, GateNoiseModel, UniformNoiseModel
     from propaq.noise.base import NoiseHooks
     from propaq.truncation import TruncationPolicy
 
@@ -89,7 +89,7 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
 
     Arguments:
         noise: Optional noise model. This is `UniformNoiseModel`,
-            `GateNoiseModel`, `NativeNoiseModel`, or any object that has the
+            `GateNoiseModel`, `CompiledNoise`, or any object that has the
             hooks of `WeightDampingNoise`, `KeyDampingNoise` or `LayerDampingNoise`.
         truncation: A truncator, a sequence of truncators, a
             `TruncationPolicy`, or None. Surrogate-only and engine-only
@@ -100,11 +100,10 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
     """
 
     basis_kind: ClassVar[int] = -1
-    """The integer a key-aware native noise plugin sees as ``basis_kind``.
+    """The integer that identifies the basis for a key-aware noise model.
 
-    ``0`` is Pauli and ``1`` is Majorana, and a plugin is only guaranteed to
-    interpret those two. The default, ``-1``, denies plugin access to the basis kind.
-    A subclass sets it when its basis uses the representation that the plugin expects.
+    ``0`` is Pauli, ``1`` is Majorana and ``2`` is a custom basis.
+    The default ``-1`` has no declared layout.
     """
 
     term_sum_type: ClassVar[type[AbstractTermSum] | None] = None
@@ -112,23 +111,25 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
 
     def __init__(
         self,
-        noise: UniformNoiseModel | GateNoiseModel | NativeNoiseModel | NoiseHooks | None = None,
+        noise: UniformNoiseModel | GateNoiseModel | CompiledNoise | NoiseHooks | None = None,
         truncation: object | Sequence[object] | TruncationPolicy | None = None,
     ) -> None:
         """Construct a propagator with an optional noise model and truncation pipeline."""
         # Set the state directly. An overridden `set_noise` or `set_truncation`
         # must not run before the subclass state exists.
         self._noise = noise
+        self._compiled_noise_bindings: dict[tuple[int, int], Any] = {}
+        self._compiled_noise_tables: dict[int, list[float]] = {}
         self._store_truncation(truncation)
 
     @property
-    def noise(self) -> UniformNoiseModel | GateNoiseModel | NativeNoiseModel | NoiseHooks | None:
+    def noise(self) -> UniformNoiseModel | GateNoiseModel | CompiledNoise | NoiseHooks | None:
         """The current noise model, or None."""
         return getattr(self, "_noise", None)
 
     def set_noise(
         self,
-        noise: UniformNoiseModel | GateNoiseModel | NativeNoiseModel | NoiseHooks | None = None,
+        noise: UniformNoiseModel | GateNoiseModel | CompiledNoise | NoiseHooks | None = None,
     ) -> None:
         """Replace the noise model.
 
@@ -136,6 +137,8 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
             noise: The new model, or None to disable noise.
         """
         self._noise = noise
+        self._compiled_noise_bindings.clear()
+        self._compiled_noise_tables.clear()
 
     @property
     def truncators(self) -> list[object]:
@@ -155,7 +158,7 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
         Raises:
             TypeError: If ``truncation`` is not one of the accepted forms, or
                 names a surrogate-only (`FrequencyTruncator`/`Simplify`) or
-                engine-only (`NativeTruncator`) truncator. See
+                engine-only (`CompiledTruncator`) truncator. See
                 `resolve_truncation`.
         """
         self._store_truncation(truncation)
@@ -267,8 +270,52 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
         if noise is None or not terms:
             return terms
 
+        from propaq import _rust_core
+        from propaq.bases import Majorana, Pauli
+        from propaq.basis import Basis, _require_basis_type
+        from propaq.policies import CompiledNoise
+
+        first = next(iter(terms))
+        if isinstance(noise, CompiledNoise):
+            basis = (
+                type(first)
+                if isinstance(first, Basis)
+                else {0: Pauli, 1: Majorana}.get(self.basis_kind)
+            )
+            if basis is None:
+                raise ValueError("compiled noise requires a declared basis layout")
+            binding_key = (id(noise), first.n_units)
+            if binding_key not in self._compiled_noise_bindings:
+                self._compiled_noise_bindings[binding_key] = noise.compile(
+                    _require_basis_type(basis), first.n_units
+                )
+            noise = self._compiled_noise_bindings[binding_key]
+        if isinstance(noise, _rust_core.CompiledNoisePolicy):
+            compiled_table = None
+            if noise.evaluation_scope == "weight_table":
+                if not noise.basis.compile().bounded_weight:
+                    raise ValueError("weight-table noise requires a proven weight bound")
+                binding_id = id(noise)
+                if binding_id not in self._compiled_noise_tables or noise.depends & 2:
+                    self._compiled_noise_tables[binding_id] = [
+                        noise.factor_term([0] * noise.word_count, weight, layer_index, n_layers)
+                        for weight in range(noise.n_units + 1)
+                    ]
+                compiled_table = self._compiled_noise_tables[binding_id]
+            for term in terms:
+                if term.n_units != noise.n_units:
+                    raise ValueError("compiled noise and terms have different geometry")
+                terms[term] *= (
+                    compiled_table[term.weight]
+                    if compiled_table is not None
+                    else noise.factor_term(term.words, term.weight, layer_index, n_layers)
+                )
+            cfg = self._cutoff.at_size(len(terms))
+            return {t: c for t, c in terms.items() if c != 0 and cfg.admits(t.weight, c)}
+
         hook = getattr(noise, "damping_factor_term", None)
         native = getattr(noise, "factor_term", None)
+        weight_hook = getattr(noise, "damping_factor", None)
         if hook is not None:
             for term in terms:
                 terms[term] *= hook(self.basis_kind, term.words, term.n_units, term.weight)
@@ -293,13 +340,13 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
                             self.basis_kind, [], term.n_units, weight, layer_index, n_layers
                         )
                     terms[term] *= factor
-        elif hasattr(noise, "damping_factor"):
+        elif weight_hook is not None:
             table = {}
             for term in list(terms):
                 weight = term.weight
                 factor = table.get(weight)
                 if factor is None:
-                    factor = table[weight] = noise.damping_factor(weight, 0)
+                    factor = table[weight] = weight_hook(weight, 0)
                 terms[term] *= factor
         else:
             raise NotImplementedError(
@@ -316,6 +363,7 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
         self, observable: AbstractTermSum[TermT], circuit: CircuitLike
     ) -> tuple[dict[TermT, complex], list[int]]:
         """Back-propagate ``circuit``, returning the raw term map and per-gate live counts."""
+        self._compiled_noise_tables.clear()
         terms: dict[TermT, complex] = {}
         for term, coeff in observable.items():
             value = complex(coeff)

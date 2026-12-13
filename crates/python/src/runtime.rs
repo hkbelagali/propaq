@@ -18,7 +18,9 @@ use crate::compiled::CompiledBasis;
 use crate::progress::Progress;
 use crate::run_config::RunConfig;
 use crate::term_io::{FileCoeff, TermFileReader, TermFileWriter};
-use crate::truncators::{reject_surrogate_only, resolve_config, resolve_truncation};
+use crate::truncators::{
+    reject_numerical_only, reject_surrogate_only, resolve_config, resolve_truncation,
+};
 
 const MAX_RUNTIME_BITS: usize = 4096;
 
@@ -493,7 +495,9 @@ impl RuntimePropagator {
         bounded_weight: bool,
     ) -> PyResult<Self> {
         let truncators = resolve_truncation(truncation)?;
-        if !symbolic {
+        if symbolic {
+            reject_numerical_only(&truncators)?;
+        } else {
             reject_surrogate_only(&truncators)?;
         }
         Ok(Self {
@@ -565,11 +569,146 @@ impl RuntimePropagator {
 
     fn set_truncation(&mut self, truncation: Option<&Bound<'_, PyAny>>) -> PyResult<()> {
         let truncators = resolve_truncation(truncation)?;
-        if !self.symbolic {
+        if self.symbolic {
+            reject_numerical_only(&truncators)?;
+        } else {
             reject_surrogate_only(&truncators)?;
         }
         self.inner.truncators = truncators;
         Ok(())
+    }
+
+    /// Measure general-action evaluation on fixed input keys with this worker pool.
+    ///
+    /// This diagnostic includes the shared scalar and expansion arena. It excludes
+    /// coefficient propagation, key routing, merging, pruning and readout. The
+    /// executable owner remains borrowed until all worker calls return.
+    #[pyo3(signature = (keys, generator, angle, *, repeats=1, batch_size=256))]
+    fn _profile_action(
+        &self,
+        py: Python<'_>,
+        keys: Vec<u64>,
+        generator: Vec<u64>,
+        angle: f64,
+        repeats: usize,
+        batch_size: usize,
+    ) -> PyResult<(f64, usize, usize)> {
+        use propaq_core::algebra::compiled::{
+            ActionCall, RuntimeArena, RuntimeScalar, ACTION_ROTATION,
+        };
+        use rayon::prelude::*;
+
+        let basis = self.compiled_basis.as_ref().ok_or_else(|| {
+            PyValueError::new_err("compiled basis descriptor must be installed before profiling")
+        })?;
+        let width = basis.word_count();
+        if !keys.len().is_multiple_of(width)
+            || generator.len() != width
+            || !angle.is_finite()
+            || repeats == 0
+            || !(1..=65536).contains(&batch_size)
+        {
+            return Err(PyValueError::new_err("invalid action profiling inputs"));
+        }
+        let rows = keys.len() / width;
+        let evaluations = rows
+            .checked_mul(repeats)
+            .ok_or_else(|| PyValueError::new_err("action profiling row count exceeds usize"))?;
+        let pool = &self.inner.pool;
+        let (seconds, branches) = py
+            .detach(|| {
+                let start = std::time::Instant::now();
+                let mut branches = 0usize;
+                for _ in 0..repeats {
+                    let count = pool.install(|| {
+                        keys.par_chunks(width * batch_size)
+                            .map_init(
+                                || (RuntimeArena::empty(width, 0), Vec::new()),
+                                |(arena, output), chunk| {
+                                    basis.invoke_action_into(
+                                        arena,
+                                        ActionCall {
+                                            keys: chunk,
+                                            rows: chunk.len() / width,
+                                            generator: &generator,
+                                            angle: RuntimeScalar::Numeric(Complex64::new(
+                                                angle, 0.0,
+                                            )),
+                                            phase: Complex64::new(1.0, 0.0),
+                                            kind: ACTION_ROTATION,
+                                            symbolic: false,
+                                        },
+                                    )?;
+                                    arena.drain_emitted_into(output);
+                                    Ok(output.len())
+                                },
+                            )
+                            .try_reduce(
+                                || 0usize,
+                                |a, b| a.checked_add(b).ok_or("profile branch count overflow"),
+                            )
+                    })?;
+                    branches = branches
+                        .checked_add(count)
+                        .ok_or("profile branch count overflow")?;
+                }
+                Ok::<_, &'static str>((start.elapsed().as_secs_f64(), branches))
+            })
+            .map_err(pyo3::exceptions::PyRuntimeError::new_err)?;
+        Ok((seconds, evaluations, branches))
+    }
+
+    /// Capture ordered numeric action branches for fixed input keys.
+    ///
+    /// Each result contains the source row, destination key and numeric factor.
+    /// This untimed diagnostic retains the executable owner for the full call.
+    fn _capture_action(
+        &self,
+        py: Python<'_>,
+        keys: Vec<u64>,
+        generator: Vec<u64>,
+        angle: f64,
+    ) -> PyResult<Vec<(usize, Vec<u64>, Complex64)>> {
+        use propaq_core::algebra::compiled::{
+            ActionCall, RuntimeArena, RuntimeScalar, ACTION_ROTATION,
+        };
+
+        let basis = self.compiled_basis.as_ref().ok_or_else(|| {
+            PyValueError::new_err("compiled basis descriptor must be installed before capture")
+        })?;
+        let width = basis.word_count();
+        if !keys.len().is_multiple_of(width) || generator.len() != width || !angle.is_finite() {
+            return Err(PyValueError::new_err("invalid action capture inputs"));
+        }
+        py.detach(|| {
+            let rows = keys.len() / width;
+            let mut arena = RuntimeArena::empty(width, rows);
+            basis.invoke_action_into(
+                &mut arena,
+                ActionCall {
+                    keys: &keys,
+                    rows,
+                    generator: &generator,
+                    angle: RuntimeScalar::Numeric(Complex64::new(angle, 0.0)),
+                    phase: Complex64::new(1.0, 0.0),
+                    kind: ACTION_ROTATION,
+                    symbolic: false,
+                },
+            )?;
+            arena
+                .take_emitted()
+                .into_iter()
+                .map(|branch| {
+                    let factor = branch
+                        .term
+                        .factor
+                        .numeric_value()
+                        .ok_or("action capture requires numeric factors")?;
+                    Ok((branch.row, branch.term.key, factor))
+                })
+                .collect::<Result<Vec<_>, &'static str>>()
+        })
+        .map_err(pyo3::exceptions::PyRuntimeError::new_err)
     }
 
     fn propagate(
@@ -661,9 +800,19 @@ impl RuntimePropagator {
         let cfg = resolve_config(&self.inner.truncators);
         let noise_obj = self.inner.noise.as_ref().map(|n| n.bind(py));
         let noise = if self.bounded_weight {
-            crate::noise_resolver::resolve_noise(noise_obj, n_units, descriptor.kind())?
+            crate::noise_resolver::resolve_noise(
+                noise_obj,
+                n_units,
+                descriptor.kind(),
+                descriptor.bits_per_unit(),
+            )?
         } else {
-            crate::noise_resolver::resolve_action_noise(noise_obj, n_units, descriptor.kind())?
+            crate::noise_resolver::resolve_action_noise(
+                noise_obj,
+                n_units,
+                descriptor.kind(),
+                descriptor.bits_per_unit(),
+            )?
         };
         let progress = Progress::new(
             py,
@@ -787,9 +936,19 @@ impl RuntimePropagator {
         cutoff.batch_kernel = self.inner.batch_kernel.clone();
         let noise_obj = self.inner.noise.as_ref().map(|n| n.bind(py));
         let noise = if self.bounded_weight {
-            crate::noise_resolver::resolve_noise(noise_obj, terms.n_units, basis_kind)?
+            crate::noise_resolver::resolve_noise(
+                noise_obj,
+                terms.n_units,
+                basis_kind,
+                terms.bits_per_unit,
+            )?
         } else {
-            crate::noise_resolver::resolve_action_noise(noise_obj, terms.n_units, basis_kind)?
+            crate::noise_resolver::resolve_action_noise(
+                noise_obj,
+                terms.n_units,
+                basis_kind,
+                terms.bits_per_unit,
+            )?
         };
         let bits = runtime_width(terms.n_units, terms.bits_per_unit)?;
         let runner = hooked_runner_for::<RuntimeBasis, C, crate::propagation::GateRecordHook>(bits)
@@ -845,9 +1004,12 @@ impl RuntimePropagator {
             &terms.kind,
         )?;
         if let Some(rows) = output.terms {
-            for (key, coeff) in rows {
-                out.insert(key, coeff.to_complex())?;
-            }
+            // The distributed store returns unique keys in the selected storage
+            // dtype. Re-inserting them would scan the growing output per row.
+            out.terms = rows
+                .into_iter()
+                .map(|(key, coeff)| (key, coeff.to_complex()))
+                .collect();
         }
         Ok((out, output.gates, output.phases))
     }

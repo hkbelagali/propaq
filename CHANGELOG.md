@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Local qubit depolarization as an xDSL and LLVM compiled policy, with an
+  explicit replacement probability and Pauli basis validation.
+- Compiled policy definitions for noise and truncation. Python policy methods
+  use the shared xDSL frontend and compile to LLVM. The policy API includes
+  full-width term keys, explicit counters, and scalar and batch evaluation.
 - Basis classes enforce all six required term operations. Generator and angle
   factories reject lists with different lengths.
 - Cache traced xDSL modules across propagator construction and share fold masks
@@ -80,8 +85,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Hybrid MPS contraction accepts instance-based observables. Bases supply
   local matrices and can customize tensor labels and phases for fermionic
   strings.
-- Cirq circuit lowering and native noise and truncation plugins are available
-  through the instance-based propagation API.
+- Cirq circuit lowering is available through the instance-based propagation API.
 - Linux/WSL memory guards for compiler builds and development commands,
   with aggregate RSS monitoring and bounded Cargo parallelism.
 - Hypothesis in the development extra so the existing property tests run
@@ -97,8 +101,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Native term containers reject mixed system sizes before changing a populated
   sum. Real Pauli and Majorana term-sum factories reject imaginary coefficients.
 - Mutable Qiskit instructions with the same name keep separate decompositions.
-- Compiled owners participate in Python garbage collection. Native policy reuse
-  retains the supplied plugin context.
+- Compiled owners participate in Python garbage collection. Bound policy reuse
+  retains its parameters and state.
 - Term files and saved surrogate models validate their dimensions and references.
   File writers and gate loggers propagate final flush failures.
 - Hybrid and UCJ expectations reject zero or nonfinite normalization. Empty
@@ -111,6 +115,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   Rust construction and ownership migrations.
 
 ### Changed
+- Removed the shared-library policy extension and its C, Rust, and Julia
+  examples. Use `CompiledNoise` and `CompiledTruncator` definitions instead.
 - Basis compilation now lowers verified xDSL to LLVM and uses the shared runtime
   descriptor without generating per-basis Rust source. Numerical actions retain
   fixed-kernel fast paths. All symbolic actions use the general scalar tape.
@@ -122,10 +128,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Raised the minimum Python version to 3.11 and pinned xDSL 0.79.0.
 - The guarded example runner limits allocator arenas and global library thread
   pools so LLVM and chemistry libraries fit the existing address-space ceiling.
-- Plugin notebooks isolate build outputs, respect Cargo target directories, and
-  stage Julia AOT builds with bounded compilation settings.
-- Julia AOT image generation remains unverified within the default 1500 MiB
-  development guard. Numerical propagation and the C/Rust plugin examples pass.
 - Notebook comparisons now assert persistence, streaming, batch evaluation,
   representation agreement, and dense-reference results. Tutorial workloads use
   smaller worker pools and a bounded molecular comparison.
@@ -160,7 +162,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - General expansion accumulation promotes to indexed merging for larger
   expansions. Final symbolic readout compilation shares scalar subexpressions
   automatically.
-- Noise-only and native-plugin updates respect standard cutoff policies, including
+- Noise-only updates respect standard cutoff policies, including
   live-term floors after merging duplicate initial terms.
 - Initial observable truncation respects the live-term floor. Storage sizing
   uses the declared key layout and proven weight bounds, retaining adaptive
@@ -275,9 +277,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [0.1.3] - 2026-08-12
 
 ### Added 
-- Term-aware truncation and noise plugin compatibility through dependencies.
+- Term-aware truncation and noise rules through compiled policies.
 - A notebook demonstrating the use of `AbstractPropagator` with a custom basis, namely the Weyl-Heisenberg group for qudit systems.
-- More example plugins in C, Julia, and Rust with the new plugin ABI 
 
 ### Fixed 
 - Parameter ordering issue in `TermBudget` and `MonomialBudget` 

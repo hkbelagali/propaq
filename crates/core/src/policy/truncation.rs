@@ -13,7 +13,6 @@ pub struct ResolvedConfig {
     pub min_terms: Option<usize>,
     /// Simplifies symbolic coefficients after each truncation step.
     pub simplify: bool,
-    /// When set, fully replaces the weight/coefficient cutoff comparison
-    /// in `kernels::truncate` with the plugin's own per-term decision.
-    pub native: Option<std::sync::Arc<dyn crate::policy::term_kernel::TruncationKernel>>,
+    /// A per-term predicate that applies with the built-in cutoffs.
+    pub compiled: Option<std::sync::Arc<dyn crate::policy::term_kernel::TruncationKernel>>,
 }

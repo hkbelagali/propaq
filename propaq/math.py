@@ -1,5 +1,5 @@
 """Scalar functions accepted by compiled basis methods."""
 
-from math import cos, sin, sqrt
+from math import cos, exp, sin, sqrt
 
-__all__ = ["cos", "sin", "sqrt"]
+__all__ = ["cos", "exp", "sin", "sqrt"]

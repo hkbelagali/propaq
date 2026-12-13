@@ -2,8 +2,9 @@
 
 import pytest
 
-from propaq import Circuit, Dirac, Pauli, Propagator, Rotation
+from propaq import Circuit, Pauli, Propagator, Rotation
 from propaq.compiler.dialects import BITS, INT, functions, operands, verify_program
+from tests.basis_examples import SitewiseDirac
 
 
 class SharedExpansion(Pauli):
@@ -13,7 +14,7 @@ class SharedExpansion(Pauli):
 
 
 def test_nested_loop_block_arguments_keep_their_own_ssa_scope():
-    module = Dirac.ir()
+    module = SitewiseDirac.ir()
     verify_program(module)
     function = next(fn for fn in functions(module) if fn.sym_name.data == "product")
     inductions = [op.body.block.args[0] for op in function.walk() if op.name == "propaq.loop"]

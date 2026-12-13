@@ -1,13 +1,14 @@
 """Composable truncation operators shared by the numerical and surrogate propagators."""
 
 from propaq._rust_core import CoefficientTruncator as _RustCoefficientTruncator
+from propaq._rust_core import CompiledTruncationPolicy as _RustCompiledTruncationPolicy
 from propaq._rust_core import FrequencyTruncationPolicy as FrequencyTruncationPolicy
 from propaq._rust_core import FrequencyTruncator as _RustFrequencyTruncator
-from propaq._rust_core import NativeTruncator as _RustNativeTruncator
 from propaq._rust_core import Simplify as _RustSimplify
 from propaq._rust_core import TermBudget as _RustTermBudget
 from propaq._rust_core import TruncationPolicy as TruncationPolicy
 from propaq._rust_core import WeightTruncator as _RustWeightTruncator
+from propaq.policies import CompiledTruncator as CompiledTruncator
 
 from ._apply import ResolvedTruncation as ResolvedTruncation
 from ._apply import resolve_truncation as resolve_truncation
@@ -47,7 +48,7 @@ class WeightTruncator(_RustWeightTruncator, metaclass=_RustBackedMeta):
 
 class TermBudget(_RustTermBudget, metaclass=_RustBackedMeta):
     """Set a live-term floor. Below ``min_terms`` terms, all other lossy truncators
-    (``WeightTruncator``/``CoefficientTruncator``/``NativeTruncator``) are
+    (``WeightTruncator``/``CoefficientTruncator``/``CompiledTruncator``) are
     suppressed, keeping propagation exact until the operator has had room to
     grow. ``None`` disables the floor.
     """
@@ -65,18 +66,6 @@ class Simplify(_RustSimplify, metaclass=_RustBackedMeta):
     _rust_base = _RustSimplify
 
 
-class NativeTruncator(_RustNativeTruncator, metaclass=_RustBackedMeta):
-    """Truncation policy backed by a dynamically loaded C, Rust, or
-    AOT-compiled Julia shared library
-    """
-
-    _rust_base = _RustNativeTruncator
-
-    def __init__(self, path: str, config: str | None = None) -> None:
-        """Record the plugin configuration for compiled basis modules."""
-        self._plugin_spec = (path, config)
-
-
 # Register the Rust base classes so both the Python wrappers above
 # and the bare Rust instances returned by a propagator's
 # ``truncators`` getter satisfy ``isinstance(_, Truncator)``.
@@ -86,7 +75,7 @@ for _base in (
     _RustWeightTruncator,
     _RustTermBudget,
     _RustSimplify,
-    _RustNativeTruncator,
+    _RustCompiledTruncationPolicy,
 ):
     Truncator.register(_base)
 
@@ -97,7 +86,7 @@ __all__ = [
     "WeightTruncator",
     "TermBudget",
     "Simplify",
-    "NativeTruncator",
+    "CompiledTruncator",
     "TruncationPolicy",
     "FrequencyTruncationPolicy",
     "resolve_truncation",

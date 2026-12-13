@@ -164,9 +164,19 @@ where
         .unwrap_or_else(rayon::current_num_threads)
         .max(1);
     let noise = if <B::Alg as Basis<1>>::HAS_ACTION {
-        resolve_action_noise(run.noise, run.n_units, <B::Alg as Basis<1>>::KIND)?
+        resolve_action_noise(
+            run.noise,
+            run.n_units,
+            <B::Alg as Basis<1>>::KIND,
+            run.bits_per_unit,
+        )?
     } else {
-        resolve_noise(run.noise, run.n_units, <B::Alg as Basis<1>>::KIND)?
+        resolve_noise(
+            run.noise,
+            run.n_units,
+            <B::Alg as Basis<1>>::KIND,
+            run.bits_per_unit,
+        )?
     };
     let total_gates = run.layers.iter().map(Vec::len).sum();
     let progress = Progress::new(py, run.progress.enabled, total_gates, run.progress.every)?;

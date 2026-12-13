@@ -502,13 +502,13 @@ struct QubitLocalNoise {
 }
 
 impl crate::policy::term_kernel::NoiseKernel for QubitLocalNoise {
-    fn factor(&self, term: crate::policy::term_kernel::TermView<'_>) -> f64 {
+    fn depends(&self) -> crate::policy::term_kernel::Depends {
+        crate::policy::term_kernel::Depends::KEY
+    }
+
+    fn factor(&self, term: crate::policy::term_kernel::TermView<'_>) -> crate::error::Result<f64> {
         let touched = term.words[self.unit / 64] >> (self.unit % 64) & 1 != 0;
-        if touched {
-            self.factor
-        } else {
-            1.0
-        }
+        Ok(if touched { self.factor } else { 1.0 })
     }
 }
 
@@ -517,8 +517,8 @@ struct WeightOnlyNoise {
 }
 
 impl crate::policy::term_kernel::NoiseKernel for WeightOnlyNoise {
-    fn factor(&self, term: crate::policy::term_kernel::TermView<'_>) -> f64 {
-        (-self.damping * term.weight as f64).exp()
+    fn factor(&self, term: crate::policy::term_kernel::TermView<'_>) -> crate::error::Result<f64> {
+        Ok((-self.damping * term.weight as f64).exp())
     }
 }
 
@@ -527,8 +527,16 @@ struct SupportOnly {
 }
 
 impl crate::policy::term_kernel::TruncationKernel for SupportOnly {
-    fn keep(&self, term: crate::policy::term_kernel::TermView<'_>, _coeff_magnitude: f64) -> bool {
-        term.words[0] & !self.allowed == 0
+    fn depends(&self) -> crate::policy::term_kernel::Depends {
+        crate::policy::term_kernel::Depends::KEY
+    }
+
+    fn keep(
+        &self,
+        term: crate::policy::term_kernel::TermView<'_>,
+        _coeff_magnitude: f64,
+    ) -> crate::error::Result<bool> {
+        Ok(term.words[0] & !self.allowed == 0)
     }
 }
 
@@ -544,7 +552,8 @@ fn scale_by_key_damps_only_the_terms_touching_the_chosen_unit() {
             factor: 0.25,
         },
         crate::policy::term_kernel::LayerContext::default(),
-    );
+    )
+    .unwrap();
     let v = values(&op);
     assert_eq!(v[&0b01], 0.25);
 
@@ -563,10 +572,12 @@ fn a_weight_only_kernel_matches_the_table_pass_bit_for_bit() {
         by_kernel.add(key, 1.0 + i as f64).unwrap();
     }
     by_table.scale_by_weight::<TestAlgebra>(|w| (-damping * w as f64).exp());
-    by_kernel.scale_by_key::<TestAlgebra>(
-        &WeightOnlyNoise { damping },
-        crate::policy::term_kernel::LayerContext::default(),
-    );
+    by_kernel
+        .scale_by_key::<TestAlgebra>(
+            &WeightOnlyNoise { damping },
+            crate::policy::term_kernel::LayerContext::default(),
+        )
+        .unwrap();
     assert_eq!(values(&by_table), values(&by_kernel));
 }
 
@@ -584,11 +595,66 @@ fn scale_by_key_spans_more_than_one_batch_chunk() {
             factor: 0.5,
         },
         crate::policy::term_kernel::LayerContext::default(),
-    );
+    )
+    .unwrap();
     for i in 0..n {
         let expected = if (i as u64 + 1) & 1 != 0 { 0.5 } else { 1.0 };
         assert_eq!(*op.coeff(i), expected, "row {i} scaled wrongly");
     }
+}
+
+#[test]
+fn a_failed_noise_batch_leaves_its_coefficients_unscaled() {
+    struct FailingFactor;
+
+    impl crate::policy::term_kernel::NoiseKernel for FailingFactor {
+        fn factor(
+            &self,
+            term: crate::policy::term_kernel::TermView<'_>,
+        ) -> crate::error::Result<f64> {
+            if term.weight == 1 {
+                return Ok(0.5);
+            }
+            Err(crate::error::Error::Runtime("factor unavailable".into()))
+        }
+    }
+
+    let mut op = Op::new(8);
+    op.add(&mono(&[0]), 1.0).unwrap();
+    op.add(&mono(&[0, 1]), 2.0).unwrap();
+    let before = values(&op);
+    let error = op
+        .scale_by_key::<TestAlgebra>(&FailingFactor, Default::default())
+        .unwrap_err();
+    assert_eq!(error.to_string(), "factor unavailable");
+    assert_eq!(values(&op), before);
+}
+
+#[test]
+fn a_failed_child_predicate_returns_a_propagation_error() {
+    struct FailingPredicate;
+
+    impl crate::policy::term_kernel::TruncationKernel for FailingPredicate {
+        fn keep(
+            &self,
+            _: crate::policy::term_kernel::TermView<'_>,
+            _: f64,
+        ) -> crate::error::Result<bool> {
+            Err(crate::error::Error::Runtime("predicate unavailable".into()))
+        }
+    }
+
+    let cutoff = EmitCutoff {
+        term: Some(std::sync::Arc::new(FailingPredicate)),
+        ..Default::default()
+    };
+    let mut op = Op::new(8);
+    op.add(&mono(&[0]), 1.0).unwrap();
+    let error = op
+        .apply_rotation::<TestAlgebra>(&paired_generator(), &0.3, &cutoff)
+        .unwrap_err();
+    assert!(matches!(error, PropagationError::Policy(_)));
+    assert_eq!(error.to_string(), "predicate unavailable");
 }
 
 #[test]
