@@ -22,5 +22,4 @@ ket = "ket"
 propaq = "propaq"
 
 [default.extend-identifiers]
-# numpy.typing.NDArray appears in code examples in guidelines/.
 NDArray = "NDArray"
