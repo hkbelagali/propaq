@@ -1,0 +1,81 @@
+{
+  "older_job": 22150865,
+  "older_host": "acm-048",
+  "recent_job": 22856434,
+  "recent_host": "acm-071",
+  "cpu_model": "AMD EPYC 7763 64-Core Processor",
+  "workers": 64,
+  "matched_gate_count": 7200,
+  "all_matched_term_counts_equal": true,
+  "metric": "Sum of input resident terms over measured gate seconds, across all 64 workers. This counts term-gates, not final output terms.",
+  "source_sha256": {
+    "gates_live_22150865.jsonl": "d94d2ee07ad0256c365681f6e5501f82d5e8bb982aaaf1f94f12b22b7cb97a15",
+    "recent_gates_s20.jsonl": "9aff07dc8568290f239704890bb4b111b19314f6a02fd84a6b67d971af14bcba"
+  },
+  "windows": {
+    "3m_to_10m": {
+      "older": {
+        "seconds": 36.988768799999995,
+        "term_gates": 4027882461,
+        "terms_per_second": 108894742.69281438
+      },
+      "recent": {
+        "seconds": 60.52453,
+        "term_gates": 4027882461,
+        "terms_per_second": 66549586.770851426
+      }
+    },
+    "30m_to_60m": {
+      "older": {
+        "seconds": 856.8676774,
+        "term_gates": 53841075321,
+        "terms_per_second": 62834760.536621444
+      },
+      "recent": {
+        "seconds": 1082.1426000000001,
+        "term_gates": 53841075321,
+        "terms_per_second": 49754140.832271084
+      }
+    },
+    "80m_to_90m": {
+      "older": {
+        "seconds": 621.5997686,
+        "term_gates": 33161925317,
+        "terms_per_second": 53349320.5631158
+      },
+      "recent": {
+        "seconds": 780.099,
+        "term_gates": 33161925317,
+        "terms_per_second": 42509893.38148107
+      }
+    },
+    "six_steps": {
+      "older": {
+        "gate_seconds": 31.918824,
+        "term_gates": 3178988847,
+        "terms_per_second": 99596051.7530345,
+        "final_terms": 7390604
+      },
+      "recent": {
+        "gate_seconds": 43.28361,
+        "term_gates": 3178988847,
+        "terms_per_second": 73445557.03648563,
+        "final_terms": 7390604
+      }
+    },
+    "twenty_steps": {
+      "older": {
+        "gate_seconds": 5971.440957899999,
+        "term_gates": 334823883650,
+        "terms_per_second": 56070868.99302591,
+        "final_terms": 126396919
+      },
+      "recent": {
+        "gate_seconds": 7529.62591,
+        "term_gates": 334823883650,
+        "terms_per_second": 44467532.33853553,
+        "final_terms": 126396919
+      }
+    }
+  }
+}

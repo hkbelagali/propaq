@@ -1,0 +1,72 @@
+{
+  "job": 22856434,
+  "result": {
+    "engine": "06639f96",
+    "basis": "DiracFastSpinD2",
+    "lattice": "6x6",
+    "steps": 20,
+    "threads": 64,
+    "wall_s": 7599.322724028956,
+    "n_terms_final": 126396919,
+    "peak_terms": 126396919,
+    "expectation_value": 0.6996526966471748,
+    "peak_rss_gb": 58.07418441772461,
+    "host": "acm-071"
+  },
+  "diagnostics": {
+    "propaq_engine_debug": {
+      "folded_partition_gates": 0,
+      "unfolded_partition_gates": 460800,
+      "claimed_rows": 0,
+      "reclaim_action_s": 1897.466292
+    },
+    "propaq_run_stats": {
+      "initial_ns": 1593122,
+      "gates_ns": 7553383007614,
+      "readout_ns": 861321796
+    }
+  },
+  "partitions": 64,
+  "metrics": {
+    "terms": {
+      "total": 126396919,
+      "mean": 1974951.859375,
+      "min": 1971626,
+      "max": 1978128,
+      "coefficient_of_variation": 0.0007286919978482749
+    },
+    "scan_ns": {
+      "total": 281369573028997,
+      "mean": 4396399578578.078,
+      "min": 3721335963391,
+      "max": 5221327658613,
+      "coefficient_of_variation": 0.09648108028268253
+    },
+    "absorb_ns": {
+      "total": 10842360043104,
+      "mean": 169411875673.5,
+      "min": 161199527189,
+      "max": 176130208785,
+      "coefficient_of_variation": 0.02030805236067073
+    },
+    "input_rows": {
+      "total": 334823883650,
+      "mean": 5231623182.03125,
+      "min": 5223928079,
+      "max": 5243423474,
+      "coefficient_of_variation": 0.0008024699963235997
+    },
+    "output_branches": {
+      "total": 59919152111,
+      "mean": 936236751.734375,
+      "min": 934826770,
+      "max": 938460254,
+      "coefficient_of_variation": 0.0008386145255254067
+    }
+  },
+  "source_sha256": {
+    "results_22856434.jsonl": "ba3e0c799bf5925b31207d0ad79defbc18c6067881864ce4b74a9b1222975ea5",
+    "stderr.jsonl": "a0efddb00f2b215acc48b77999b610a57d7bd1c128e03d974878df472bbfb0dd",
+    "perf_120000000.txt": "e8a5855c0526dd236a2bfd707a7b0f23bbcee1ff147b72fa20eb57bfea8fedec"
+  }
+}

@@ -1,0 +1,2 @@
+benchmarks/generic_scaling/large_trajectory.py:40: error: Name "fixture.DiracFast" is not defined  [name-defined]
+Found 1 error in 1 file (checked 1 source file)

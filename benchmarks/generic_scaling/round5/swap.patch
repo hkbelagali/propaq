@@ -1,0 +1,15 @@
+--- a/crates/core/src/algebra/compiled.rs
++++ b/crates/core/src/algebra/compiled.rs
+@@ -444,10 +444,10 @@
+         output.extend(self.emitted.drain(..).map(ArenaEmission::into_public));
+     }
+ 
+-    /// Move internal emissions without allocating one Vec for each short key.
++    /// Exchange emission buffers after releasing the previous output.
+     pub(crate) fn drain_inline_emitted_into(&mut self, output: &mut Vec<ArenaEmission>) {
+         output.clear();
+-        output.append(&mut self.emitted);
++        std::mem::swap(output, &mut self.emitted);
+     }
+ 
+     /// Returns true if a callback rejected an argument during the last call.

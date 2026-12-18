@@ -50,6 +50,13 @@ class AliasedInputs(Pauli):
         return angle * (left + right)
 
 
+class InvalidLateRow(Pauli):
+    """Produce an invalid factor after multiple batches of valid rows."""
+
+    def conjugate(self, generator: Pauli, angle: float) -> Expansion:
+        return (angle / (10000 - self.bits.to_int())) * self
+
+
 @pytest.mark.parametrize("source_key,generator_key", [(1, 1), (1, 2), (0, 0), (0, 3)])
 @pytest.mark.parametrize("angle", [0.0, 0.13, 1.0, -0.7, 1e16])
 def test_compact_input_merge_preserves_aliases_and_scaling(
@@ -117,3 +124,33 @@ def test_existing_numeric_kernel_keeps_its_lowering() -> None:
 def test_numeric_runtime_abi_matches_compiler_metadata() -> None:
     assert tuple(_rust_core.compiled_runtime_abi()) == RUNTIME_ABI_VERSION
     assert RUNTIME_ABI_VERSION[1] == len(RUNTIME_API_FIELDS)
+
+
+@pytest.mark.parametrize("units", [8, 72, 1025])
+def test_general_action_preserves_rows_across_multiple_batches(units: int) -> None:
+    terms = {OrderedCancellation(index, n_units=units): float(index + 1) for index in range(10003)}
+    circuit = Circuit(
+        [
+            Rotation(OrderedCancellation(1, n_units=units), 0.13),
+            Rotation(OrderedCancellation(2, n_units=units), -0.17),
+        ]
+    )
+    result = Propagator(basis=OrderedCancellation, n_threads=1, pin_threads=False).propagate(
+        Expansion(terms), circuit
+    )
+    expected = {
+        OrderedCancellation(index ^ 3, n_units=units): float(index + 1) for index in range(10003)
+    }
+    assert result.terms == expected
+
+
+def test_invalid_late_batch_fails_without_poisoning_the_next_run() -> None:
+    propagator = Propagator(basis=InvalidLateRow, n_threads=1, pin_threads=False)
+    terms = Expansion({InvalidLateRow(index, n_units=8): 1.0 for index in range(10003)})
+    circuit = Circuit([Rotation(InvalidLateRow(1, n_units=8), 0.0)])
+    with pytest.raises(RuntimeError):
+        propagator.propagate(terms, circuit)
+    source = InvalidLateRow(7, n_units=8)
+    circuit = Circuit([Rotation(InvalidLateRow(1, n_units=8), 0.25)])
+    result = propagator.propagate(source, circuit)
+    assert result.terms == {source: 0.25 / (10000 - 7)}

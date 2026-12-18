@@ -1,0 +1,10 @@
+{
+  "before_sha256": "5fd81f475938f695ca6dd7f7ea64458510f5ace9cec01e49ffa93f2e891d5356",
+  "after_sha256": "50fdab23bde69cea9a62376f9ff55ae21063e4efcba4d7ce5ca5e47223d5bb92",
+  "runtime": "propaq/_rust_core.cpython-312-x86_64-linux-gnu.so",
+  "rollback": "benchmarks/generic_scaling/round4-python-final.so",
+  "abi": [
+    2,
+    22
+  ]
+}

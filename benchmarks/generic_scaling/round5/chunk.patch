@@ -1,0 +1,94 @@
+diff --git a/crates/core/src/algebra/compiled.rs b/crates/core/src/algebra/compiled.rs
+index 19ae8cb9..d0a0c8b4 100644
+--- a/crates/core/src/algebra/compiled.rs
++++ b/crates/core/src/algebra/compiled.rs
+@@ -444,10 +444,10 @@ impl RuntimeArena {
+         output.extend(self.emitted.drain(..).map(ArenaEmission::into_public));
+     }
+ 
+-    /// Move internal emissions without allocating one Vec for each short key.
++    /// Exchange emission buffers after releasing the previous output.
+     pub(crate) fn drain_inline_emitted_into(&mut self, output: &mut Vec<ArenaEmission>) {
+         output.clear();
+-        output.append(&mut self.emitted);
++        std::mem::swap(output, &mut self.emitted);
+     }
+ 
+     /// Returns true if a callback rejected an argument during the last call.
+@@ -1991,6 +1991,13 @@ mod tests {
+             emit(&mut arena);
+             let mut internal = Vec::new();
+             arena.drain_inline_emitted_into(&mut internal);
++            for _ in 0..3 {
++                arena.reset(width, 2, RuntimeScalar::Numeric(0.5.into()));
++                emit(&mut arena);
++                arena.drain_inline_emitted_into(&mut internal);
++                assert!(arena.emitted.is_empty());
++                assert_eq!(internal.len(), 2);
++            }
+             drop(arena);
+             for (row, (left, right)) in public.iter().zip(&internal).enumerate() {
+                 assert_eq!(left.row, row);
+diff --git a/crates/core/src/engine/partition.rs b/crates/core/src/engine/partition.rs
+index f9460659..da5d78c7 100644
+--- a/crates/core/src/engine/partition.rs
++++ b/crates/core/src/engine/partition.rs
+@@ -1659,10 +1659,6 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
+             return;
+         }
+         let numeric_angle = angle.numeric_value().map(|value| value.re);
+-        let phase_only_rotation = action_kind == ACTION_ROTATION
+-            && phase == Complex64::new(1.0, 0.0)
+-            && basis.has_flag(crate::algebra::compiled::FLAG_BINARY_ROTATION)
+-            && matches!(&angle, RuntimeScalar::Numeric(value) if value.im == 0.0 && value.re.sin().abs() < PHASE_ONLY_EPS);
+         let fixed_eligible = action_kind == ACTION_ROTATION
+             && !C::SYMBOLIC_ACTION
+             && phase == Complex64::new(1.0, 0.0)
+@@ -1682,6 +1678,34 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
+             self.apply_batch_rows(&kernel, rows, generator, theta, route);
+             return;
+         }
++        let gate = ActionGate {
++            angle: Some(angle),
++            phase,
++            kind: action_kind,
++        };
++        // Bound temporary keys and emissions independently of partition size.
++        // Chunks retain source order and share the gate's routing buffers.
++        for chunk in rows.chunks(4096) {
++            self.apply_runtime_chunk(basis, chunk, generator, &gate, route);
++            if self.batch_failed || self.action_failed {
++                return;
++            }
++        }
++    }
++
++    fn apply_runtime_chunk(
++        &mut self,
++        basis: &CompiledBasis,
++        rows: &[usize],
++        generator: &BasisString<W>,
++        gate: &ActionGate,
++        route: &mut Outbox<'_, C, W>,
++    ) {
++        let angle = gate.angle.as_ref().expect("runtime action angle checked");
++        let phase_only_rotation = gate.kind == ACTION_ROTATION
++            && gate.phase == Complex64::new(1.0, 0.0)
++            && basis.has_flag(crate::algebra::compiled::FLAG_BINARY_ROTATION)
++            && matches!(angle, RuntimeScalar::Numeric(value) if value.im == 0.0 && value.re.sin().abs() < PHASE_ONLY_EPS);
+         let mut keys = std::mem::take(&mut self.batch_scratch.keys);
+         keys.clear();
+         for &i in rows {
+@@ -1694,9 +1718,9 @@ impl<C: CoeffRepr, P: Pos, const W: usize> TermSum<C, P, W> {
+                     keys: &keys,
+                     rows: rows.len(),
+                     generator: generator.words(),
+-                    angle,
+-                    phase,
+-                    kind: action_kind,
++                    angle: angle.clone(),
++                    phase: gate.phase,
++                    kind: gate.kind,
+                     symbolic: C::SYMBOLIC_ACTION,
+                 },
+             )

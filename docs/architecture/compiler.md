@@ -121,6 +121,9 @@ The runtime constructs scaled expansion results directly from borrowed terms.
 It retains owned input keys across reentrant product and adjoint callbacks.
 Gate memo entries own independent values.
 Emission transfers terms when it invalidates the row handles.
+General actions process at most 4096 source rows per call and route each batch before continuing.
+The arena exchanges owned emission buffers with the partition instead of copying their records.
+These buffers remain private to each worker and preserve source and contribution order.
 Key copies use the bulk slice constructor for all word counts.
 These operations preserve the runtime ABI and numerical compaction order.
 The [copy and dispatch measurements](../../benchmarks/generic_scaling/ROUND3.md) compare the retained changes with the previous engine.

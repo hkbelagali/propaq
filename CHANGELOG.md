@@ -102,6 +102,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   Legacy files are still read.
 
 ### Fixed
+- Bound general-action input batches to 4096 source rows and exchange emission
+  buffers without copying their records. This reduces temporary memory and
+  processing time for large operators across compiled bases.
 - LLVM integer true division, boolean arithmetic and mask-to-integer overflow
   now preserve the public numerical contracts.
 - Native term containers reject mixed system sizes before changing a populated

@@ -444,10 +444,10 @@ impl RuntimeArena {
         output.extend(self.emitted.drain(..).map(ArenaEmission::into_public));
     }
 
-    /// Move internal emissions without allocating one Vec for each short key.
+    /// Exchange emission buffers after releasing the previous output.
     pub(crate) fn drain_inline_emitted_into(&mut self, output: &mut Vec<ArenaEmission>) {
         output.clear();
-        output.append(&mut self.emitted);
+        std::mem::swap(output, &mut self.emitted);
     }
 
     /// Returns true if a callback rejected an argument during the last call.
@@ -1991,6 +1991,13 @@ mod tests {
             emit(&mut arena);
             let mut internal = Vec::new();
             arena.drain_inline_emitted_into(&mut internal);
+            for _ in 0..3 {
+                arena.reset(width, 2, RuntimeScalar::Numeric(0.5.into()));
+                emit(&mut arena);
+                arena.drain_inline_emitted_into(&mut internal);
+                assert!(arena.emitted.is_empty());
+                assert_eq!(internal.len(), 2);
+            }
             drop(arena);
             for (row, (left, right)) in public.iter().zip(&internal).enumerate() {
                 assert_eq!(left.row, row);

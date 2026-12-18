@@ -1,0 +1,6 @@
+{
+  "before_sha256": "48373ff9af399f5e860561b948824ba42a359dc2949f5b5131f97f745bd3fba0",
+  "after_sha256": "90cdc6e69fc5fc73ca48ae5cf0ac376b7a2059d8ff1ee357b332a16a5bf4a896",
+  "executable_ast_sha256": "e15d21db8436b5797005d6901a29cfec58e9d884b4aaa2aea79acb8a55edc099",
+  "change": "Only a comment and a narrow type-checker directive for the external fixture base class. The executable AST is identical."
+}

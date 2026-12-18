@@ -1,0 +1,27 @@
+{
+  "baseline_commit": "06639f9616279e4708f188cb59f3cd0e22bef6ce",
+  "abi": [
+    2,
+    22
+  ],
+  "flags": {
+    "RUSTFLAGS": "-C target-cpu=znver2",
+    "CARGO_PROFILE_RELEASE_DEBUG": "0",
+    "CARGO_PROFILE_RELEASE_LTO": "thin",
+    "CARGO_PROFILE_RELEASE_CODEGEN_UNITS": "8"
+  },
+  "binaries": {
+    "control": {
+      "path": "benchmarks/generic_scaling/round4-python-final.so",
+      "sha256": "5fd81f475938f695ca6dd7f7ea64458510f5ace9cec01e49ffa93f2e891d5356"
+    },
+    "swap": {
+      "path": "benchmarks/generic_scaling/round5/swap.so",
+      "sha256": "43c1d443aed0e0a06ab84855b3e2dc5fc69bd8dcee9ea8b02c0a985d26253865"
+    },
+    "chunk": {
+      "path": "benchmarks/generic_scaling/round5/chunk.so",
+      "sha256": "50fdab23bde69cea9a62376f9ff55ae21063e4efcba4d7ce5ca5e47223d5bb92"
+    }
+  }
+}
