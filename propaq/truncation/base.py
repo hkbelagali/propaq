@@ -1,7 +1,3 @@
-from abc import ABC
+"""Nominal base of truncation operators."""
 
-
-class Truncator(ABC):
-    """
-    Abstract base class for composable truncation operators.
-    """
+from propaq._policy_base import Truncator as Truncator
