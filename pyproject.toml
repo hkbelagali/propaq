@@ -1,5 +1,5 @@
 [build-system]
-requires = ["maturin>=1.7,<2"]
+requires = ["maturin>=1.12.1,<2"]
 build-backend = "maturin"
 
 [project]
@@ -11,7 +11,7 @@ license = { file = "LICENSE" }
 authors = [
     { name = "Hrishikesh Belagali", email = "belagal1@msu.edu" }
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 keywords = [
     "quantum computing",
     "quantum simulation",
@@ -24,7 +24,6 @@ classifiers = [
     "Intended Audience :: Science/Research",
     "License :: OSI Approved :: Apache Software License",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Rust",
@@ -32,6 +31,8 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
+    "xdsl==0.79.0",
+    "llvmlite~=0.48.0",
     "numpy>=1.24",
     "qiskit~=2.4.1",
     "scipy>=1.10",
@@ -47,9 +48,10 @@ Documentation = "https://hkbelagali.github.io/propaq"
 [project.optional-dependencies]
 dev = [
     "pytest~=8.0.2",
+    "hypothesis>=6",
     "ruff~=0.9.4",
     "mypy~=1.14.1",
-    "maturin>=1.7,<2",
+    "maturin>=1.12.1,<2",
     "coverage~=7.14.0",
     "pre-commit~=4.0",
 ]
@@ -99,7 +101,7 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
 exclude = ["benchmarks/", "examples/", "docs/", "propaq/_rust_core/__init__.pyi"]
 
 [tool.ruff.format]
@@ -129,17 +131,6 @@ warn_unused_ignores = true
 [[tool.mypy.overrides]]
 module = ["propaq._rust_core"]
 disable_error_code = ["override"]
-
-[[tool.mypy.overrides]]
-module = [
-    "propaq.datatypes.pauli.pauli",
-    "propaq.datatypes.pauli.termsum",
-    "propaq.datatypes.majorana.termsum",
-    "propaq.circuits.pauli.circuit",
-    "propaq.circuits.majorana.circuit",
-    "propaq.circuits.majorana._ffsim_gates",
-]
-ignore_errors = true
 
 [tool.coverage.run]
 source = ["propaq"]
