@@ -10,6 +10,7 @@ extend-exclude = [
     "/build",
     "/dist",
     "*.ipynb",
+    "*.log",
     "/target",
     "/venv",
 ]
@@ -19,3 +20,7 @@ BA = "BA"
 ba = "ba"
 ket = "ket"
 propaq = "propaq"
+
+[default.extend-identifiers]
+# numpy.typing.NDArray appears in code examples in guidelines/.
+NDArray = "NDArray"
