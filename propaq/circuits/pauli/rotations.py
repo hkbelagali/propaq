@@ -1,6 +1,28 @@
-"""Surrogate gate parameterization for circuits in the Pauli representation."""
+"""Gate parameterization for circuits in the Pauli representation."""
 
-from ...datatypes.pauli.pauli import PauliString
+from propaq.circuits._utils import _validate_parameter_index
+from propaq.circuits.abstract import AbstractRotation
+from propaq.datatypes.pauli import PauliString
+
+
+class PauliRotation(AbstractRotation[PauliString]):
+    r"""
+    Class representing a gate in the Pauli representation, parameterized by a Pauli string and a rotation angle.
+
+    The gate parameterization is given by the equation below.
+
+    ```math
+    G = e^{-i \theta P / 2}
+    ```
+
+    where \(P\) is a Pauli string and \(\theta\) is the rotation angle in radians
+    (the same half-angle convention as Qiskit's RZ/CP gate parameters, enforced by
+    the propagator regardless of what a naive dense-matrix exponential of \(P\) alone
+    would suggest).
+    """
+
+    generator: PauliString
+    """The Pauli string \\(P\\) that generates the rotation."""
 
 
 class SurrogateRotation:
@@ -39,9 +61,12 @@ class SurrogateRotation:
         angle: float | None = None,
         is_intermediate: bool = False,
         qiskit_gate_idx: int | None = None,
-    ):
+    ) -> None:
         """
         Construct a SurrogateRotation from a generator and either a parameter index or an angle.
+
+        Raises:
+            ValueError: If the parameter source is missing, ambiguous, or has an invalid index.
         """
         if (param_index is None) == (angle is None):
             raise ValueError(
@@ -49,6 +74,8 @@ class SurrogateRotation:
                 "(symbolic) or `angle` (numeric, baked in at build time), got "
                 f"param_index={param_index!r}, angle={angle!r}"
             )
+        if param_index is not None:
+            _validate_parameter_index(param_index)
         self.generator = generator
         self.param_index = param_index
         self.angle = angle
