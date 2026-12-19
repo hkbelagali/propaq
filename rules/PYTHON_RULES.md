@@ -1,6 +1,6 @@
-# Python coding guidelines
+# Python coding rules
 
-Instructions for coding agents implementing, modifying, or reviewing Python code, including scientific libraries and native extensions. Read `DOCUMENTATION_GUIDELINES.md` for docstrings and public documentation.
+Instructions for coding agents implementing, modifying, or reviewing Python code, including scientific libraries and native extensions. Read `DOCUMENTATION_RULES.md` for docstrings and public documentation.
 
 ## 1. Scope and precedence
 

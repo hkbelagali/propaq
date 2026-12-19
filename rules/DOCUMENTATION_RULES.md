@@ -1,4 +1,4 @@
-# Documentation style guidelines
+# Documentation style rules
 
 Instructions for coding agents writing and maintaining Rust and Python documentation, docstrings, comments, README files, tutorials, and API references. Documentation is part of the software contract and must match the implementation.
 

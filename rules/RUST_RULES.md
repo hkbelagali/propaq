@@ -1,6 +1,6 @@
-# Rust coding guidelines
+# Rust coding rules
 
-Instructions for coding agents implementing, modifying, or reviewing Rust code. Use these rules for libraries, applications, and native scientific-computing kernels. Read `DOCUMENTATION_GUIDELINES.md` when changing public interfaces or documentation.
+Instructions for coding agents implementing, modifying, or reviewing Rust code. Use these rules for libraries, applications, and native scientific-computing kernels. Read `DOCUMENTATION_RULES.md` when changing public interfaces or documentation.
 
 ## 1. Scope and precedence
 
