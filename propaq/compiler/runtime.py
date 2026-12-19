@@ -198,7 +198,6 @@ class CompiledModule:
         *,
         surrogate: bool = False,
         clifford_frame: bool = False,
-        generic: bool = False,
         algebra: ModuleOp | None = None,
         source_hash: str | None = None,
     ) -> None:
@@ -209,7 +208,6 @@ class CompiledModule:
             surrogate: Mark the module as a surrogate module.
             clifford_frame: Compile for a Clifford frame. The basis must declare the
                 `clifford_frame` capability.
-            generic: Mark the module as a generic symbolic module.
             algebra: Verified xDSL module of the basis. The frontend compiles it on first
                 use if this value is `None`.
             source_hash: Stable digest of `algebra`. The constructor computes it if this
@@ -218,18 +216,16 @@ class CompiledModule:
         Raises:
             TypeError: If a compiler option is not a boolean.
             ImportError: If the native extension does not match the compiler ABI.
-            ValueError: If options conflict, or `clifford_frame` is set and the basis
+            ValueError: If `clifford_frame` is set and the basis
                 does not declare it.
         """
-        options = BuildOptions(surrogate=surrogate, clifford_frame=clifford_frame, generic=generic)
+        options = BuildOptions(surrogate=surrogate, clifford_frame=clifford_frame)
         _check_runtime_abi()
         self.basis = basis
         if algebra is not None:
             self.algebra = algebra
         self.surrogate = options.surrogate
         self.clifford_frame = options.clifford_frame
-        self.generic = options.generic
-        self.general_surrogate = options.surrogate
         self.bits_per_unit = bits_per_unit(self.algebra)
         self.bounded_weight = weight_bounded_by_units(self.algebra)
         self.state_bits_per_unit = self.basis.state_bits_per_unit()
@@ -268,13 +264,6 @@ class CompiledModule:
         """Build and cache the native, owner-retaining run descriptor."""
         if n_units not in self._descriptors:
             program = self.program(n_units)
-            addresses: dict[str, int | None] = dict(program.queries)
-            addresses["action"] = program.action_address
-            addresses["symbolic_action"] = program.symbolic_action_address
-            fixed = program.fixed_action
-            addresses["fixed_action"] = None if fixed is None else fixed.address
-            addresses["fold"] = program.fold_address
-            addresses["rotation_sign"] = program.rotation_sign_address
             self._descriptors[n_units] = _rust_core.CompiledBasis(
                 basis_name=self.basis.__name__,
                 file_identity=self.file_identity,
@@ -285,7 +274,7 @@ class CompiledModule:
                 state_bits_per_unit=self.state_bits_per_unit,
                 word_count=program.word_count,
                 flags=program.flags,
-                addresses=addresses,
+                addresses=program.addresses,
                 owner=program,
                 max_fixed_branches=program.max_fixed_branches,
                 max_positions_per_weight=program.max_positions_per_weight,
@@ -494,23 +483,3 @@ class _TermStreamerFactory(_FileReaderFactory):
 
     def _reader(self) -> Any:
         return _rust_core.RuntimeTermStreamer
-
-
-def make_module(
-    basis: type[Basis],
-    *,
-    surrogate: bool = False,
-    clifford_frame: bool = False,
-    generic: bool = False,
-    algebra: ModuleOp | None = None,
-    source_hash: str | None = None,
-) -> CompiledModule:
-    """Return a module-like adapter using one universal native runtime."""
-    return CompiledModule(
-        basis,
-        surrogate=surrogate,
-        clifford_frame=clifford_frame,
-        generic=generic,
-        algebra=algebra,
-        source_hash=source_hash,
-    )

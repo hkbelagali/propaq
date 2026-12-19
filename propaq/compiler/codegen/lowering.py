@@ -115,11 +115,6 @@ class CompiledProgram:
         """Return the fixed action's output capacity, or zero if unavailable."""
         return self.fixed_action.max_branches if self.fixed_action is not None else 0
 
-    @property
-    def query_addresses(self) -> dict[str, int]:
-        """Alias for the native descriptor's query map."""
-        return self.queries
-
 
 def _constant_unit_phase(value: SSAValue) -> complex | None:
     """Return a constant phase in the set 1, -1, i and -i."""

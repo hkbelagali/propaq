@@ -913,11 +913,6 @@ class _Emitter:
         return function
 
 
-def width_words(logical_width: int) -> list[int]:
-    """Return the minimum number of u64 words for a logical bit width."""
-    return [0] * max(1, (logical_width + 63) // 64)
-
-
 def _get_or_declare(ir, module, name, function_type):
     current = module.globals.get(name)
     if current is not None:

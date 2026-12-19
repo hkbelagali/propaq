@@ -103,13 +103,12 @@ def build_module(basis: type[Basis], options: BuildOptions) -> CompiledModule:
             )
         if not supports_frame(algebra):
             raise ValueError("this basis does not declare the clifford_frame capability")
-    from propaq.compiler.runtime import make_module
+    from propaq.compiler.runtime import CompiledModule
 
-    module = make_module(
+    module = CompiledModule(
         basis,
         surrogate=options.surrogate,
         clifford_frame=options.clifford_frame,
-        generic=options.generic,
         algebra=algebra,
         source_hash=stable_digest(algebra),
     )
@@ -122,7 +121,6 @@ def build(
     *,
     surrogate: bool = False,
     clifford_frame: bool = False,
-    generic: bool = False,
 ) -> CompiledModule:
     """Compile a basis without generating source or invoking a toolchain.
 
@@ -133,14 +131,13 @@ def build(
         basis: Basis class to compile.
         surrogate: Compile the symbolic action used by surrogate models.
         clifford_frame: Compile the tableau support of a Clifford frame.
-        generic: Compile the generic symbolic action. This option requires `surrogate`.
 
     Returns:
         The cached module adapter for the basis and options.
 
     Raises:
         TypeError: If an option is not a `bool`.
-        ValueError: If the options conflict or the basis lacks a requested capability.
+        ValueError: If the basis lacks a requested capability.
     """
-    options = BuildOptions(surrogate=surrogate, clifford_frame=clifford_frame, generic=generic)
+    options = BuildOptions(surrogate=surrogate, clifford_frame=clifford_frame)
     return build_module(basis, options)
