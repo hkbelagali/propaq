@@ -9,16 +9,6 @@ fn zero_is_empty() {
 }
 
 #[test]
-fn words_for_rounds_up_to_two_bits_per_unit() {
-    assert_eq!(BasisString::<1>::words_for(0), 0);
-    assert_eq!(BasisString::<1>::words_for(1), 1);
-    assert_eq!(BasisString::<1>::words_for(32), 1);
-    assert_eq!(BasisString::<1>::words_for(33), 2);
-    assert_eq!(BasisString::<1>::words_for(36), 2);
-    assert_eq!(BasisString::<1>::words_for(64), 2);
-}
-
-#[test]
 fn set_test_clear_round_trip() {
     let mut m = BasisString::<2>::zero();
     for p in [0usize, 1, 63, 64, 127] {
@@ -71,7 +61,7 @@ fn support_counts_units_not_bits() {
 
 #[test]
 fn support_spans_word_boundaries() {
-    // Unit 31 occupies bits 62 and 63; unit 32 occupies bits 64 and 65.
+    // Unit 31 occupies bits 62 and 63. Unit 32 occupies bits 64 and 65.
     let m = BasisString::<2>::from_positions([62usize, 63, 64]);
     assert_eq!(m.support(), 2);
 }
@@ -124,7 +114,10 @@ fn bit_ops_match_a_word_level_reference() {
 }
 
 #[test]
-#[allow(clippy::op_ref)]
+#[allow(
+    clippy::op_ref,
+    reason = "the test compares by-reference and by-value operators"
+)]
 fn reference_bit_ops_agree_with_by_value_ops() {
     let a = BasisString::<2>::from_positions([1usize, 70]);
     let b = BasisString::<2>::from_positions([2usize, 70]);

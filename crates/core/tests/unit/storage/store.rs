@@ -4,7 +4,7 @@ use super::*;
 fn production_term_sum_has_no_persistent_dense_planes() {
     let stride = 64; // 4096 qubits per plane
     let n_rows = 1000;
-    let mut terms = TermSum::<f64>::new(4096, stride);
+    let mut terms = TermSum::<f64>::new(4096, stride).unwrap();
     let mut x = vec![0u64; stride];
     let z = vec![0u64; stride];
     for i in 0..n_rows {
@@ -25,7 +25,7 @@ fn production_term_sum_has_no_persistent_dense_planes() {
 #[test]
 fn decode_row_reproduces_the_pushed_planes() {
     let stride = 3;
-    let mut terms = TermSum::<f64>::new(160, stride);
+    let mut terms = TermSum::<f64>::new(160, stride).unwrap();
     let x = [0b101u64, 0, 1 << 40];
     let z = [0u64, 1 << 7, 0];
     terms.push([&x, &z], 2.0);

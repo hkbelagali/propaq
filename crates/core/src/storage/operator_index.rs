@@ -3,11 +3,13 @@
 //! hash indices over the rows. This architecture was adopted from
 //! monoprop [1].
 //!
-//! [1] https://github.com/Algorithmiq/monoprop
+//! [1]: <https://github.com/Algorithmiq/monoprop>
 //!
-//! Based on <https://github.com/Algorithmiq/monoprop/blob/main/cpp/monoprop/detail/operator/OperatorIndex.h> [2].
+//! Based on monoprop's operator-index implementation [2].
 //!
-//! Copyright and license from [1-2]:
+//! [2]: <https://github.com/Algorithmiq/monoprop/blob/main/cpp/monoprop/detail/operator/OperatorIndex.h>
+//!
+//! Copyright and license from [1] and [2].
 //!
 //! Copyright 2026 Algorithmiq
 //!
@@ -23,9 +25,8 @@
 //! See the License for the specific language governing permissions and
 //! limitations under the License.
 
-use std::collections::HashMap;
-
-use crate::strings::BasisString;
+use crate::algebra::strings::BasisString;
+use crate::storage::overflow::OverflowRows;
 
 /// A position index into a basis string, narrowed to the smallest type that can
 /// address every bit of the instantiated width.
@@ -87,10 +88,13 @@ fn prefetch<T>(p: *const T) {
     let _ = p;
 }
 
+/// A row index. The maximum value is reserved for an empty slot.
 pub type TermIndex = u32;
 
+/// Default number of set-bit positions stored in each row.
 pub const DEFAULT_INLINE_POSITIONS: usize = 11;
 
+/// Largest supported number of set-bit positions stored inline.
 pub const MAX_INLINE_POSITIONS: usize = 32;
 
 const EMPTY_SLOT: TermIndex = TermIndex::MAX;
@@ -112,6 +116,7 @@ impl Default for Slot {
     }
 }
 
+/// A partition cannot represent another row with its 32-bit term indices.
 #[derive(Debug)]
 pub struct TermIndexCeilingReached;
 
@@ -126,12 +131,13 @@ impl std::fmt::Display for TermIndexCeilingReached {
 
 impl std::error::Error for TermIndexCeilingReached {}
 
+/// Sparse key rows with an open-addressed index from keys to row numbers.
 pub struct OperatorIndex<P: Pos, const W: usize> {
     rows: Vec<P>,
     len: usize,
     inline_width: usize,
     stride: usize,
-    overflow: HashMap<usize, BasisString<W>>,
+    overflow: OverflowRows<W>,
     slots: Vec<Slot>,
     mask: usize,
     count: usize,
@@ -150,7 +156,7 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
             len: 0,
             inline_width,
             stride: 1 + inline_width,
-            overflow: HashMap::new(),
+            overflow: OverflowRows::new(),
             slots: vec![Slot::default(); MIN_SLOTS],
             mask: MIN_SLOTS - 1,
             count: 0,
@@ -160,11 +166,6 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
     /// Creates a store with the default inline capacity.
     pub fn with_default_width() -> Self {
         Self::new(DEFAULT_INLINE_POSITIONS)
-    }
-
-    /// Inline capacity implied by a structural cutoff on unit support.
-    pub fn inline_width_for_support_cutoff(cutoff: usize) -> usize {
-        (2 * cutoff).clamp(1, MAX_INLINE_POSITIONS)
     }
 
     /// Number of stored rows.
@@ -185,7 +186,7 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
         self.inline_width
     }
 
-    /// Number of rows whose positions spilled to the overflow map.
+    /// Number of rows whose positions spilled to overflow storage.
     #[inline]
     pub fn overflow_len(&self) -> usize {
         self.overflow.len()
@@ -214,11 +215,11 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
         if c > self.inline_width {
             self.rows[base] = P::from_bit(0);
             self.mark_overflow(base);
-            self.overflow.insert(i, *mono);
+            self.overflow.insert(i, *mono, self.len);
             return;
         }
         if !self.overflow.is_empty() {
-            self.overflow.remove(&i);
+            self.overflow.remove(i, self.len);
         }
         self.rows[base] = P::from_bit(c);
         for (slot, pos) in mono.positions().enumerate() {
@@ -233,13 +234,53 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
         Ok(i)
     }
 
+    /// Removes one row in place, moving the last row into its slot.
+    /// Probe chains are repaired with backward shifting, without tombstones.
+    pub fn swap_remove(&mut self, row: usize) {
+        assert!(row < self.len);
+        let last = self.len - 1;
+        let removed = self.row(row);
+        let full = Self::hash_of(&removed);
+        let mut hole = Self::spread(Self::fold_from_full(full)) & self.mask;
+        while self.slots[hole].idx != row as TermIndex {
+            debug_assert_ne!(self.slots[hole].idx, EMPTY_SLOT);
+            hole = (hole + 1) & self.mask;
+        }
+        let mut next = (hole + 1) & self.mask;
+        while self.slots[next].idx != EMPTY_SLOT {
+            let home = Self::spread(self.slots[next].hash) & self.mask;
+            if (next.wrapping_sub(home) & self.mask) >= (next.wrapping_sub(hole) & self.mask) {
+                self.slots[hole] = self.slots[next];
+                hole = next;
+            }
+            next = (next + 1) & self.mask;
+        }
+        self.slots[hole] = Slot::default();
+        self.count -= 1;
+        self.overflow.remove(row, self.len);
+        if row != last {
+            let moved = self.row(last);
+            let hash = Self::fold_hash(&moved);
+            let mut slot = Self::spread(hash) & self.mask;
+            while self.slots[slot].idx != last as TermIndex {
+                debug_assert_ne!(self.slots[slot].idx, EMPTY_SLOT);
+                slot = (slot + 1) & self.mask;
+            }
+            self.slots[slot].idx = row as TermIndex;
+            self.set(row, &moved);
+        }
+        self.overflow.remove(last, self.len);
+        self.len = last;
+        self.rows.truncate(last * self.stride);
+    }
+
     /// Marks a row header as overflowed.
     #[inline]
     fn mark_overflow(&mut self, base: usize) {
         self.rows[base] = P::MAX;
     }
 
-    /// True if row `i`'s positions live in the overflow map.
+    /// True if row `i`'s positions live in overflow storage.
     #[inline]
     fn is_overflow(&self, i: usize) -> bool {
         self.rows[i * self.stride] == P::MAX
@@ -249,7 +290,7 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
     pub fn row(&self, i: usize) -> BasisString<W> {
         debug_assert!(i < self.len, "row index out of range");
         if self.is_overflow(i) {
-            return self.overflow[&i];
+            return *self.overflow.key(i);
         }
         let base = i * self.stride;
         let c = self.rows[base].to_bit();
@@ -264,7 +305,7 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
     #[inline]
     pub fn popcount(&self, i: usize) -> usize {
         if self.is_overflow(i) {
-            return self.overflow[&i].count();
+            return self.overflow.key(i).count();
         }
         self.rows[i * self.stride].to_bit()
     }
@@ -272,7 +313,7 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
     /// Calls `f` with each ascending set-bit position of row `i`.
     pub fn for_each_position(&self, i: usize, mut f: impl FnMut(usize)) {
         if self.is_overflow(i) {
-            for p in self.overflow[&i].positions() {
+            for p in self.overflow.key(i).positions() {
                 f(p);
             }
             return;
@@ -287,7 +328,7 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
     /// Compares row `i` against `key` without reconstructing the row.
     fn row_eq(&self, i: usize, key: &BasisString<W>) -> bool {
         if self.is_overflow(i) {
-            return &self.overflow[&i] == key;
+            return self.overflow.key(i) == key;
         }
         let base = i * self.stride;
         let c = self.rows[base].to_bit();
@@ -307,7 +348,9 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
     #[inline]
     pub fn prefetch_for_hash(&self, full: u64) {
         let s = Self::spread(Self::fold_from_full(full)) & self.mask;
-        prefetch(unsafe { self.slots.as_ptr().add(s) });
+        // `wrapping_add` is safe and never dereferences. The prefetch hint
+        // accepts any address, and `s` is below `slots.len()` here anyway.
+        prefetch(self.slots.as_ptr().wrapping_add(s));
     }
 
     /// Folds a full-width hash into the 32 bits a slot stores.
@@ -453,11 +496,9 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
         Ok(())
     }
 
-    /// Bytes of resident row storage, including the overflow map.
+    /// Bytes of resident row storage, including overflow keys.
     pub fn memory_bytes(&self) -> usize {
-        self.rows.capacity() * std::mem::size_of::<P>()
-            + self.overflow.len()
-                * (std::mem::size_of::<BasisString<W>>() + std::mem::size_of::<usize>() + 24)
+        self.rows.capacity() * std::mem::size_of::<P>() + self.overflow.memory_bytes()
     }
 
     /// Bytes held by the index table.
@@ -465,7 +506,7 @@ impl<P: Pos, const W: usize> OperatorIndex<P, W> {
         self.slots.capacity() * std::mem::size_of::<Slot>()
     }
 
-    /// The part of [`OperatorIndex::memory_bytes`] that is unused growth slack.
+    /// Unused growth capacity within the resident row storage.
     pub fn slack_bytes(&self) -> usize {
         let used = (self.len * self.stride).min(self.rows.capacity());
         (self.rows.capacity() - used) * std::mem::size_of::<P>()
