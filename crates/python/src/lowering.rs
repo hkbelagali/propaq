@@ -1,36 +1,39 @@
-use crate::codec::BasisCodec;
-use crate::parameter::ParameterCodec;
-use propaq_core::algebra::traits::AbstractTerm;
+//! Validation of Python rotation metadata and symbolic parameter slots.
+
+#[cfg(feature = "surrogate")]
 use propaq_core::engine::run::RunGate;
 use pyo3::prelude::*;
 
-/// Reads a circuit's layers into lowered gates in application order.
-pub fn extract_layers<B: BasisCodec, C: ParameterCodec>(
-    py: Python<'_>,
-    circuit: &Bound<'_, PyAny>,
-) -> PyResult<Vec<Vec<RunGate<C>>>>
-where
-    B::Term: AbstractTerm,
-{
-    let layers: Vec<Vec<Py<PyAny>>> = circuit.getattr("layers")?.extract()?;
-    let mut out = Vec::with_capacity(layers.len());
-    for layer in layers.iter().rev() {
-        let mut gates = Vec::with_capacity(layer.len());
-        for rot_obj in layer.iter().rev() {
-            let rot = rot_obj.bind(py);
-            let generator = B::extract_term(&rot.getattr("generator")?)?;
-            let angle = C::extract_gate_param(rot)?;
-            let qiskit_gate_idx = crate::run::extract_gate_index(rot)?;
-            gates.push(RunGate {
-                generator_phase: crate::run::extract_generator_phase(rot)?,
-                generator: B::to_words(&generator),
-                angle,
-                qiskit_gate_idx,
-            });
+/// Read optional source-gate metadata without hiding a failing property.
+pub(crate) fn extract_gate_index(rotation: &Bound<'_, PyAny>) -> PyResult<Option<usize>> {
+    match rotation.getattr("qiskit_gate_idx") {
+        Ok(value) => value.extract(),
+        Err(error) if error.is_instance_of::<pyo3::exceptions::PyAttributeError>(rotation.py()) => {
+            Ok(None)
         }
-        out.push(gates);
+        Err(error) => Err(error),
     }
-    Ok(out)
+}
+
+/// Read the optional finite generator phase. Missing phases default to one.
+///
+/// # Errors
+///
+/// Returns a Python exception for a failing attribute or invalid phase.
+pub fn extract_generator_phase(rotation: &Bound<'_, PyAny>) -> PyResult<num_complex::Complex64> {
+    let phase = if rotation.hasattr("generator_phase")? {
+        rotation
+            .getattr("generator_phase")?
+            .extract::<num_complex::Complex64>()?
+    } else {
+        num_complex::Complex64::new(1.0, 0.0)
+    };
+    if !phase.re.is_finite() || !phase.im.is_finite() {
+        return Err(pyo3::exceptions::PyValueError::new_err(
+            "generator_phase must be finite",
+        ));
+    }
+    Ok(phase)
 }
 
 /// Check that every symbolic gate refers to a declared parameter slot.
@@ -61,4 +64,38 @@ pub fn validate_parameters<
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod gate_index_tests {
+    use super::extract_gate_index;
+    use pyo3::prelude::*;
+
+    #[test]
+    fn optional_metadata_does_not_hide_invalid_values_or_property_errors() {
+        Python::initialize();
+        Python::attach(|py| {
+            let module = PyModule::from_code(
+                py,
+                c"class Missing: pass\nclass Invalid: qiskit_gate_idx = 'invalid'\nclass Failing:\n    @property\n    def qiskit_gate_idx(self): raise RuntimeError('metadata failed')\n",
+                c"gate_index_test.py",
+                c"gate_index_test",
+            )
+            .unwrap();
+            let missing = module.getattr("Missing").unwrap().call0().unwrap();
+            assert_eq!(extract_gate_index(&missing).unwrap(), None);
+            missing.setattr("qiskit_gate_idx", 4).unwrap();
+            assert_eq!(extract_gate_index(&missing).unwrap(), Some(4));
+            missing.setattr("qiskit_gate_idx", py.None()).unwrap();
+            assert_eq!(extract_gate_index(&missing).unwrap(), None);
+            let invalid = module.getattr("Invalid").unwrap().call0().unwrap();
+            assert!(extract_gate_index(&invalid)
+                .unwrap_err()
+                .is_instance_of::<pyo3::exceptions::PyTypeError>(py));
+            let failing = module.getattr("Failing").unwrap().call0().unwrap();
+            assert!(extract_gate_index(&failing)
+                .unwrap_err()
+                .is_instance_of::<pyo3::exceptions::PyRuntimeError>(py));
+        });
+    }
 }

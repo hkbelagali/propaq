@@ -42,6 +42,78 @@ impl CompiledBasis {
     }
 }
 
+#[cfg(feature = "builtin")]
+impl CompiledBasis {
+    pub(crate) fn builtin<'py>(
+        py: Python<'py>,
+        name: &str,
+        n_units: usize,
+    ) -> PyResult<Bound<'py, Self>> {
+        let basis = py.import("propaq.bases")?.getattr(name)?;
+        py.import("propaq.compiler.build")?
+            .getattr("build")?
+            .call1((basis,))?
+            .call_method1("descriptor", (n_units.max(1),))?
+            .extract()
+            .map_err(Into::into)
+    }
+
+    pub(crate) fn monomial_product(
+        &self,
+        left: &[u64],
+        right: &[u64],
+    ) -> PyResult<(Vec<u64>, num_complex::Complex64)> {
+        use propaq_core::algebra::compiled::{ActionCall, RuntimeScalar, ACTION_PRODUCT};
+
+        let mut left = left.to_vec();
+        let mut right = right.to_vec();
+        if left.len() > self.inner.word_count() || right.len() > self.inner.word_count() {
+            return Err(PyValueError::new_err("term exceeds the compiled key width"));
+        }
+        left.resize(self.inner.word_count(), 0);
+        right.resize(self.inner.word_count(), 0);
+        let mut terms = self
+            .inner
+            .invoke_action(ActionCall {
+                keys: &left,
+                rows: 1,
+                generator: &right,
+                angle: RuntimeScalar::Numeric(num_complex::Complex64::new(0.0, 0.0)),
+                phase: num_complex::Complex64::new(1.0, 0.0),
+                kind: ACTION_PRODUCT,
+                symbolic: false,
+            })
+            .map_err(pyo3::exceptions::PyRuntimeError::new_err)?;
+        if terms.len() != 1 {
+            return Err(pyo3::exceptions::PyRuntimeError::new_err(
+                "compiled monomial product must return exactly one term",
+            ));
+        }
+        let term = terms.pop().expect("one compiled product term").term;
+        let factor = term.factor.numeric_value().ok_or_else(|| {
+            pyo3::exceptions::PyRuntimeError::new_err("compiled product returned a symbolic factor")
+        })?;
+        Ok((term.key, factor))
+    }
+
+    pub(crate) fn monomial_commutes(&self, left: &[u64], right: &[u64]) -> PyResult<bool> {
+        Ok(self.monomial_product(left, right)? == self.monomial_product(right, left)?)
+    }
+
+    pub(crate) fn diagonal_overlap(&self, key: &[u64], state: &[u64]) -> PyResult<f64> {
+        if key.len() > self.inner.word_count() {
+            return Err(PyValueError::new_err("term exceeds the compiled key width"));
+        }
+        let mut key = key.to_vec();
+        key.resize(self.inner.word_count(), 0);
+        let values = self
+            .inner
+            .overlap_batch(&key, 1, state)
+            .map_err(pyo3::exceptions::PyRuntimeError::new_err)?;
+        Ok(values[0].re)
+    }
+}
+
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl CompiledBasis {

@@ -120,7 +120,7 @@ impl RuntimeTermSum {
             })?;
             out.terms.reserve(mapping.len());
             for (key, value) in mapping.iter() {
-                let key = key.extract::<PyRef<crate::raw_basis::RawKey>>()?;
+                let key = key.extract::<PyRef<crate::term::RawKey>>()?;
                 if out.n_units == 0 {
                     out.n_units = key.n_units;
                 }
@@ -153,7 +153,7 @@ impl RuntimeTermSum {
         self.terms.len()
     }
 
-    fn __getitem__(&self, term: PyRef<'_, crate::raw_basis::RawKey>) -> PyResult<Complex64> {
+    fn __getitem__(&self, term: PyRef<'_, crate::term::RawKey>) -> PyResult<Complex64> {
         if self.n_units != 0 && term.n_units != self.n_units {
             return Err(PyValueError::new_err(
                 "term n_units does not match term sum",
@@ -174,7 +174,7 @@ impl RuntimeTermSum {
 
     fn __setitem__(
         &mut self,
-        term: PyRef<'_, crate::raw_basis::RawKey>,
+        term: PyRef<'_, crate::term::RawKey>,
         coefficient: Complex64,
     ) -> PyResult<()> {
         if self.n_units != 0 && term.n_units != self.n_units {
@@ -194,7 +194,7 @@ impl RuntimeTermSum {
 
     fn add(
         &mut self,
-        term: PyRef<'_, crate::raw_basis::RawKey>,
+        term: PyRef<'_, crate::term::RawKey>,
         coefficient: Complex64,
     ) -> PyResult<()> {
         self.__setitem__(term, coefficient)
@@ -205,9 +205,7 @@ impl RuntimeTermSum {
         for row in iterator {
             let row = row?;
             let pair = row.cast::<PyTuple>()?;
-            let term = pair
-                .get_item(0)?
-                .extract::<PyRef<crate::raw_basis::RawKey>>()?;
+            let term = pair.get_item(0)?.extract::<PyRef<crate::term::RawKey>>()?;
             let coefficient = pair.get_item(1)?.extract::<Complex64>()?;
             self.__setitem__(term, coefficient)?;
         }
@@ -217,7 +215,7 @@ impl RuntimeTermSum {
     fn items(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         let rows = PyList::empty(py);
         for (words, coeff) in &self.terms {
-            let term = crate::raw_basis::RawKey::canonical(words.clone(), self.n_units);
+            let term = crate::term::RawKey::canonical(words.clone(), self.n_units);
             rows.append((term, *coeff))?;
         }
         Ok(rows.into_any().unbind())
@@ -330,13 +328,11 @@ impl RuntimeTermStreamer {
         slf
     }
 
-    fn __next__(
-        mut slf: PyRefMut<'_, Self>,
-    ) -> PyResult<Option<(crate::raw_basis::RawKey, Complex64)>> {
+    fn __next__(mut slf: PyRefMut<'_, Self>) -> PyResult<Option<(crate::term::RawKey, Complex64)>> {
         let Some((words, coefficient)) = slf.reader.next_term()? else {
             return Ok(None);
         };
-        let term = crate::raw_basis::RawKey::canonical(words, slf.reader.header.n_units as usize);
+        let term = crate::term::RawKey::canonical(words, slf.reader.header.n_units as usize);
         Ok(Some((term, coefficient.to_complex())))
     }
 }
@@ -778,7 +774,7 @@ impl RuntimePropagator {
         n_units: usize,
         circuit: &Bound<'_, PyAny>,
         initial_state: Option<&Bound<'_, PyAny>>,
-    ) -> PyResult<crate::surrogate::general::ActionModel> {
+    ) -> PyResult<crate::surrogate::model::ActionModel> {
         if !self.symbolic {
             return Err(PyValueError::new_err(
                 "build requires a symbolic propagator",
@@ -831,7 +827,7 @@ impl RuntimePropagator {
         let bits = runtime_width(n_units, terms.bits_per_unit)?;
         let pool = Arc::clone(&self.inner.pool);
         let partitions = pool.current_num_threads().max(1);
-        let inputs = propaq_surrogate::general::BuildInputs {
+        let inputs = propaq_surrogate::build::BuildInputs {
             observable: &observable,
             layers: &layers,
             n_units,
@@ -846,7 +842,7 @@ impl RuntimePropagator {
                 .map(|p| p as &dyn propaq_core::engine::progress::Progress),
         };
         let output =
-            py.detach(|| pool.install(|| propaq_surrogate::general::build_runtime(&inputs, basis)));
+            py.detach(|| pool.install(|| propaq_surrogate::build::build_runtime(&inputs, basis)));
         if let Some(progress) = progress.as_ref() {
             progress.close();
         }
@@ -860,7 +856,7 @@ impl RuntimePropagator {
             &output.merges,
             &output.phases,
         )?;
-        Ok(crate::surrogate::general::ActionModel {
+        Ok(crate::surrogate::model::ActionModel {
             inner: output.model,
         })
     }
@@ -958,7 +954,7 @@ impl RuntimePropagator {
             )?
         };
         let bits = runtime_width(terms.n_units, terms.bits_per_unit)?;
-        let runner = hooked_runner_for::<RuntimeBasis, C, crate::propagation::GateRecordHook>(bits)
+        let runner = hooked_runner_for::<RuntimeBasis, C, crate::logger::GateRecordHook>(bits)
             .ok_or_else(|| PyValueError::new_err("basis size exceeds the backend width"))?;
         let total_gates = gates.iter().map(Vec::len).sum();
         let progress = Progress::new(
@@ -967,12 +963,12 @@ impl RuntimePropagator {
             total_gates,
             self.inner.progress_every,
         )?;
-        let gate_log = crate::propagation::GateLogWriter::new(
+        let gate_log = crate::logger::GateLogWriter::new(
             self.inner.log_filename.as_deref(),
             self.inner.log_every,
             &cfg,
         )?;
-        let gate_hook = crate::propagation::GateRecordHook {
+        let gate_hook = crate::logger::GateRecordHook {
             writer: gate_log.as_ref(),
         };
         let inputs = RunInputs {
@@ -1047,7 +1043,7 @@ where
         for object in layer.iter().rev() {
             let gate = object.bind(py);
             let term = gate.getattr("generator")?;
-            let term = term.extract::<PyRef<crate::raw_basis::RawKey>>()?;
+            let term = term.extract::<PyRef<crate::term::RawKey>>()?;
             if term.n_units != n_units {
                 return Err(PyValueError::new_err(
                     "generator n_units does not match observable",
@@ -1058,8 +1054,8 @@ where
             if !angle.is_finite() {
                 return Err(PyValueError::new_err("gate angle must be finite"));
             }
-            let phase = crate::run::extract_generator_phase(gate)?;
-            let qiskit_gate_idx = crate::run::extract_gate_index(gate)?;
+            let phase = crate::lowering::extract_generator_phase(gate)?;
+            let qiskit_gate_idx = crate::lowering::extract_gate_index(gate)?;
             gates.push(RunGate {
                 generator,
                 generator_phase: phase,
@@ -1078,7 +1074,7 @@ fn parse_symbolic_layers(
     circuit: &Bound<'_, PyAny>,
     n_units: usize,
     bits_per_unit: usize,
-) -> PyResult<Vec<Vec<RunGate<propaq_surrogate::general::Coefficient>>>> {
+) -> PyResult<Vec<Vec<RunGate<propaq_surrogate::build::Coefficient>>>> {
     use propaq_surrogate::GateParam;
 
     let layers: Vec<Vec<Py<PyAny>>> = circuit.getattr("layers")?.extract()?;
@@ -1088,7 +1084,7 @@ fn parse_symbolic_layers(
         for object in layer.iter().rev() {
             let gate = object.bind(py);
             let raw_term = gate.getattr("generator")?;
-            let term = raw_term.extract::<PyRef<crate::raw_basis::RawKey>>()?;
+            let term = raw_term.extract::<PyRef<crate::term::RawKey>>()?;
             if term.n_units != n_units {
                 return Err(PyValueError::new_err(
                     "generator n_units does not match observable",
@@ -1106,10 +1102,10 @@ fn parse_symbolic_layers(
                     GateParam::Numeric { angle }
                 }
             };
-            let qiskit_gate_idx = crate::run::extract_gate_index(gate)?;
+            let qiskit_gate_idx = crate::lowering::extract_gate_index(gate)?;
             gates.push(RunGate {
                 generator,
-                generator_phase: crate::run::extract_generator_phase(gate)?,
+                generator_phase: crate::lowering::extract_generator_phase(gate)?,
                 angle,
                 qiskit_gate_idx,
             });
