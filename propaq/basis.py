@@ -194,9 +194,7 @@ class Basis(ABC):
     __rmul__ = __mul__
 
     @classmethod
-    def compile(
-        cls, *, surrogate: bool = False, clifford_frame: bool = False, generic: bool = False
-    ) -> Any:
+    def compile(cls, *, surrogate: bool = False, clifford_frame: bool = False) -> Any:
         """Compile and cache this basis's LLVM kernels.
 
         Returns:
@@ -204,7 +202,7 @@ class Basis(ABC):
         """
         from .compiler.build import build
 
-        return build(cls, surrogate=surrogate, clifford_frame=clifford_frame, generic=generic)
+        return build(cls, surrogate=surrogate, clifford_frame=clifford_frame)
 
     @classmethod
     def ir(cls) -> Any:
