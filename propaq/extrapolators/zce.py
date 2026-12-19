@@ -12,18 +12,14 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import TypeVar
+from typing import Any
 
 import numpy as np
 from scipy.optimize import curve_fit
 
-from propaq.datatypes import AbstractTermSum
-from propaq.datatypes.abstract import AbstractTerm, DiagState
-from propaq.propagators import AbstractPropagator, CircuitLike
+from propaq.datatypes.abstract import DiagState
+from propaq.propagators import SweepablePropagator
 from propaq.truncation import CoefficientTruncator, WeightTruncator
-
-TermT = TypeVar("TermT", bound=AbstractTerm)
-RotationT = TypeVar("RotationT")
 
 
 @dataclass
@@ -44,37 +40,42 @@ class ZCEResult:
 
 
 class ZeroCutoffExtrapolator(ABC):
-    """
-    Zero cutoff extrapolation via curve fitting.
+    """Zero cutoff extrapolation via curve fitting.
+
+    A subclass names the truncator that it sweeps. It must implement
+    `truncator_cls` and `build_truncator`.
     """
 
-    fitting_fn: Callable
+    fitting_fn: Callable[..., float]
     """Function to fit to the cutoff vs. expectation value data, passed to scipy.optimize.curve_fit."""
 
     cutoff_values: list[float]
     """Cutoff values to sweep over for the extrapolation."""
 
-    def __init__(self, fitting_fn: Callable, cutoff_values: list[float]) -> None:
+    def __init__(self, fitting_fn: Callable[..., float], cutoff_values: list[float]) -> None:
         """Construct a ZeroCutoffExtrapolator with a fitting function and cutoff values."""
         self.fitting_fn = fitting_fn
         self.cutoff_values = list(cutoff_values)
 
     @abstractmethod
     def truncator_cls(self) -> type[object]:
-        """The truncator class this extrapolator sweeps, used to find its slot
-        in the propagator's truncation pipeline."""
+        """Return the truncator class that this extrapolator sweeps.
+
+        The class identifies the slot in the propagator's truncation pipeline.
+        """
         ...
 
     @abstractmethod
     def build_truncator(self, cutoff: float | int | None) -> object:
-        """Build a fresh truncator carrying the given cutoff (None = no cutoff)."""
+        """Build a fresh truncator with the given cutoff. None means no cutoff."""
         ...
 
-    def _set_cutoff(self, propagator: AbstractPropagator, cutoff: float | int | None) -> None:
+    def _set_cutoff(self, propagator: SweepablePropagator, cutoff: float | int | None) -> None:
         """Replace the matching truncator's cutoff value in place.
 
-        Raises ValueError if the propagator has no truncation policy for this
-        cutoff (no matching truncator in its pipeline).
+        Raises:
+            ValueError: If the pipeline of the propagator has no truncator of the
+                swept class.
         """
         truncators = list(propagator.truncators)
         idx = next(
@@ -87,15 +88,16 @@ class ZeroCutoffExtrapolator(ABC):
 
     def run(
         self,
-        propagator: AbstractPropagator[TermT, RotationT],
-        observable: AbstractTermSum[TermT],
-        circuit: CircuitLike[RotationT],
+        propagator: SweepablePropagator,
+        observable: Any,
+        circuit: Any,
         initial_state: DiagState = 0,
-        **curve_fit_kwargs,
+        **curve_fit_kwargs: Any,
     ) -> ZCEResult:
         """Sweep cutoff values, fit, and extrapolate to zero cutoff.
 
-        Works with any `AbstractPropagator`
+        Works with any propagator that meets `SweepablePropagator`. The sweep
+        restores the original truncation pipeline when it ends.
 
         Arguments:
             propagator: The propagator to sweep a cutoff on.
@@ -106,6 +108,11 @@ class ZeroCutoffExtrapolator(ABC):
 
         Returns:
             A ZCEResult containing the extrapolated zero-cutoff value and fit details.
+
+        Raises:
+            ValueError: If the pipeline of the propagator has no truncator of the
+                swept class.
+            RuntimeError: If the curve fit does not converge.
         """
         # Truncators are immutable value objects, so the whole pipeline can be
         # snapshotted up front and restored wholesale afterwards
@@ -140,7 +147,7 @@ class WeightCutoffExtrapolator(ZeroCutoffExtrapolator):
     """Zero weight-cutoff extrapolation via curve fitting."""
 
     def truncator_cls(self) -> type[object]:
-        """The truncator class this extrapolator sweeps: `WeightTruncator`."""
+        """Return the truncator class this extrapolator sweeps, `WeightTruncator`."""
         return WeightTruncator
 
     def build_truncator(self, cutoff: float | int | None) -> WeightTruncator:
@@ -152,7 +159,7 @@ class CoefficientCutoffExtrapolator(ZeroCutoffExtrapolator):
     """Zero coefficient-cutoff extrapolation via curve fitting."""
 
     def truncator_cls(self) -> type[object]:
-        """The truncator class this extrapolator sweeps: `CoefficientTruncator`."""
+        """Return the truncator class this extrapolator sweeps, `CoefficientTruncator`."""
         return CoefficientTruncator
 
     def build_truncator(self, cutoff: float | int | None) -> CoefficientTruncator:
