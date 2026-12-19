@@ -1,7 +1,7 @@
 """Surrogate model types for propaq."""
 
-from propaq._rust_core import MajoranaSurrogateModel as MajoranaSurrogateModel
-from propaq._rust_core import PauliSurrogateModel as PauliSurrogateModel
+from propaq._rust_core import SurrogateModel as MajoranaSurrogateModel
+from propaq._rust_core import SurrogateModel as PauliSurrogateModel
 
 from .variational import VariationalSurrogateModel as VariationalSurrogateModel
 
