@@ -9,11 +9,11 @@ from qiskit.quantum_info import DensityMatrix, Kraus, Operator, Statevector
 from scipy.linalg import expm
 
 from propaq.circuits import PauliCircuit
-from propaq.circuits.pauli.rotation import PauliRotation
+from propaq.circuits.pauli.rotations import PauliRotation
 from propaq.datatypes import PauliString, PauliTermSum
 from propaq.datatypes.abstract import BitMask
 from propaq.noise import GateNoiseModel
-from propaq.propagators.pauli import PauliPropagator
+from propaq.propagators.native import PauliPropagator
 
 
 class DephasingNoise(GateNoiseModel):
