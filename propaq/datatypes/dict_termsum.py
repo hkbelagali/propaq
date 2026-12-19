@@ -83,7 +83,6 @@ class DictTermSum(AbstractTermSum[TermT]):
         """Save this term sum to a gzip-compressed binary file.
 
         Every coefficient has to be real.
-        TODO: Generalize to complex coefficients.
 
         Arguments:
             path: Destination file path.
