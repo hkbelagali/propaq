@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Generic, TypeVar, cast
+from typing import TYPE_CHECKING, Any, Generic, Protocol, TypeVar, cast
 
 from ._utils import compound_gate_reversed as _compound_gate_reversed
+
+if TYPE_CHECKING:
+    from .adapters.qiskit_symbolic import ParamSource
 
 GeneratorT = TypeVar("GeneratorT")
 RotationT = TypeVar("RotationT", bound="AbstractRotation")
@@ -12,7 +15,7 @@ RotationT = TypeVar("RotationT", bound="AbstractRotation")
 
 class AbstractRotation(Generic[GeneratorT]):
     r"""
-    A gate parameterized by a basis element and a rotation angle:
+    A gate parameterized by a basis element and a rotation angle.
 
     ```math
     G = e^{-i \theta g / 2}
@@ -83,8 +86,8 @@ class AbstractCircuit(Generic[RotationT]):
 
         Arguments:
             rotation: The rotation to append.
-            new_layer: If True (default), the rotation starts its own layer;
-                if False, it is added to the last existing layer.
+            new_layer: If True (default), the rotation starts its own layer.
+                If False, it is added to the last existing layer.
         """
         if new_layer or not self._layers:
             self._layers.append([rotation])
@@ -94,3 +97,55 @@ class AbstractCircuit(Generic[RotationT]):
     def inverse(self) -> AbstractCircuit[RotationT]:
         """Return a new circuit with reversed layer order and negated angles (U-dagger)."""
         return type(self)([_compound_gate_reversed(layer) for layer in reversed(self._layers)])
+
+
+class _SurrogateRotationLike(Protocol):
+    """Structural match for a rotation that carries a symbolic parameter index."""
+
+    @property
+    def param_index(self) -> int | None:
+        """The index of the symbolic angle, or None for a baked-in angle."""
+        ...
+
+
+SurrogateRotationT = TypeVar("SurrogateRotationT", bound=_SurrogateRotationLike)
+
+
+class AbstractSurrogateCircuit(Generic[SurrogateRotationT]):
+    """A circuit of surrogate rotations whose gates carry symbolic parameter indices.
+
+    The class holds the layer structure and the parameter bookkeeping that every
+    surrogate circuit shares. A subclass adds the named constructors for its
+    basis. These differ by basis, so no abstract method can state them.
+
+    Attributes:
+        parameter_sources: One `ParamSource` per parameter index. `from_qiskit`
+            populates it. Other constructors leave it empty.
+        qiskit_parameters: Distinct framework parameters in first-seen order.
+            `from_qiskit` populates this attribute.
+    """
+
+    parameter_sources: list[ParamSource]
+    qiskit_parameters: tuple[Any, ...]
+
+    def __init__(self, layers: list[list[SurrogateRotationT]]) -> None:
+        """Construct a circuit from layers of surrogate rotations."""
+        self._layers = layers
+        self.parameter_sources = []
+        self.qiskit_parameters = ()
+
+    @property
+    def layers(self) -> list[list[SurrogateRotationT]]:
+        """Layers of surrogate rotations."""
+        return self._layers
+
+    @property
+    def rotations(self) -> list[SurrogateRotationT]:
+        """Flat list of all surrogate rotations in circuit order."""
+        return [r for layer in self._layers for r in layer]
+
+    @property
+    def n_params(self) -> int:
+        """Total number of distinct parameter indices (max param_index + 1)."""
+        indices = [r.param_index for r in self.rotations if r.param_index is not None]
+        return max(indices) + 1 if indices else 0
