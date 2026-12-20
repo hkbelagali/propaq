@@ -136,8 +136,6 @@ disable_error_code = ["override"]
 source = ["propaq"]
 omit = [
     "propaq/_rust_core*",
-    "propaq/datatypes/pauli/pauli.py",
-    "propaq/datatypes/majorana/majorana.py",
 ]
 
 [tool.coverage.report]
