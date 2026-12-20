@@ -19,7 +19,7 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 #: Directories whose ``*.ipynb`` files are published in the documentation.
-NOTEBOOK_DIRS = ("examples/usage", "examples/plugins/notebooks")
+NOTEBOOK_DIRS = ("examples/usage", "examples/policies/notebooks")
 
 #: True when running inside GitHub Actions, which understands ``::error`` lines.
 IN_GITHUB_ACTIONS = os.environ.get("GITHUB_ACTIONS") == "true"
@@ -36,7 +36,7 @@ class Problem:
 
 @dataclass(frozen=True)
 class _Obj:
-    """A resolved runtime object: a module, class or function."""
+    """A resolved runtime object. It can be a module, class, or function."""
 
     value: Any
 
@@ -111,7 +111,7 @@ class _NotebookScope:
     """
 
     def __init__(self) -> None:
-        self.names: dict[str, _Obj | _Inst] = {}
+        self.names: dict[str, _Obj | _Inst | _Bound] = {}
         self.problems: list[Problem] = []
         self._seen: set[Problem] = set()
         self._cell = 0
@@ -129,7 +129,7 @@ class _NotebookScope:
 
     # -- resolution --------------------------------------------------------
 
-    def _resolve(self, node: ast.expr) -> _Obj | _Inst | None:
+    def _resolve(self, node: ast.expr) -> _Obj | _Inst | _Bound | None:
         """Resolve *node* to a known value, or None when it cannot be pinned down."""
         if isinstance(node, ast.Name):
             return self.names.get(node.id)
@@ -169,11 +169,11 @@ class _NotebookScope:
     def _resolve_call(self, node: ast.Call) -> _Obj | _Inst | None:
         """Resolve ``f(...)``, reporting when the arguments do not fit *f*."""
         func = self._resolve(node.func)
-        if func is None:
+        if func is None or isinstance(func, _Inst):
             return None
 
         bound = isinstance(func, _Bound)
-        target = func.func if bound else func.value  # type: ignore[union-attr]
+        target = func.func if isinstance(func, _Bound) else func.value
         if target is None or not callable(target):
             return None
 
@@ -210,7 +210,7 @@ class _NotebookScope:
         if any(k.arg is None for k in node.keywords):
             return
 
-        # Only the *shape* of the call is checked; values are never evaluated.
+        # Check only the *shape* of the call. Never evaluate values.
         positional = [None] * len(node.args)
         keywords = {k.arg: None for k in node.keywords if k.arg is not None}
 
@@ -227,7 +227,7 @@ class _NotebookScope:
 
     # -- binding -----------------------------------------------------------
 
-    def _bind(self, target: ast.expr, value: _Obj | _Inst | None) -> None:
+    def _bind(self, target: ast.expr, value: _Obj | _Inst | _Bound | None) -> None:
         """
         Bind *target* to *value*, forgetting the name when value is unknown.
         """
