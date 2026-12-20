@@ -16,7 +16,7 @@ you have read [Core concepts](../getting-started/concepts.md).
 
     ---
 
-    The truncator pipeline: weight, coefficient, frequency truncators, and how flushes are triggered.
+    The truncator pipeline. Weight, coefficient, frequency truncators, and how flushes are triggered.
 
 -   __[Noise models](noise.md)__
 
@@ -50,7 +50,7 @@ you have read [Core concepts](../getting-started/concepts.md).
 
     ---
 
-    Splitting a circuit between a Heisenberg half and a Schrödinger half, and
+    Splitting a circuit between a Heisenberg half and a Schrodinger half, and
     contracting a propagated observable against an MPS in one native call.
 
 -   __[Logging and profiling](logging.md)__
@@ -60,11 +60,11 @@ you have read [Core concepts](../getting-started/concepts.md).
     JSONL event logs, the parser, and what to look at when a run is slower or
     less accurate than you expect.
 
--   __[Native plugins](plugins.md)__
+-   __[Compiled policies](compiled-policies.md)__
 
     ---
 
-    Writing noise models and truncation policies in C, Rust or AOT-compiled
-    Julia against propaq's plugin ABI.
+    Defining noise and truncation rules in Python and compiling them through
+    xDSL and LLVM.
 
 </div>

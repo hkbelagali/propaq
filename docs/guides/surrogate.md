@@ -6,6 +6,16 @@ The surrogate propagators propagate once, symbolically,
 producing a compiled model whose evaluation for any parameter assignment is a
 cheap calculation.
 
+The instance-based API uses `Parameter`, `Circuit`, and `SurrogatePropagator`
+with the same Pauli or Majorana definition as numerical propagation. See
+[symbolic circuits](custom-basis.md#symbolic-circuits) for that interface and
+framework bindings. The native wrappers below use the same compiled algebra.
+All symbolic actions use the general scalar tape, including real two-branch XOR
+rotations and custom Dirac or qudit Weyl actions. Operator keys and branching
+must remain independent of angle values.
+There is one symbolic representation. The former `generic` option is removed.
+See [Notebook 11](../examples/usage/11_custom_basis_qudit_weyl.ipynb) for a full example.
+
 This is the right tool for variational workloads, parameter sweeps, and anything
 where the same circuit topology is evaluated many times.
 
@@ -15,9 +25,9 @@ flowchart LR
     B --> C["PauliSurrogatePropagator.build()"]
     O["observable"] --> C
     C -->|"expensive, once"| D["PauliSurrogateModel"]
-    D -->|"cheap, many times"| E1["evaluate(params₁)"]
-    D --> E2["evaluate(params₂)"]
-    D --> E3["evaluate(…)"]
+    D -->|"cheap, many times"| E1["evaluate(params_1)"]
+    D --> E2["evaluate(params_2)"]
+    D --> E3["evaluate(...)"]
     D -->|save / load| F[("model file")]
 ```
 
@@ -48,7 +58,7 @@ print(model.n_terms, "terms /", model.n_monomials, "monomials")
 print(model.evaluate([0.1] * 6))
 ```
 
-[`build`][propaq._rust_core.PauliSurrogatePropagator.build] returns a
+[`build`][propaq.propagators.SurrogatePropagator.build] returns a
 [`PauliSurrogateModel`][propaq.models.PauliSurrogateModel]. The Majorana
 counterpart is [`MajoranaSurrogatePropagator`][propaq.propagators.MajoranaSurrogatePropagator]
 producing a [`MajoranaSurrogateModel`][propaq.models.MajoranaSurrogateModel].
@@ -64,7 +74,7 @@ see the difference.
 [`VariationalSurrogateModel`][propaq.models.VariationalSurrogateModel] wraps a
 compiled model together with the circuit's parameter mapping, so you can
 evaluate it in terms of the Qiskit parameters directly. That makes it usable
-as a cost function without any manual index bookkeeping:
+as a cost function without any manual index bookkeeping.
 
 ```python
 import numpy as np
@@ -92,12 +102,12 @@ circuit is a `dict(zip(...))`.
 ## Truncation in the surrogate
 
 Surrogate builds accept the same truncator pipeline as numerical propagators,
-plus two surrogate-only truncators:
+plus two surrogate-only truncators.
 
 | Truncator | Effect |
 | --- | --- |
 | [`FrequencyTruncator`][propaq.truncation.FrequencyTruncator] | drops paths that have branched more than `frequency` times |
-| [`Simplify`][propaq.truncation.Simplify] | lossless: collapses monomials sharing a canonical path into one |
+| [`Simplify`][propaq.truncation.Simplify] | lossless. Collapses monomials sharing a canonical path into one |
 
 ```python
 from propaq.truncation import CoefficientTruncator, FrequencyTruncator, Simplify
@@ -115,7 +125,7 @@ The two axes to watch are terms and monomials (symbolic coefficients). Frequency
 
 ## Persistence
 
-Compiling is the expensive step, whereas evaluating is comparatively cheap. Save the model and reuse it:
+Compiling is the expensive step, whereas evaluating is comparatively cheap. Save the model and reuse it.
 
 ```python
 model.save("ansatz.surrogate")

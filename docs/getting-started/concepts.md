@@ -4,7 +4,7 @@
 
 For a circuit \(C\), an observable \(
     \mathcal{O}\) and an initial state \(|\Psi_0\rangle\),
-we often want to compute an expectation value:
+we often want to compute an expectation value.
 
 \[
 \mathbb{E}[\mathcal{O}] = \langle \Psi_0 | C^\dagger \mathcal{O}\, C | \Psi_0 \rangle = \mathrm{tr}(\mathcal{O} C\rho_0 C^\dagger)
@@ -16,20 +16,21 @@ A state-vector, or density matrix simulator evolves \( \rho_0 = |\Psi_0\rangle \
 \mathbb{E}[\mathcal{O}] = \mathrm{tr}(C^\dagger \mathcal{O} C\rho_0)
 \]
 
-i.e. we evolve the observable \(\mathcal{O}\) backward through the circuit, 
-and compute the overlap with the initial state (usually a bitstring, or a Fock state in the fermionic case). This is the Heisenberg picture, and it is the basis of propaq's approach.
+In other words, we evolve the observable \(\mathcal{O}\) backward through the circuit
+and compute its overlap with the initial state. This state is usually a bitstring
+or a Fock state. This is the Heisenberg picture, which is the basis of propaq.
 
-Unlike the Schrödinger picture where we require exponential space just to materialize the state vector, in the Heisenberg picture we only need to keep track of the observable, which is often sparse in the Pauli or Majorana basis, both of which are known to have compact bit representations due to their symplectic structure. The challenge is that non-Clifford gates cause the observable to branch into multiple terms during the backpropagation, so the number of terms grows exponentially, as one would expect from the classical simulation of a quantum circuit. Truncation and noise are the two mechanisms that propaq provides to manage this growth, and they are discussed in the [truncation guide](../guides/truncation.md) and the [noise guide](../guides/noise.md).
+Unlike the Schrodinger picture, which requires exponential space to materialize the state vector, the Heisenberg picture tracks only the observable. The observable is often sparse in the Pauli or Majorana basis. Both bases have compact bit representations because of their symplectic structure. Non-Clifford gates can make the observable branch into multiple terms during backpropagation. The term count can then grow exponentially, as in classical quantum circuit simulation. Propaq provides truncation and noise to manage this growth. See the [truncation guide](../guides/truncation.md) and the [noise guide](../guides/noise.md).
 ## Terms, term sums and branching
 
-\(\Theta := C^\dagger \mathcal{O} C\) is represented as a term sum:
+\(\Theta := C^\dagger \mathcal{O} C\) is represented as a term sum.
 
 \[
 \Theta = \sum_i c_i B_i \qquad c_i \in \mathbb{R}
 \]
 
-- In the Pauli basis, the terms are Pauli strings: [`PauliString`][propaq.datatypes.PauliString], collected into a [`PauliTermSum`][propaq.datatypes.PauliTermSum].
-- In the Majorana basis, the terms are Majorana monomials: [`MajoranaMonomial`][propaq.datatypes.MajoranaMonomial], collected into a [`MajoranaTermSum`][propaq.datatypes.MajoranaTermSum].
+- The Pauli basis uses [`PauliString`][propaq.datatypes.PauliString] terms. [`PauliTermSum`][propaq.datatypes.PauliTermSum] collects these terms.
+- The Majorana basis uses [`MajoranaMonomial`][propaq.datatypes.MajoranaMonomial] terms. [`MajoranaTermSum`][propaq.datatypes.MajoranaTermSum] collects these terms.
 
 !!! note "Other bases?"
 
@@ -37,7 +38,7 @@ Unlike the Schrödinger picture where we require exponential space just to mater
     See [this notebook](../examples/usage/11_custom_basis_qudit_weyl.ipynb) for an example of a custom basis.
 Applying a gate rewrites every term. A Clifford gate maps one basis operator to
 exactly one basis operator, so the term count is unchanged. A non-Clifford gate 
-will, in general, induce branching: 
+will, in general, induce branching.
 
 \[
 \exp{(i \theta P)} : B_i \mapsto \cos(\theta) B_i + i \sin(\theta) T_i
@@ -47,21 +48,22 @@ and as a result, over a deep circuit the number of terms will inevitably grow ou
 Therefore, we need pruning mechanisms to keep the term count manageable.
 
 **Merging** (lossless). Distinct branches frequently arrive at the same basis
-operator, and their coefficients can simply be summed.
+operator, and the propagator adds their coefficients.
 
-**Truncation** (lossy). Terms that are unlikely to matter are discarded, either by
-operator weight, by coefficient magnitude, or by capping the total term count.
+**Truncation** (lossy). Terms are discarded according to operator weight,
+coefficient magnitude, or a maximum term count. The effect on an expectation
+value depends on the observable, circuit, and initial state.
 See the [truncation guide](../guides/truncation.md).
 
 ## Pauli versus Majorana
 
-propaq propagates in either basis. They are related by the Jordan–Wigner
+propaq propagates in either basis. They are related by the Jordan-Wigner
 transform, but they are *not* equally efficient for the same problem.
 
 | | Pauli | Majorana |
 | --- | --- | --- |
 | Basis elements | Pauli strings over \(n\) qubits | products of Majorana operators over \(2n\) modes |
-| Natural for | qubit circuits, spin models, general ansätze | fermionic circuits (chemistry, Hubbard, UCJ ansätze) |
+| Natural for | qubit circuits, spin models, general ansatz types | fermionic circuits (chemistry, Hubbard, and UCJ ansatz types) |
 | Circuit type | [`PauliCircuit`][propaq.circuits.PauliCircuit] | [`MajoranaCircuit`][propaq.circuits.MajoranaCircuit] |
 | Propagator | [`PauliPropagator`][propaq.propagators.PauliPropagator] | [`MajoranaPropagator`][propaq.propagators.MajoranaPropagator] |
 
@@ -73,9 +75,9 @@ ansatz both ways and compares them directly.
 A noise model damps terms as they propagate, which both models a noisy device
 *and* accelerates the simulation by shrinking coefficients below the truncation
 cutoff sooner. The built-in
-[`UniformNoiseModel`][propaq.noise.UniformNoiseModel] is uniform-depolarizing noise, and scales a term of weight
-\(w\) by \(e^{-\gamma w}\); you can also supply a Python model, or load a native
-one written in C, Rust or Julia. See the [noise guide](../guides/noise.md).
+[`UniformNoiseModel`][propaq.noise.UniformNoiseModel] scales a term of weight
+`w` by `exp(-damping * w)`. Define a custom model with the compiled policy API.
+See the [noise guide](../guides/noise.md).
 
 ## Surrogate (symbolic) propagation
 

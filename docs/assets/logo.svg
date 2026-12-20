@@ -4,8 +4,8 @@
        The violet is explicit rather than `currentColor`: Material renders the logo
        as <img src="...">, and an externally referenced SVG has no host document to
        inherit `color` from, so `currentColor` would resolve to black. #8B5CF6 is
-       picked to clear 4:1 against both grounds the mark sits on — the white header
-       in light mode and the #1E1E21 header in dark — so one file serves both. -->
+       picked to clear 4:1 against both grounds the mark sits on. The white header
+       in light mode and the #1E1E21 header in dark use the same file. -->
   <g fill="none" stroke="#8b5cf6" stroke-linecap="round" stroke-width="3.5">
     <path d="M14 32h10" />
     <path d="M24 32 44 16" opacity=".85" />

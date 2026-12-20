@@ -16,12 +16,12 @@ hide:
 [API reference](reference/index.md){ .md-button }
 
 <!-- Badges are set flat-square in a single neutral/violet range so the masthead
-     keeps one palette; shields.io's defaults are green/yellow/blue per badge. -->
+     keeps one palette. Shields.io's defaults are green/yellow/blue per badge. -->
 <p class="pq-badges">
 <a href="https://github.com/hkbelagali/propaq/actions/workflows/workflow.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hkbelagali/propaq/workflow.yml?style=flat-square&label=CI&color=6d28d9"></a>
 <a href="https://pypi.org/project/propaq/"><img alt="PyPI" src="https://img.shields.io/pypi/v/propaq?style=flat-square&color=6d28d9"></a>
 <a href="https://pypi.org/project/propaq/"><img alt="Python versions" src="https://img.shields.io/pypi/pyversions/propaq?style=flat-square&color=52525b"></a>
-<a href="https://github.com/hkbelagali/propaq/blob/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-52525b?style=flat-square"></a>
+<a href="https://github.com/hkbelagali/propaq/blob/main/LICENSE"><img alt="License Apache 2.0" src="https://img.shields.io/badge/license-Apache_2.0-52525b?style=flat-square"></a>
 </p>
 
 </div>
@@ -90,13 +90,12 @@ print(result.expectation_value)
     Compile a parameterized circuit into a symbolic model once, then
     evaluate expectation values for any parameter assignment at significantly lower cost, designed for variational algorithms.
 
--   __Native plugin ABI__
+-   __Compiled policy definitions__
 
     ---
 
-    Write custom noise models and truncation policies in C, Rust or
-    AOT-compiled Julia and load them as shared libraries, allowing for 
-    low-overhead customization of the propagation engine.
+    Define custom noise and truncation methods in Python. Propaq checks them
+    through xDSL and compiles them to LLVM for the propagation engine.
 
 -   __Extrapolation__
 
@@ -141,13 +140,13 @@ print(result.expectation_value)
 
 </div>
 
-Requires Python 3.10 or newer. Pre-built wheels are published for Linux x86-64,
+Requires Python 3.11 or newer. Pre-built wheels are published for Linux x86-64,
 macOS and Windows. See [Installation](getting-started/installation.md) for more 
 information.
 
 ## References
 
-propaq implements the algorithms described in:
+propaq implements the algorithms described in the following papers.
 
 !!! quote "Pauli propagation"
 
