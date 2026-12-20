@@ -80,24 +80,7 @@ prop = PauliPropagator(noise=BoundaryQubitNoise())
     application boundary, with the GIL held, so every call pays GIL
     acquisition and Python dispatch. We have observed that this can 
     cost up to 50% added runtime for a circuit.
-    We recommend prototyping your model in Python first, then porting it to a native plugin for production runs.
-
-## Native plugins
-
-[`NativeNoiseModel`][propaq.noise.NativeNoiseModel] loads a noise model from a
-C, Rust or AOT-compiled Julia shared library:
-
-```python
-from propaq.noise import NativeNoiseModel
-
-noise = NativeNoiseModel(
-    path="./thermal_decay_noise.so",
-    config='{"gamma": 0.02, "beta": 0.8}',
-)
-```
-
-`config` is a JSON string handed once to the plugin's `propaq_noise_create`.
-See the [plugin guide](plugins.md) for the full ABI.
+    We recommend that you make a prototype of your model in Python first. Then port it to a compiled noise policy for production runs.
 
 ## Interaction with truncation
 
@@ -111,7 +94,3 @@ extrapolate to \(\gamma \to 0\). See [extrapolation](extrapolation.md).
 ## Worked examples
 
 - [Notebook 08 - Zero noise extrapolation](../examples/usage/08_zero_noise_extrapolation.ipynb)
-- [Notebook 01 - C plugins](../examples/plugins/01_c_plugins.ipynb)
-- [Notebook 02 - Rust plugins](../examples/plugins/02_rust_plugins.ipynb)
-- [Notebook 03 - Julia plugins](../examples/plugins/03_julia_aot_plugins.ipynb)
-- [Notebook 04 - Batch ABI benchmark](../examples/plugins/04_batch_abi_benchmark.ipynb)
