@@ -7,9 +7,9 @@ from qiskit.circuit.library import XXPlusYYGate
 
 from propaq import Logger, MajoranaMonomial, MajoranaTermSum
 from propaq.circuits import MajoranaCircuit
-from propaq.circuits.majorana.rotation import MajoranaRotation
+from propaq.circuits.majorana.rotations import MajoranaRotation
 from propaq.log_parser import LogParser
-from propaq.propagators.majorana import MajoranaPropagator
+from propaq.propagators.native import MajoranaPropagator
 from propaq.truncation import TruncationPolicy
 
 N = 4  # n_modes for a 2-qubit circuit
@@ -20,7 +20,7 @@ def mon(modes_int: int) -> MajoranaMonomial:
 
 
 def _qiskit_circuit() -> QuantumCircuit:
-    """2-qubit circuit: rz (1 rotation) then xx_plus_yy with beta!=0 (4 rotations)."""
+    """Build a 2-qubit circuit with rz (1 rotation) then xx_plus_yy with beta!=0 (4 rotations)."""
     qc = QuantumCircuit(2)
     qc.rz(0.2, 0)
     qc.append(XXPlusYYGate(0.3, 0.1), [0, 1])

@@ -1,3 +1,6 @@
-## propaq-surrogate
-This crate provides symbolic coefficient structures and wrappers around the generic engines for surrogate propagation and evaluation. **This is not intended to be used directly by end users.** It's best used 
+# propaq-surrogate
+
+This crate builds symbolic readouts on the shared propagation engine.
+`build` constructs complex scalar tapes, `model` evaluates and saves them,
+and `reporting` defines gate and truncation records. Use these components
 through the Python interface of propaq.

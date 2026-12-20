@@ -10,6 +10,12 @@ if TYPE_CHECKING:
 _R = TypeVar("_R", bound="AbstractRotation")
 
 
+def _validate_parameter_index(index: int) -> None:
+    """Reject values that cannot identify a nonnegative symbolic angle slot."""
+    if not isinstance(index, int) or isinstance(index, bool) or index < 0:
+        raise ValueError("a parameter index must be a nonnegative integer")
+
+
 def compound_gate_reversed(rotations: list[_R]) -> list[_R]:
     """
     Reverse a layer's rotations for the inverse circuit, preserving compound-gate grouping.

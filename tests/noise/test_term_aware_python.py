@@ -3,13 +3,12 @@ import math
 import pytest
 
 from propaq.circuits import MajoranaCircuit, PauliCircuit
-from propaq.circuits.majorana.rotation import MajoranaRotation
-from propaq.circuits.pauli.rotation import PauliRotation
+from propaq.circuits.majorana.rotations import MajoranaRotation
+from propaq.circuits.pauli.rotations import PauliRotation
 from propaq.datatypes import MajoranaMonomial, MajoranaTermSum, PauliString, PauliTermSum
 from propaq.datatypes.abstract import BitMask
 from propaq.noise import GateNoiseModel, UniformNoiseModel
-from propaq.propagators.majorana import MajoranaPropagator
-from propaq.propagators.pauli import PauliPropagator
+from propaq.propagators.native import MajoranaPropagator, PauliPropagator
 
 N = 4  # qubits in the Pauli circuits below
 N_MODES = 8  # modes in the Majorana circuits below
@@ -26,7 +25,7 @@ def coefficients(term_sum) -> dict[tuple[int, int], float]:
 def touches(words: list[int], unit: int) -> bool:
     """True if the term acts non-trivially on `unit`.
 
-    A basis string carries two bits per unit, interleaved: unit q owns bits 2q
+    A basis string carries two bits per unit, interleaved. Unit q owns bits 2q
     and 2q + 1, which always fall in the same word since 2q is even.
     """
     bit = 2 * unit
@@ -54,7 +53,7 @@ class QubitLocalNoise:
 
 
 class WeightOnlyNoise:
-    """The classic interface: no `damping_factor_term`, so it still tabulates."""
+    """Use the classic interface. It has no `damping_factor_term`, so it still tabulates."""
 
     def __init__(self, damping: float):
         self.damping = damping

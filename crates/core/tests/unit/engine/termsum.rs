@@ -1,31 +1,21 @@
 use super::*;
-use crate::strings::BasisString;
+use crate::algebra::strings::BasisString;
 
 const W: usize = 1;
 
 struct TestAlgebra;
 
 impl Basis<W> for TestAlgebra {
-    const KIND: crate::basis::BasisKind = crate::basis::BasisKind::Pauli;
+    const BITS_PER_UNIT: usize = 2;
+    const KIND: crate::algebra::basis::BasisKind = crate::algebra::basis::BasisKind::Pauli;
 
     type GenContext = BasisString<W>;
+    type Rotation = Self;
 
-    fn make_signed_gen_context(gen: &BasisString<W>, sign: f64) -> Self::GenContext {
-        assert_eq!(sign, 1.0, "the test algebra carries no generator sign");
-        *gen
-    }
     fn generator(ctx: &Self::GenContext) -> &BasisString<W> {
         ctx
     }
-    fn anticommutes(ctx: &Self::GenContext, mono: &BasisString<W>) -> bool {
-        mono.parity_and(ctx)
-    }
-    fn fold_generator(ctx: &Self::GenContext) -> &BasisString<W> {
-        ctx
-    }
-    fn product(ctx: &Self::GenContext, mono: &BasisString<W>) -> (BasisString<W>, Complex64) {
-        (*mono ^ *ctx, Complex64::new(0.0, 1.0))
-    }
+
     fn weight(mono: &BasisString<W>, _n_units: usize) -> u32 {
         mono.count() as u32
     }
@@ -38,6 +28,25 @@ impl Basis<W> for TestAlgebra {
         }
     }
 }
+impl RotationKernel<W> for TestAlgebra {
+    type Context = BasisString<W>;
+
+    fn make_signed_gen_context(gen: &BasisString<W>, sign: f64) -> Self::Context {
+        assert_eq!(sign, 1.0, "the test algebra carries no generator sign");
+        *gen
+    }
+
+    fn anticommutes(ctx: &Self::Context, mono: &BasisString<W>) -> bool {
+        mono.parity_and(ctx)
+    }
+    fn fold_generator(ctx: &Self::Context) -> &BasisString<W> {
+        ctx
+    }
+
+    fn product(ctx: &Self::Context, mono: &BasisString<W>) -> (BasisString<W>, Complex64) {
+        (*mono ^ *ctx, Complex64::new(0.0, 1.0))
+    }
+}
 
 type Op = TermSum<f64, u16, W>;
 
@@ -47,6 +56,139 @@ fn mono(bits: &[usize]) -> BasisString<W> {
 
 fn values(op: &Op) -> std::collections::HashMap<u64, f64> {
     op.iter().map(|(k, c)| (k.words()[0], *c)).collect()
+}
+
+unsafe extern "C" fn emit_child_action(
+    keys: *const u64,
+    rows: usize,
+    _generator: *const u64,
+    _angle: u64,
+    _phase_re: f64,
+    _phase_im: f64,
+    _kind: u32,
+    api: *const crate::algebra::compiled::RuntimeApi,
+    context: *mut std::ffi::c_void,
+) -> i32 {
+    // SAFETY: the engine passes `runtime_api()`, which is a `'static` table.
+    let api = unsafe { &*api };
+    for row in 0..rows {
+        // SAFETY: `keys` holds `rows` words because `W` is 1, and `row < rows`.
+        let child = unsafe { *keys.add(row) + 1 };
+        // SAFETY: `context` is the arena pointer the engine passed to this
+        // function, and the table entry has the matching ABI.
+        let factor = unsafe { (api.scalar_constant)(context, 1.0, 0.0) };
+        // SAFETY: same `context`. `&child` points to one readable key word,
+        // which is the key width of this test basis.
+        let expansion = unsafe { (api.expansion_single)(context, &child, factor) };
+        // SAFETY: same `context`. `row < rows`, the row count of the arena.
+        if unsafe { (api.emit_expansion)(context, row, expansion) } != 0 {
+            return -1;
+        }
+    }
+    0
+}
+
+unsafe extern "C" fn canonical_child(
+    keys: *const u64,
+    rows: usize,
+    _n_units: usize,
+    _api: *const crate::algebra::compiled::RuntimeApi,
+    _context: *mut std::ffi::c_void,
+    output: *mut u64,
+) -> i32 {
+    for row in 0..rows {
+        // SAFETY: `keys` and `output` each hold `rows` words, and `row < rows`.
+        // The engine sizes `output` as `rows * word_count` with `W` equal to 1.
+        unsafe { *output.add(row) = *keys.add(row) + 1 };
+    }
+    0
+}
+
+unsafe extern "C" fn canonical_failure(
+    _keys: *const u64,
+    _rows: usize,
+    _n_units: usize,
+    _api: *const crate::algebra::compiled::RuntimeApi,
+    _context: *mut std::ffi::c_void,
+    _output: *mut u64,
+) -> i32 {
+    -1
+}
+
+fn runtime_basis(canonical: usize) -> std::sync::Arc<crate::algebra::compiled::CompiledBasis> {
+    use crate::algebra::basis::BasisKind;
+    use crate::algebra::compiled::{CompiledBasis, CompiledBasisSpec, FLAG_HAS_ACTION};
+
+    let spec = CompiledBasisSpec {
+        basis_name: "test".into(),
+        file_identity: "test".into(),
+        source_hash: [0; 32],
+        kind: BasisKind::Custom,
+        n_units: 1,
+        bits_per_unit: 1,
+        state_bits_per_unit: 1,
+        word_count: W,
+        max_positions_per_weight: None,
+        flags: FLAG_HAS_ACTION,
+        dynamic_action: Some(emit_child_action as *const () as usize),
+        symbolic_action: None,
+        fixed_action: None,
+        max_fixed_branches: 0,
+        weight: None,
+        overlap: None,
+        canonical: Some(canonical),
+        keep: None,
+        noise_key: None,
+        fold: None,
+        rotation_sign: None,
+    };
+    // SAFETY: the addresses are functions of this file with the declared
+    // dynamic action and canonical query ABIs. They are `'static` items, so
+    // they stay live. `word_count` is `W`, the key width the callbacks assume.
+    Arc::new(unsafe { CompiledBasis::try_new(spec) }.expect("test spec is valid"))
+}
+
+fn run_runtime_child(canonical: usize) -> (Op, Vec<Routed<f64, W>>) {
+    let mut op = Op::new(1);
+    op.add(&mono(&[0]), 1.0).unwrap();
+    op.set_runtime_basis(
+        Some(runtime_basis(canonical)),
+        Arc::new(std::sync::atomic::AtomicBool::new(false)),
+    );
+    let basis = op.runtime_basis.clone().unwrap();
+    let rows = [0];
+    let mut outbox = vec![Vec::new()];
+    let gate = ActionGate {
+        angle: Some(crate::algebra::compiled::RuntimeScalar::Numeric(
+            Complex64::new(0.0, 0.0),
+        )),
+        phase: Complex64::new(1.0, 0.0),
+        kind: crate::algebra::compiled::ACTION_ROTATION,
+    };
+    op.apply_runtime_rows(
+        &basis,
+        &rows,
+        &mono(&[]),
+        gate,
+        &mut Outbox::new(1, &mut outbox),
+    );
+    (op, outbox.pop().unwrap())
+}
+
+#[test]
+fn runtime_action_canonicalizes_emitted_children_before_routing() {
+    let (op, routed) = run_runtime_child(canonical_child as *const () as usize);
+    assert_eq!(op.coeff(0), &0.0);
+    assert_eq!(routed.len(), 1);
+    assert_eq!(routed[0].key.words()[0], 0b11);
+}
+
+#[test]
+fn runtime_canonical_query_failure_leaves_source_coefficients_unchanged() {
+    let (op, routed) = run_runtime_child(canonical_failure as *const () as usize);
+    assert_eq!(op.coeff(0), &1.0);
+    assert!(routed.is_empty());
+    assert!(op.batch_failed());
 }
 
 #[test]
@@ -359,14 +501,14 @@ struct QubitLocalNoise {
     factor: f64,
 }
 
-impl crate::term_kernel::NoiseKernel for QubitLocalNoise {
-    fn factor(&self, term: crate::term_kernel::TermView<'_>) -> f64 {
+impl crate::policy::term_kernel::NoiseKernel for QubitLocalNoise {
+    fn depends(&self) -> crate::policy::term_kernel::Depends {
+        crate::policy::term_kernel::Depends::KEY
+    }
+
+    fn factor(&self, term: crate::policy::term_kernel::TermView<'_>) -> crate::error::Result<f64> {
         let touched = term.words[self.unit / 64] >> (self.unit % 64) & 1 != 0;
-        if touched {
-            self.factor
-        } else {
-            1.0
-        }
+        Ok(if touched { self.factor } else { 1.0 })
     }
 }
 
@@ -374,9 +516,9 @@ struct WeightOnlyNoise {
     damping: f64,
 }
 
-impl crate::term_kernel::NoiseKernel for WeightOnlyNoise {
-    fn factor(&self, term: crate::term_kernel::TermView<'_>) -> f64 {
-        (-self.damping * term.weight as f64).exp()
+impl crate::policy::term_kernel::NoiseKernel for WeightOnlyNoise {
+    fn factor(&self, term: crate::policy::term_kernel::TermView<'_>) -> crate::error::Result<f64> {
+        Ok((-self.damping * term.weight as f64).exp())
     }
 }
 
@@ -384,9 +526,17 @@ struct SupportOnly {
     allowed: u64,
 }
 
-impl crate::term_kernel::TruncationKernel for SupportOnly {
-    fn keep(&self, term: crate::term_kernel::TermView<'_>, _coeff_magnitude: f64) -> bool {
-        term.words[0] & !self.allowed == 0
+impl crate::policy::term_kernel::TruncationKernel for SupportOnly {
+    fn depends(&self) -> crate::policy::term_kernel::Depends {
+        crate::policy::term_kernel::Depends::KEY
+    }
+
+    fn keep(
+        &self,
+        term: crate::policy::term_kernel::TermView<'_>,
+        _coeff_magnitude: f64,
+    ) -> crate::error::Result<bool> {
+        Ok(term.words[0] & !self.allowed == 0)
     }
 }
 
@@ -401,8 +551,9 @@ fn scale_by_key_damps_only_the_terms_touching_the_chosen_unit() {
             unit: 0,
             factor: 0.25,
         },
-        crate::term_kernel::LayerContext::default(),
-    );
+        crate::policy::term_kernel::LayerContext::default(),
+    )
+    .unwrap();
     let v = values(&op);
     assert_eq!(v[&0b01], 0.25);
 
@@ -421,16 +572,18 @@ fn a_weight_only_kernel_matches_the_table_pass_bit_for_bit() {
         by_kernel.add(key, 1.0 + i as f64).unwrap();
     }
     by_table.scale_by_weight::<TestAlgebra>(|w| (-damping * w as f64).exp());
-    by_kernel.scale_by_key::<TestAlgebra>(
-        &WeightOnlyNoise { damping },
-        crate::term_kernel::LayerContext::default(),
-    );
+    by_kernel
+        .scale_by_key::<TestAlgebra>(
+            &WeightOnlyNoise { damping },
+            crate::policy::term_kernel::LayerContext::default(),
+        )
+        .unwrap();
     assert_eq!(values(&by_table), values(&by_kernel));
 }
 
 #[test]
 fn scale_by_key_spans_more_than_one_batch_chunk() {
-    let n = crate::term_kernel::KERNEL_BATCH + 37;
+    let n = crate::policy::term_kernel::KERNEL_BATCH + 37;
     let mut op = Op::new(32);
     for i in 0..n {
         op.add(&BasisString::<W>::from_words([i as u64 + 1]), 1.0)
@@ -441,12 +594,67 @@ fn scale_by_key_spans_more_than_one_batch_chunk() {
             unit: 0,
             factor: 0.5,
         },
-        crate::term_kernel::LayerContext::default(),
-    );
+        crate::policy::term_kernel::LayerContext::default(),
+    )
+    .unwrap();
     for i in 0..n {
         let expected = if (i as u64 + 1) & 1 != 0 { 0.5 } else { 1.0 };
         assert_eq!(*op.coeff(i), expected, "row {i} scaled wrongly");
     }
+}
+
+#[test]
+fn a_failed_noise_batch_leaves_its_coefficients_unscaled() {
+    struct FailingFactor;
+
+    impl crate::policy::term_kernel::NoiseKernel for FailingFactor {
+        fn factor(
+            &self,
+            term: crate::policy::term_kernel::TermView<'_>,
+        ) -> crate::error::Result<f64> {
+            if term.weight == 1 {
+                return Ok(0.5);
+            }
+            Err(crate::error::Error::Runtime("factor unavailable".into()))
+        }
+    }
+
+    let mut op = Op::new(8);
+    op.add(&mono(&[0]), 1.0).unwrap();
+    op.add(&mono(&[0, 1]), 2.0).unwrap();
+    let before = values(&op);
+    let error = op
+        .scale_by_key::<TestAlgebra>(&FailingFactor, Default::default())
+        .unwrap_err();
+    assert_eq!(error.to_string(), "factor unavailable");
+    assert_eq!(values(&op), before);
+}
+
+#[test]
+fn a_failed_child_predicate_returns_a_propagation_error() {
+    struct FailingPredicate;
+
+    impl crate::policy::term_kernel::TruncationKernel for FailingPredicate {
+        fn keep(
+            &self,
+            _: crate::policy::term_kernel::TermView<'_>,
+            _: f64,
+        ) -> crate::error::Result<bool> {
+            Err(crate::error::Error::Runtime("predicate unavailable".into()))
+        }
+    }
+
+    let cutoff = EmitCutoff {
+        term: Some(std::sync::Arc::new(FailingPredicate)),
+        ..Default::default()
+    };
+    let mut op = Op::new(8);
+    op.add(&mono(&[0]), 1.0).unwrap();
+    let error = op
+        .apply_rotation::<TestAlgebra>(&paired_generator(), &0.3, &cutoff)
+        .unwrap_err();
+    assert!(matches!(error, PropagationError::Policy(_)));
+    assert_eq!(error.to_string(), "predicate unavailable");
 }
 
 #[test]
@@ -478,7 +686,10 @@ fn reclaim_by_kernel_agrees_with_the_per_term_predicate() {
         op.add(&key, 1.0).unwrap();
     }
     let dropped = op
-        .reclaim_by_kernel::<TestAlgebra>(&kernel, crate::term_kernel::LayerContext::default())
+        .reclaim_by_kernel::<TestAlgebra>(
+            &kernel,
+            crate::policy::term_kernel::LayerContext::default(),
+        )
         .unwrap();
     assert_eq!(dropped, 1, "only {{1}} leaves the mask");
     let v = values(&op);

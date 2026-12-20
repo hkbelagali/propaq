@@ -1,10 +1,10 @@
 import pytest
 
 from propaq.circuits import MajoranaCircuit
-from propaq.circuits.majorana.rotation import MajoranaRotation
+from propaq.circuits.majorana.rotations import MajoranaRotation
 from propaq.datatypes import MajoranaMonomial, MajoranaTermSum
 from propaq.extrapolators import CoefficientCutoffExtrapolator, WeightCutoffExtrapolator, ZCEResult
-from propaq.propagators.majorana import MajoranaPropagator
+from propaq.propagators.native import MajoranaPropagator
 from propaq.truncation import TruncationPolicy
 
 N = 8

@@ -11,18 +11,22 @@ use std::ops::{BitAnd, BitOr, BitXor};
 
 type Words = SmallVec<[u64; 4]>;
 
+/// Variable-length bit vector without trailing zero words.
 #[derive(Clone, Debug, Default)]
 pub struct Bitset {
     words: Words,
 }
 
 impl Bitset {
+    /// Returns the empty bit vector.
     pub fn zero() -> Self {
         Self {
             words: Words::new(),
         }
     }
 
+    /// Creates a bit vector from little-endian words and drops trailing zero
+    /// words.
     pub fn from_words(words: impl Into<Words>) -> Self {
         let mut b = Self {
             words: words.into(),
@@ -73,15 +77,17 @@ impl Bitset {
         bytes
     }
 
+    /// Returns true if no bit is set.
     pub fn is_zero(&self) -> bool {
         self.words.is_empty()
     }
 
+    /// Returns the number of set bits.
     pub fn count_ones(&self) -> u32 {
         self.words.iter().map(|w| w.count_ones()).sum()
     }
 
-    /// Get Bitset[pos].
+    /// Get the bit at `pos`.
     pub fn bit(&self, pos: usize) -> u64 {
         let wi = pos / 64;
         let bi = pos % 64;
@@ -105,8 +111,8 @@ impl Bitset {
         let n_words = n.div_ceil(64);
         let mut words: Words = Words::from_elem(!0u64, n_words);
         let rem = n % 64;
-        if rem != 0 {
-            *words.last_mut().unwrap() = (1u64 << rem) - 1;
+        if let (true, Some(last)) = (rem != 0, words.last_mut()) {
+            *last = (1u64 << rem) - 1;
         }
         Self::from_words(words)
     }
@@ -187,7 +193,7 @@ impl BitOr for &Bitset {
         for i in 0..min_len {
             words[i] = self.words[i] | rhs.words[i];
         }
-        // Tail beyond the shorter operand: OR with 0 is a copy.
+        // OR with 0 copies the tail beyond the shorter operand.
         let longer = if self.words.len() > rhs.words.len() {
             self
         } else {

@@ -14,8 +14,7 @@ from qiskit.quantum_info import DensityMatrix, Kraus, SparsePauliOp, Statevector
 from propaq.circuits import MajoranaCircuit, PauliCircuit
 from propaq.datatypes import MajoranaTermSum, PauliTermSum
 from propaq.noise import UniformNoiseModel
-from propaq.propagators.majorana import MajoranaPropagator
-from propaq.propagators.pauli import PauliPropagator
+from propaq.propagators.native import MajoranaPropagator, PauliPropagator
 from propaq.truncation import TruncationPolicy
 
 N_QUBITS = 4

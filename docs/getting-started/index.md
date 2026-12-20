@@ -17,7 +17,7 @@ New to propaq? Work through these three pages in order.
 
     ---
 
-    Your first end-to-end propagation: build a circuit, choose an observable,
+    Your first end-to-end propagation. Build a circuit, choose an observable,
     and compute an expectation value.
 
     [:octicons-arrow-right-24: Quickstart](quickstart.md)

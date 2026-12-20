@@ -8,10 +8,10 @@ pytest.importorskip("quimb")
 
 from propaq import hybrid as hybrid_mod  # noqa: E402
 from propaq.circuits import MajoranaCircuit  # noqa: E402
-from propaq.circuits.majorana.rotation import MajoranaRotation  # noqa: E402
+from propaq.circuits.majorana.rotations import MajoranaRotation  # noqa: E402
 from propaq.datatypes import MajoranaMonomial, MajoranaTermSum, PauliTermSum  # noqa: E402
 from propaq.hybrid import hybrid_expectation_value  # noqa: E402
-from propaq.propagators.majorana import MajoranaPropagator  # noqa: E402
+from propaq.propagators.native import MajoranaPropagator  # noqa: E402
 
 N_MODES = 6  # 3 fermionic sites -> 3 qubits via Jordan-Wigner
 N_QUBITS = N_MODES // 2

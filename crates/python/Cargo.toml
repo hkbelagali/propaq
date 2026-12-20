@@ -1,0 +1,34 @@
+[package]
+name = "propaq-python"
+version = "0.1.1"
+edition = "2021"
+
+[features]
+default = ["builtin", "surrogate", "hybrid"]
+builtin = []
+surrogate = ["dep:propaq-surrogate"]
+hybrid = ["dep:propaq-hybrid", "dep:numpy"]
+
+[dependencies]
+propaq-core = { path = "../core" }
+propaq-surrogate = { path = "../surrogate", optional = true }
+propaq-hybrid = { path = "../hybrid", optional = true }
+pyo3 = { version = "0.27", features = ["num-complex", "multiple-pymethods"] }
+pyo3-stub-gen = "0.23"
+num-complex = "0.4"
+rustc-hash = "2"
+rayon = "1.10"
+numpy = { version = "0.27", optional = true }
+
+[dev-dependencies]
+criterion = { version = "0.5", features = ["html_reports"] }
+
+[[bench]]
+name = "pauli_bench"
+harness = false
+required-features = ["builtin"]
+
+[[bench]]
+name = "majorana_bench"
+harness = false
+required-features = ["builtin"]

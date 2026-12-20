@@ -15,7 +15,7 @@ from propaq import (
     VariationalSurrogateModel,
 )
 from propaq.circuits.pauli import PauliCircuit
-from propaq.circuits.pauli.rotation import PauliRotation
+from propaq.circuits.pauli.rotations import PauliRotation
 from propaq.datatypes.abstract import BitMask
 
 N = 4  # n_qubits for all tests
@@ -80,5 +80,5 @@ class TestVariationalBatch:
         ]
         batch = variational.evaluate_batch(bindings)
         assert batch == pytest.approx([variational.evaluate(b) for b in bindings], rel=1e-12)
-        # Sanity: the model actually varies over the batch.
+        # Sanity check that the model varies over the batch.
         assert max(batch) - min(batch) > 1e-6

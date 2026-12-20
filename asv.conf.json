@@ -7,7 +7,7 @@
     "environment_type": "virtualenv",
     "pythons": ["3.12"],
     "build_cache_size": 2,
-    "build_dependencies": ["maturin>=1.7,<2"],
+    "build_dependencies": ["maturin>=1.12.1,<2"],
     "build_command": [
         "python -m pip wheel --no-deps --no-build-isolation -w {build_cache_dir} {build_dir}"
     ],

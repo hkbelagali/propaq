@@ -21,60 +21,59 @@ DiagState: TypeAlias = "int | Sequence[int]"
 
 @dataclass(frozen=True, slots=True)
 class AbstractTerm(ABC):
-    """Abstract monomial datatype.  Concrete examples: PauliString, MajoranaMonomial."""
+    """Abstract monomial datatype with PauliString and MajoranaMonomial examples.
+
+    A subclass must implement the abstract members. Two hooks are optional by
+    design and have concrete defaults. `dagger` assumes a Hermitian term. `from_bytes`
+    is only needed for term file I/O, so it raises `NotImplementedError` until a
+    subclass overrides it.
+    """
 
     @property
     @abstractmethod
     def weight(self) -> int:
         """Number of non-identity single-site operators in the term."""
-        pass
 
     @property
     @abstractmethod
     def n_units(self) -> int:
         """Number of qubits, modes, qudits, or other single-site units this term is defined on."""
-        pass
 
     @abstractmethod
     def commutes_with(self: _T, other: _T) -> bool:
-        """Returns True if the term commutes with *other*, False otherwise."""
-        pass
+        """Return True if the term commutes with *other*, False otherwise."""
 
     @abstractmethod
     def to_bytes(self) -> bytes:
-        """Serializes the term to bytes."""
-        pass
+        """Serialize the term to bytes."""
 
     @abstractmethod
     def __matmul__(self: _T, other: _T) -> tuple[complex, _T]:
-        """Multiply two terms; returns (phase, product_term)."""
-        pass
+        """Multiply two terms and return `(phase, product_term)`."""
 
     @abstractmethod
     def __hash__(self) -> int:
         """Hash consistent for terms that are equal modulo phase."""
-        pass
 
     @abstractmethod
     def __eq__(self, other: object) -> bool:
         """Equality modulo phase."""
-        pass
 
     @abstractmethod
     def trace_with_diag_state(self, diag_state: DiagState) -> complex:
-        r"""Diagonal expectation \(\langle f | T | f \rangle\) against a computational basis state.
+        r"""Return the diagonal expectation \(\langle f | T | f \rangle\) in a basis state.
 
         Arguments:
             diag_state: The reference state. Both `PauliString` and
                 `MajoranaMonomial` accept an integer bitmask.
         """
-        pass
 
     def dagger(self: _T) -> tuple[complex, _T]:
-        """The Hermitian conjugate, as a (phase, term) pair.
+        """Return the Hermitian conjugate, as a (phase, term) pair.
 
-        Defaults to Hermitian, i.e. ``(1, self)``. Override this for a basis
-        whose elements are not self-adjoint (a qudit Weyl string, for example).
+        The default assumes a Hermitian term and returns ``(1, self)``. Override
+        this for a basis whose elements are not self-adjoint, for example a qudit
+        Weyl string.
         """
         return (1 + 0j, self)
 
@@ -82,9 +81,9 @@ class AbstractTerm(ABC):
     def words(self) -> list[int]:
         """This term's key as little-endian 64-bit words.
 
-        This is what a key-aware noise model (`damping_factor_term`) reads as
+        A key-aware noise model (`damping_factor_term`) reads this value as
         ``words``. The default packs `to_bytes` into 64-bit little-endian
-        words, zero-padding the final word. Override it if your basis has a
+        words and zero-pads the final word. Override it if your basis has a
         more natural word layout.
         """
         data = self.to_bytes()
@@ -95,9 +94,11 @@ class AbstractTerm(ABC):
 
     @classmethod
     def from_bytes(cls: type[_T], data: bytes, n_units: int) -> _T:
-        """Rebuild a term from `to_bytes` output, the inverse of `to_bytes`.
+        """Rebuild a term from `to_bytes` output. This is the inverse of `to_bytes`.
 
-        Only needed for `AbstractPropagator`'s ``filename=`` term I/O.
+        Only the ``filename=`` term I/O of `AbstractPropagator` needs this hook.
+        A subclass without file I/O can leave it out. The hook is therefore not
+        abstract.
 
         Arguments:
             data: The bytes produced by `to_bytes`.
@@ -119,30 +120,28 @@ TermT = TypeVar("TermT", bound=AbstractTerm)
 class AbstractTermSum(ABC, Generic[TermT]):
     """Abstract container for a linear combination of monomials with complex coefficients.
 
-    Concrete examples: MajoranaTermSum, PauliTermSum.
+    Concrete examples include MajoranaTermSum and PauliTermSum. The base class
+    declares no constructor. `AbstractPropagator` builds its result with
+    ``term_sum_type(term_map)``, so a custom term sum that serves as a result
+    type accepts a mapping from terms to coefficients as its first argument.
     """
 
     @abstractmethod
     def add(self, term: TermT, coeff: complex) -> None:
         """Add *coeff* * *term* to the sum."""
-        pass
 
     @abstractmethod
     def scale(self, factor: complex) -> None:
         """Multiply every coefficient by *factor* in-place."""
-        pass
 
     @abstractmethod
     def merge(self, other: AbstractTermSum[TermT]) -> None:
         """Add all terms from *other* into this sum."""
-        pass
 
     @abstractmethod
     def truncate(self, policy: object | Sequence[object] | TruncationPolicy | None) -> None:
         """Remove terms according to *policy*."""
-        pass
 
     @abstractmethod
     def items(self) -> list[tuple[TermT, complex]]:
         """Return a list of (monomial, coefficient) pairs."""
-        pass

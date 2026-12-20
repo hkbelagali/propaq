@@ -10,6 +10,7 @@ extend-exclude = [
     "/build",
     "/dist",
     "*.ipynb",
+    "*.log",
     "/target",
     "/venv",
 ]

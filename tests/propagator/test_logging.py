@@ -9,14 +9,12 @@ from qiskit import QuantumCircuit
 
 from propaq import Logger, LogParser
 from propaq.circuits import PauliCircuit
-from propaq.circuits.pauli.rotation import PauliRotation
+from propaq.circuits.pauli.rotations import PauliRotation, SurrogateRotation
 from propaq.circuits.pauli.surrogate_circuit import SurrogatePauliCircuit
-from propaq.circuits.pauli.surrogate_rotation import SurrogateRotation
 from propaq.datatypes import PauliString, PauliTermSum
 from propaq.datatypes.abstract import BitMask
 from propaq.log_parser import GateEvent, SurrogateMergeEvent
-from propaq.propagators.pauli import PauliPropagator
-from propaq.propagators.surrogate_pauli import PauliSurrogatePropagator
+from propaq.propagators.native import PauliPropagator, PauliSurrogatePropagator
 from propaq.truncation import CoefficientTruncator
 
 N = 4
@@ -73,7 +71,7 @@ def test_ms_per_gate_is_always_a_real_positive_float():
     for g in log.gate_events:
         assert isinstance(g.ms_per_gate, float)
         assert g.ms_per_gate >= 0.0
-    # Fused gate+truncation step on the numerical path: identical timing.
+    # The numerical path fuses the gate and truncation steps, so the timing is identical.
     trunc_ms = {e.gate_idx: e.elapsed_ms for e in log.truncation_events}
     for g in log.gate_events:
         assert g.ms_per_gate == trunc_ms[g.gate_idx]
@@ -129,10 +127,9 @@ def test_terms_gained_matches_the_before_after_identity():
     assert any(e.terms_gained > 0 for e in log.truncation_events)
     for e in log.truncation_events:
         assert e.terms_gained >= 0
-        # Nothing else changes the live term count during a gate: a declined
-        # branch never reaches the store, so this holds exactly, not just
-        # approximately.
-        assert e.terms_after == e.terms_before + e.terms_gained
+        # Reclaim may also remove retained source coefficients below the cutoff.
+        assert e.terms_after <= e.terms_before + e.terms_gained
+        assert e.discarded_coeff_l1 > 0 or e.terms_after == e.terms_before + e.terms_gained
     assert log.terms_gained == [e.terms_gained for e in log.truncation_events]
 
 

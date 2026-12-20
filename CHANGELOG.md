@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Removed
+- This release removes the shared library plugin ABI for noise and truncation. It removes `NativeNoiseModel`, `NativeTruncator` and the `propaq.noise.native` module. Use the compiled policies `CompiledNoise` and `CompiledTruncator` in `propaq.policies` instead. There are no deprecation shims.
+- This release removes the C, Rust and Julia plugin examples in `examples/plugins/` and the plugin guide.
+- This release removes the modules `propaq.propagators.pauli`, `propaq.propagators.majorana`, `propaq.propagators.surrogate_pauli` and `propaq.propagators.surrogate_majorana`. Use `Propagator` and `SurrogatePropagator` instead. There are no shims.
+- This release removes the modules `propaq.datatypes.pauli.pauli` and `propaq.datatypes.majorana.majorana`. There are no shims.
+- This release removes the modules `propaq.circuits.pauli.rotation` and `propaq.circuits.majorana.rotation`. The rotations are now in `propaq.circuits.pauli.rotations` and `propaq.circuits.majorana.rotations`. There are no shims.
+
+### Changed
+- One `Propagator` class and one `SurrogatePropagator` class replace the basis-specific propagators.
+- propaq now needs Python 3.11 or later. It also needs maturin 1.12.1 or later.
+
 ## [0.1.5] - 2026-09-08
 
 ### Added
@@ -19,7 +32,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `PropagationResult` (Rust) can now be constructed directly from Python.
 
 ### Changed
-- The qudit Weyl–Heisenberg custom-basis notebook now uses the new 
+- The qudit Weyl-Heisenberg custom-basis notebook now uses the new
   abstract interface.
 
 ## [0.1.4] - 2026-09-01
@@ -57,9 +70,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [0.1.3] - 2026-08-12
 
 ### Added 
-- Term-aware truncation and noise plugin compatibility through dependencies.
+- Term-aware truncation and noise rules through compiled policies.
 - A notebook demonstrating the use of `AbstractPropagator` with a custom basis, namely the Weyl-Heisenberg group for qudit systems.
-- More example plugins in C, Julia, and Rust with the new plugin ABI 
 
 ### Fixed 
 - Parameter ordering issue in `TermBudget` and `MonomialBudget` 
@@ -74,8 +86,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 - Arbitrary Qiskit gate support in `PauliCircuit.from_qiskit`, `MajoranaCircuit.from_qiskit`, `SurrogatePauliCircuit.from_qiskit`, and `SurrogateMajoranaCircuit.from_qiskit`. Gates outside the native rotation basis (`xx_plus_yy`, `p`, `rz`, `rx`, `ry`, `cp`, `x`, `swap`) are now decomposed via Qiskit's transpiler into that basis instead of raising, via a new shared dispatch module `propaq/circuits/_gates.py`. Emits a `UserWarning` naming the gate and the resulting rotation count, since decomposition cost varies a lot by gate.
 - `rx`/`ry` added to the native rotation basis, closing the basis under Qiskit's standard ZXZ Euler decomposition and letting the transpiler-based fallback reach essentially any 1- or 2-qubit gate, and multi-qubit `UnitaryGate`s, without it.
-- Random-Qiskit-gate test coverage: `tests/circuits/test_arbitrary_gates.py`, `tests/propagator/test_loschmidt_random_gates.py`, and random-arbitrary-gate coverage added to `tests/circuits/test_surrogate_from_qiskit.py`.
-- Optional Cirq support, mirroring the Qiskit architecture: `from_cirq` on `PauliCircuit`, `MajoranaCircuit`, `SurrogatePauliCircuit`, and `SurrogateMajoranaCircuit`, gated behind a new `cirq` extra (`pip install propaq[cirq]`).
+- Random-Qiskit-gate test coverage now includes `tests/circuits/test_arbitrary_gates.py`, `tests/propagator/test_loschmidt_random_gates.py`, and random-arbitrary-gate coverage in `tests/circuits/test_surrogate_from_qiskit.py`.
+- Optional Cirq support mirrors the Qiskit architecture. It adds `from_cirq` to `PauliCircuit`, `MajoranaCircuit`, `SurrogatePauliCircuit`, and `SurrogateMajoranaCircuit`. Install the `cirq` extra with `pip install propaq[cirq]`.
 - Persistent, open-addressed hash table for merging
 - Hybrid Schrodinger-Heisenberg simulation of expectation values via `hybrid_expectation_value`.
 - Custom gate registry for user-defined gates, with internal validation against native decomposition.
@@ -86,7 +98,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 - Add hydrogen chain benchmarks and remove old stale benchmarks.
-- `.github/workflows/benchmarks.yml`: the ASV (Python) benchmark job now runs unconditionally on every PR push, instead of only when the PR is labeled `benchmark`. The Criterion (Rust) job now also runs automatically on every push to `main` (post-merge tracking), in addition to its existing PR label.
+- `.github/workflows/benchmarks.yml` runs the ASV Python benchmark job on every PR push, instead of only when the PR is labeled `benchmark`. The Criterion Rust job also runs on every push to `main` for post-merge tracking, as well as when its existing PR label is set.
 
 ## [0.1.1] - 2026-06-29
 
@@ -102,7 +114,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 - BMI2 PEXT optimization for `compress_to_qubits` in `MajoranaMonomial`, we can use `_pext_u64` via runtime CPU feature detection, extracting qubit bits from mode bitsets in ~2 instructions per 64-qubit word instead of a scalar bit-loop. Falls back to the scalar path on non-BMI2 hardware. 
 - Replaced XOR-fold `partition_key` with FxHash in `MajoranaMonomial` and `PauliString`. The XOR-fold produced high collision rates for large workloads, permanently pinning terms to the same partition regardless of thread count.
-- Parallelized `initialize_from` in `AbstractPropagator`: a sequential pass buckets each term by its owner partition, then each Rayon worker fills its own `FxHashMap` in parallel. Each worker first touches its own map, which helps for NUMA locality.
+- Parallelized `initialize_from` in `AbstractPropagator`. A sequential pass buckets each term by its owner partition, then each Rayon worker fills its own `FxHashMap` in parallel. Each worker first touches its own map, which helps with NUMA locality.
 
 ## [0.1.0] - 2026-06-26
 

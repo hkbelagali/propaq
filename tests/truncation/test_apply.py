@@ -1,15 +1,11 @@
 """Tests for `resolve_truncation` / `ResolvedTruncation`, the generic truncation interpreter."""
 
-import shutil
-import subprocess
-import sys
-
 import pytest
 
 from propaq.truncation import (
     CoefficientTruncator,
+    CompiledTruncator,
     FrequencyTruncator,
-    NativeTruncator,
     ResolvedTruncation,
     Simplify,
     TermBudget,
@@ -54,16 +50,19 @@ def test_surrogate_only_truncators_are_rejected(bad):
         resolve_truncation(bad)
 
 
-@pytest.mark.skipif(
-    shutil.which("cc") is None or sys.platform == "win32",
-    reason="needs a C compiler to build the example plugin",
-)
-def test_native_truncator_is_rejected(tmp_path):
-    source = "examples/plugins/c/truncation/weight_truncator.c"
-    out = tmp_path / "weight_truncator.so"
-    subprocess.run(["cc", "-shared", "-fPIC", "-O2", "-o", str(out), source, "-lm"], check=True)
-    with pytest.raises(TypeError, match="NativeTruncator"):
-        resolve_truncation(NativeTruncator(str(out)))
+def test_compiled_truncator_is_engine_only():
+    from propaq import Pauli
+    from propaq.policies import PolicyTerm
+
+    class KeepAll(CompiledTruncator):
+        def keep(self, term: PolicyTerm, magnitude: float) -> bool:
+            return True
+
+    model = KeepAll()
+    with pytest.raises(TypeError, match="CompiledTruncator"):
+        resolve_truncation(model)
+    with pytest.raises(TypeError, match="CompiledTruncator"):
+        resolve_truncation(model.compile(Pauli, 1))
 
 
 def test_junk_input_raises_type_error():
@@ -92,9 +91,9 @@ def test_resolved_truncation_at_size_suppresses_below_floor():
 
 def test_resolved_truncation_admits_matches_rust_boundary_semantics():
     resolved = ResolvedTruncation(weight_cutoff=2, coeff_cutoff=0.5, min_terms=None)
-    # weight: keep iff weight <= cutoff
+    # Weight rule. Keep iff weight <= cutoff
     assert resolved.admits(2, 1.0) is True
     assert resolved.admits(3, 1.0) is False
-    # coefficient: keep iff |c| >= cutoff (strict drop below)
+    # Coefficient rule. Keep iff |c| >= cutoff (strict drop below)
     assert resolved.admits(0, 0.5) is True
     assert resolved.admits(0, 0.4999999) is False

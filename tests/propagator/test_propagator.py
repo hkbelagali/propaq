@@ -5,10 +5,10 @@ import math
 import pytest
 
 from propaq.circuits import MajoranaCircuit
-from propaq.circuits.majorana.rotation import MajoranaRotation
+from propaq.circuits.majorana.rotations import MajoranaRotation
 from propaq.datatypes import MajoranaMonomial, MajoranaTermSum
 from propaq.noise import UniformNoiseModel
-from propaq.propagators.majorana import MajoranaPropagator
+from propaq.propagators.native import MajoranaPropagator
 from propaq.truncation import TruncationPolicy
 
 N = 8  # n_modes for all tests
@@ -23,7 +23,7 @@ def empty_circuit() -> MajoranaCircuit:
 
 
 def test_expectation_value_vacuum_diag_state():
-    # modes=0b11 (site 0 number operator): trace(vacuum) = -1.0
+    # modes=0b11 is the site 0 number operator. trace(vacuum) = -1.0
     obs = MajoranaTermSum({mon(0b11): 1.0})
     prop = MajoranaPropagator()
     val = prop.expectation_value(obs, empty_circuit(), initial_state=0).expectation_value
@@ -31,7 +31,7 @@ def test_expectation_value_vacuum_diag_state():
 
 
 def test_expectation_value_occupied_diag_state():
-    # modes=0b11 (site 0): trace(site-0-occupied) = 1.0
+    # modes=0b11 is site 0. trace(site-0-occupied) = 1.0
     obs = MajoranaTermSum({mon(0b11): 1.0})
     prop = MajoranaPropagator()
     val = prop.expectation_value(obs, empty_circuit(), initial_state=1).expectation_value
@@ -39,7 +39,7 @@ def test_expectation_value_occupied_diag_state():
 
 
 def test_expectation_value_site1_diag_state():
-    # modes=0b1100 (site 1): trace = -1 when site 1 empty, +1 when occupied
+    # modes=0b1100 is site 1. The trace is -1 when site 1 is empty and +1 when it is occupied.
     obs = MajoranaTermSum({mon(0b1100): 1.0})
     prop = MajoranaPropagator()
     assert prop.expectation_value(
@@ -62,11 +62,11 @@ def test_expectation_value_superposition_of_terms():
     # Two terms that both have definite trace values
     obs = MajoranaTermSum({mon(0b0011): 1.0, mon(0b1100): 2.0})
     prop = MajoranaPropagator()
-    # initial_state=0: site0=-1, site1=-1 -> 1*(-1) + 2*(-1) = -3
+    # For initial_state=0, site0=-1, site1=-1 -> 1*(-1) + 2*(-1) = -3
     assert prop.expectation_value(
         obs, empty_circuit(), initial_state=0
     ).expectation_value == pytest.approx(-3.0)
-    # initial_state=0b11: both occupied -> 1*(1) + 2*(1) = 3
+    # For initial_state=0b11, both occupied -> 1*(1) + 2*(1) = 3
     assert prop.expectation_value(
         obs, empty_circuit(), initial_state=0b11
     ).expectation_value == pytest.approx(3.0)

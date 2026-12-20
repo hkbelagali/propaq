@@ -15,8 +15,8 @@ from propaq.circuits import (  # noqa: E402
     pauli_rotation_generator,
     register_cirq_gate,
 )
-from propaq.circuits._cirq_gates import _dispatch_native_cirq  # noqa: E402
-from propaq.circuits._gates import MAJORANA, PAULI  # noqa: E402
+from propaq.circuits.adapters.cirq import _dispatch_native_cirq  # noqa: E402
+from propaq.circuits.adapters.gates import MAJORANA, PAULI  # noqa: E402
 from propaq.datatypes import PauliTermSum  # noqa: E402
 from propaq.propagators import PauliPropagator  # noqa: E402
 
@@ -25,7 +25,7 @@ _CNOT_TYPE = type(cirq.CNOT)
 
 @pytest.fixture(autouse=True)
 def _restore_registry():
-    from propaq.circuits import _registry
+    from propaq.circuits.adapters import registry as _registry
 
     saved_qiskit = dict(_registry._QISKIT_REGISTRY)
     saved_cirq = dict(_registry._CIRQ_REGISTRY)
@@ -116,7 +116,7 @@ def test_exact_type_lookup_does_not_match_subclasses():
         pass
 
     register_cirq_gate(_MyCXPowGate, _correct_cnot_terms)
-    from propaq.circuits._registry import _CIRQ_REGISTRY
+    from propaq.circuits.adapters.registry import _CIRQ_REGISTRY
 
     assert _CNOT_TYPE not in _CIRQ_REGISTRY
 

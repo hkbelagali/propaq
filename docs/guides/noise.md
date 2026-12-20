@@ -1,117 +1,78 @@
 # Noise models
 
-A noise model damps term coefficients as the observable propagates. It can be used to 
-model noisy devices, or drive coefficients to zero to make a simulation tractable.
+A noise model multiplies a term coefficient by a real factor. The built-in
+`UniformNoiseModel` damps a term with weight `w` by `exp(-damping * w)`.
+
+## Local qubit depolarization
+
+`DepolarizingNoise(probability)` implements the local channel
+`E_p(rho) = (1-p) rho + p I Tr(rho)/2`. Each qubit is depolarized independently
+before each circuit layer. The probability must be finite and in [0, 1].
 
 ```python
-from propaq.noise import UniformNoiseModel
-from propaq.propagators import PauliPropagator
+from propaq import DepolarizingNoise, PauliPropagator
 
-prop = PauliPropagator(noise=UniformNoiseModel(damping=0.001))
+propagator = PauliPropagator(noise=DepolarizingNoise(probability=0.01))
 ```
 
-The model can also be swapped after construction with `set_noise`, and read back
-off the propagator's `noise` property.
+The model is a `CompiledNoise` definition. It lowers through xDSL and LLVM.
+Its factor for a Pauli string of weight `w` is `(1-p)**w`. Pure weight-based
+evaluation uses the compiled table preparation path. The identity is unchanged,
+including at full depolarization with `p=1`.
 
-## Uniform depolarizing noise
+This physical model requires the Pauli basis. Dirac and Majorana weights do not
+establish the support of a local qubit depolarizing channel. Compilation rejects
+those bases. Generic numerical damping remains available through
+`UniformNoiseModel` and custom compiled definitions.
 
-[`UniformNoiseModel`][propaq.noise.UniformNoiseModel] is the built-in
-depolarizing-style model: a term of weight \(w\) is scaled by
+## Custom factors
 
-\[
-\exp(-\gamma w)
-\]
-
-with \(\gamma\) the `damping` rate.
-
-## Python-defined models
-
-Subclass [`GateNoiseModel`][propaq.noise.GateNoiseModel] and define the appropriate method for your model.
-### Weight-only noise
-
-Implement `damping_factor(term_weight, active_modes) -> float` for a model
-whose damping depends only on a term's Pauli/Majorana weight (like
-[`UniformNoiseModel`][propaq.noise.UniformNoiseModel]):
+Use `CompiledNoise` to define a custom factor in Python. Propaq compiles the
+method through xDSL and LLVM. The compiled method can use the complete key,
+weight, identity flag, basis kind, and layer index.
 
 ```python
-import math
+from propaq.math import exp
+from propaq.policies import CompiledNoise, PolicyTerm
 
-from propaq.noise import GateNoiseModel
 
-
-class StretchedExponentialNoise(GateNoiseModel):
+class ThermalNoise(CompiledNoise):
     def __init__(self, gamma: float, beta: float) -> None:
         self.gamma = gamma
         self.beta = beta
 
-    def damping_factor(self, term_weight: float, active_modes: int) -> float:
-        return math.exp(-((self.gamma * term_weight) ** self.beta))
-
-
-prop = PauliPropagator(noise=StretchedExponentialNoise(0.01, 0.8))
+    def factor(self, term: PolicyTerm) -> float:
+        return exp(-((self.gamma * term.weight) ** self.beta))
 ```
 
-We precompute the values for each weight and cache them, so these models 
-are effectively zero overhead.
-
-### Key-aware noise
-In general, a noise model will need the actual operator's string representation, 
-not just its weight. For these cases, implement `damping_factor_term(basis_kind, words, n_units, weight) -> float`.
+Use the definition directly with `noise=`. The propagator compiles it for its
+basis and system size when it first needs the policy.
 
 ```python
-class BoundaryQubitNoise(GateNoiseModel):
-    """Damp terms acting nontrivially on qubit 0 more than the rest."""
+from propaq import PauliPropagator
 
-    def __init__(self) -> None:
-        pass
-
-    def damping_factor_term(self, basis_kind, words, n_units, weight):
-        touches_qubit_0 = bool(words[0] & 0b11)
-        gamma = 0.3 if touches_qubit_0 else 0.05
-        return math.exp(-gamma * weight)
-
-
-prop = PauliPropagator(noise=BoundaryQubitNoise())
+propagator = PauliPropagator(noise=ThermalNoise(gamma=0.02, beta=0.8))
 ```
 
-!!! warning "Key-aware noise is on the hot path"
+## Key and layer data
 
     `damping_factor_term` is called once per live term at every noise
     application boundary, with the GIL held, so every call pays GIL
     acquisition and Python dispatch. We have observed that this can 
     cost up to 50% added runtime for a circuit.
-    We recommend prototyping your model in Python first, then porting it to a native plugin for production runs.
+    We recommend that you make a prototype of your model in Python first. Then port it to a compiled noise policy for production runs.
 
-## Native plugins
+## Factor evaluation
 
-[`NativeNoiseModel`][propaq.noise.NativeNoiseModel] loads a noise model from a
-C, Rust or AOT-compiled Julia shared library:
+Propaq can build a factor table for a pure, weight-based rule. In that case,
+the method runs once per weight when Propaq builds the table for a run. A
+layer-aware table is built once per layer. A key-aware method runs for each
+term. Set `evaluation_scope` when a stateful rule requires a particular scope.
+The `"weight_table"` scope advances a counter during table construction. The
+`"term"` scope advances it once for each evaluated term. See the
+[compiled policy guide](compiled-policies.md#state-and-evaluation-scope) for
+counter and parallel execution behavior.
 
-```python
-from propaq.noise import NativeNoiseModel
-
-noise = NativeNoiseModel(
-    path="./thermal_decay_noise.so",
-    config='{"gamma": 0.02, "beta": 0.8}',
-)
-```
-
-`config` is a JSON string handed once to the plugin's `propaq_noise_create`.
-See the [plugin guide](plugins.md) for the full ABI.
-
-## Interaction with truncation
-
-Noise and truncation compound. As depth increases, damping pushes more and more
-coefficient mass under `CoefficientTruncator`'s cutoff, so a run with noise
-enabled typically has a smaller live term count than the same run without it.
-A noise model with a moderate damping rate can be used to make a simulation tractable.
-If you want the *noiseless* answer, run a sweep of damping rates and
-extrapolate to \(\gamma \to 0\). See [extrapolation](extrapolation.md).
-
-## Worked examples
+## Basis noise actions
 
 - [Notebook 08 - Zero noise extrapolation](../examples/usage/08_zero_noise_extrapolation.ipynb)
-- [Notebook 01 - C plugins](../examples/plugins/01_c_plugins.ipynb)
-- [Notebook 02 - Rust plugins](../examples/plugins/02_rust_plugins.ipynb)
-- [Notebook 03 - Julia plugins](../examples/plugins/03_julia_aot_plugins.ipynb)
-- [Notebook 04 - Batch ABI benchmark](../examples/plugins/04_batch_abi_benchmark.ipynb)

@@ -27,24 +27,27 @@ pub(crate) fn random_mps(bonds: &[usize], seed: u64) -> Mps {
     Mps::new(tensors).unwrap()
 }
 
-#[allow(clippy::needless_range_loop)]
+#[allow(
+    clippy::needless_range_loop,
+    reason = "the dense reference indexes amplitudes by basis-state number"
+)]
 pub(crate) fn dense_statevector(mps: &Mps) -> Vec<Complex64> {
-    let n = mps.n_sites;
+    let n = mps.n_sites();
     let dim = 1usize << n;
     let mut out = vec![ZERO; dim];
 
     for basis in 0..dim {
         let mut vec_l = vec![ONE]; // length chi_l of site 0 == 1
         for k in 0..n {
-            let t = &mps.tensors[k];
+            let t = &mps.tensors()[k];
             let s = (basis >> k) & 1;
-            let mut vec_next = vec![ZERO; t.chi_r];
-            for l in 0..t.chi_l {
+            let mut vec_next = vec![ZERO; t.chi_r()];
+            for l in 0..t.chi_l() {
                 let c = vec_l[l];
                 if c == ZERO {
                     continue;
                 }
-                for r in 0..t.chi_r {
+                for r in 0..t.chi_r() {
                     vec_next[r] += c * t.at(l, s, r);
                 }
             }

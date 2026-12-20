@@ -8,7 +8,7 @@ eagerly or **lazily, one term at a time**.
 ## Saving
 
 Both `propagate` and `expectation_value` take a `filename=` argument that writes
-the final terms as they are produced:
+the final terms as they are produced.
 
 ```python
 from propaq.circuits import PauliCircuit
@@ -19,7 +19,7 @@ prop = PauliPropagator(n_threads=4, progress_bar=True)
 propagated = prop.propagate(observable, circuit, filename="propagated_terms.gz")
 ```
 
-An existing term sum can be written directly too:
+An existing term sum can be written directly too.
 
 ```python
 propagated.save("propagated_terms.gz")
@@ -28,7 +28,7 @@ propagated.save("propagated_terms.gz")
 ## Loading eagerly
 
 [`from_file`][propaq.datatypes.PauliTermSum.from_file] reads the whole file back
-into a term sum:
+into a term sum.
 
 ```python
 reloaded = PauliTermSum.from_file("propagated_terms.gz")
@@ -39,7 +39,7 @@ print(len(reloaded.items()), reloaded.norm_squared())
 ## Streaming lazily
 
 When the file is too large to load at once, use a **streamer**. It is an
-iterator over `(term, coefficient)` pairs that never materialises the whole sum:
+iterator over `(term, coefficient)` pairs that never materialises the whole sum.
 
 ```python
 from propaq.datatypes import PauliTermStreamer
@@ -59,7 +59,7 @@ files written by the corresponding term sum's `save()`.
 
 To accumulate a file's terms into an existing term sum without loading it
 separately first, use
-[`merge_from_file`][propaq.datatypes.PauliTermSum.merge_from_file]:
+[`merge_from_file`][propaq.datatypes.PauliTermSum.merge_from_file].
 
 ```python
 accumulator = PauliTermSum()

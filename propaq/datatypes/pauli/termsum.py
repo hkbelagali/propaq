@@ -7,16 +7,18 @@ from qiskit.circuit import Instruction
 from qiskit.quantum_info import SparsePauliOp
 
 from propaq._rust_core import PauliTermSum as _RustPauliTermSum
+from propaq.datatypes.pauli import PauliString
 
 from ..abstract import BitMask
-from .pauli import PauliString
 
 T = TypeVar("T")
 
 
 def _xx_plus_yy_terms(theta, i: int, j: int, n_modes: int) -> list[tuple[PauliString, Any]]:
-    """Raw (generator, coefficient) terms for an XX+YY gate; `theta` may be a float
-    or a Qiskit ParameterExpression."""
+    """Return raw `(generator, coefficient)` terms for an XX+YY gate.
+
+    `theta` may be a float or a Qiskit ParameterExpression.
+    """
     factor = theta / 2.0
     xy_bits = BitMask((1 << i) | (1 << j))
     return [
@@ -26,14 +28,18 @@ def _xx_plus_yy_terms(theta, i: int, j: int, n_modes: int) -> list[tuple[PauliSt
 
 
 def _rz_terms(angle, q: int, n_modes: int) -> list[tuple[PauliString, Any]]:
-    """Raw (generator, coefficient) terms for a Z rotation; `angle` may be a float
-    or a Qiskit ParameterExpression."""
+    """Return raw `(generator, coefficient)` terms for a Z rotation.
+
+    `angle` may be a float or a Qiskit ParameterExpression.
+    """
     return [(PauliString(BitMask(0), BitMask(1 << q), n_modes), angle)]
 
 
 def _cp_terms(phi, i: int, j: int, n_modes: int) -> list[tuple[PauliString, Any]]:
-    """Raw (generator, coefficient) terms for a controlled-phase gate; `phi` may be
-    a float or a Qiskit ParameterExpression."""
+    """Return raw `(generator, coefficient)` terms for a controlled-phase gate.
+
+    `phi` may be a float or a Qiskit ParameterExpression.
+    """
     z_i = BitMask(1 << i)
     z_j = BitMask(1 << j)
     z_ij = BitMask(z_i | z_j)
@@ -53,7 +59,7 @@ def is_pauli_term_sum(obj: object) -> "TypeGuard[PauliTermSum[Any]]":
 
 class PauliTermSum(_RustPauliTermSum, Generic[T]):
     r"""
-    Class representing a sum of Pauli terms:
+    Class representing a sum of Pauli terms.
 
     ```math
     \sum_i c_i P_i
@@ -65,7 +71,10 @@ class PauliTermSum(_RustPauliTermSum, Generic[T]):
 
     @classmethod
     def from_xx_plus_yy(
-        cls, instr: Instruction, q_indices: list[int], n_modes: int
+        cls: "type[PauliTermSum[Any]]",
+        instr: Instruction,
+        q_indices: list[int],
+        n_modes: int,
     ) -> "PauliTermSum[PauliString]":
         """
         Construct from an XX+YY gate between qubits q_indices[0] and q_indices[1].
@@ -88,7 +97,10 @@ class PauliTermSum(_RustPauliTermSum, Generic[T]):
 
     @classmethod
     def from_phase(
-        cls, instr: Instruction, q_indices: list[int], n_modes: int
+        cls: "type[PauliTermSum[Any]]",
+        instr: Instruction,
+        q_indices: list[int],
+        n_modes: int,
     ) -> "PauliTermSum[PauliString]":
         """
         Construct from a phase gate on qubit q_indices[0].
@@ -110,7 +122,9 @@ class PauliTermSum(_RustPauliTermSum, Generic[T]):
         return term_sum
 
     @classmethod
-    def from_rz_angle(cls, q: int, angle: float, n_modes: int) -> "PauliTermSum[PauliString]":
+    def from_rz_angle(
+        cls: "type[PauliTermSum[Any]]", q: int, angle: float, n_modes: int
+    ) -> "PauliTermSum[PauliString]":
         """
         Construct from a raw Rz rotation angle.
 
@@ -129,7 +143,10 @@ class PauliTermSum(_RustPauliTermSum, Generic[T]):
 
     @classmethod
     def from_rz(
-        cls, instr: Instruction, q_indices: list[int], n_modes: int
+        cls: "type[PauliTermSum[Any]]",
+        instr: Instruction,
+        q_indices: list[int],
+        n_modes: int,
     ) -> "PauliTermSum[PauliString]":
         """
         Construct from an RZ gate.
@@ -146,7 +163,10 @@ class PauliTermSum(_RustPauliTermSum, Generic[T]):
 
     @classmethod
     def from_cp(
-        cls, instr: Instruction, q_indices: list[int], n_modes: int
+        cls: "type[PauliTermSum[Any]]",
+        instr: Instruction,
+        q_indices: list[int],
+        n_modes: int,
     ) -> "PauliTermSum[PauliString]":
         """
         Construct from a controlled-phase gate between q_indices[0] and q_indices[1].
@@ -169,15 +189,18 @@ class PauliTermSum(_RustPauliTermSum, Generic[T]):
 
     @classmethod
     def from_swap(
-        cls, instr: "Instruction | None", q_indices: list[int], n_modes: int
+        cls: "type[PauliTermSum[Any]]",
+        instr: "Instruction | None",
+        q_indices: list[int],
+        n_modes: int,
     ) -> "PauliTermSum[PauliString]":
         """
         Construct from a SWAP gate between q_indices[0] and q_indices[1].
 
         Arguments:
-            instr: The instruction representing the gate, if any (unused; SWAP
-                carries no gate parameters). `None` when called from a non-Qiskit
-                frontend, e.g. propaq.circuits._cirq_gates.
+            instr: The instruction representing the gate, if any. SWAP carries
+                no gate parameters. `None` when called from a non-Qiskit
+                frontend, e.g. propaq.circuits.adapters.cirq.
             q_indices: The indices of the qubits the gate acts on.
             n_modes: The total number of qubits in the system.
 
@@ -196,7 +219,10 @@ class PauliTermSum(_RustPauliTermSum, Generic[T]):
 
     @classmethod
     def from_x(
-        cls, instr: Instruction, q_indices: list[int], n_modes: int
+        cls: "type[PauliTermSum[Any]]",
+        instr: Instruction,
+        q_indices: list[int],
+        n_modes: int,
     ) -> "PauliTermSum[PauliString]":
         """
         Construct from an X gate on qubit q_indices[0].
@@ -215,19 +241,26 @@ class PauliTermSum(_RustPauliTermSum, Generic[T]):
         return term_sum
 
     @classmethod
-    def from_sparse_pauli_op(cls, op: SparsePauliOp) -> "PauliTermSum[PauliString]":
+    def from_sparse_pauli_op(
+        cls: "type[PauliTermSum[Any]]", op: SparsePauliOp
+    ) -> "PauliTermSum[PauliString]":
         """
-        Construct directly from a SparsePauliOp.
+        Construct from a SparsePauliOp with real coefficients.
 
         Arguments:
             op: The SparsePauliOp to convert.
 
         Returns:
             The corresponding PauliTermSum.
+
+        Raises:
+            ValueError: If a coefficient has a nonzero imaginary part.
         """
         term_sum = cls()
         n_qubits = op.num_qubits
         for pauli_str, coeff in op.to_list():
+            if coeff.imag != 0:
+                raise ValueError("PauliTermSum requires real Pauli coefficients")
             x = 0
             z = 0
             for q in range(n_qubits):
@@ -257,7 +290,8 @@ class PauliTermSum(_RustPauliTermSum, Generic[T]):
         for ps, coeff in items:
             n_qubits = ps.n_qubits
             chars = []
-            for q in range(n_qubits - 1, -1, -1):  # big-endian: highest qubit first
+            # Use big-endian order with the highest qubit first.
+            for q in range(n_qubits - 1, -1, -1):
                 bx = (ps.x >> q) & 1
                 bz = (ps.z >> q) & 1
                 if bx and bz:

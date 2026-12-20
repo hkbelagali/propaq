@@ -7,7 +7,7 @@
 //!
 //! [1]: https://github.com/Algorithmiq/monoprop
 //!
-//! Copyright and license from [1]:
+//! Copyright and license from [1].
 //!
 //! Copyright 2026 Algorithmiq
 //!
@@ -60,22 +60,10 @@ impl<const W: usize> BasisString<W> {
         &self.words
     }
 
-    /// Number of storage words, known at compile time.
-    #[inline]
-    pub const fn num_words() -> usize {
-        W
-    }
-
     /// Number of addressable bit positions, known at compile time.
     #[inline]
     pub const fn num_bits() -> usize {
         W * WORD_BITS
-    }
-
-    /// The smallest `W` that can hold `n_units` units at two bits each.
-    #[inline]
-    pub const fn words_for(n_units: usize) -> usize {
-        (2 * n_units).div_ceil(WORD_BITS)
     }
 
     /// True if bit `pos` is set.
@@ -109,8 +97,8 @@ impl<const W: usize> BasisString<W> {
     #[inline]
     pub fn count(&self) -> usize {
         let mut n = 0u32;
-        for i in 0..W {
-            n += self.words[i].count_ones();
+        for w in &self.words {
+            n += w.count_ones();
         }
         n as usize
     }
@@ -125,6 +113,7 @@ impl<const W: usize> BasisString<W> {
         n as usize
     }
 
+    /// Returns true if `self` and `other` share an odd number of set bits.
     #[inline]
     pub fn parity_and(&self, other: &Self) -> bool {
         let mut acc = 0u64;
@@ -139,8 +128,7 @@ impl<const W: usize> BasisString<W> {
     #[inline]
     pub fn support(&self) -> usize {
         let mut n = 0u32;
-        for i in 0..W {
-            let w = self.words[i];
+        for &w in &self.words {
             // Fold each unit's two bits onto its even bit, then count those.
             n += ((w | (w >> 1)) & Self::EVEN_MASK).count_ones();
         }
@@ -151,6 +139,7 @@ impl<const W: usize> BasisString<W> {
     const EVEN_MASK: u64 = 0x5555_5555_5555_5555;
 
     /// Swaps the two bits of every unit pair.
+    #[cfg(test)]
     #[inline]
     pub fn pair_swap(&self) -> Self {
         let mut out = [0u64; W];
@@ -172,6 +161,7 @@ impl<const W: usize> BasisString<W> {
     }
 
     /// Rebuilds a basis string from ascending set-bit positions.
+    #[cfg(test)]
     pub fn from_positions(positions: impl IntoIterator<Item = usize>) -> Self {
         let mut m = Self::zero();
         for p in positions {

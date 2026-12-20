@@ -5,19 +5,26 @@ from typing import TYPE_CHECKING
 from qiskit import QuantumCircuit
 from qiskit.converters import circuit_to_dag
 
+from propaq.circuits.adapters.cirq_symbolic import ParamIndexPool as _CirqParamIndexPool
+from propaq.circuits.adapters.cirq_symbolic import (
+    expand_affine_rotation as _cirq_expand_affine_rotation,
+)
+from propaq.circuits.adapters.gates import MAJORANA, gate_terms
+from propaq.circuits.adapters.qiskit_symbolic import (
+    ParamIndexPool,
+    expand_affine_rotation,
+)
+from propaq.circuits.majorana.rotations import SurrogateMajoranaRotation
+
 from ...datatypes import MajoranaMonomial
-from .._cirq_symbolic import ParamIndexPool as _CirqParamIndexPool
-from .._cirq_symbolic import expand_affine_rotation as _cirq_expand_affine_rotation
-from .._gates import MAJORANA, gate_terms
-from .._qiskit_symbolic import ParamIndexPool, ParamSource, expand_affine_rotation
+from ..abstract import AbstractSurrogateCircuit
 from .circuit import MajoranaCircuit
-from .surrogate_rotation import SurrogateMajoranaRotation
 
 if TYPE_CHECKING:
     import cirq
 
 
-class SurrogateMajoranaCircuit:
+class SurrogateMajoranaCircuit(AbstractSurrogateCircuit[SurrogateMajoranaRotation]):
     """
     A Majorana circuit whose gates carry symbolic parameter indices instead of angles.
 
@@ -28,34 +35,16 @@ class SurrogateMajoranaCircuit:
     Attributes:
         n_modes: The number of Majorana modes (carried from the source circuit).
         n_params: Total number of distinct parameter indices used (max index + 1).
-        parameter_sources: One `ParamSource` per parameter index, populated by
-            `from_qiskit`; empty for circuits built via the other constructors.
-        qiskit_parameters: Distinct `Parameter`s used, in first-seen order;
-            populated by `from_qiskit`.
+        parameter_sources: One `ParamSource` per parameter index. `from_qiskit`
+            populates it. Other constructors leave it empty.
+        qiskit_parameters: Distinct `Parameter` objects in first-seen order.
+            `from_qiskit` populates this attribute.
     """
 
-    def __init__(self, layers: list[list[SurrogateMajoranaRotation]], n_modes: int):
+    def __init__(self, layers: list[list[SurrogateMajoranaRotation]], n_modes: int) -> None:
         """Construct a SurrogateMajoranaCircuit from a list of layers of surrogate rotations."""
-        self._layers = layers
+        super().__init__(layers)
         self.n_modes = n_modes
-        self.parameter_sources: list[ParamSource] = []
-        self.qiskit_parameters: tuple = ()
-
-    @property
-    def layers(self) -> list[list[SurrogateMajoranaRotation]]:
-        """Layers of surrogate rotations."""
-        return self._layers
-
-    @property
-    def rotations(self) -> list[SurrogateMajoranaRotation]:
-        """Flat list of all surrogate rotations in circuit order."""
-        return [r for layer in self._layers for r in layer]
-
-    @property
-    def n_params(self) -> int:
-        """Total number of distinct parameter indices (max param_index + 1)."""
-        indices = [r.param_index for r in self.rotations if r.param_index is not None]
-        return max(indices) + 1 if indices else 0
 
     @classmethod
     def from_majorana_circuit(
@@ -69,8 +58,8 @@ class SurrogateMajoranaCircuit:
         Arguments:
             circuit: A MajoranaCircuit whose rotations will be given symbolic indices.
             param_indices: One entry per rotation in `circuit.rotations` order.
-                An integer assigns that rotation a symbolic index; None keeps
-                the rotation's own numeric angle from `circuit` instead.
+                An integer assigns that rotation a symbolic index. `None` keeps
+                the rotation's own numeric angle from `circuit`.
 
         Returns:
             A SurrogateMajoranaCircuit with the same layer structure.
@@ -134,7 +123,7 @@ class SurrogateMajoranaCircuit:
 
         Gates in the native rotation basis (xx_plus_yy, p, rz, rx, ry, cp, x, swap)
         are converted directly. Any other gate is decomposed via Qiskit's
-        transpiler into that basis first (see `propaq.circuits._gates`), which
+        transpiler into that basis first (see `propaq.circuits.adapters.gates`), which
         works for arbitrary unitary gates as long as any free `Parameter`s survive
         the decomposition affinely, at the cost of a `UserWarning` and however many
         rotations the decomposition produces.
@@ -191,9 +180,7 @@ class SurrogateMajoranaCircuit:
             if layer_rots:
                 all_layers.append(layer_rots)
 
-        circ = cls.__new__(cls)
-        circ._layers = all_layers
-        circ.n_modes = n_modes
+        circ = cls(all_layers, n_modes)
         circ.parameter_sources = pool.sources
         circ.qiskit_parameters = pool.parameters
         return circ
@@ -208,11 +195,11 @@ class SurrogateMajoranaCircuit:
         Gates in the native rotation basis (ZPowGate, XPowGate, YPowGate,
         CZPowGate, SWAP, PhasedISwapPowGate) are converted directly. Any other
         gate is decomposed via Cirq's own decomposition protocol into that basis
-        first (see `propaq.circuits._cirq_gates`), which works for arbitrary
+        first (see `propaq.circuits.adapters.cirq`), which works for arbitrary
         unitary gates as long as any free symbols survive the decomposition
         affinely.
 
-        Requires the optional `cirq` dependency: `pip install propaq[cirq]`.
+        Install the optional `cirq` extra with `pip install propaq[cirq]`.
 
         Arguments:
             circuit: A Cirq Circuit to convert. Qubits are indexed by their sorted
@@ -231,7 +218,7 @@ class SurrogateMajoranaCircuit:
                 "Cirq support requires the optional 'cirq' extra: pip install propaq[cirq]"
             ) from exc
 
-        from .._cirq_gates import cirq_gate_terms
+        from propaq.circuits.adapters.cirq import cirq_gate_terms
 
         qubits = sorted(circuit.all_qubits())
         qmap = {q: i for i, q in enumerate(qubits)}
@@ -272,9 +259,7 @@ class SurrogateMajoranaCircuit:
             if layer_rots:
                 all_layers.append(layer_rots)
 
-        circ = cls.__new__(cls)
-        circ._layers = all_layers
-        circ.n_modes = n_modes
+        circ = cls(all_layers, n_modes)
         circ.parameter_sources = pool.sources
         circ.qiskit_parameters = pool.parameters
         return circ

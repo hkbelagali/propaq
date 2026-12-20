@@ -1,8 +1,8 @@
-# Virtual environment 
+# Virtual environment
 venv/
 
-# Build files 
-target/ 
+# Build files
+target/
 /**/.mypy_cache/
 *.so
 /**/__pycache__/
@@ -17,7 +17,7 @@ site/
 
 # Docs: notebooks staged into the docs tree by scripts/mkdocs_hooks.py
 docs/examples/usage/
-docs/examples/plugins/
+docs/examples/policies/
 
 # Artifacts written by running the example notebooks locally
 examples/usage/propagated_terms.gz
@@ -30,4 +30,3 @@ results/
 
 # Playground files
 scratch.py
-

@@ -6,7 +6,7 @@ observable, a truncation pipeline, and an expectation value.
 ## 1. Build a circuit
 
 propaq consumes Qiskit (and optionally Cirq) circuits. Convert one into the
-representation matching the basis you want to propagate in:
+representation matching the basis you want to propagate in.
 
 === "Majorana"
 
@@ -47,8 +47,8 @@ for it. See [Circuits and gates](../guides/circuits.md).
 
 ## 2. Choose an observable
 
-An observable is a *term sum*, i.e. a weighted sum of Pauli strings or Majorana
-monomials. The easiest way in is from a Qiskit `SparsePauliOp`:
+An observable is a *term sum*. It is a weighted sum of Pauli strings or Majorana
+monomials. The easiest way in is from a Qiskit `SparsePauliOp`.
 
 === "Majorana"
     ```python
@@ -138,14 +138,14 @@ costs and when it fires.
     `list[int]`. It represents the live term count after each gate, so you can see where
     branching took off. Use `n_terms[-1]` for the final count.
 
-[`expectation_value`][propaq.propagators.MajoranaPropagator.expectation_value]
+[`expectation_value`][propaq.propagators.AbstractPropagator.expectation_value]
 back-propagates the observable through the circuit and contracts the result
 against the computational-basis state given by `initial_state`, represented as a bitstring. It returns a
 [`PropagationResult`][propaq._rust_core.PropagationResult].
 
 If you want the propagated operator itself rather than a number, use
-[`propagate`][propaq.propagators.MajoranaPropagator.propagate], which returns
-the evolved [`MajoranaTermSum`][propaq.datatypes.MajoranaTermSum]/[`PauliTermSum`][propaq.datatypes.PauliTermSum]:
+[`propagate`][propaq.propagators.AbstractPropagator.propagate], which returns
+the evolved [`MajoranaTermSum`][propaq.datatypes.MajoranaTermSum]/[`PauliTermSum`][propaq.datatypes.PauliTermSum].
 
 ```python
 theta = prop.propagate(mts, circuit)

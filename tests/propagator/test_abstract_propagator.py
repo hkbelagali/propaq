@@ -43,17 +43,20 @@ GATES = [
 
 
 class ToyPauliPropagator(AbstractPropagator[PauliString, PauliRotation]):
-    """A from-scratch Pauli propagator; `apply_gate` is its only algebra-specific code."""
+    """A from-scratch Pauli propagator. `apply_gate` is its only algebra-specific code."""
 
     def apply_gate(
         self, term: PauliString, coeff: complex, rotation: PauliRotation
     ) -> Iterable[tuple[PauliString, complex]]:
-        """The standard rotation branching rule: unchanged if it commutes, else cos/sin split."""
+        """Apply the standard rotation branching rule. A commuting term stays unchanged. Other terms split into cos and sin branches."""
         generator = rotation.generator
         if term.commutes_with(generator):
             yield term, coeff
             return
         sin_t, cos_t = math.sin(rotation.angle), math.cos(rotation.angle)
+        if abs(sin_t) < 1e-9:
+            yield term, coeff * cos_t
+            return
         phase, child = generator @ term
         yield term, coeff * cos_t
         yield child, coeff * sin_t * (-phase.imag)
@@ -133,6 +136,18 @@ def test_matches_with_term_budget(seed):
     )
 
 
+@pytest.mark.parametrize("damping", [None, 0.2])
+def test_initial_and_noise_cutoffs_respect_the_live_term_floor(damping):
+    observable = PauliTermSum.from_sparse_pauli_op(_OBSERVABLE)
+    propagator = ToyPauliPropagator(
+        noise=None if damping is None else UniformNoiseModel(damping),
+        truncation=[WeightTruncator(weight=2), TermBudget(min_terms=2)],
+    )
+    result = propagator.expectation_value(observable, PauliCircuit([[]]))
+    expected = 1 if damping is None else math.exp(-4 * damping)
+    assert result.expectation_value == pytest.approx(expected)
+
+
 @pytest.mark.parametrize("seed", range(5))
 def test_matches_with_noise(seed):
     qc = _random_circuit(seed=seed)
@@ -174,7 +189,7 @@ def test_gate_ordering_matches_reversed_layer_and_reversed_gates():
     flat = pc.rotations
     combined = PauliCircuit([flat])
     observable = PauliTermSum.from_sparse_pauli_op(SparsePauliOp("ZZ"))
-    _assert_matches(qc, observable)  # sanity: from_qiskit's own layering
+    _assert_matches(qc, observable)  # Sanity check of the from_qiskit layering
     ref = PauliPropagator()
     toy = ToyPauliPropagator()
     ref_val = ref.expectation_value(observable, combined).expectation_value

@@ -26,7 +26,7 @@ for short runs.
 
 ## Reading the log back
 
-[`LogParser`][propaq.log_parser.LogParser] reads a log file into typed event lists:
+[`LogParser`][propaq.log_parser.LogParser] reads a log file into typed event lists.
 
 ```python
 from propaq import LogParser
@@ -38,7 +38,7 @@ print(len(log.truncation_events), "truncation events")
 ```
 
 It also exposes each field as a flat list, ready to plot without a
-comprehension:
+comprehension.
 
 ```python
 import matplotlib.pyplot as plt
@@ -66,12 +66,12 @@ Heisenberg picture. The events are listed below.
 
 ### Is the truncation too aggressive?
 
-Look at [`TruncationEvent`][propaq.log_parser.TruncationEvent]:
+Look at [`TruncationEvent`][propaq.log_parser.TruncationEvent].
 
 - `terms_before` / `terms_after` / `terms_gained` - the live term count either
   side of the gate, and how many of those are new keys created by branching
 - `terms_discarded` - branches the emit cutoff declined to form this gate.
-  Independent of the three counts above: a declined branch never reaches the
+  This count is independent of the three counts above. A declined branch never reaches the
   store, so it's not a "loss" subtracted from `terms_gained`, it's a branch
   that was never attempted.
 - `discarded_coeff_l1` - the total |coefficient| mass thrown away this gate.
@@ -92,7 +92,7 @@ Look at [`TruncationEvent`][propaq.log_parser.TruncationEvent]:
 Look at [`GateEvent.ms_per_gate`][propaq.log_parser.GateEvent] to find the point in the
 circuit where cost takes off.
 
-Then look at the closing [`EnginePhasesEvent`][propaq.log_parser.EnginePhasesEvent]:
+Then look at the closing [`EnginePhasesEvent`][propaq.log_parser.EnginePhasesEvent].
 
 - `scan_s` / `absorb_s` / `claims_s` - the split between emitting branches,
   absorbing the routing exchange, and the pair rule's rescue round.
@@ -119,7 +119,7 @@ Then look at the closing [`EnginePhasesEvent`][propaq.log_parser.EnginePhasesEve
 
 ## Progress bars
 
-For interactive work, a `tqdm` bar over the gate loop reports the number of live terms and progress:
+For interactive work, a `tqdm` bar over the gate loop reports the number of live terms and progress.
 
 ```python
 PauliPropagator(progress_bar=True, progress_every=10)

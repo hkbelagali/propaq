@@ -6,19 +6,20 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, TypeAlias, cast
 
 from propaq._rust_core import CoefficientTruncator as _RustCoefficientTruncator
+from propaq._rust_core import CompiledTruncationPolicy as _RustCompiledTruncationPolicy
 from propaq._rust_core import FrequencyTruncator as _RustFrequencyTruncator
-from propaq._rust_core import NativeTruncator as _RustNativeTruncator
 from propaq._rust_core import Simplify as _RustSimplify
 from propaq._rust_core import TermBudget as _RustTermBudget
 from propaq._rust_core import TruncationPolicy
 from propaq._rust_core import WeightTruncator as _RustWeightTruncator
+from propaq.policies import CompiledTruncator
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
 _SURROGATE_ONLY = (_RustFrequencyTruncator, _RustSimplify)
 
-_NUMERICAL_ONLY = (_RustNativeTruncator,)
+_NUMERICAL_ONLY = (_RustCompiledTruncationPolicy, CompiledTruncator)
 
 _SUPPORTED = (_RustWeightTruncator, _RustCoefficientTruncator, _RustTermBudget)
 
@@ -39,7 +40,7 @@ def resolve_truncation(
     Raises:
         TypeError: If ``truncation`` (or one of its elements) is not one of the
             accepted forms, or is a surrogate-only (`FrequencyTruncator`/
-            `Simplify`) or engine-only (`NativeTruncator`) truncator
+            `Simplify`) or engine-only (`CompiledTruncator`) truncator
     """
     if truncation is None:
         ops: list[object] = []
@@ -65,14 +66,14 @@ def resolve_truncation(
             )
         if isinstance(op, _NUMERICAL_ONLY):
             raise TypeError(
-                "NativeTruncator is applied by the Rust engine, which a "
+                "CompiledTruncator is applied by the Rust engine, which a "
                 "pure-Python propagator (AbstractPropagator) does not run. Use "
                 "WeightTruncator / CoefficientTruncator / TermBudget instead"
             )
         if not isinstance(op, _SUPPORTED):
             raise TypeError(
                 "truncation must be a truncator (WeightTruncator/CoefficientTruncator/"
-                "TermBudget/FrequencyTruncator/Simplify/NativeTruncator), a sequence of "
+                "TermBudget/FrequencyTruncator/Simplify/CompiledTruncator), a sequence of "
                 f"truncators, a TruncationPolicy, or None, got {type(op).__name__}"
             )
 

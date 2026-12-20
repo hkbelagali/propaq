@@ -1,11 +1,14 @@
 """Evaluate a compiled surrogate model directly against Qiskit Parameter values."""
 
 from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING
 
 from qiskit.circuit import Parameter
 
-from .._rust_core import MajoranaSurrogateModel, PauliSurrogateModel
-from ..circuits._qiskit_symbolic import ParamSource
+from propaq.circuits.adapters.qiskit_symbolic import ParamSource
+
+if TYPE_CHECKING:
+    from . import MajoranaSurrogateModel, PauliSurrogateModel
 
 
 class VariationalSurrogateModel:
@@ -23,9 +26,9 @@ class VariationalSurrogateModel:
     def __init__(
         self,
         model: "PauliSurrogateModel | MajoranaSurrogateModel",
-        parameter_sources: list[ParamSource],
+        parameter_sources: list[ParamSource[Parameter]],
         qiskit_parameters: tuple[Parameter, ...],
-    ):
+    ) -> None:
         """Construct a VariationalSurrogateModel from a compiled surrogate model and its Qiskit parameter sources."""
         self._model = model
         self._parameter_sources = parameter_sources

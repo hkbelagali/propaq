@@ -56,7 +56,7 @@ jobs:
       - name: Execute example notebooks
         run: |
           set -e
-          for nb in examples/usage/*.ipynb; do
+          for nb in examples/usage/*.ipynb examples/policies/notebooks/*.ipynb; do
             echo "::group::$nb"
             jupyter nbconvert --to notebook --execute --stdout \
               --ExecutePreprocessor.timeout=600 "$nb" > /dev/null

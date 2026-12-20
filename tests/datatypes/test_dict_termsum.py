@@ -51,6 +51,14 @@ class ToyTermSum(DictTermSum[ToyTerm]):
     term_type = ToyTerm
 
 
+def test_writer_rejects_mixed_system_sizes(tmp_path):
+    from propaq.datatypes.term_io import save_terms
+
+    terms = [(ToyTerm(1, size=4), 1.0), (ToyTerm(1, size=5), 1.0)]
+    with pytest.raises(ValueError, match="same system size"):
+        save_terms(terms, str(tmp_path / "mixed.gz"))
+
+
 def test_is_an_abstract_term_sum():
     assert isinstance(DictTermSum(), AbstractTermSum)
 

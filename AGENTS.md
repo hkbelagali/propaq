@@ -1,19 +1,19 @@
 # Agent instructions
 
-## 1. Mandatory guidelines
+## 1. Mandatory rules
 
-Before planning, implementing, modifying, or reviewing code, read the relevant guideline files in full. They are maintained separately to avoid duplicating language-specific and documentation rules in this file.
+Before planning, implementing, modifying, or reviewing code, read the relevant rule files in full. They are maintained separately to avoid duplicating language-specific and documentation rules in this file.
 
 | Scope | Required reading |
 | --- | --- |
-| Rust implementation, tests, build configuration, or API design | [`guidelines/RUST_GUIDELINES.md`](guidelines/RUST_GUIDELINES.md) |
-| Python implementation, tests, packaging, or API design | [`guidelines/PYTHON_GUIDELINES.md`](guidelines/PYTHON_GUIDELINES.md) |
-| Documentation, comments, docstrings, examples, or public API changes | [`guidelines/DOCUMENTATION_GUIDELINES.md`](guidelines/DOCUMENTATION_GUIDELINES.md) |
+| Rust implementation, tests, build configuration, or API design | [`rules/RUST_RULES.md`](rules/RUST_RULES.md) |
+| Python implementation, tests, packaging, or API design | [`rules/PYTHON_RULES.md`](rules/PYTHON_RULES.md) |
+| Documentation, comments, docstrings, examples, or public API changes | [`rules/DOCUMENTATION_RULES.md`](rules/DOCUMENTATION_RULES.md) |
 
 - Read both language guides for changes spanning Python and Rust, including PyO3 bindings and native extensions.
 - Read the documentation guide alongside the relevant language guide when changing documented behavior, public interfaces, comments, or examples.
-- If the files are stored alongside this `AGENTS.md` rather than in `guidelines/`, use those copies instead. If a required guide cannot be located, report that limitation; do not invent its contents.
-- Apply any more specific `AGENTS.md` instructions governing the files being changed. Follow explicit task requirements and repository configuration over generic guideline defaults. Surface material conflicts rather than silently ignoring them.
+- If the files are stored alongside this `AGENTS.md` rather than in `rules/`, use those copies instead. If a required guide cannot be located, report that limitation; do not invent its contents.
+- Apply any more specific `AGENTS.md` instructions governing the files being changed. Follow explicit task requirements and repository configuration over generic rule defaults. Surface material conflicts rather than silently ignoring them.
 
 ## 2. Understand the repository before editing
 
@@ -73,7 +73,7 @@ Use the appropriate feature flags, targets, package selections, and environments
 
 ## 7. Documentation
 
-- Follow `DOCUMENTATION_GUIDELINES.md` for all documentation-related changes. Use ASD-STE100 Simplified Technical English and the project's additional vocabulary, punctuation, and ASCII-only prose requirements.
+- Follow `DOCUMENTATION_RULES.md` for all documentation-related changes. Use ASD-STE100 Simplified Technical English and the project's additional vocabulary, punctuation, and ASCII-only prose requirements.
 - Do not use the prohibited word listed in that guide, semicolons, colons, em dashes, or special Unicode characters in documentation prose. Preserve syntax required for code, markup, links, and documentation parsers. Write mathematical expressions with the project's supported Markdown/LaTeX or equivalent math markup, not Unicode symbols.
 - Update affected docstrings, public API documentation, examples, and user-facing guides in the same change as the behavior they describe.
 - Explain contracts, assumptions, invariants, mathematical reasoning, and non-obvious decisions rather than restating code.
@@ -84,7 +84,7 @@ Use the appropriate feature flags, targets, package selections, and environments
 
 Before reporting completion:
 
-- Review the final diff for correctness, scope, consistency with the guidelines, and unintended changes. Complete the architecture review for every substantial public API feature before reporting completion.
+- Review the final diff for correctness, scope, consistency with the rules, and unintended changes. Complete the architecture review for every substantial public API feature before reporting completion.
 - Confirm that the implementation satisfies the requested behavior, relevant documentation is current, and appropriate tests and checks have been run where possible.
 - Summarize the actual changes and any important design decisions. Report verification commands and their outcomes, including failures, skipped checks, and environmental blockers.
 - Identify remaining limitations, compatibility concerns, and unresolved issues. Do not claim completeness, correctness, or performance beyond the evidence available.

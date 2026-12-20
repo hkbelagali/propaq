@@ -5,11 +5,11 @@ import math
 import pytest
 
 from propaq.circuits import PauliCircuit
-from propaq.circuits.pauli.rotation import PauliRotation
+from propaq.circuits.pauli.rotations import PauliRotation
 from propaq.datatypes import PauliString, PauliTermSum
 from propaq.datatypes.abstract import BitMask
 from propaq.noise import UniformNoiseModel
-from propaq.propagators.pauli import PauliPropagator
+from propaq.propagators.native import PauliPropagator
 from propaq.truncation import TruncationPolicy
 
 N = 4  # n_qubits for all tests
@@ -24,7 +24,7 @@ def empty_circuit() -> PauliCircuit:
 
 
 def test_expectation_value_zeros_state():
-    # Z on qubit 0: <0|Z|0> = +1.0
+    # For Z on qubit 0, <0|Z|0> = +1.0
     obs = PauliTermSum({ps(0, 0b0001): 1.0})
     prop = PauliPropagator()
     val = prop.expectation_value(obs, empty_circuit(), initial_state=0).expectation_value
@@ -32,7 +32,7 @@ def test_expectation_value_zeros_state():
 
 
 def test_expectation_value_qubit0_excited():
-    # Z on qubit 0: <1|Z|1> = -1.0
+    # For Z on qubit 0, <1|Z|1> = -1.0
     obs = PauliTermSum({ps(0, 0b0001): 1.0})
     prop = PauliPropagator()
     val = prop.expectation_value(obs, empty_circuit(), initial_state=1).expectation_value
@@ -40,7 +40,7 @@ def test_expectation_value_qubit0_excited():
 
 
 def test_expectation_value_qubit1():
-    # Z on qubit 1: +1 when qubit 1 = |0>, -1 when qubit 1 = |1>
+    # For Z on qubit 1, +1 when qubit 1 = |0>, -1 when qubit 1 = |1>
     obs = PauliTermSum({ps(0, 0b0010): 1.0})
     prop = PauliPropagator()
     assert prop.expectation_value(
@@ -52,7 +52,7 @@ def test_expectation_value_qubit1():
 
 
 def test_expectation_value_linear_in_coefficient():
-    # Z on qubit 0 with coefficient 3: 3 * <0|Z|0> = 3.0
+    # For Z on qubit 0 with coefficient 3, 3 * <0|Z|0> = 3.0
     obs = PauliTermSum({ps(0, 0b0001): 3.0})
     prop = PauliPropagator()
     val = prop.expectation_value(obs, empty_circuit(), initial_state=0).expectation_value
@@ -63,11 +63,11 @@ def test_expectation_value_superposition_of_terms():
     # Z_0 (coeff 1.0) + Z_1 (coeff 2.0)
     obs = PauliTermSum({ps(0, 0b0001): 1.0, ps(0, 0b0010): 2.0})
     prop = PauliPropagator()
-    # initial_state=0b00: both qubits |0> -> 1*(+1) + 2*(+1) = +3
+    # For initial_state=0b00, both qubits |0> -> 1*(+1) + 2*(+1) = +3
     assert prop.expectation_value(
         obs, empty_circuit(), initial_state=0b00
     ).expectation_value == pytest.approx(3.0)
-    # initial_state=0b11: both qubits |1> -> 1*(-1) + 2*(-1) = -3
+    # For initial_state=0b11, both qubits |1> -> 1*(-1) + 2*(-1) = -3
     assert prop.expectation_value(
         obs, empty_circuit(), initial_state=0b11
     ).expectation_value == pytest.approx(-3.0)

@@ -1,9 +1,5 @@
-"""Majorana datatypes: the monomial and the term sum that collects them."""
+"""Native majorana terms and term sums."""
 
-from .majorana import MajoranaMonomial as MajoranaMonomial
+from propaq._rust_core import MajoranaMonomial as MajoranaMonomial
+
 from .termsum import MajoranaTermSum as MajoranaTermSum
-
-__all__ = [
-    "MajoranaMonomial",
-    "MajoranaTermSum",
-]

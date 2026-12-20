@@ -12,7 +12,7 @@ from propaq import hybrid as hybrid_mod  # noqa: E402
 from propaq.circuits import PauliCircuit  # noqa: E402
 from propaq.datatypes import PauliTermSum  # noqa: E402
 from propaq.hybrid import hybrid_expectation_value  # noqa: E402
-from propaq.propagators.pauli import PauliPropagator  # noqa: E402
+from propaq.propagators.native import PauliPropagator  # noqa: E402
 
 
 def test_direct_mps_matches_dense_reference():

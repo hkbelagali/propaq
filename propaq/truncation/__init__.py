@@ -1,22 +1,25 @@
 """Composable truncation operators shared by the numerical and surrogate propagators."""
 
 from propaq._rust_core import CoefficientTruncator as _RustCoefficientTruncator
+from propaq._rust_core import CompiledTruncationPolicy as _RustCompiledTruncationPolicy
 from propaq._rust_core import FrequencyTruncationPolicy as FrequencyTruncationPolicy
 from propaq._rust_core import FrequencyTruncator as _RustFrequencyTruncator
-from propaq._rust_core import NativeTruncator as _RustNativeTruncator
 from propaq._rust_core import Simplify as _RustSimplify
 from propaq._rust_core import TermBudget as _RustTermBudget
 from propaq._rust_core import TruncationPolicy as TruncationPolicy
 from propaq._rust_core import WeightTruncator as _RustWeightTruncator
-from propaq.truncation._apply import ResolvedTruncation as ResolvedTruncation
-from propaq.truncation._apply import resolve_truncation as resolve_truncation
-from propaq.truncation.base import Truncator as Truncator
+from propaq.policies import CompiledTruncator as CompiledTruncator
+
+from ._apply import ResolvedTruncation as ResolvedTruncation
+from ._apply import resolve_truncation as resolve_truncation
+from .base import Truncator as Truncator
 
 
 class _RustBackedMeta(type):
-    """Metaclass making ``isinstance()`` also match the bare Rust instance"""
+    """Metaclass making ``isinstance()`` also match the bare Rust instance."""
 
     def __instancecheck__(cls, instance: object) -> bool:
+        # Every class that uses this metaclass defines `_rust_base`. A metaclass cannot declare it.
         return type.__instancecheck__(cls, instance) or isinstance(instance, cls._rust_base)  # type: ignore[attr-defined]
 
 
@@ -33,20 +36,19 @@ class CoefficientTruncator(_RustCoefficientTruncator, metaclass=_RustBackedMeta)
 
 
 class WeightTruncator(_RustWeightTruncator, metaclass=_RustBackedMeta):
-    """Drop whole Pauli/Majorana terms whose operator weight exceeds ``weight``.
+    """Drop operator terms whose basis-defined weight exceeds ``weight``.
     Applies to both propagators.
 
-    A term with weight ``w`` is exponentially unlikely in ``w`` to contribute to
-    the final state, which is why this is a useful truncation criterion for
-    larger circuits.
+    This is a heuristic with no universal error bound. Its effect depends on the
+    observable, circuit, and initial state.
     """
 
     _rust_base = _RustWeightTruncator
 
 
 class TermBudget(_RustTermBudget, metaclass=_RustBackedMeta):
-    """Live-term floor: below ``min_terms`` terms, all other lossy truncators
-    (``WeightTruncator``/``CoefficientTruncator``/``NativeTruncator``) are
+    """Set a live-term floor. Below ``min_terms`` terms, all other lossy truncators
+    (``WeightTruncator``/``CoefficientTruncator``/``CompiledTruncator``) are
     suppressed, keeping propagation exact until the operator has had room to
     grow. ``None`` disables the floor.
     """
@@ -64,14 +66,6 @@ class Simplify(_RustSimplify, metaclass=_RustBackedMeta):
     _rust_base = _RustSimplify
 
 
-class NativeTruncator(_RustNativeTruncator, metaclass=_RustBackedMeta):
-    """Truncation policy backed by a dynamically loaded C, Rust, or
-    AOT-compiled Julia shared library
-    """
-
-    _rust_base = _RustNativeTruncator
-
-
 # Register the Rust base classes so both the Python wrappers above
 # and the bare Rust instances returned by a propagator's
 # ``truncators`` getter satisfy ``isinstance(_, Truncator)``.
@@ -81,7 +75,7 @@ for _base in (
     _RustWeightTruncator,
     _RustTermBudget,
     _RustSimplify,
-    _RustNativeTruncator,
+    _RustCompiledTruncationPolicy,
 ):
     Truncator.register(_base)
 
@@ -92,7 +86,7 @@ __all__ = [
     "WeightTruncator",
     "TermBudget",
     "Simplify",
-    "NativeTruncator",
+    "CompiledTruncator",
     "TruncationPolicy",
     "FrequencyTruncationPolicy",
     "resolve_truncation",

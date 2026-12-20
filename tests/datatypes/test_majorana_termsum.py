@@ -5,7 +5,7 @@ from propaq.datatypes import MajoranaMonomial, MajoranaTermStreamer, MajoranaTer
 from propaq.noise.uniform import UniformNoiseModel
 from propaq.truncation import TruncationPolicy
 
-# n_modes=8 gives 4 fermionic sites; enough for all tests below.
+# n_modes=8 gives 4 fermionic sites. This is enough for all tests below.
 N = 8
 
 
@@ -58,8 +58,7 @@ def test_truncate_removes_terms_safely():
     policy = TruncationPolicy(weight_cutoff=0, coeff_cutoff=0.1)
     ts.truncate(policy)
     remaining = [m for m, _ in ts.items()]
-    assert heavy not in remaining
-    assert light not in remaining or any(m == light for m in remaining)
+    assert remaining == []
 
 
 def test_truncate_keeps_heavy_above_cutoff():
@@ -176,7 +175,7 @@ def test_apply_damping_custom_python_noise():
 
 
 def _ref(modes_int: int, n_modes: int) -> MajoranaMonomial:
-    """Reference monomial for lookup; equality uses only mode bits."""
+    """Return a reference monomial for lookup. Equality uses only mode bits."""
     return MajoranaMonomial(modes_int, n_modes)
 
 

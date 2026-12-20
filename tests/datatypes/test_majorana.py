@@ -27,26 +27,6 @@ def test_weight_4():
     assert m.weight == 4
 
 
-@pytest.mark.parametrize(
-    "w, expected",
-    [
-        (0, 0),
-        (1, 0),
-        (2, 1),
-        (3, 1),
-        (4, 0),
-        (5, 0),
-        (6, 1),
-        (7, 1),
-        (8, 0),
-    ],
-)
-def test_hermiticity_exp(w, expected):
-    from propaq.datatypes.majorana.majorana import _hermiticity_exp
-
-    assert _hermiticity_exp(w) == expected
-
-
 def test_same_mode_commutes():
     m1 = monomial(1)
     assert m1.commutes_with(m1)
@@ -222,7 +202,7 @@ def test_trace_site0_occupied_diag_state():
 
 def test_trace_two_sites_all_diag_states():
     m = MajoranaMonomial(0b1111, n_modes=8)
-    # phase=-1, products:
+    # The phase is -1. The expected traces follow.
     assert m.trace_with_diag_state(0b00) == pytest.approx(-1.0)
     assert m.trace_with_diag_state(0b01) == pytest.approx(1.0)
     assert m.trace_with_diag_state(0b10) == pytest.approx(1.0)

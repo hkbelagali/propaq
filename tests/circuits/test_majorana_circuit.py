@@ -3,7 +3,7 @@ from qiskit import QuantumCircuit
 from qiskit.circuit.library import XXPlusYYGate
 
 from propaq.circuits.majorana.circuit import MajoranaCircuit
-from propaq.circuits.majorana.rotation import MajoranaRotation
+from propaq.circuits.majorana.rotations import MajoranaRotation
 
 
 def test_from_generators_and_angles_builds_rotations():
@@ -33,8 +33,8 @@ def test_from_qiskit_translates_supported_gates():
 
     assert len(mc.rotations) == 4
 
-    assert mc.rotations[0].angle == pytest.approx(-0.5)  # p(0.5): angle = -0.5
-    assert mc.rotations[1].angle == pytest.approx(-0.3)  # rz(0.3): angle = -0.3
+    assert mc.rotations[0].angle == pytest.approx(-0.5)  # p(0.5) gives angle -0.5
+    assert mc.rotations[1].angle == pytest.approx(-0.3)  # rz(0.3) gives angle -0.3
 
 
 def test_from_qiskit_translates_cp_gate():
@@ -54,7 +54,7 @@ def test_from_qiskit_fails_fast_on_non_unitary_op():
 
 
 def test_from_qiskit_decomposes_unsupported_gate():
-    from propaq.circuits._gates import _decompose_cache
+    from propaq.circuits.adapters.gates import _decompose_cache
 
     _decompose_cache.clear()
 

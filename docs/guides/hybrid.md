@@ -1,5 +1,5 @@
 For a circuit \(C = C_1 C_2\), the expectation value can be split into a Heisenberg
-half and a Schrödinger half:
+half and a Schrodinger half.
 
 \[
 \langle \Psi_0 | C^\dagger O C | \Psi_0 \rangle
@@ -8,7 +8,7 @@ half and a Schrödinger half:
 \]
 
 Propagate \(O\) through \(C_1\) with propaq, build \(|\Psi\rangle\) as a matrix
-product state with `quimb`, and contract the two in one native call:
+product state with `quimb`, and contract the two in one native call.
 
 ```python
 from propaq.hybrid import hybrid_expectation_value
@@ -22,7 +22,7 @@ the MPS for you from `initial_state`. It can also be an already-built `quimb`
 `MatrixProductState` representing \(|\Psi\rangle\) directly, if you want control
 over the bond dimension and compression.
 
-This requires the `hybrid` extra:
+This requires the `hybrid` extra.
 
 ```bash
 pip install "propaq[hybrid]"
@@ -32,5 +32,5 @@ For certain circuits with naturally bipartite structure, this can be a more effi
 expectation values than in either picture individually.
 
 ## Worked examples
-- [Notebook 10 - Hybrid Schrödinger–Heisenberg](../examples/usage/10_hybrid_schrodinger_heisenberg.ipynb)
+- [Notebook 10 - Hybrid Schrodinger-Heisenberg](../examples/usage/10_hybrid_schrodinger_heisenberg.ipynb)
 
