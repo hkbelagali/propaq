@@ -5,11 +5,11 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://www.apache.org/licenses/LICENSE-2.0)
 [![arXiv](https://img.shields.io/badge/arXiv-2609.07730-b31b1b.svg)](https://arxiv.org/abs/2609.07730)
 
-Fast Heisenberg-picture propagation for quantum circuit simulation with a parallel Rust backend.
+Fast Heisenberg-picture propagation for quantum many-body simulation with a parallel Rust backend.
 
 ## Gallery
 
-Select an image to open the full resolution SVG export.
+propaq supports Heisenberg propagation in user-defined bases, including Pauli, Majorana, Dirac, Weyl, and Fock-dyad bases.  Additionally, users can define suitable dissipative bases for Lindbladian evolution.
 
 <table>
   <tr>
@@ -48,7 +48,27 @@ Select an image to open the full resolution SVG export.
       <sub>Four-level Kerr oscillator - Fock-dyad basis</sub>
     </td>
   </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/assets/gallery/lindblad_pauli.svg"><img src="docs/assets/gallery/lindblad_pauli.png" alt="Driven qubit with Lindblad amplitude damping" width="100%"></a>
+      <br>
+      <sub>Decaying driven qubit - Pauli basis</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/assets/gallery/lindblad_majorana.svg"><img src="docs/assets/gallery/lindblad_majorana.png" alt="Lindbladian fermion transport with particle loss" width="100%"></a>
+      <br>
+      <sub>Lossy fermion dimer - Majorana basis</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <a href="docs/assets/gallery/lindblad_dirac.svg"><img src="docs/assets/gallery/lindblad_dirac.png" alt="Interacting fermion pair with Lindblad particle loss" width="50%"></a>
+      <br>
+      <sub>Lossy interacting pair - Dirac basis</sub>
+    </td>
+  </tr>
 </table>
+
 
 ## Features
 
