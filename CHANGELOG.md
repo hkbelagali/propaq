@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Removed
+- This release removes the shared library plugin ABI for noise and truncation. It removes `NativeNoiseModel`, `NativeTruncator` and the `propaq.noise.native` module. Use the compiled policies `CompiledNoise` and `CompiledTruncator` in `propaq.policies` instead. There are no deprecation shims.
+- This release removes the C, Rust and Julia plugin examples in `examples/plugins/` and the plugin guide.
+- This release removes the modules `propaq.propagators.pauli`, `propaq.propagators.majorana`, `propaq.propagators.surrogate_pauli` and `propaq.propagators.surrogate_majorana`. Use `Propagator` and `SurrogatePropagator` instead. There are no shims.
+- This release removes the modules `propaq.datatypes.pauli.pauli` and `propaq.datatypes.majorana.majorana`. There are no shims.
+- This release removes the modules `propaq.circuits.pauli.rotation` and `propaq.circuits.majorana.rotation`. The rotations are now in `propaq.circuits.pauli.rotations` and `propaq.circuits.majorana.rotations`. There are no shims.
+
+### Changed
+- One `Propagator` class and one `SurrogatePropagator` class replace the basis-specific propagators.
+- propaq now needs Python 3.11 or later. It also needs maturin 1.12.1 or later.
+
 ## [0.1.5] - 2026-09-08
 
 ### Added
