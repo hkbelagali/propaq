@@ -60,11 +60,4 @@ you have read [Core concepts](../getting-started/concepts.md).
     JSONL event logs, the parser, and what to look at when a run is slower or
     less accurate than you expect.
 
--   __[Compiled policies](compiled-policies.md)__
-
-    ---
-
-    Defining noise and truncation rules in Python and compiling them through
-    xDSL and LLVM.
-
 </div>

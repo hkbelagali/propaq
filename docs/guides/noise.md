@@ -56,34 +56,11 @@ propagator = PauliPropagator(noise=ThermalNoise(gamma=0.02, beta=0.8))
 
 ## Key and layer data
 
-`term.key` is a `BitMask` with the full logical width. `term.words` provides
-the packed unsigned 64-bit words. The key layout follows the selected basis.
-The word count can be greater than one. Do not assume that the first word
-contains the complete key.
-
-`term.layer_index` is zero based. `term.n_layers` is the number of circuit
-layers. A layer-dependent rule can use both values.
-
-```python
-from propaq.math import exp
-
-
-class LayerNoise(CompiledNoise):
-    def __init__(self, gamma: float, slope: float) -> None:
-        self.gamma = gamma
-        self.slope = slope
-
-    def factor(self, term: PolicyTerm) -> float:
-        depth = 0.0
-        if term.n_layers > 0:
-            depth = float(term.layer_index) / float(term.n_layers)
-        return exp(-self.gamma * term.weight * (1.0 + self.slope * depth))
-```
-
-For a masked Pauli support rule, fold each unit's X and Z bits into its even
-bit with `support = term.key | (term.key >> 1)`. Make a `BitMask` with the same
-width. Set one even bit for each selected unit, then count
-`support & self.mask`. This allows a rule to select units above word zero.
+    `damping_factor_term` is called once per live term at every noise
+    application boundary, with the GIL held, so every call pays GIL
+    acquisition and Python dispatch. We have observed that this can 
+    cost up to 50% added runtime for a circuit.
+    We recommend that you make a prototype of your model in Python first. Then port it to a compiled noise policy for production runs.
 
 ## Factor evaluation
 
@@ -98,20 +75,4 @@ counter and parallel execution behavior.
 
 ## Basis noise actions
 
-`BasisNoise(strength)` uses the basis method `noise(self, strength)`. This
-method returns a term expansion for each input term. Propaq applies the action
-once per layer before the layer gates. It merges the output and then applies
-truncation. This path supports channels that add identity terms, such as
-amplitude damping. See the [custom basis guide](custom-basis.md).
-
-## Noise and truncation
-
-Noise reduces coefficient magnitudes. A coefficient cutoff can then remove
-more terms as the circuit advances. The result depends on the model, circuit,
-observable, and initial state. Compare with an appropriate reference when you
-need an error estimate. See the [extrapolation guide](extrapolation.md).
-
-## Examples
-
-- [Compiled noise models](https://github.com/hkbelagali/propaq/blob/main/examples/policies/01_noise_models.py)
-- [Zero noise extrapolation](../examples/usage/08_zero_noise_extrapolation.ipynb)
+- [Notebook 08 - Zero noise extrapolation](../examples/usage/08_zero_noise_extrapolation.ipynb)

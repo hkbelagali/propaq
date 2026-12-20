@@ -91,7 +91,7 @@ print("Expectation value:", result.expectation_value)
 For a more detailed introduction, see the [documentation](https://hkbelagali.github.io/propaq).
 
 - [Getting started](https://hkbelagali.github.io/propaq/getting-started/) - installation, quickstart, core concepts
-- [Guides](https://hkbelagali.github.io/propaq/guides/) - truncation, noise, compiled policies, surrogate propagation, extrapolation, and streaming
+- [Guides](https://hkbelagali.github.io/propaq/guides/) - truncation, noise, surrogate propagation, extrapolation, streaming
 - [Examples](https://hkbelagali.github.io/propaq/examples/) - the notebooks under [`examples/`](examples), rendered
 - [API reference](https://hkbelagali.github.io/propaq/reference/)
 
