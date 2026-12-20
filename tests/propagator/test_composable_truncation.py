@@ -11,10 +11,10 @@ from propaq import (
     WeightTruncator,
 )
 from propaq.circuits import PauliCircuit
-from propaq.circuits.pauli.rotation import PauliRotation
+from propaq.circuits.pauli.rotations import PauliRotation
 from propaq.datatypes import PauliString, PauliTermSum
 from propaq.datatypes.abstract import BitMask
-from propaq.propagators.pauli import PauliPropagator
+from propaq.propagators.native import PauliPropagator
 from propaq.truncation import TruncationPolicy
 
 N = 4
@@ -103,11 +103,11 @@ class TestCrossPropagator:
 
     def test_surrogate_and_numerical_coefficient_truncator_boundary_cases_agree(self):
         """Numerical `CoefficientTruncator` filters on the exact runtime
-        `|coefficient|`; the surrogate filters on a structural upper bound
-        that ignores unresolved trig factors (which can only shrink the
-        true value further; see `SymbolicCoeff::prune`'s doc comment).
+        `|coefficient|`. The surrogate filters on a structural upper bound
+        that ignores unresolved trig factors. These factors can only shrink the
+        true value further (see the `SymbolicCoeff::prune` doc comment).
         The two aren't the same quantity for intermediate cutoffs, but they
-        must still agree at the boundaries: a cutoff near zero prunes
+        must still agree at the boundaries. A cutoff near zero prunes
         nothing for either, and a cutoff far above any real coefficient
         prunes everything for both."""
         from propaq import PauliSurrogatePropagator, SurrogatePauliCircuit

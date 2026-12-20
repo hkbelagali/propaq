@@ -10,7 +10,7 @@ from propaq.compiler.build import build, build_module
 from propaq.compiler.codegen.bitmask import DynamicBitMasks
 from propaq.compiler.codegen.jit import jit_compile
 from propaq.compiler.options import BuildOptions
-from propaq.compiler.runtime import CompiledModule, _FileReaderFactory, make_module
+from propaq.compiler.runtime import CompiledModule, _FileReaderFactory
 
 ADD_ONE_IR = """
 define i64 @add_one(i64 %x) {
@@ -23,7 +23,7 @@ entry:
 
 def test_defaults_are_all_false():
     options = BuildOptions()
-    assert (options.surrogate, options.clifford_frame, options.generic) == (False, False, False)
+    assert (options.surrogate, options.clifford_frame) == (False, False)
 
 
 def test_options_are_frozen_and_hashable():
@@ -34,30 +34,20 @@ def test_options_are_frozen_and_hashable():
     assert options != BuildOptions()
 
 
-@pytest.mark.parametrize("field", ["surrogate", "clifford_frame", "generic"])
+@pytest.mark.parametrize("field", ["surrogate", "clifford_frame"])
 @pytest.mark.parametrize("value", [1, 0, None, "yes"])
 def test_non_boolean_option_is_rejected(field, value):
     with pytest.raises(TypeError, match="booleans"):
         BuildOptions(**{field: value})
 
 
-def test_generic_requires_surrogate():
-    with pytest.raises(ValueError, match="requires surrogate"):
-        BuildOptions(generic=True)
-
-
-def test_generic_rejects_clifford_frame():
-    with pytest.raises(ValueError, match="Clifford frame"):
-        BuildOptions(surrogate=True, generic=True, clifford_frame=True)
-
-
 def test_replace_validates_the_derived_record():
     base = BuildOptions(surrogate=True)
-    derived = dataclasses.replace(base, generic=True)
-    assert derived == BuildOptions(surrogate=True, generic=True)
-    assert base.generic is False
-    with pytest.raises(ValueError, match="requires surrogate"):
-        dataclasses.replace(derived, surrogate=False)
+    derived = dataclasses.replace(base, clifford_frame=True)
+    assert derived == BuildOptions(surrogate=True, clifford_frame=True)
+    assert base.clifford_frame is False
+    with pytest.raises(TypeError, match="booleans"):
+        dataclasses.replace(derived, surrogate=1)
 
 
 @pytest.mark.parametrize("basis", [Pauli, Majorana])
@@ -70,26 +60,25 @@ def test_keyword_build_matches_options_build(basis):
 def test_build_keeps_its_error_contract():
     with pytest.raises(TypeError, match="booleans"):
         build(Pauli, surrogate=1)
-    with pytest.raises(ValueError, match="requires surrogate"):
-        build(Pauli, generic=True)
 
 
-@pytest.mark.parametrize("factory", [CompiledModule, make_module])
+@pytest.mark.parametrize("factory", [BuildOptions, Pauli.compile, build, CompiledModule])
+def test_retired_generic_switch_is_rejected(factory):
+    args = (Pauli,) if factory in (build, CompiledModule) else ()
+    with pytest.raises(TypeError, match="generic"):
+        factory(*args, generic=True)
+
+
 @pytest.mark.parametrize(
     "options, error, message",
     [
         ({"surrogate": 1}, TypeError, "booleans"),
-        ({"generic": True}, ValueError, "requires surrogate"),
-        (
-            {"surrogate": True, "generic": True, "clifford_frame": True},
-            ValueError,
-            "Clifford frame",
-        ),
+        ({"clifford_frame": 1}, TypeError, "booleans"),
     ],
 )
-def test_direct_module_factories_reject_invalid_options(factory, options, error, message):
+def test_direct_module_constructor_rejects_invalid_options(options, error, message):
     with pytest.raises(error, match=message):
-        factory(Pauli, **options)
+        CompiledModule(Pauli, **options)
 
 
 def test_incomplete_file_reader_factory_cannot_be_created():

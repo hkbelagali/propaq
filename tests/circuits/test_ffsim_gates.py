@@ -9,7 +9,7 @@ ffsim = pytest.importorskip("ffsim")
 
 from qiskit.quantum_info import Operator, SparsePauliOp  # noqa: E402
 
-from propaq.circuits.majorana._ffsim_gates import (  # noqa: E402
+from propaq.circuits.adapters.ffsim import (  # noqa: E402
     diag_coulomb_generators,
     orbital_rotation_generators,
 )

@@ -14,7 +14,6 @@ def test_numeric_symbolic_and_tableau_files_share_basis_identity(basis, tmp_path
     original.save(path)
     for options in (
         {"surrogate": True},
-        {"surrogate": True, "generic": True},
         {"clifford_frame": True},
     ):
         module = basis.compile(**options)

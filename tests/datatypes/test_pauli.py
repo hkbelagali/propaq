@@ -1,3 +1,6 @@
+import itertools
+
+import numpy as np
 import pytest
 
 from propaq.datatypes import PauliString
@@ -148,3 +151,94 @@ def test_multiply_result_equals_expected_term_ignoring_phase():
     b = Z(n_qubits=1)
     _, result = a @ b
     assert result == Y(n_qubits=1)
+
+
+def test_compiled_native_terms_against_three_qubit_matrices():
+    matrices = (
+        np.eye(2, dtype=complex),
+        np.array([[0, 1], [1, 0]], dtype=complex),
+        np.diag([1, -1]).astype(complex),
+        np.array([[0, -1j], [1j, 0]], dtype=complex),
+    )
+    terms = [PauliString(x, z, 3) for x, z in itertools.product(range(8), repeat=2)]
+
+    def matrix(term):
+        result = np.ones((1, 1), dtype=complex)
+        for site in reversed(range(3)):
+            label = ((term.x >> site) & 1) | (((term.z >> site) & 1) << 1)
+            result = np.kron(result, matrices[label])
+        return result
+
+    dense = [matrix(term) for term in terms]
+    for left, a in zip(terms, dense, strict=True):
+        for state in range(8):
+            assert left.trace_with_diag_state(state) == a[state, state]
+        for right, b in zip(terms, dense, strict=True):
+            phase, product = left @ right
+            np.testing.assert_array_equal(phase * matrix(product), a @ b)
+            assert left.commutes_with(right) == np.array_equal(a @ b, b @ a)
+            assert product.weight == (product.x | product.z).bit_count()
+
+
+@pytest.mark.parametrize("n_qubits", [0, 1, 32, 33, 65, 96, 97, 129])
+def test_compiled_native_terms_across_key_widths(n_qubits):
+    bit = (1 << (n_qubits - 1)) if n_qubits else 0
+    x = PauliString(bit, 0, n_qubits)
+    z = PauliString(0, bit, n_qubits)
+    phase, product = x @ z
+    assert phase == (-1j if bit else 1)
+    assert product == PauliString(bit, bit, n_qubits)
+    assert x.commutes_with(z) == (not bit)
+    assert z.trace_with_diag_state(0) == 1
+    assert z.trace_with_diag_state(bit) == (-1 if bit else 1)
+
+
+@pytest.mark.parametrize("name", ["Pauli", "Majorana"])
+def test_native_term_algebra_uses_the_shared_compiler(monkeypatch, name):
+    from propaq import bases
+    from propaq.compiler import build as compiler_build
+    from propaq.datatypes import MajoranaMonomial
+
+    original = compiler_build.build
+    calls = []
+
+    def recorded_build(basis, **options):
+        calls.append(basis)
+        return original(basis, **options)
+
+    monkeypatch.setattr(compiler_build, "build", recorded_build)
+    if name == "Pauli":
+        assert X() @ Z() == (-1j, Y())
+        assert not X().commutes_with(Z())
+        assert Z().trace_with_diag_state(1) == -1
+    else:
+        assert (MajoranaMonomial(1, 2) @ MajoranaMonomial(2, 2))[0] == -1j
+        assert not MajoranaMonomial(1, 2).commutes_with(MajoranaMonomial(2, 2))
+        assert MajoranaMonomial(3, 2).trace_with_diag_state(0) == -1
+    assert calls == [getattr(bases, name)] * 3
+
+
+@pytest.mark.parametrize("name", ["Pauli", "Majorana"])
+def test_native_term_algebra_propagates_compiler_errors(monkeypatch, name):
+    from propaq.compiler import build as compiler_build
+    from propaq.datatypes import MajoranaMonomial
+
+    def failing_build(*args, **kwargs):
+        raise RuntimeError("basis compilation failed")
+
+    monkeypatch.setattr(compiler_build, "build", failing_build)
+    a, b = (X(), Z()) if name == "Pauli" else (MajoranaMonomial(1, 2), MajoranaMonomial(2, 2))
+    for operation in (
+        lambda: a @ b,
+        lambda: a.commutes_with(b),
+        lambda: b.trace_with_diag_state(0),
+    ):
+        with pytest.raises(RuntimeError, match="basis compilation failed"):
+            operation()
+
+
+def test_native_term_algebra_rejects_mixed_sizes():
+    with pytest.raises(ValueError, match="same n_qubits"):
+        X(n_qubits=1) @ Z(n_qubits=2)
+    with pytest.raises(ValueError, match="same n_qubits"):
+        X(n_qubits=1).commutes_with(Z(n_qubits=2))

@@ -243,7 +243,7 @@ class TestFromCirqAgreesWithConcrete:
             _from_cirq(kind, circuit)
 
     def test_previously_unsupported_gate_now_decomposes(self, kind):
-        from propaq.circuits._cirq_gates import _decompose_cache
+        from propaq.circuits.adapters.cirq import _decompose_cache
 
         _decompose_cache.clear()
 

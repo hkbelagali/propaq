@@ -26,7 +26,6 @@ def test_uniform_surrogate_noise_matches_numerics(noise):
     circuit = Circuit([[], [Rotation(x, Parameter(0))], []])
     builder = SurrogatePropagator(basis=Pauli, noise=noise, n_threads=1)
     model = builder.build(z, circuit)
-    assert builder.generic
     for angle in (0, 0.3, 0.7):
         assert model.evaluate([angle]) == pytest.approx(math.exp(-0.6) * math.cos(angle))
 

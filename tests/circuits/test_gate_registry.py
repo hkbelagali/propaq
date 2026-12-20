@@ -12,17 +12,17 @@ from propaq.circuits import (
     GateValidationError,
     MajoranaCircuit,
     PauliCircuit,
-    _gate_validation,
     register_qiskit_gate,
 )
-from propaq.circuits._gates import MAJORANA, PAULI, _dispatch_native
+from propaq.circuits.adapters import validation as _gate_validation
+from propaq.circuits.adapters.gates import MAJORANA, PAULI, _dispatch_native
 from propaq.datatypes import MajoranaTermSum, PauliTermSum
 from propaq.propagators import MajoranaPropagator, PauliPropagator
 
 
 @pytest.fixture(autouse=True)
 def _restore_registry():
-    from propaq.circuits import _registry
+    from propaq.circuits.adapters import registry as _registry
 
     saved_qiskit = dict(_registry._QISKIT_REGISTRY)
     saved_cirq = dict(_registry._CIRQ_REGISTRY)

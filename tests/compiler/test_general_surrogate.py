@@ -87,7 +87,6 @@ def test_dirac_expansion_surrogate_matches_dense_and_persists(tmp_path):
     builder = SurrogatePropagator(
         basis=Dirac, n_threads=1, logger=Logger(str(tmp_path / "build.jsonl"))
     )
-    assert builder.generic
     model = builder.build(observable, circuit, initial_state=3)
     parameters = [[0.1, -0.2], [0, 0], [-0.7, 1.2]]
     expected = []
@@ -114,20 +113,24 @@ def test_dirac_expansion_surrogate_matches_dense_and_persists(tmp_path):
 
 
 @pytest.mark.parametrize("basis", [Pauli, Majorana])
-def test_general_path_matches_specialized_symbolic(basis):
+def test_builtin_symbolic_actions_match_dense_propagation(basis):
     n = 2
     x, z, y = (basis(bits, n_units=n) for bits in (1, 3, 12))
     circuit = Circuit(
         [Rotation(x, Parameter(0)), Rotation(y, math.pi / 2), Rotation(z, Parameter(0))]
     )
-    generic = SurrogatePropagator(basis=basis, generic=True, n_threads=1).build(
-        z + 0.2 * y, circuit
-    )
-    specialized = SurrogatePropagator(basis=basis, n_threads=1).build(z + 0.2 * y, circuit)
+    observable = z + 0.2 * y
+    model = SurrogatePropagator(basis=basis, n_threads=1).build(observable, circuit)
     parameters = [[-0.1], [0], [0.4], [1.7]]
-    assert generic.evaluate_batch(parameters) == pytest.approx(
-        specialized.evaluate_batch(parameters), abs=2e-12
-    )
+    expected = []
+    for values in parameters:
+        operator = dense_expansion(observable, n)
+        for layer in reversed(circuit.bind(values).layers):
+            for gate in reversed(layer):
+                unitary = expm(-0.5j * gate.angle * dense(gate.generator))
+                operator = unitary.conj().T @ operator @ unitary
+        expected.append(operator[0, 0].real)
+    assert model.evaluate_batch(parameters) == pytest.approx(expected, abs=2e-12)
 
 
 def test_complex_polynomial_coefficients_and_wide_keys():
@@ -163,7 +166,7 @@ def test_general_weight_policy_and_complex_readout():
 
 
 @pytest.mark.parametrize("cutoff", [0, 1, 2, 4])
-def test_general_frequency_policy_matches_rotation_tape(cutoff):
+def test_frequency_policy_matches_graded_rotation_formula(cutoff):
     from propaq import FrequencyTruncator, Simplify
 
     x, y, z = (Pauli(bits, n_units=1) for bits in (1, 3, 2))
@@ -171,17 +174,15 @@ def test_general_frequency_policy_matches_rotation_tape(cutoff):
         [Rotation(x, Parameter(0)), Rotation(y, Parameter(1)), Rotation(x, Parameter(0))]
     )
     policies = [Simplify(), FrequencyTruncator(cutoff)]
-    generic = SurrogatePropagator(
-        basis=Pauli, generic=True, truncation=policies, n_threads=1
-    ).build(z, circuit)
-    specialized = SurrogatePropagator(basis=Pauli, truncation=policies, n_threads=1).build(
-        z, circuit
-    )
+    model = SurrogatePropagator(basis=Pauli, truncation=policies, n_threads=1).build(z, circuit)
     values = [[0, 0], [0.3, 0.7], [-0.2, 1.1]]
-    assert generic.evaluate_batch(values) == pytest.approx(
-        specialized.evaluate_batch(values), abs=2e-12
-    )
-    assert generic.n_monomials >= 0
+    expected = [
+        (-(math.sin(a) ** 2) if cutoff >= 2 else 0)
+        + (math.cos(a) ** 2 * math.cos(b) if cutoff >= 3 else 0)
+        for a, b in values
+    ]
+    assert model.evaluate_batch(values) == pytest.approx(expected, abs=2e-12)
+    assert model.n_monomials >= 0
 
 
 def test_general_model_rejects_invalid_tapes_and_nonfinite_inputs(tmp_path):
