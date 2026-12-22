@@ -719,7 +719,7 @@ dependencies = [
 
 [[package]]
 name = "propaq"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "propaq-python",
  "pyo3",
