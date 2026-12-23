@@ -822,6 +822,39 @@ impl RuntimePropagator {
             layers.iter().map(Vec::len).sum(),
             self.inner.progress_every,
         )?;
+        let updates = progress
+            .as_ref()
+            .map(|p| p as &dyn propaq_core::engine::progress::Progress);
+        let log_filename = self.inner.log_filename.as_deref();
+        if crate::partition_engine::selected()? {
+            let run = crate::partition_engine::SurrogateRun {
+                basis: descriptor,
+                observable: &observable,
+                layers: &layers,
+                noise: noise.as_ref(),
+                truncation: &cfg,
+                state: state.as_words(),
+                n_params,
+                record: log_filename.is_some(),
+                progress: updates,
+            };
+            let pool = Arc::clone(&self.inner.pool);
+            let output = py.detach(|| pool.install(|| run.execute()));
+            if let Some(progress) = progress.as_ref() {
+                progress.close();
+            }
+            let output = output.map_err(crate::error::into_py)?;
+            crate::surrogate::logging::write_merge_log(
+                log_filename,
+                self.inner.log_every,
+                &output.gates,
+                &output.merges,
+                |log| crate::logger::write_partition_phases(log, &output.engine),
+            )?;
+            return Ok(crate::surrogate::model::ActionModel {
+                inner: output.model,
+            });
+        }
         let basis = descriptor.clone();
         let bits = runtime_width(n_units, terms.bits_per_unit)?;
         let pool = Arc::clone(&self.inner.pool);
@@ -836,9 +869,7 @@ impl RuntimePropagator {
             initial_state: state.as_words(),
             n_params,
             noise: noise.as_ref(),
-            progress: progress
-                .as_ref()
-                .map(|p| p as &dyn propaq_core::engine::progress::Progress),
+            progress: updates,
         };
         let output =
             py.detach(|| pool.install(|| propaq_surrogate::build::build_runtime(&inputs, basis)));
@@ -849,11 +880,11 @@ impl RuntimePropagator {
             .map_err(crate::error::into_py)?
             .ok_or_else(|| PyValueError::new_err("basis size exceeds the backend width"))?;
         crate::surrogate::logging::write_merge_log(
-            self.inner.log_filename.as_deref(),
+            log_filename,
             self.inner.log_every,
             &output.gates,
             &output.merges,
-            &output.phases,
+            |log| propaq_core::engine::reporting::write_phase_event(log, &output.phases),
         )?;
         Ok(crate::surrogate::model::ActionModel {
             inner: output.model,

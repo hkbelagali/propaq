@@ -264,6 +264,31 @@ def test_surrogate_merge_event_truncator_fields_reflect_configuration():
         assert e.coefficient == pytest.approx(0.01)
 
 
+def test_surrogate_log_ends_with_the_load_of_the_threads():
+    path = logpath()
+    PauliSurrogatePropagator(logger=Logger(path), n_threads=2).build(
+        PauliTermSum({ps(0, 0b1): 1.0}), surrogate_entangling_circuit()
+    )
+    log = LogParser(path)
+    phases = log.engine_phases_events[-1]
+    assert phases.workers == 2
+    assert phases.terms == log.gate_events[-1].terms
+    assert len(phases.scatter_busy_s) == 2
+
+
+def test_surrogate_frequency_limit_removes_terms_without_monomials():
+    from propaq.truncation import FrequencyTruncator
+
+    path = logpath()
+    circuit = SurrogatePauliCircuit([[SurrogateRotation(ps(0b1, 0), param_index=0)]])
+    model = PauliSurrogatePropagator(truncation=FrequencyTruncator(0), logger=Logger(path)).build(
+        PauliTermSum({ps(0, 0b1): 1.0}), circuit
+    )
+    event = LogParser(path).surrogate_merge_events[-1]
+    assert (event.terms_before, event.terms_after, event.monomials_after) == (2, 0, 0)
+    assert model.evaluate([0.3]) == 0.0
+
+
 def test_surrogate_merge_event_elapsed_ms_is_real():
     obs = PauliTermSum({ps(0, 0b1): 1.0})
     circuit = surrogate_entangling_circuit()

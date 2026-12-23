@@ -108,7 +108,7 @@ Then look at the closing [`EnginePhasesEvent`][propaq.log_parser.EnginePhasesEve
 - `visited` - the number of terms that all gates read. Divide it by the total
   time to get the throughput of the run.
 
-Surrogate builds record only the times, the occupancy and the term counts.
+Surrogate builds record the same fields.
 
 ## Progress bars
 

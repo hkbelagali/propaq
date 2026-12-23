@@ -9,6 +9,7 @@ crate-type = ["lib"]
 
 [dependencies]
 propaq-core = { path = "../core" }
+propaq-propagation = { path = "../propagation" }
 num-complex = "0.4"
 rayon = "1.10"
 flate2 = "1"

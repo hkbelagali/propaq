@@ -5,12 +5,14 @@ use std::fs::OpenOptions;
 use std::io::{self, BufWriter, Write};
 
 /// Replays collected gate and merge records into the verbose log.
+///
+/// `write_phases` writes the closing event of the engine.
 pub(crate) fn write_merge_log(
     log_filename: Option<&str>,
     log_every: usize,
     gates: &[propaq_surrogate::reporting::GateRecord],
     merges: &[propaq_surrogate::reporting::MergeRecord],
-    phases: &propaq_core::engine::distributed::PhaseStats,
+    write_phases: impl FnOnce(&mut BufWriter<std::fs::File>) -> io::Result<()>,
 ) -> PyResult<()> {
     let Some(filename) = log_filename else {
         return Ok(());
@@ -22,7 +24,7 @@ pub(crate) fn write_merge_log(
         .open(filename)
         .map_err(|error| pyo3::exceptions::PyIOError::new_err(error.to_string()))?;
     let mut log = BufWriter::new(file);
-    write_merge_records(&mut log, log_every, gates, merges, phases)
+    write_merge_records(&mut log, log_every, gates, merges, write_phases)
         .map_err(|error| pyo3::exceptions::PyIOError::new_err(error.to_string()))
 }
 
@@ -31,7 +33,7 @@ fn write_merge_records<W: Write>(
     log_every: usize,
     gates: &[propaq_surrogate::reporting::GateRecord],
     merges: &[propaq_surrogate::reporting::MergeRecord],
-    phases: &propaq_core::engine::distributed::PhaseStats,
+    write_phases: impl FnOnce(&mut BufWriter<W>) -> io::Result<()>,
 ) -> io::Result<()> {
     let every = log_every.max(1);
     for gate in gates.iter().filter(|gate| gate.gate_idx % every == 0) {
@@ -83,7 +85,7 @@ fn write_merge_records<W: Write>(
             merge.elapsed_ms,
         )?;
     }
-    propaq_core::engine::reporting::write_phase_event(log, phases)?;
+    write_phases(log)?;
     log.flush()
 }
 
@@ -106,13 +108,7 @@ mod tests {
     #[test]
     fn buffered_log_propagates_flush_errors() {
         let mut log = BufWriter::new(FullDevice);
-        let result = write_merge_records(
-            &mut log,
-            1,
-            &[],
-            &[],
-            &propaq_core::engine::distributed::PhaseStats::default(),
-        );
+        let result = write_merge_records(&mut log, 1, &[], &[], |log| writeln!(log, "{{}}"));
         assert!(result.is_err());
     }
 }

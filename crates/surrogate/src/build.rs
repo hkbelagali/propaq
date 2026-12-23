@@ -21,7 +21,7 @@ use crate::GateParam;
 
 /// A symbolic complex coefficient used by general-action propagation.
 #[derive(Clone, Default)]
-pub struct Coefficient(Scalar);
+pub struct Coefficient(pub(crate) Scalar);
 
 impl CoeffRepr for Coefficient {
     const SUPPORTS_COMPLEX: bool = true;

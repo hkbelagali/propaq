@@ -781,6 +781,7 @@ dependencies = [
  "flate2",
  "num-complex",
  "propaq-core",
+ "propaq-propagation",
  "rayon",
 ]
 

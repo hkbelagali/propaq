@@ -4,6 +4,8 @@
 pub mod build;
 /// Compiled scalar tape evaluation and persistence.
 pub mod model;
+/// Symbolic propagation through the hash partition engine.
+pub mod propagation;
 /// Gate and truncation records for symbolic propagation.
 pub mod reporting;
 mod scalar_policy;

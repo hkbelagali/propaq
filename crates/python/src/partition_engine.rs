@@ -9,6 +9,7 @@ use propaq_core::algebra::compiled::{
     FLAG_BINARY_ROTATION, FLAG_HAS_GENERATOR_PHASE, FLAG_HAS_KEEP, FLAG_HAS_NOISE_ACTION,
     FLAG_HAS_NOISE_KEY, FLAG_SUPPORTS_FRAME,
 };
+use propaq_core::algebra::scalar::Scalar;
 use propaq_core::engine::partition::BatchKernel;
 use propaq_core::engine::progress::Progress;
 use propaq_core::engine::results::PropagationResult;
@@ -66,6 +67,10 @@ struct BasisAlgebra<'a> {
     kernel: Option<BatchKernel>,
     /// True if the caller installed the kernel and expects its use.
     forced_kernel: bool,
+    /// True for a surrogate build. All actions then get symbolic angles. The
+    /// build controls the truncation and reads the keys, so the algebra has
+    /// no keep rule and no Clifford frame.
+    symbolic: bool,
 }
 
 impl BasisAlgebra<'_> {
@@ -121,6 +126,15 @@ impl BasisAlgebra<'_> {
         Ok(())
     }
 
+    /// Returns a real argument in the form that the action needs.
+    fn scalar(&self, value: f64) -> RuntimeScalar {
+        if self.symbolic {
+            RuntimeScalar::Symbolic(Scalar::real(value))
+        } else {
+            RuntimeScalar::Numeric(Complex64::new(value, 0.0))
+        }
+    }
+
     /// True if a proven binary rotation changes no key at this angle.
     fn phase_only(&self, angle: f64) -> bool {
         self.basis.has_flag(FLAG_BINARY_ROTATION) && angle.sin().abs() < PHASE_ONLY_SINE
@@ -140,11 +154,11 @@ impl KeyAlgebra for BasisAlgebra<'_> {
                 && basis.has_query(Query::RotationSign),
             generator_phase: basis.has_flag(FLAG_HAS_GENERATOR_PHASE),
             noise_action: basis.has_flag(FLAG_HAS_NOISE_ACTION),
-            keep: basis.has_flag(FLAG_HAS_KEEP) && basis.has_query(Query::Keep),
+            keep: !self.symbolic && basis.has_flag(FLAG_HAS_KEEP) && basis.has_query(Query::Keep),
             noise_key: basis.has_flag(FLAG_HAS_NOISE_KEY) && basis.has_query(Query::NoiseKey),
             overlap: basis.has_query(Query::Overlap),
             weight: basis.has_query(Query::Weight),
-            clifford_frame: basis.has_flag(FLAG_SUPPORTS_FRAME),
+            clifford_frame: !self.symbolic && basis.has_flag(FLAG_SUPPORTS_FRAME),
         }
     }
 
@@ -181,6 +195,7 @@ impl KeyAlgebra for BasisAlgebra<'_> {
             .downcast_mut::<Buffers>()
             .ok_or_else(|| failure("the scratch storage has another type"))?;
         let zero = [0; 64];
+        let mut phase_only = false;
         let (generator, angle, phase, kind) = match action {
             Action::Gate {
                 generator,
@@ -189,26 +204,21 @@ impl KeyAlgebra for BasisAlgebra<'_> {
             } => {
                 let angle = match angle {
                     Angle::Number(value) => {
+                        phase_only = phase == ONE && self.phase_only(*value);
                         if let Some(kernel) = self.kernel.as_ref().filter(|_| phase == ONE) {
                             let gate = (generator, *value);
                             return self.act_fixed(kernel, gate, keys, buffers, emit);
                         }
-                        RuntimeScalar::Numeric(Complex64::new(*value, 0.0))
+                        self.scalar(*value)
                     }
                     Angle::Symbol(value) => RuntimeScalar::Symbolic(value.clone()),
                 };
                 (generator, angle, phase, ACTION_ROTATION)
             }
-            Action::Noise { strength, .. } => (
-                &zero[..words],
-                RuntimeScalar::Numeric(Complex64::new(strength, 0.0)),
-                ONE,
-                ACTION_NOISE,
-            ),
+            Action::Noise { strength, .. } => {
+                (&zero[..words], self.scalar(strength), ONE, ACTION_NOISE)
+            }
         };
-        let phase_only = kind == ACTION_ROTATION
-            && phase == ONE
-            && matches!(&angle, RuntimeScalar::Numeric(value) if self.phase_only(value.re));
         let symbolic = matches!(angle, RuntimeScalar::Symbolic(_));
         self.basis
             .invoke_action_into(
@@ -352,6 +362,13 @@ impl<C> Hook<C> for LogHook<'_> {
     }
 }
 
+/// Returns `key` with the number of words that the basis uses.
+fn padded(key: &[u64], words: usize) -> Vec<u64> {
+    let mut key = key.to_vec();
+    key.resize(words, 0);
+    key
+}
+
 /// Rows of an operator as key words and coefficients.
 type Rows<C> = Vec<(Vec<u64>, C)>;
 
@@ -385,11 +402,7 @@ impl<C: StoreCoeff<GateParam = f64> + Coeff> Run<'_, C> {
     /// Runs the engine in the current Rayon pool.
     pub(crate) fn execute(&self) -> Result<(PropagationResult, Option<Rows<C>>)> {
         let words = self.basis.word_count();
-        let pad = |key: &[u64]| {
-            let mut key = key.to_vec();
-            key.resize(words, 0);
-            key
-        };
+        let pad = |key: &[u64]| padded(key, words);
         let algebra = BasisAlgebra {
             basis: self.basis,
             kernel: self
@@ -397,6 +410,7 @@ impl<C: StoreCoeff<GateParam = f64> + Coeff> Run<'_, C> {
                 .cloned()
                 .or_else(|| self.basis.fixed_kernel(FIXED_ROWS)),
             forced_kernel: self.kernel.is_some(),
+            symbolic: false,
         };
         if algebra
             .kernel
@@ -471,5 +485,83 @@ impl<C: StoreCoeff<GateParam = f64> + Coeff> Run<'_, C> {
             terms_below_cutoff: output.terms_below_cutoff,
         };
         Ok((result, rows))
+    }
+}
+
+/// Inputs of one surrogate build.
+#[cfg(feature = "surrogate")]
+pub(crate) struct SurrogateRun<'a> {
+    /// Compiled basis.
+    pub basis: &'a CompiledBasis,
+    /// Initial terms.
+    pub observable: &'a [(Vec<u64>, Complex64)],
+    /// Layers in Heisenberg order.
+    pub layers: &'a [Vec<RunGate<propaq_surrogate::build::Coefficient>>],
+    /// Noise model.
+    pub noise: Option<&'a ResolvedNoise>,
+    /// Truncation settings.
+    pub truncation: &'a ResolvedConfig,
+    /// Computational state for the expectation value.
+    pub state: &'a [u64],
+    /// Number of circuit parameters.
+    pub n_params: usize,
+    /// Make records for the log.
+    pub record: bool,
+    /// Receiver of progress updates.
+    pub progress: Option<&'a dyn Progress>,
+}
+
+#[cfg(feature = "surrogate")]
+impl SurrogateRun<'_> {
+    /// Builds the surrogate in the current Rayon pool.
+    pub(crate) fn execute(&self) -> Result<propaq_surrogate::propagation::BuildOutput> {
+        use propaq_surrogate::GateParam;
+
+        let words = self.basis.word_count();
+        let algebra = BasisAlgebra {
+            basis: self.basis,
+            kernel: None,
+            forced_kernel: false,
+            symbolic: true,
+        };
+        let layers: Vec<Vec<Gate>> = self
+            .layers
+            .iter()
+            .map(|layer| {
+                layer
+                    .iter()
+                    .map(|gate| Gate {
+                        generator: padded(&gate.generator, words),
+                        phase: gate.generator_phase,
+                        angle: match gate.angle {
+                            GateParam::Symbolic { param } => {
+                                Angle::Symbol(Scalar::parameter(param as usize))
+                            }
+                            GateParam::Numeric { angle } => Angle::Number(angle),
+                        },
+                        source_idx: gate.qiskit_gate_idx,
+                    })
+                    .collect()
+            })
+            .collect();
+        let (keys, coeffs): (Vec<_>, Vec<_>) = self
+            .observable
+            .iter()
+            .map(|(key, value)| (padded(key, words), *value))
+            .unzip();
+        propaq_surrogate::propagation::build(propaq_surrogate::propagation::BuildInputs {
+            algebra: &algebra,
+            kind: self.basis.kind(),
+            n_units: self.basis.n_units(),
+            keys: &keys.concat(),
+            coeffs: &coeffs,
+            layers: &layers,
+            noise: self.noise,
+            cfg: self.truncation,
+            initial_state: self.state,
+            n_params: self.n_params,
+            record: self.record,
+            progress: self.progress,
+        })
     }
 }
