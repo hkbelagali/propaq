@@ -6,6 +6,7 @@ pub mod bitset;
 pub mod coeff;
 pub mod compiled;
 pub mod fold;
+pub mod kind;
 pub mod scalar;
 pub mod strings;
 pub mod tableau;

@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use propaq_core::algebra::basis::BasisKind;
 use propaq_core::algebra::compiled::{CompiledBasis as CoreCompiledBasis, CompiledBasisSpec};
+use propaq_core::algebra::kind::BasisKind;
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::pyclass::{PyTraverseError, PyVisit};

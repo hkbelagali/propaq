@@ -12,4 +12,3 @@ rayon = "1.10"
 rustc-hash = "2"
 smallvec = { version = "1", features = ["union"] }
 flate2 = "1"
-libc = "0.2"

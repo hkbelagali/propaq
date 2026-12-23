@@ -36,7 +36,7 @@ use flate2::write::GzEncoder;
 use flate2::Compression;
 use num_complex::Complex64;
 
-use crate::algebra::basis::BasisKind;
+use crate::algebra::kind::BasisKind;
 
 /// The magic number at the start of a v2 file.
 pub const MAGIC: [u8; 8] = *b"PQTERMS\0";

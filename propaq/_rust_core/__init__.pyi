@@ -498,7 +498,7 @@ class MajoranaTermSum:
     @property
     def sparse_key_bytes(self) -> builtins.int:
         r"""
-        Bytes of resident sparse key storage held by this term sum.
+        Bytes that the keys of this term sum use.
 
         Return keys only. Coefficients and merge metadata are excluded.
         """
@@ -686,7 +686,7 @@ class PauliTermSum:
     @property
     def sparse_key_bytes(self) -> builtins.int:
         r"""
-        Bytes of resident sparse key storage held by this term sum.
+        Bytes that the keys of this term sum use.
 
         Return keys only. Coefficients and merge metadata are excluded.
         """
@@ -775,8 +775,7 @@ class PropagationResult:
     @property
     def sparse_key_bytes(self) -> builtins.int:
         r"""
-        Bytes of resident sparse term keys held by the evolved term sum at the
-        end of the run.
+        Bytes of the term keys and their index at the end of the run.
         """
     @property
     def terms_below_cutoff(self) -> builtins.int:

@@ -1,6 +1,6 @@
 //! Noise models after resolution to the form the engine applies.
 
-use crate::algebra::basis::BasisKind;
+use crate::algebra::kind::BasisKind;
 use crate::error::{Error, Result};
 use crate::policy::noise::KeyedFactors;
 use crate::policy::term_kernel::{LayerContext, NoiseKernel, TermView};

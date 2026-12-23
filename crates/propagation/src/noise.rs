@@ -1,6 +1,6 @@
 //! Noise factors on the terms of the operator.
 
-use propaq_core::algebra::basis::BasisKind;
+use propaq_core::algebra::kind::BasisKind;
 use propaq_core::error::{Error, Result};
 use propaq_core::policy::noise_resolver::{retabulate, ResolvedNoise};
 use propaq_core::policy::term_kernel::{BatchView, LayerContext};

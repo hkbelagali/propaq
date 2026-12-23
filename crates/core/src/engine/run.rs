@@ -15,6 +15,7 @@ use crate::algebra::basis::Basis;
 use crate::algebra::coeff::CoeffRepr;
 use crate::algebra::strings::BasisString;
 use crate::engine::distributed::{PartitionedTermSum, PhaseStats};
+use crate::engine::gate::{GateRecord, RunGate};
 use crate::engine::partition::EmitCutoff;
 use crate::engine::progress::Progress;
 use crate::engine::results::PropagationResult;
@@ -29,9 +30,6 @@ pub const INITIAL_INLINE_POSITIONS: usize = 24;
 /// Share of overflowed rows that triggers a repack to a wider row.
 pub const OVERFLOW_REPACK_THRESHOLD: f64 = 0.20;
 
-/// Widest key the dispatch covers, in bits.
-pub const MAX_DISPATCH_BITS: usize = 4096;
-
 /// A basis that has an implementation at every dispatched width.
 pub trait BasisAll:
     Basis<1> + Basis<2> + Basis<4> + Basis<8> + Basis<16> + Basis<32> + Basis<64>
@@ -41,43 +39,6 @@ pub trait BasisAll:
 impl<T> BasisAll for T where
     T: Basis<1> + Basis<2> + Basis<4> + Basis<8> + Basis<16> + Basis<32> + Basis<64>
 {
-}
-
-/// One gate, lowered by a basis crate. The generator is raw words.
-pub struct RunGate<C: CoeffRepr> {
-    /// Position of the originating qiskit instruction, when there was one.
-    pub qiskit_gate_idx: Option<usize>,
-    /// Key words of the rotation generator.
-    pub generator: Vec<u64>,
-    /// Phase that multiplies the generator.
-    pub generator_phase: num_complex::Complex64,
-    /// Rotation angle, or the parameter index in surrogate mode.
-    pub angle: C::GateParam,
-}
-
-/// One gate, as the verbose log sees it.
-#[derive(Clone, Debug)]
-pub struct GateRecord {
-    /// Zero-based index of the gate in the run.
-    pub gate_idx: usize,
-    /// Zero-based index of the layer that holds the gate.
-    pub layer_idx: usize,
-    /// Position of the originating qiskit instruction, when there was one.
-    pub qiskit_gate_idx: Option<usize>,
-    /// Number of live terms before the gate.
-    pub terms_before: usize,
-    /// Number of live terms after the gate and its truncation.
-    pub terms_after: usize,
-    /// New live-term keys created by branching this gate.
-    pub terms_gained: usize,
-    /// Number of branches that the emission cutoff declined.
-    pub declined: u64,
-    /// Sum of the magnitudes of the coefficients that the gate discarded.
-    pub discarded_coeff_l1: f64,
-    /// Largest magnitude of a coefficient that the gate discarded.
-    pub discarded_coeff_max: f64,
-    /// Wall time of the gate in milliseconds.
-    pub elapsed_ms: f64,
 }
 
 /// The result of one run. Terms are raw words, `W` words each at the

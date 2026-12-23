@@ -11,7 +11,7 @@ mod common;
 use std::time::Instant;
 
 use common::{gate, Pauli};
-use propaq_core::algebra::basis::BasisKind;
+use propaq_core::algebra::kind::BasisKind;
 use propaq_core::policy::truncation::ResolvedConfig;
 use propaq_propagation::{run, Inputs, NoHook, Options};
 

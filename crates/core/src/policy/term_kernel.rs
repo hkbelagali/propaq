@@ -1,6 +1,6 @@
 //! Inputs and interfaces for compiled noise and truncation kernels.
 
-use crate::algebra::basis::BasisKind;
+use crate::algebra::kind::BasisKind;
 use crate::error::{Error, Result};
 
 /// Inputs and effects that constrain how the engine evaluates a kernel.

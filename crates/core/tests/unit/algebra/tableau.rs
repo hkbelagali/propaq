@@ -7,7 +7,7 @@ struct TestPauli;
 
 impl Basis<W> for TestPauli {
     const BITS_PER_UNIT: usize = 2;
-    const KIND: crate::algebra::basis::BasisKind = crate::algebra::basis::BasisKind::Pauli;
+    const KIND: crate::algebra::kind::BasisKind = crate::algebra::kind::BasisKind::Pauli;
 
     type GenContext = (BasisString<W>, BasisString<W>, f64);
     type Rotation = Self;

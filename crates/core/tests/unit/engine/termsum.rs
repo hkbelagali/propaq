@@ -7,7 +7,7 @@ struct TestAlgebra;
 
 impl Basis<W> for TestAlgebra {
     const BITS_PER_UNIT: usize = 2;
-    const KIND: crate::algebra::basis::BasisKind = crate::algebra::basis::BasisKind::Pauli;
+    const KIND: crate::algebra::kind::BasisKind = crate::algebra::kind::BasisKind::Pauli;
 
     type GenContext = BasisString<W>;
     type Rotation = Self;
@@ -116,8 +116,8 @@ unsafe extern "C" fn canonical_failure(
 }
 
 fn runtime_basis(canonical: usize) -> std::sync::Arc<crate::algebra::compiled::CompiledBasis> {
-    use crate::algebra::basis::BasisKind;
     use crate::algebra::compiled::{CompiledBasis, CompiledBasisSpec, FLAG_HAS_ACTION};
+    use crate::algebra::kind::BasisKind;
 
     let spec = CompiledBasisSpec {
         basis_name: "test".into(),

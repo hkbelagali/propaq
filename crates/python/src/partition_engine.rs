@@ -10,10 +10,10 @@ use propaq_core::algebra::compiled::{
     FLAG_HAS_NOISE_KEY, FLAG_SUPPORTS_FRAME,
 };
 use propaq_core::algebra::scalar::Scalar;
-use propaq_core::engine::partition::BatchKernel;
+use propaq_core::engine::batch::BatchKernel;
+use propaq_core::engine::gate::{GateRecord, RunGate};
 use propaq_core::engine::progress::Progress;
 use propaq_core::engine::results::PropagationResult;
-use propaq_core::engine::run::{GateRecord, RunGate};
 use propaq_core::error::{Error, Result};
 use propaq_core::policy::noise_resolver::ResolvedNoise;
 use propaq_core::policy::truncation::ResolvedConfig;

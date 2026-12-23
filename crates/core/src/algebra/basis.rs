@@ -26,27 +26,8 @@
 use num_complex::Complex64;
 
 use crate::algebra::fold::LinearFold;
+use crate::algebra::kind::BasisKind;
 use crate::algebra::strings::BasisString;
-
-/// Which algebra a basis string belongs to.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-#[repr(u32)]
-pub enum BasisKind {
-    /// Pauli strings.
-    Pauli = 0,
-    /// Majorana monomials.
-    Majorana = 1,
-    /// A basis compiled from Python instance methods. See docs/architecture/compiler.md.
-    Custom = 2,
-}
-
-impl BasisKind {
-    /// The ABI's encoding of this kind.
-    #[inline]
-    pub const fn as_u32(self) -> u32 {
-        self as u32
-    }
-}
 
 /// Trait for a basis-specific algebra.
 ///

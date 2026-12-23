@@ -14,11 +14,13 @@ use std::collections::HashMap;
 
 use num_complex::Complex64;
 
-use propaq_core::algebra::basis::{Basis, BasisKind, NoRotation};
+use propaq_core::algebra::basis::{Basis, NoRotation};
 use propaq_core::algebra::fold::LinearFold;
+use propaq_core::algebra::kind::BasisKind;
 use propaq_core::algebra::strings::BasisString;
+use propaq_core::engine::gate::RunGate;
 use propaq_core::engine::partition::EmitCutoff;
-use propaq_core::engine::run::{run_at_width, RunGate, RunInputs};
+use propaq_core::engine::run::{run_at_width, RunInputs};
 use propaq_core::policy::noise_resolver::ResolvedNoise;
 use propaq_core::storage::inverted_index::InvertedIndex;
 use propaq_core::storage::operator_index::OperatorIndex;

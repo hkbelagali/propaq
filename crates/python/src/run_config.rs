@@ -26,7 +26,7 @@ pub struct RunConfig {
     /// Gates between bar ticks.
     pub progress_every: usize,
     /// Optional compiled LLVM action and its JIT lifetime owner.
-    pub batch_kernel: Option<Arc<propaq_core::engine::partition::BatchKernel>>,
+    pub batch_kernel: Option<Arc<propaq_core::engine::batch::BatchKernel>>,
     /// Python owner that keeps the compiled batch kernel executable.
     pub batch_owner: Option<Py<PyAny>>,
 }
@@ -47,14 +47,7 @@ impl RunConfig {
             builder = builder.num_threads(n);
         }
         if pin_threads {
-            let cpus = propaq_core::engine::affinity::available_cpus();
-            if !cpus.is_empty() {
-                builder = builder.start_handler(move |index| {
-                    if let Some(cpu) = propaq_core::engine::affinity::cpu_for_worker(index, &cpus) {
-                        propaq_core::engine::affinity::pin_current_thread(cpu);
-                    }
-                });
-            }
+            builder = crate::pinning::pin_workers(builder);
         }
         let pool = Arc::new(
             builder
@@ -89,13 +82,13 @@ impl RunConfig {
     /// # Errors
     ///
     /// Returns `ValueError` when the metadata fails the checks of
-    /// [`propaq_core::engine::partition::BatchKernel::try_new`].
+    /// [`propaq_core::engine::batch::BatchKernel::try_new`].
     ///
     /// # Safety
     ///
     /// `address` must identify a live batch kernel that matches `words`,
     /// `n_units`, `max_branches`, and `batch_size`, as
-    /// [`propaq_core::engine::partition::BatchKernel::try_new`] requires. The
+    /// [`propaq_core::engine::batch::BatchKernel::try_new`] requires. The
     /// machine code must stay mapped for as long as this configuration or
     /// any clone of its kernel is used. `owner` must be the object that keeps
     /// that machine code alive.
@@ -114,7 +107,7 @@ impl RunConfig {
         // `batch_owner` and the configuration outlives every run that uses the
         // kernel.
         let kernel = unsafe {
-            propaq_core::engine::partition::BatchKernel::try_new(
+            propaq_core::engine::batch::BatchKernel::try_new(
                 address,
                 words,
                 n_units,

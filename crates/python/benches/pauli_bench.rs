@@ -2,9 +2,10 @@ use std::time::Duration;
 
 use criterion::{black_box, criterion_group, criterion_main, BatchSize, BenchmarkId, Criterion};
 use propaq_core::algebra::bitset::Bitset;
-use propaq_core::storage::terms::{TermBasis, TermSum};
+use propaq_core::terms::TermSum;
 use propaq_python::builtin::pauli::string::{PauliCodec, PauliString};
 use propaq_python::builtin::pauli::termsum::PauliTermSum;
+use propaq_python::codec::BasisCodec;
 
 fn make_pauli(x: u64, z: u64, n: usize) -> PauliString {
     let xb = Bitset::from_le_bytes(&x.to_le_bytes());
@@ -19,16 +20,12 @@ fn make_pauli(x: u64, z: u64, n: usize) -> PauliString {
 }
 
 fn build_termsum(n_terms: usize, n_qubits: usize) -> PauliTermSum {
-    let stride = PauliCodec::stride_words(n_qubits);
-    let mut inner = TermSum::<f64>::new(n_qubits, stride).expect("bench stride is small");
+    let mut inner = TermSum::<f64>::new(n_qubits, PauliCodec::word_count(n_qubits));
     for i in 0..n_terms {
         let x = 1u64 << (i % n_qubits);
         let z = 1u64 << ((i + 1) % n_qubits);
         let term = make_pauli(x, z ^ x, n_qubits);
-        let mut gx = vec![0u64; stride];
-        let mut gz = vec![0u64; stride];
-        PauliCodec::term_into_planes(&term, n_qubits, [&mut gx, &mut gz]);
-        inner.push([&gx, &gz], 1.0 / (i + 1) as f64);
+        inner.push(&PauliCodec::to_words(&term), 1.0 / (i + 1) as f64);
     }
     PauliTermSum::from_store(inner)
 }

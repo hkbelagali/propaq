@@ -23,6 +23,7 @@ pub mod noise;
 pub mod noise_resolver;
 /// Connection between compiled bases and the hash partition engine.
 mod partition_engine;
+pub(crate) mod pinning;
 pub mod progress;
 pub mod results;
 pub mod run_config;

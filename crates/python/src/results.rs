@@ -13,8 +13,7 @@ pub struct PropagationResult {
     /// Real expectation value in the selected computational state.
     #[pyo3(get)]
     pub expectation_value: f64,
-    /// Bytes of resident sparse term keys held by the evolved term sum at the
-    /// end of the run.
+    /// Bytes of the term keys and their index at the end of the run.
     #[pyo3(get)]
     pub sparse_key_bytes: usize,
     /// Live terms whose magnitude is below the coefficient cutoff.

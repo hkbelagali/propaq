@@ -1,5 +1,5 @@
 //! Per-term window contraction and the parallel weighted sum across an
-//! entire `TermSum`.
+//! entire sum of terms.
 //!
 //! The contraction does not know the basis. The basis gives one matrix for
 //! each unit label (a `LocalTable`). A unit label is the `bits_per_unit`
@@ -7,8 +7,6 @@
 
 use num_complex::Complex64;
 use rayon::prelude::*;
-
-use propaq_core::storage::terms::{split_planes, Position, TermSum};
 
 use crate::mps::{apply_transfer, Environments, Mps};
 
@@ -118,46 +116,6 @@ impl LocalTable {
     }
 }
 
-/// Decodes a Pauli `TermSum` row's nontrivial sites directly from its sparse
-/// positions. The label of a site is `x | z << 1`.
-fn decode_plane_sites(row: &[Position], plane_span: usize, n_units: usize) -> Vec<Site> {
-    let (xs, zs) = split_planes(row, plane_span);
-    let mut sites = Vec::with_capacity(xs.len() + zs.len());
-    let (mut i, mut j) = (0usize, 0usize);
-    while i < xs.len() || j < zs.len() {
-        let x_q = xs.get(i).map(|&p| p as usize);
-        let z_q = zs.get(j).map(|&p| p as usize - plane_span);
-        let (q, label) = match (x_q, z_q) {
-            (Some(a), Some(b)) if a == b => {
-                i += 1;
-                j += 1;
-                (a, 3)
-            }
-            (Some(a), Some(b)) if a < b => {
-                i += 1;
-                (a, 1)
-            }
-            (Some(_), Some(b)) => {
-                j += 1;
-                (b, 2)
-            }
-            (Some(a), None) => {
-                i += 1;
-                (a, 1)
-            }
-            (None, Some(b)) => {
-                j += 1;
-                (b, 2)
-            }
-            (None, None) => unreachable!("the loop condition guarantees one side is nonempty"),
-        };
-        if q < n_units {
-            sites.push((q, label));
-        }
-    }
-    sites
-}
-
 /// Decodes the nonzero units of a raw-word key.
 ///
 /// Unit `u` owns the bits `u * bits .. (u + 1) * bits`. `bits` must divide 64,
@@ -255,35 +213,14 @@ pub fn check_dims(mps: &Mps, table: &LocalTable) -> Result<(), String> {
     Ok(())
 }
 
-/// \(\sum_i c_i \langle\Psi|P_i|\Psi\rangle\) over every row of a Pauli `terms`
-/// store (two planes, x and z).
-///
-/// The sum runs in parallel for large stores.
-///
-/// # Panics
-///
-/// Panics under the conditions of `window_expectation`.
-pub fn hybrid_expectation_sum(
-    mps: &Mps,
-    env: &Environments,
-    table: &LocalTable,
-    terms: &TermSum<f64>,
-) -> Complex64 {
-    let plane_span = terms.plane_span();
-    parallel_sum(terms.len(), |i| {
-        let sites = decode_plane_sites(terms.row_positions(i), plane_span, mps.n_sites());
-        window_expectation(mps, env, table, &sites) * *terms.coeff(i)
-    })
-}
-
-/// The same sum for terms in raw words. Row `i` is
+/// \(\sum_i c_i \langle\Psi|P_i|\Psi\rangle\) over terms in raw words. Row `i` is
 /// `words[i * stride .. (i + 1) * stride]` with `bits` bits per unit.
 ///
 /// # Panics
 ///
 /// Panics if `words` holds fewer than `coeffs.len() * stride` words, if `bits`
 /// is zero, or under the conditions of `window_expectation`.
-pub fn hybrid_expectation_sum_raw(
+pub fn hybrid_expectation_sum(
     mps: &Mps,
     env: &Environments,
     table: &LocalTable,

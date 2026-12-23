@@ -1,7 +1,7 @@
 //! Structured gate logs and Python logger settings.
 
 use propaq_core::engine::distributed::PhaseStats;
-use propaq_core::engine::run::GateRecord;
+use propaq_core::engine::gate::GateRecord;
 use pyo3::prelude::*;
 use std::io::Write;
 use std::sync::Mutex;

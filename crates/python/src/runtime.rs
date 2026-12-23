@@ -1,11 +1,12 @@
 //! Python bindings for the universal, runtime-described basis engine.
 
 use num_complex::Complex64;
-use propaq_core::algebra::basis::BasisKind;
 use propaq_core::algebra::bitset::Bitset;
 use propaq_core::algebra::compiled::{CompiledBasis as CoreCompiledBasis, RuntimeBasis};
+use propaq_core::algebra::kind::BasisKind;
+use propaq_core::engine::gate::RunGate;
 use propaq_core::engine::partition::EmitCutoff;
-use propaq_core::engine::run::{hooked_runner_for, RunGate, RunInputs};
+use propaq_core::engine::run::{hooked_runner_for, RunInputs};
 use propaq_core::io::terms::{BasisId, TermFileHeader};
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;

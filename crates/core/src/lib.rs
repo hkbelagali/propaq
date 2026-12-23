@@ -25,7 +25,8 @@ pub mod policy;
 #[cfg(feature = "runtime-profiling")]
 pub mod profiling;
 pub mod storage;
-pub use algebra::basis::BasisKind;
+pub mod terms;
 pub use algebra::coeff::CoeffRepr;
+pub use algebra::kind::BasisKind;
 pub use engine::results::PropagationResult;
 pub use policy::term_kernel::{NoiseKernel, TermView, TruncationKernel};

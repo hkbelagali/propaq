@@ -4,7 +4,7 @@ use crate::truncators::TruncationPolicy;
 use num_complex::Complex64;
 use propaq_core::algebra::coeff::CoeffRepr;
 use propaq_core::algebra::traits::AbstractTerm;
-use propaq_core::storage::terms::{TermBasis, TermSum};
+use propaq_core::terms::TermSum;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
@@ -39,18 +39,15 @@ impl Storage {
     /// System size shared by the stored terms.
     pub fn n_units(&self) -> usize {
         match self {
-            Storage::F64(s) => s.n_units,
-            Storage::F32(s) => s.n_units,
-            Storage::C64(s) => s.n_units,
+            Storage::F64(s) => s.n_units(),
+            Storage::F32(s) => s.n_units(),
+            Storage::C64(s) => s.n_units(),
         }
     }
 }
 
 /// A mutable, weighted sum of terms of basis `B`.
-pub struct GenericTermSum<B: BasisCodec>
-where
-    B::Term: AbstractTerm,
-{
+pub struct GenericTermSum<B: BasisCodec> {
     /// Owned row storage. Keep it consistent with the decoded-term index.
     pub inner: Storage,
     index: FxHashMap<B::Term, usize>,
@@ -79,45 +76,34 @@ fn require_real(z: Complex64) -> PyResult<()> {
     Ok(())
 }
 
-fn units_of<B: BasisCodec>(term: &B::Term) -> usize
-where
-    B::Term: AbstractTerm,
-{
+fn units_of<B: BasisCodec>(term: &B::Term) -> usize {
     term.system_size() as usize
 }
 
-fn ensure_sized<B: BasisCodec, C: CoeffRepr>(inner: &mut TermSum<C>, n_units: usize) -> PyResult<()>
-where
-    B::Term: AbstractTerm,
-{
-    if inner.n_units != n_units {
+fn ensure_sized<B: BasisCodec, C: CoeffRepr>(
+    inner: &mut TermSum<C>,
+    n_units: usize,
+) -> PyResult<()> {
+    if inner.n_units() != n_units {
         if !inner.is_empty() {
             return Err(PyValueError::new_err(format!(
                 "term system size {n_units} does not match the populated sum size {}",
-                inner.n_units
+                inner.n_units()
             )));
         }
-        *inner = new_sum::<B, C>(n_units)?;
+        *inner = new_sum::<B, C>(n_units);
     }
     Ok(())
 }
 
-/// Creates an empty sum sized for `n_units` and maps a width error to Python.
-fn new_sum<B: BasisCodec, C: CoeffRepr>(n_units: usize) -> PyResult<TermSum<C>>
-where
-    B::Term: AbstractTerm,
-{
-    TermSum::new(n_units, B::stride_words(n_units)).map_err(crate::error::into_py)
+/// Creates an empty sum for terms of size `n_units`.
+fn new_sum<B: BasisCodec, C: CoeffRepr>(n_units: usize) -> TermSum<C> {
+    TermSum::new(n_units, B::word_count(n_units))
 }
 
-fn planes_of<B: BasisCodec>(term: &B::Term, stride: usize) -> (Vec<u64>, Vec<u64>)
-where
-    B::Term: AbstractTerm,
-{
-    let mut a = vec![0u64; stride];
-    let mut b = vec![0u64; stride];
-    B::term_into_planes(term, units_of::<B>(term), [&mut a, &mut b]);
-    (a, b)
+/// Decodes the term in row `row`.
+fn term_at<B: BasisCodec, C>(terms: &TermSum<C>, row: usize) -> B::Term {
+    B::from_words(terms.key(row), terms.n_units())
 }
 
 fn add_raw<B: BasisCodec, C: CoeffRepr>(
@@ -125,75 +111,44 @@ fn add_raw<B: BasisCodec, C: CoeffRepr>(
     index: &mut FxHashMap<B::Term, usize>,
     term: B::Term,
     coeff: C,
-) -> PyResult<()>
-where
-    B::Term: AbstractTerm,
-{
+) -> PyResult<()> {
     ensure_sized::<B, C>(inner, units_of::<B>(&term))?;
     if let Some(&row) = index.get(&term) {
         inner.coeffs[row].add_assign(coeff);
         return Ok(());
     }
-    let (a, b) = planes_of::<B>(&term, inner.stride);
     let row = inner.len();
-    inner.push([&a, &b], coeff);
+    inner.push(&B::to_words(&term), coeff);
     index.insert(term, row);
     Ok(())
-}
-
-/// A one-row decode buffer, reused across rows.
-struct RowDecoder {
-    buf: Vec<u64>,
-}
-
-impl RowDecoder {
-    fn new(stride: usize) -> Self {
-        RowDecoder {
-            buf: vec![0u64; 2 * stride],
-        }
-    }
-
-    fn term<B: BasisCodec, C: CoeffRepr>(&mut self, terms: &TermSum<C>, i: usize) -> B::Term
-    where
-        B::Term: AbstractTerm,
-    {
-        B::term_from_planes(terms.decode_row(i, &mut self.buf), terms.n_units)
-    }
 }
 
 fn truncate_impl<B: BasisCodec, C: CoeffRepr>(
     inner: &TermSum<C>,
     policy: &Bound<'_, PyAny>,
-) -> PyResult<TermSum<C>>
-where
-    B::Term: AbstractTerm,
-{
+) -> PyResult<TermSum<C>> {
     let n = inner.len();
-    let plane_span = inner.plane_span();
-    let n_units = inner.n_units;
-    let mut kept = TermSum::new(n_units, inner.stride).map_err(crate::error::into_py)?;
+    let mut kept = TermSum::new(inner.n_units(), inner.width());
 
     if let Ok(tp) = policy.extract::<PyRef<TruncationPolicy>>() {
         let wc = tp.weight_cutoff;
         let cc = tp.coeff_cutoff;
         for i in 0..n {
-            let row = inner.row_positions(i);
-            let w = B::weight_sparse(row, plane_span, n_units);
-            let c = inner.coeff(i);
+            let w = B::weight(&term_at::<B, C>(inner, i));
+            let c = &inner.coeffs[i];
             if wc.is_none_or(|ww| w <= ww) && c.passes_coeff_cutoff(cc) {
-                kept.push_positions(row, c.clone());
+                kept.push(inner.key(i), c.clone());
             }
         }
     } else {
         for i in 0..n {
-            let row = inner.row_positions(i);
-            let w = B::weight_sparse(row, plane_span, n_units);
-            let c = inner.coeff(i);
+            let w = B::weight(&term_at::<B, C>(inner, i));
+            let c = &inner.coeffs[i];
             let should_remove: bool = policy
                 .call_method1("should_truncate", (w, c.magnitude()))?
                 .extract()?;
             if !should_remove {
-                kept.push_positions(row, c.clone());
+                kept.push(inner.key(i), c.clone());
             }
         }
     }
@@ -204,24 +159,19 @@ fn apply_damping_impl<B: BasisCodec, C: CoeffRepr>(
     inner: &mut TermSum<C>,
     noise: &Bound<'_, PyAny>,
     active_modes: u32,
-) -> PyResult<()>
-where
-    B::Term: AbstractTerm,
-{
+) -> PyResult<()> {
     use crate::noise::UniformNoiseModel;
     let n = inner.len();
-    let plane_span = inner.plane_span();
-    let n_units = inner.n_units;
     if let Ok(unm) = noise.extract::<PyRef<UniformNoiseModel>>() {
         let d = unm.damping;
         for i in 0..n {
-            let w = B::weight_sparse(inner.row_positions(i), plane_span, n_units);
+            let w = B::weight(&term_at::<B, C>(inner, i));
             inner.coeffs[i].scale_real((-d * w as f64).exp());
         }
         return Ok(());
     }
     for i in 0..n {
-        let w = B::weight_sparse(inner.row_positions(i), plane_span, n_units);
+        let w = B::weight(&term_at::<B, C>(inner, i));
         let damping: f64 = noise
             .call_method1("damping_factor", (w, active_modes))?
             .extract()?;
@@ -240,16 +190,12 @@ fn norm_squared_impl<C: CoeffRepr>(inner: &TermSum<C>) -> f64 {
         .sum()
 }
 
-fn items_impl<B: BasisCodec, C: StoreCoeff, K: PyCoeff>(inner: &TermSum<C>) -> Vec<(B::Term, K)>
-where
-    B::Term: AbstractTerm,
-{
-    let mut decoder = RowDecoder::new(inner.stride);
+fn items_impl<B: BasisCodec, C: StoreCoeff, K: PyCoeff>(inner: &TermSum<C>) -> Vec<(B::Term, K)> {
     (0..inner.len())
         .map(|i| {
             (
-                decoder.term::<B, C>(inner, i),
-                K::py_from_complex(inner.coeff(i).to_complex()),
+                term_at::<B, C>(inner, i),
+                K::py_from_complex(inner.coeffs[i].to_complex()),
             )
         })
         .collect()
@@ -260,18 +206,14 @@ fn setitem_impl<B: BasisCodec, C: CoeffRepr>(
     index: &mut FxHashMap<B::Term, usize>,
     term: B::Term,
     coeff: C,
-) -> PyResult<()>
-where
-    B::Term: AbstractTerm,
-{
+) -> PyResult<()> {
     ensure_sized::<B, C>(inner, units_of::<B>(&term))?;
     if let Some(&row) = index.get(&term) {
         inner.coeffs[row] = coeff;
         return Ok(());
     }
-    let (a, b) = planes_of::<B>(&term, inner.stride);
     let row = inner.len();
-    inner.push([&a, &b], coeff);
+    inner.push(&B::to_words(&term), coeff);
     index.insert(term, row);
     Ok(())
 }
@@ -280,25 +222,18 @@ fn getitem_impl<B: BasisCodec, C: StoreCoeff, K: PyCoeff>(
     inner: &TermSum<C>,
     index: &FxHashMap<B::Term, usize>,
     term: &B::Term,
-) -> K
-where
-    B::Term: AbstractTerm,
-{
+) -> K {
     index
         .get(term)
-        .map(|&row| K::py_from_complex(inner.coeff(row).to_complex()))
+        .map(|&row| K::py_from_complex(inner.coeffs[row].to_complex()))
         .unwrap_or_else(|| K::py_from_complex(Complex64::new(0.0, 0.0)))
 }
 
-fn fill_index<B: BasisCodec, C: CoeffRepr>(s: &TermSum<C>) -> FxHashMap<B::Term, usize>
-where
-    B::Term: AbstractTerm,
-{
+fn fill_index<B: BasisCodec, C: CoeffRepr>(s: &TermSum<C>) -> FxHashMap<B::Term, usize> {
     let mut index = FxHashMap::default();
     index.reserve(s.len());
-    let mut decoder = RowDecoder::new(s.stride);
     for i in 0..s.len() {
-        index.insert(decoder.term::<B, C>(s, i), i);
+        index.insert(term_at::<B, C>(s, i), i);
     }
     index
 }
@@ -310,19 +245,14 @@ fn no_complex_into_real() -> PyErr {
 }
 
 /// Writes all rows of `terms` to a v2 term file.
-fn save_sum<B: BasisCodec, C: StoreCoeff>(terms: &TermSum<C>, path: &str) -> PyResult<()>
-where
-    B::Term: AbstractTerm,
-{
+fn save_sum<B: BasisCodec, C: StoreCoeff>(terms: &TermSum<C>, path: &str) -> PyResult<()> {
     let bits = B::BITS_PER_UNIT;
-    let mut decoder = RowDecoder::new(terms.stride);
     let mut id = B::file_identity().normalized();
     id.bits_per_unit = bits as u32;
     let (n_units, wpk) = if terms.is_empty() {
         (0u64, 1usize)
     } else {
-        let first = decoder.term::<B, C>(terms, 0);
-        let units = B::engine_units(first.system_size() as usize).ok_or_else(|| {
+        let units = B::engine_units(terms.n_units()).ok_or_else(|| {
             pyo3::exceptions::PyValueError::new_err(
                 "the terms have a size that has no term file layout",
             )
@@ -342,15 +272,14 @@ where
     };
     let mut writer = TermFileWriter::create(path, &header)?;
     for i in 0..terms.len() {
-        let term = decoder.term::<B, C>(terms, i);
-        let mut words = B::to_words(&term);
+        let mut words = terms.key(i).to_vec();
         if words.len() > wpk && words[wpk..].iter().any(|&w| w != 0) {
             return Err(pyo3::exceptions::PyValueError::new_err(
                 "a term does not fit the file layout",
             ));
         }
         words.resize(wpk, 0);
-        let z = terms.coeff(i).to_complex();
+        let z = terms.coeffs[i].to_complex();
         let coeff = if C::IS_COMPLEX {
             FileCoeff::Complex(z)
         } else {
@@ -362,17 +291,14 @@ where
 }
 
 /// A loaded sum and its term index.
-type Loaded<B, C> = (TermSum<C>, FxHashMap<<B as TermBasis>::Term, usize>);
+type Loaded<B, C> = (TermSum<C>, FxHashMap<<B as BasisCodec>::Term, usize>);
 
 /// Reads a term file into a stored sum.
 fn load_sum<B: BasisCodec, C: StoreCoeff>(
     mut reader: TermFileReader,
     size: usize,
-) -> PyResult<Loaded<B, C>>
-where
-    B::Term: AbstractTerm,
-{
-    let mut inner = new_sum::<B, C>(size)?;
+) -> PyResult<Loaded<B, C>> {
+    let mut inner = new_sum::<B, C>(size);
     let mut index = FxHashMap::default();
     index.reserve((reader.header.n_terms as usize).min(1 << 24));
     while let Some((words, coeff)) = reader.next_term()? {
@@ -388,10 +314,7 @@ where
 }
 
 /// Opens `path` for basis `B`, checks it, and gives the reader and the term size.
-pub fn open_term_file<B: BasisCodec>(path: &str) -> PyResult<(TermFileReader, usize)>
-where
-    B::Term: AbstractTerm,
-{
+pub fn open_term_file<B: BasisCodec>(path: &str) -> PyResult<(TermFileReader, usize)> {
     let reader = TermFileReader::open(path, &B::file_identity())?;
     let units = reader.header.n_units as usize;
     let size = if units == 0 {
@@ -406,10 +329,7 @@ where
     Ok((reader, size))
 }
 
-impl<B: BasisCodec> GenericTermSum<B>
-where
-    B::Term: AbstractTerm,
-{
+impl<B: BasisCodec> GenericTermSum<B> {
     /// Wrap owned f64 rows and build the decoded-term index.
     pub fn from_store(inner: TermSum<f64>) -> Self {
         Self::from_storage(Storage::F64(inner))
@@ -463,11 +383,8 @@ where
         fn fill<B: BasisCodec, C: StoreCoeff, K: PyCoeff>(
             terms: Option<&Bound<'_, PyDict>>,
             index: &mut FxHashMap<B::Term, usize>,
-        ) -> PyResult<TermSum<C>>
-        where
-            B::Term: AbstractTerm,
-        {
-            let mut inner = new_sum::<B, C>(0)?;
+        ) -> PyResult<TermSum<C>> {
+            let mut inner = new_sum::<B, C>(0);
             if let Some(dict) = terms {
                 index.reserve(dict.len());
                 for (k, v) in dict.iter() {
@@ -556,14 +473,10 @@ where
             dst: &mut TermSum<C>,
             index: &mut FxHashMap<B::Term, usize>,
             src: &TermSum<C>,
-        ) -> PyResult<()>
-        where
-            B::Term: AbstractTerm,
-        {
-            let mut decoder = RowDecoder::new(src.stride);
+        ) -> PyResult<()> {
             for i in 0..src.len() {
-                let term = decoder.term::<B, C>(src, i);
-                add_raw::<B, C>(dst, index, term, src.coeff(i).clone())?;
+                let term = term_at::<B, C>(src, i);
+                add_raw::<B, C>(dst, index, term, src.coeffs[i].clone())?;
             }
             Ok(())
         }
@@ -649,12 +562,12 @@ where
         }
     }
 
-    /// Bytes occupied by resident sparse keys, excluding coefficients.
+    /// Bytes occupied by the keys, excluding coefficients.
     pub fn sparse_key_bytes(&self) -> usize {
         match &self.inner {
-            Storage::F64(s) => s.sparse_key_bytes(),
-            Storage::F32(s) => s.sparse_key_bytes(),
-            Storage::C64(s) => s.sparse_key_bytes(),
+            Storage::F64(s) => s.key_bytes(),
+            Storage::F32(s) => s.key_bytes(),
+            Storage::C64(s) => s.key_bytes(),
         }
     }
 
@@ -720,9 +633,9 @@ where
     /// Copy row storage and its term index into an independent sum.
     pub fn copy(&self) -> Self {
         let inner = match &self.inner {
-            Storage::F64(s) => Storage::F64(s.copy()),
-            Storage::F32(s) => Storage::F32(s.copy()),
-            Storage::C64(s) => Storage::C64(s.copy()),
+            Storage::F64(s) => Storage::F64(s.clone()),
+            Storage::F32(s) => Storage::F32(s.clone()),
+            Storage::C64(s) => Storage::C64(s.clone()),
         };
         GenericTermSum {
             inner,

@@ -16,22 +16,15 @@ use pyo3::prelude::*;
 use crate::codec::BasisCodec;
 use crate::term_io::{FileCoeff, TermFileReader};
 use crate::terms::open_term_file;
-use propaq_core::algebra::traits::AbstractTerm;
 
 /// A lazy, basis-checked term reader that owns its open file.
-pub struct TermStreamer<B: BasisCodec>
-where
-    B::Term: AbstractTerm,
-{
+pub struct TermStreamer<B: BasisCodec> {
     reader: TermFileReader,
     size: usize,
     _phantom: PhantomData<fn() -> B>,
 }
 
-impl<B: BasisCodec> TermStreamer<B>
-where
-    B::Term: AbstractTerm,
-{
+impl<B: BasisCodec> TermStreamer<B> {
     /// Opens `path`. Fails with a clear error if the file is of another basis.
     pub fn open(path: &str) -> PyResult<Self> {
         let (reader, size) = open_term_file::<B>(path)?;
@@ -43,10 +36,7 @@ where
     }
 }
 
-impl<B: BasisCodec> Iterator for TermStreamer<B>
-where
-    B::Term: AbstractTerm,
-{
+impl<B: BasisCodec> Iterator for TermStreamer<B> {
     type Item = PyResult<(B::Term, FileCoeff)>;
 
     fn next(&mut self) -> Option<Self::Item> {

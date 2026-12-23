@@ -4,7 +4,7 @@ use std::sync::Mutex;
 use std::time::Instant;
 
 use num_complex::Complex64;
-use propaq_core::algebra::basis::BasisKind;
+use propaq_core::algebra::kind::BasisKind;
 use propaq_core::algebra::scalar::Scalar;
 use propaq_core::engine::progress::Progress;
 use propaq_core::error::{Error, Result};

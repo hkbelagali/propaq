@@ -8,8 +8,18 @@ use super::monomial::{MajoranaCodec, MajoranaMonomial};
 use propaq_core::algebra::bitset::Bitset;
 
 impl BasisCodec for MajoranaCodec {
+    type Term = MajoranaMonomial;
+
     fn engine_units(n_units: usize) -> Option<usize> {
         n_units.is_multiple_of(2).then_some(n_units / 2)
+    }
+
+    fn word_count(n_units: usize) -> usize {
+        n_units.div_ceil(64).max(1)
+    }
+
+    fn weight(term: &MajoranaMonomial) -> u32 {
+        term.weight
     }
 
     fn extract_term(obj: &Bound<'_, PyAny>) -> PyResult<MajoranaMonomial> {
@@ -25,7 +35,7 @@ impl BasisCodec for MajoranaCodec {
     }
 
     fn file_identity() -> propaq_core::io::terms::BasisId {
-        propaq_core::io::terms::BasisId::new(propaq_core::algebra::basis::BasisKind::Majorana, 2)
+        propaq_core::io::terms::BasisId::new(propaq_core::algebra::kind::BasisKind::Majorana, 2)
     }
 }
 
@@ -36,7 +46,7 @@ fn words_of(term: &MajoranaMonomial) -> Vec<u64> {
 
 /// Rebuilds a `MajoranaMonomial` from raw words. Bits at or past `n_modes` are dropped.
 pub(crate) fn term_from_words(words: &[u64], n_modes: usize) -> MajoranaMonomial {
-    let mut out = vec![0u64; n_modes.div_ceil(64).max(1)];
+    let mut out = vec![0u64; MajoranaCodec::word_count(n_modes)];
     for (i, o) in out.iter_mut().enumerate() {
         *o = words.get(i).copied().unwrap_or(0);
     }

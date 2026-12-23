@@ -4,12 +4,10 @@ Propaq uses code translated and/or modified from https://github.com/Algorithmiq/
 
 propaq/crates/core/src/storage/operator_index.rs
 propaq/crates/core/src/storage/inverted_index.rs
-propaq/crates/core/src/storage/sparse.rs
 propaq/crates/core/src/algebra/strings.rs
 propaq/crates/core/src/algebra/basis.rs
 propaq/crates/core/src/engine/distributed.rs
 propaq/crates/core/src/engine/partition.rs
-propaq/crates/core/src/engine/affinity.rs
 
 which has the following NOTICE:
 

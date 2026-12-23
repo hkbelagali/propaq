@@ -731,7 +731,6 @@ name = "propaq-core"
 version = "0.1.1"
 dependencies = [
  "flate2",
- "libc",
  "num-complex",
  "rayon",
  "rustc-hash 2.1.2",
@@ -744,7 +743,6 @@ version = "0.1.1"
 dependencies = [
  "ndarray",
  "num-complex",
- "propaq-core",
  "rayon",
 ]
 
@@ -762,6 +760,7 @@ name = "propaq-python"
 version = "0.1.1"
 dependencies = [
  "criterion",
+ "libc",
  "num-complex",
  "numpy",
  "propaq-core",

@@ -9,11 +9,13 @@ use std::collections::HashMap;
 
 use num_complex::Complex64;
 
-use propaq_core::algebra::basis::{Basis, BasisKind, RotationKernel};
+use propaq_core::algebra::basis::{Basis, RotationKernel};
 use propaq_core::algebra::coeff::CoeffRepr;
+use propaq_core::algebra::kind::BasisKind;
 use propaq_core::algebra::strings::BasisString;
+use propaq_core::engine::gate::RunGate;
 use propaq_core::engine::partition::EmitCutoff;
-use propaq_core::engine::run::{run_at_width, RunGate, RunInputs};
+use propaq_core::engine::run::{run_at_width, RunInputs};
 use propaq_core::policy::noise_resolver::ResolvedNoise;
 
 struct Toy;

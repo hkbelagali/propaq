@@ -1,7 +1,7 @@
 //! Validation of Python rotation metadata and symbolic parameter slots.
 
 #[cfg(feature = "surrogate")]
-use propaq_core::engine::run::RunGate;
+use propaq_core::engine::gate::RunGate;
 use pyo3::prelude::*;
 
 /// Read optional source-gate metadata without hiding a failing property.

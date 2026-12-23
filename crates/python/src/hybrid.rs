@@ -12,9 +12,7 @@ use pyo3_stub_gen::derive::gen_stub_pyfunction;
 #[cfg(feature = "builtin")]
 use crate::builtin::pauli::PauliTermSum;
 
-#[cfg(feature = "builtin")]
-use propaq_hybrid::contract::hybrid_expectation_sum;
-use propaq_hybrid::contract::{check_dims, hybrid_expectation_sum_raw, LocalTable};
+use propaq_hybrid::contract::{check_dims, hybrid_expectation_sum, LocalTable};
 use propaq_hybrid::mps::{build_environments, norm_squared, Mps, MpsTensor};
 
 fn normalize_expectation(sum: Complex64, norm: Complex64) -> Result<Complex64, String> {
@@ -83,11 +81,19 @@ pub fn hybrid_expectation(
     }
     let table = LocalTable::pauli();
     check_dims(&mps, &table).map_err(PyValueError::new_err)?;
-    let terms = observable.as_f64();
+    let terms = observable.as_f64().map_coeffs(|c| Complex64::new(*c, 0.0));
     let result = py
         .detach(|| {
             let env = build_environments(&mps);
-            let sum = hybrid_expectation_sum(&mps, &env, &table, &terms);
+            let sum = hybrid_expectation_sum(
+                &mps,
+                &env,
+                &table,
+                terms.words(),
+                terms.width(),
+                2,
+                &terms.coeffs,
+            );
             normalize_expectation(sum, norm_squared(&env))
         })
         .map_err(PyValueError::new_err)?;
@@ -182,7 +188,7 @@ pub fn hybrid_expectation_raw(
     let flat_coeffs: Vec<Complex64> = coeffs.iter().copied().collect();
     py.detach(|| {
         let env = build_environments(&mps);
-        let sum = hybrid_expectation_sum_raw(
+        let sum = hybrid_expectation_sum(
             &mps,
             &env,
             &table,

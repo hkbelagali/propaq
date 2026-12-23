@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use propaq_core::algebra::basis::BasisKind;
+use propaq_core::algebra::kind::BasisKind;
 use propaq_core::error::Result;
 use propaq_core::policy::term_kernel::{BatchView, Depends, LayerContext, TruncationKernel};
 use propaq_core::policy::truncation::ResolvedConfig;

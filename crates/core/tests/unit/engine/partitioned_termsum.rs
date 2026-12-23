@@ -49,7 +49,7 @@ struct TestAlgebra;
 
 impl Basis<W> for TestAlgebra {
     const BITS_PER_UNIT: usize = 2;
-    const KIND: crate::algebra::basis::BasisKind = crate::algebra::basis::BasisKind::Pauli;
+    const KIND: crate::algebra::kind::BasisKind = crate::algebra::kind::BasisKind::Pauli;
 
     type GenContext = BasisString<W>;
     type Rotation = Self;
@@ -94,7 +94,7 @@ struct BatchAlgebra;
 
 impl Basis<W> for BatchAlgebra {
     const BITS_PER_UNIT: usize = 2;
-    const KIND: crate::algebra::basis::BasisKind = crate::algebra::basis::BasisKind::Pauli;
+    const KIND: crate::algebra::kind::BasisKind = crate::algebra::kind::BasisKind::Pauli;
     const HAS_ACTION: bool = true;
     const HAS_NOISE_ACTION: bool = true;
     type GenContext = BasisString<W>;
@@ -199,7 +199,7 @@ fn batch_cutoff(address: usize, words: usize, n_units: usize, batch_size: usize)
     // `words`, `n_units` and the branch count 2 match what those functions
     // write.
     let kernel = unsafe {
-        crate::engine::partition::BatchKernel::try_new(address, words, n_units, 2, batch_size)
+        crate::engine::batch::BatchKernel::try_new(address, words, n_units, 2, batch_size)
     }
     .expect("test kernel metadata is valid");
     EmitCutoff {
@@ -746,7 +746,7 @@ fn batch_kernel_call_rejects_short_buffers_before_calling() {
     // It writes two branches per row, which matches `max_branches` of 2 and
     // one word per key.
     let kernel = unsafe {
-        crate::engine::partition::BatchKernel::try_new(fake_batch as *const () as usize, W, 8, 2, 4)
+        crate::engine::batch::BatchKernel::try_new(fake_batch as *const () as usize, W, 8, 2, 4)
     }
     .expect("test kernel metadata is valid");
     let keys = [1u64, 2];

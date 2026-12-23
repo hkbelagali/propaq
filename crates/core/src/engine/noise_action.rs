@@ -4,7 +4,8 @@ use std::marker::PhantomData;
 
 use num_complex::Complex64;
 
-use crate::algebra::basis::{Basis, BasisKind, NoRotation};
+use crate::algebra::basis::{Basis, NoRotation};
+use crate::algebra::kind::BasisKind;
 use crate::algebra::strings::BasisString;
 
 pub(crate) struct NoiseAction<A>(PhantomData<A>);

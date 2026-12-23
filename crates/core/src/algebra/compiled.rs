@@ -5,11 +5,12 @@ use std::ffi::c_void;
 use num_complex::Complex64;
 use smallvec::{smallvec, SmallVec};
 
-use super::basis::{Basis, BasisKind, NoRotation};
+use super::basis::{Basis, NoRotation};
 use super::fold::LinearFold;
+use super::kind::BasisKind;
 use super::scalar::Scalar;
 use super::strings::BasisString;
-use crate::engine::partition::BatchKernel;
+use crate::engine::batch::BatchKernel;
 
 /// Runtime vtable schema version and callback count.
 pub const RUNTIME_ABI_VERSION: (u32, u32) = (2, 22);

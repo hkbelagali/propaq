@@ -231,7 +231,7 @@ fn raw_sum_matches_term_by_term_dense_with_a_qudit_table() {
     // Keys use 2 bits per unit, with unit u stored at bits 2u.
     let words = [0b0100u64, 0b1101, 0b0000, 0b1010];
     let coeffs = [c(0.5, 0.1), c(-1.0, 2.0), c(0.25, 0.0), c(0.0, -1.5)];
-    let got = hybrid_expectation_sum_raw(&mps, &env, &table, &words, 1, 2, &coeffs);
+    let got = hybrid_expectation_sum(&mps, &env, &table, &words, 1, 2, &coeffs);
     let mut want = ZERO;
     for (w, cf) in words.iter().zip(coeffs.iter()) {
         let (l0, l1) = ((w & 3) as u32, ((w >> 2) & 3) as u32);

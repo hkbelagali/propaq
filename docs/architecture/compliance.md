@@ -179,7 +179,6 @@ Several Rust interfaces change to enforce construction and ownership contracts.
 
 - Executable descriptors use checked `try_new` constructors. A valid address and its lifetime remain a caller obligation.
 - `CompiledBasis::core` is unsafe because every cloned callback table must retain the Python executable owner.
-- `SparseRows::new` and the legacy stored `TermSum::new` return a result for unsupported widths.
 - `KeyedFactors` uses `try_new` instead of public field construction. Keys must be strictly ordered and each factor list must be nonempty.
 - `Mps` and `MpsTensor` dimensions use read-only accessors. Checked construction keeps dimensions consistent with storage.
 - `CompiledCoeff::deserialize` and phase-log writing return results. Callers must handle read and write failures.

@@ -8,8 +8,18 @@ use super::string::{PauliCodec, PauliString};
 use propaq_core::algebra::bitset::Bitset;
 
 impl BasisCodec for PauliCodec {
+    type Term = PauliString;
+
     fn engine_units(n_units: usize) -> Option<usize> {
         Some(n_units)
+    }
+
+    fn word_count(n_units: usize) -> usize {
+        (2 * n_units).div_ceil(64).max(1)
+    }
+
+    fn weight(term: &PauliString) -> u32 {
+        term.weight
     }
 
     fn extract_term(obj: &Bound<'_, PyAny>) -> PyResult<PauliString> {
@@ -25,7 +35,7 @@ impl BasisCodec for PauliCodec {
     }
 
     fn file_identity() -> propaq_core::io::terms::BasisId {
-        propaq_core::io::terms::BasisId::new(propaq_core::algebra::basis::BasisKind::Pauli, 2)
+        propaq_core::io::terms::BasisId::new(propaq_core::algebra::kind::BasisKind::Pauli, 2)
     }
 }
 
@@ -66,7 +76,7 @@ fn block_mask(block: usize, n_qubits: usize) -> u32 {
 /// The interleaved raw words of a `PauliString` (bit 2q = x, bit 2q+1 = z).
 /// One output word holds 32 qubits.
 pub(crate) fn words_of(term: &PauliString) -> Vec<u64> {
-    let n_words = (2 * term.n_qubits).div_ceil(64).max(1);
+    let n_words = PauliCodec::word_count(term.n_qubits);
     let xw = term.x.as_words();
     let zw = term.z.as_words();
     let half = |w: &[u64], block: usize| -> u32 {
