@@ -37,7 +37,6 @@ from propaq.compiler.frontend import BasisCompileError
 from propaq.compiler.passes.analysis import unchanged_fold
 from propaq.compiler.passes.pipeline import optimize
 from propaq.compiler.passes.rotation import analyze_rotation
-from propaq.compiler.passes.storage import positions_per_weight
 from propaq.compiler.passes.symbolic import validate_symbolic
 
 from .abi import RUNTIME_ABI_TAG, RUNTIME_ABI_VERSION, RUNTIME_API_FIELDS
@@ -88,7 +87,6 @@ class CompiledProgram:
     flags: int
     source_hash: str
     fingerprint: str
-    max_positions_per_weight: int | None
     module_ir: str
     symbols: tuple[str, ...]
     fixed_action: CompiledBatch | None
@@ -1866,7 +1864,6 @@ class _LLVMProgramLowerer:
             )
         )
         fingerprint = hashlib.sha256(f"{source_hash}:{target_fingerprint}".encode()).hexdigest()
-        positions = positions_per_weight(self.algebra)
         owner = (self.engine, self.module_ref, self.target_machine, fixed, self)
         return CompiledProgram(
             action_address,
@@ -1884,7 +1881,6 @@ class _LLVMProgramLowerer:
             flags,
             source_hash,
             fingerprint,
-            positions,
             str(self.module_ref),
             self.symbols,
             fixed,

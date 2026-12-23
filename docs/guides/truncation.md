@@ -48,18 +48,17 @@ class JointScoreCutoff(CompiledTruncator):
 
 Pass the definition to `truncation=`. It supplies the custom predicate slot in
 the resolved truncation configuration. The current configuration selects one
-custom predicate. Existing built-in weight and coefficient rules keep their
-engine admission points. A custom rule returns a decision and cannot reweight
+custom predicate. The built-in weight and coefficient rules
+still apply. A custom rule returns a decision and cannot reweight
 a retained coefficient.
 
 ## Engine cutoffs
 
-The engine applies truncation at its existing admission and reclaim points.
-For a numerical binary rotation, the emit cutoff applies to new sine branches.
-The backend can retain a below-cutoff partner when that key already exists.
-The source term follows its cosine branch. The engine does not apply a global
-coefficient sweep after each rotation. The initial term sum is filtered before
-propagation. A later reclaim step can remove retained low coefficients.
+After each gate, the engine first adds all contributions to each term. Then it
+removes a term if its final coefficient is below the coefficient cutoff or if its
+weight is above the weight cutoff. The same rule applies to source terms and new
+terms. Thus many small contributions can keep a term. The initial term sum is
+filtered before propagation.
 
 Global top-K selection is an engine operation. It is not the same as an
 independent keep decision for each term.

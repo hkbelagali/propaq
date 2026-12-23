@@ -61,15 +61,15 @@ The function `basis_kind` in `propaq.compiler.basis_kind` classifies a basis cla
 
 ### Rotation cutoff contract
 
-The partition engine applies the limits after it merges all contributions of a gate. It removes a term if its final coefficient is below the coefficient cutoff. This rule is the same for source terms and new terms, and for rotations and general actions. Initial terms are filtered before propagation. The previous engine, which `PROPAQ_ENGINE=current` selects, applies the cutoff to new branches before the merge and keeps source terms.
+The partition engine applies the limits after it merges all contributions of a gate. It removes a term if its final coefficient is below the coefficient cutoff. This rule is the same for source terms and new terms, and for rotations and general actions. Initial terms are filtered before propagation.
 
-The independent Python reference tests apply cutoff decisions to rotation pairs. Analytical tests cover the cutoff boundary and the partner behavior across one and four workers, including 65-unit terms. The golden thread-invariance test compares exact term counts and final live terms below the cutoff between one and four workers. It uses all non-heavy reference workloads. It also compares expectation values at strict tolerances. Separate 65-unit runtime tests compare direct rotations with the checked batch path. The historical Rust-generated golden data represents global post-gate pruning. It is not an oracle for this rotation policy.
+Analytical tests cover the cutoff boundary across one and four workers, including 65-unit terms. The golden thread-invariance test compares exact term counts and final live terms below the cutoff between one and four workers. It uses all non-heavy reference workloads. It also compares expectation values at strict tolerances. Separate 65-unit runtime tests compare direct rotations with the checked batch path.
 
-General action tests keep their numerical comparisons. They also check the current full scan and post-merge pruning behavior. Assertions for the removed Rust source generator were replaced with LLVM and observable numerical checks. Existing row-capacity accounting and public inspection helpers were restored. The code does not restore the old support-mask optimization.
+General action tests keep their numerical comparisons. They also check the pruning after the merge. Assertions for the removed Rust source generator were replaced with LLVM and observable numerical checks.
 
 ## Rust engine
 
-This section covers the crates `core`, `surrogate`, `hybrid` and `bases`.
+This section covers the crates `core`, `propagation`, `surrogate` and `hybrid`.
 
 ### Unsafe code
 
@@ -77,25 +77,23 @@ Unsafe operations have adjacent safety explanations. Public unsafe constructors 
 
 `BatchKernel::call` is a safe function. It takes slices and checks the key, generator and output lengths before it calls the kernel. The unsafe obligation is in `BatchKernel::try_new`. That function must receive a live function address. A short buffer returns `BatchLayoutError`. The engine treats it as a kernel failure.
 
-`WorkerSlots` carries the lifetime of the slice it borrows. Its `take` method checks the index with `assert!` in release builds. It used `debug_assert!` before. The cache prefetch uses the safe `wrapping_add` and needs no unsafe block. `pin_current_thread` rejects a CPU index beyond `CPU_SETSIZE`.
+The crate `propagation` has unsafe code in three functions. Its README gives the reason for each. The thread pinning calls the operating system with CPU sets that it makes from the permitted CPUs.
 
 ### Errors and panics
 
 Decoding of saved surrogate models returns `InvalidData` for truncated or corrupt bytes. It panicked before. `CompiledCoeff::deserialize` returns `io::Result`. Remaining `expect` calls state the invariant. Updated failure-bearing interfaces describe their error and panic conditions.
 
-Numerical propagation writes completed gate events during the run. A recording error aborts the run. Earlier complete events remain in the log. Surrogate construction keeps its separate merge-event logger. The `write_phase_event` function returns an `io::Result`, so callers must handle write errors.
+Numerical propagation writes completed gate events during the run. A recording error aborts the run. Earlier complete events remain in the log. Surrogate construction keeps its separate merge-event logger.
 
 ### Construction
 
-Functions with many arguments take parameter structs. In `core` these are `ActionCall`, `ActionGate`, `Outbox`, `RowSelection`, `Rotation` and `EmitPlan`. `surrogate` has two `BuildInputs` types. Public Python keyword signatures retain documented argument-count exceptions. Compiled policy methods use the shared scalar and batch entry points.
+Functions with many arguments take parameter structs. In `core` this is `ActionCall`. In `propagation` it is `Inputs`, and in `surrogate` it is `BuildInputs`. Public Python keyword signatures retain documented argument-count exceptions. Compiled policy methods use the shared scalar and batch entry points.
 
-Rust `RunInputs` keeps its public fields and literal construction. Gate observations use an additive `GateHook::on_gate_record` default method. This keeps existing callers valid.
-
-The prepared fold cache keeps its three valid states in nested optional values. This form does not need a construction hierarchy.
+An observer of a run implements the trait `Hook` of `propagation`. All its methods have defaults.
 
 ### Visibility
 
-The cleanup removes obsolete Rust compiler adapters and the native algebra crate. Active storage inspection helpers remain available outside tests. The row-capacity accounting test keeps its original assertion. New helpers stay private where callers do not need them. Native term algebra uses the shared LLVM descriptors. Symbolic propagation uses one complex scalar tape implementation.
+The cleanup removes obsolete Rust compiler adapters and the native algebra crate. New helpers stay private where callers do not need them. Native term algebra uses the shared LLVM descriptors. Symbolic propagation uses one complex scalar tape implementation.
 
 ## Native boundary
 
@@ -167,9 +165,8 @@ The review found defects beyond the construction refactor.
 - Hybrid contractions reject zero and nonfinite normalization and keys that act beyond the MPS. Local table and tensor dimension products are checked.
 - UCJ evaluation handles empty one-body and two-body contribution groups. A zero or nonfinite retained norm raises an error before energy normalization.
 - Compiled policy methods accept the custom basis key layout through `PolicyTerm.key` and `PolicyTerm.words`.
-- Tableau construction rejects rows beyond the storage width. The initial partition frame permits one-bit bases until the runtime descriptor sets the exact frame width.
 
-Each numerical change has an analytical, independent-reference or failure-mode regression. The rotation cutoff policy described above is retained.
+Each numerical change has an analytical, independent-reference or failure-mode regression.
 
 ## Rust migration notes
 
@@ -182,7 +179,7 @@ Several Rust interfaces change to enforce construction and ownership contracts.
 - `KeyedFactors` uses `try_new` instead of public field construction. Keys must be strictly ordered and each factor list must be nonempty.
 - `Mps` and `MpsTensor` dimensions use read-only accessors. Checked construction keeps dimensions consistent with storage.
 - `CompiledCoeff::deserialize` and phase-log writing return results. Callers must handle read and write failures.
-- Action invocation uses `ActionCall`. Scanning uses `Outbox`. Surrogate builders use `BuildInputs`. Python binding orchestration uses `CircuitRun`, `RunOutputs` and `ProgressSettings` in place of the removed long-argument wrappers.
+- Action invocation uses `ActionCall`. Surrogate builders use `BuildInputs`. Python binding orchestration uses `CircuitRun`, `RunOutputs` and `ProgressSettings` in place of the removed long-argument wrappers.
 
 These are source-level Rust migrations. The compiled policy API uses Python model definitions.
 

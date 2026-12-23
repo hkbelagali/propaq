@@ -1,4 +1,4 @@
-//! Connection between compiled bases and the hash partition engine.
+//! Connection between compiled bases and the propagation engine.
 //!
 //! [`BasisAlgebra`] gives the engine the functions of a compiled basis. [`Run`]
 //! converts the inputs and the outputs of one propagation.
@@ -18,35 +18,18 @@ use propaq_core::error::{Error, Result};
 use propaq_core::policy::noise_resolver::ResolvedNoise;
 use propaq_core::policy::truncation::ResolvedConfig;
 use propaq_propagation::{
-    Action, Angle, Caps, Coeff, Factor, Gate, Hook, Inputs, KeyAlgebra, Operator, Options, Scratch,
+    Action, Angle, Caps, Factor, Gate, Hook, Inputs, KeyAlgebra, Operator, Options, Scratch,
     Trigger, TruncationRecord,
 };
-use pyo3::prelude::*;
 
 use crate::codec::StoreCoeff;
 use crate::logger::GateLogWriter;
 
-/// Environment variable that selects the engine. It exists for benchmarks.
-const ENGINE_VARIABLE: &str = "PROPAQ_ENGINE";
 /// Rows in one call of the fixed action.
 const FIXED_ROWS: usize = 256;
 /// Largest sine of a rotation that changes only the phase of a term.
 const PHASE_ONLY_SINE: f64 = 1e-9;
 const ONE: Complex64 = Complex64::new(1.0, 0.0);
-
-/// Returns true if numerical runs use the hash partition engine.
-///
-/// The variable `PROPAQ_ENGINE` can be `hash`, which is the default, or
-/// `current` for the engine in `propaq-core`.
-pub(crate) fn selected() -> PyResult<bool> {
-    match std::env::var(ENGINE_VARIABLE).as_deref() {
-        Err(std::env::VarError::NotPresent) | Ok("hash") => Ok(true),
-        Ok("current") => Ok(false),
-        _ => Err(pyo3::exceptions::PyValueError::new_err(
-            "PROPAQ_ENGINE must be hash or current",
-        )),
-    }
-}
 
 fn failure(message: &'static str) -> Error {
     Error::Runtime(message.into())
@@ -356,7 +339,7 @@ impl<C> Hook<C> for LogHook<'_> {
             terms_before: self.live,
             terms_after: gate.terms,
             terms_gained: pass.map_or(0, |pass| pass.terms_gained),
-            declined: pass.map_or(0, |pass| pass.terms_discarded as u64),
+            discarded: pass.map_or(0, |pass| pass.terms_discarded),
             discarded_coeff_l1: pass.map_or(0.0, |pass| pass.discarded_l1),
             discarded_coeff_max: pass.map_or(0.0, |pass| pass.discarded_max),
             elapsed_ms: gate.seconds * 1e3,
@@ -385,7 +368,7 @@ pub(crate) struct Run<'a, C: StoreCoeff> {
     /// Initial terms.
     pub observable: &'a [(Vec<u64>, C)],
     /// Layers in Heisenberg order.
-    pub layers: &'a [Vec<RunGate<C>>],
+    pub layers: &'a [Vec<RunGate<f64>>],
     /// Noise model.
     pub noise: Option<&'a ResolvedNoise>,
     /// Truncation limits.
@@ -402,7 +385,7 @@ pub(crate) struct Run<'a, C: StoreCoeff> {
     pub log: Option<&'a GateLogWriter>,
 }
 
-impl<C: StoreCoeff<GateParam = f64> + Coeff> Run<'_, C> {
+impl<C: StoreCoeff> Run<'_, C> {
     /// Runs the engine in the current Rayon pool.
     pub(crate) fn execute(&self) -> Result<(PropagationResult, Option<Rows<C>>)> {
         let words = self.basis.word_count();
@@ -469,7 +452,7 @@ impl<C: StoreCoeff<GateParam = f64> + Coeff> Run<'_, C> {
             &mut hook,
         )?;
         if let Some(log) = self.log {
-            log.finish_partition_run(&output)?;
+            log.finish(&output)?;
         }
         let used = (self.basis.n_units() * self.basis.bits_per_unit())
             .div_ceil(64)
@@ -500,7 +483,7 @@ pub(crate) struct SurrogateRun<'a> {
     /// Initial terms.
     pub observable: &'a [(Vec<u64>, Complex64)],
     /// Layers in Heisenberg order.
-    pub layers: &'a [Vec<RunGate<propaq_surrogate::build::Coefficient>>],
+    pub layers: &'a [Vec<RunGate<propaq_surrogate::GateParam>>],
     /// Noise model.
     pub noise: Option<&'a ResolvedNoise>,
     /// Truncation settings.
@@ -518,7 +501,7 @@ pub(crate) struct SurrogateRun<'a> {
 #[cfg(feature = "surrogate")]
 impl SurrogateRun<'_> {
     /// Builds the surrogate in the current Rayon pool.
-    pub(crate) fn execute(&self) -> Result<propaq_surrogate::propagation::BuildOutput> {
+    pub(crate) fn execute(&self) -> Result<propaq_surrogate::build::BuildOutput> {
         use propaq_surrogate::GateParam;
 
         let words = self.basis.word_count();
@@ -553,7 +536,7 @@ impl SurrogateRun<'_> {
             .iter()
             .map(|(key, value)| (padded(key, words), *value))
             .unzip();
-        propaq_surrogate::propagation::build(propaq_surrogate::propagation::BuildInputs {
+        propaq_surrogate::build::build(propaq_surrogate::build::BuildInputs {
             algebra: &algebra,
             kind: self.basis.kind(),
             n_units: self.basis.n_units(),

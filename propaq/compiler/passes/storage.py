@@ -1,11 +1,10 @@
-"""Prove conservative storage and weight bounds from xDSL."""
+"""Prove conservative weight bounds from xDSL."""
 
 from xdsl.dialects.builtin import ModuleOp
 from xdsl.ir import OpResult
 
 from propaq.compiler.dialects import (
     INT,
-    bits_per_unit,
     function_name,
     functions,
     literal,
@@ -13,45 +12,6 @@ from propaq.compiler.dialects import (
     operands,
 )
 from propaq.compiler.passes.analysis import _expand
-
-
-def positions_per_weight(algebra: ModuleOp) -> int | None:
-    """Return a proven position/weight ratio, or leave storage adaptive."""
-    definitions = {function_name(fn): fn for fn in functions(algebra)}
-    weight = definitions["weight"]
-    block = weight.body.block
-    returns = [op for op in block.ops if op.name == "propaq.return"]
-    if len(returns) != 1 or any(op.regions for op in block.ops):
-        return None
-    try:
-        value = _expand(returns[0].operands[0], definitions)
-    except (KeyError, ValueError):
-        return None
-    source = block.args[0]
-    if opcode(value) != "count":
-        return None
-    mask = operands(value)[0]
-    if opcode(mask) == "bits" and operands(mask)[0] == source:
-        return 1
-    if bits_per_unit(algebra) % 2 or opcode(mask) != "or":
-        return None
-    projections = set()
-    for projection in operands(mask):
-        if opcode(projection) != "slice":
-            return None
-        bits, start, stop, step = operands(projection)
-        if opcode(bits) != "bits" or operands(bits)[0] != source:
-            return None
-        if opcode(start) != "constant" or opcode(step) != "constant" or literal(step) != 2:
-            return None
-        if (
-            opcode(stop) != "width"
-            or opcode(operands(stop)[0]) != "bits"
-            or operands(operands(stop)[0])[0] != source
-        ):
-            return None
-        projections.add(literal(start))
-    return 2 if projections == {0, 1} else None
 
 
 def weight_bounded_by_units(algebra: ModuleOp) -> bool:

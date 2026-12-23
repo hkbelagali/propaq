@@ -2,9 +2,9 @@ use crate::codec::{BasisCodec, PyCoeff, StoreCoeff};
 use crate::term_io::{FileCoeff, TermFileHeader, TermFileReader, TermFileWriter};
 use crate::truncators::TruncationPolicy;
 use num_complex::Complex64;
-use propaq_core::algebra::coeff::CoeffRepr;
 use propaq_core::algebra::traits::AbstractTerm;
 use propaq_core::terms::TermSum;
+use propaq_propagation::Coeff;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
@@ -80,10 +80,7 @@ fn units_of<B: BasisCodec>(term: &B::Term) -> usize {
     term.system_size() as usize
 }
 
-fn ensure_sized<B: BasisCodec, C: CoeffRepr>(
-    inner: &mut TermSum<C>,
-    n_units: usize,
-) -> PyResult<()> {
+fn ensure_sized<B: BasisCodec, C: Coeff>(inner: &mut TermSum<C>, n_units: usize) -> PyResult<()> {
     if inner.n_units() != n_units {
         if !inner.is_empty() {
             return Err(PyValueError::new_err(format!(
@@ -97,7 +94,7 @@ fn ensure_sized<B: BasisCodec, C: CoeffRepr>(
 }
 
 /// Creates an empty sum for terms of size `n_units`.
-fn new_sum<B: BasisCodec, C: CoeffRepr>(n_units: usize) -> TermSum<C> {
+fn new_sum<B: BasisCodec, C: Coeff>(n_units: usize) -> TermSum<C> {
     TermSum::new(n_units, B::word_count(n_units))
 }
 
@@ -106,7 +103,7 @@ fn term_at<B: BasisCodec, C>(terms: &TermSum<C>, row: usize) -> B::Term {
     B::from_words(terms.key(row), terms.n_units())
 }
 
-fn add_raw<B: BasisCodec, C: CoeffRepr>(
+fn add_raw<B: BasisCodec, C: Coeff>(
     inner: &mut TermSum<C>,
     index: &mut FxHashMap<B::Term, usize>,
     term: B::Term,
@@ -123,7 +120,7 @@ fn add_raw<B: BasisCodec, C: CoeffRepr>(
     Ok(())
 }
 
-fn truncate_impl<B: BasisCodec, C: CoeffRepr>(
+fn truncate_impl<B: BasisCodec, C: Coeff>(
     inner: &TermSum<C>,
     policy: &Bound<'_, PyAny>,
 ) -> PyResult<TermSum<C>> {
@@ -136,7 +133,7 @@ fn truncate_impl<B: BasisCodec, C: CoeffRepr>(
         for i in 0..n {
             let w = B::weight(&term_at::<B, C>(inner, i));
             let c = &inner.coeffs[i];
-            if wc.is_none_or(|ww| w <= ww) && c.passes_coeff_cutoff(cc) {
+            if wc.is_none_or(|ww| w <= ww) && c.magnitude() >= cc {
                 kept.push(inner.key(i), c.clone());
             }
         }
@@ -155,7 +152,7 @@ fn truncate_impl<B: BasisCodec, C: CoeffRepr>(
     Ok(kept)
 }
 
-fn apply_damping_impl<B: BasisCodec, C: CoeffRepr>(
+fn apply_damping_impl<B: BasisCodec, C: Coeff>(
     inner: &mut TermSum<C>,
     noise: &Bound<'_, PyAny>,
     active_modes: u32,
@@ -166,7 +163,7 @@ fn apply_damping_impl<B: BasisCodec, C: CoeffRepr>(
         let d = unm.damping;
         for i in 0..n {
             let w = B::weight(&term_at::<B, C>(inner, i));
-            inner.coeffs[i].scale_real((-d * w as f64).exp());
+            inner.coeffs[i].scale((-d * w as f64).exp());
         }
         return Ok(());
     }
@@ -175,12 +172,12 @@ fn apply_damping_impl<B: BasisCodec, C: CoeffRepr>(
         let damping: f64 = noise
             .call_method1("damping_factor", (w, active_modes))?
             .extract()?;
-        inner.coeffs[i].scale_real(damping);
+        inner.coeffs[i].scale(damping);
     }
     Ok(())
 }
 
-fn norm_squared_impl<C: CoeffRepr>(inner: &TermSum<C>) -> f64 {
+fn norm_squared_impl<C: Coeff>(inner: &TermSum<C>) -> f64 {
     inner.coeffs[..inner.len()]
         .iter()
         .map(|c| {
@@ -201,7 +198,7 @@ fn items_impl<B: BasisCodec, C: StoreCoeff, K: PyCoeff>(inner: &TermSum<C>) -> V
         .collect()
 }
 
-fn setitem_impl<B: BasisCodec, C: CoeffRepr>(
+fn setitem_impl<B: BasisCodec, C: Coeff>(
     inner: &mut TermSum<C>,
     index: &mut FxHashMap<B::Term, usize>,
     term: B::Term,
@@ -229,7 +226,7 @@ fn getitem_impl<B: BasisCodec, C: StoreCoeff, K: PyCoeff>(
         .unwrap_or_else(|| K::py_from_complex(Complex64::new(0.0, 0.0)))
 }
 
-fn fill_index<B: BasisCodec, C: CoeffRepr>(s: &TermSum<C>) -> FxHashMap<B::Term, usize> {
+fn fill_index<B: BasisCodec, C: Coeff>(s: &TermSum<C>) -> FxHashMap<B::Term, usize> {
     let mut index = FxHashMap::default();
     index.reserve(s.len());
     for i in 0..s.len() {
@@ -448,28 +445,22 @@ impl<B: BasisCodec> GenericTermSum<B> {
         match &mut self.inner {
             Storage::F64(inner) => {
                 let n = inner.len();
-                inner.coeffs[..n]
-                    .iter_mut()
-                    .for_each(|c| c.scale_real(factor));
+                inner.coeffs[..n].iter_mut().for_each(|c| c.scale(factor));
             }
             Storage::F32(inner) => {
                 let n = inner.len();
-                inner.coeffs[..n]
-                    .iter_mut()
-                    .for_each(|c| c.scale_real(factor));
+                inner.coeffs[..n].iter_mut().for_each(|c| c.scale(factor));
             }
             Storage::C64(inner) => {
                 let n = inner.len();
-                inner.coeffs[..n]
-                    .iter_mut()
-                    .for_each(|c| c.scale_real(factor));
+                inner.coeffs[..n].iter_mut().for_each(|c| c.scale(factor));
             }
         }
     }
 
     /// `merge`. `type_name` appears in the dtype-mismatch error.
     pub fn merge(&mut self, other: &Self, type_name: &str) -> PyResult<()> {
-        fn merge_rows<B: BasisCodec, C: CoeffRepr>(
+        fn merge_rows<B: BasisCodec, C: Coeff>(
             dst: &mut TermSum<C>,
             index: &mut FxHashMap<B::Term, usize>,
             src: &TermSum<C>,

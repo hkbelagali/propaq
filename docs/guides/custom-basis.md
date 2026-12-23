@@ -260,8 +260,8 @@ noiseless runs without truncation, request it explicitly.
 propagator = Propagator(basis=Pauli, clifford_frame=True, n_threads=1)
 ```
 
-The backend composes Clifford rotations into a tableau and transforms a later
-non-Clifford generator through that frame. It materializes physical terms for
+The engine defers Clifford rotations and transforms each later generator through
+them. It materializes physical terms for
 readout. When noise or truncation is configured, the public propagator uses the
 general action path. `propagator.clifford_frame` reports whether the option is
 active.

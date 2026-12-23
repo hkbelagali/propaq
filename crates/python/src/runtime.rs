@@ -2,11 +2,9 @@
 
 use num_complex::Complex64;
 use propaq_core::algebra::bitset::Bitset;
-use propaq_core::algebra::compiled::{CompiledBasis as CoreCompiledBasis, RuntimeBasis};
+use propaq_core::algebra::compiled::CompiledBasis as CoreCompiledBasis;
 use propaq_core::algebra::kind::BasisKind;
 use propaq_core::engine::gate::RunGate;
-use propaq_core::engine::partition::EmitCutoff;
-use propaq_core::engine::run::{hooked_runner_for, RunInputs};
 use propaq_core::io::terms::{BasisId, TermFileHeader};
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
@@ -827,65 +825,29 @@ impl RuntimePropagator {
             .as_ref()
             .map(|p| p as &dyn propaq_core::engine::progress::Progress);
         let log_filename = self.inner.log_filename.as_deref();
-        if crate::partition_engine::selected()? {
-            let run = crate::partition_engine::SurrogateRun {
-                basis: descriptor,
-                observable: &observable,
-                layers: &layers,
-                noise: noise.as_ref(),
-                truncation: &cfg,
-                state: state.as_words(),
-                n_params,
-                record: log_filename.is_some(),
-                progress: updates,
-            };
-            let pool = Arc::clone(&self.inner.pool);
-            let output = py.detach(|| pool.install(|| run.execute()));
-            if let Some(progress) = progress.as_ref() {
-                progress.close();
-            }
-            let output = output.map_err(crate::error::into_py)?;
-            crate::surrogate::logging::write_merge_log(
-                log_filename,
-                self.inner.log_every,
-                &output.gates,
-                &output.merges,
-                |log| crate::logger::write_partition_phases(log, &output.engine),
-            )?;
-            return Ok(crate::surrogate::model::ActionModel {
-                inner: output.model,
-            });
-        }
-        let basis = descriptor.clone();
-        let bits = runtime_width(n_units, terms.bits_per_unit)?;
-        let pool = Arc::clone(&self.inner.pool);
-        let partitions = pool.current_num_threads().max(1);
-        let inputs = propaq_surrogate::build::BuildInputs {
+        let run = crate::partition_engine::SurrogateRun {
+            basis: descriptor,
             observable: &observable,
             layers: &layers,
-            n_units,
-            bits,
-            partitions,
-            cfg: &cfg,
-            initial_state: state.as_words(),
-            n_params,
             noise: noise.as_ref(),
+            truncation: &cfg,
+            state: state.as_words(),
+            n_params,
+            record: log_filename.is_some(),
             progress: updates,
         };
-        let output =
-            py.detach(|| pool.install(|| propaq_surrogate::build::build_runtime(&inputs, basis)));
+        let pool = Arc::clone(&self.inner.pool);
+        let output = py.detach(|| pool.install(|| run.execute()));
         if let Some(progress) = progress.as_ref() {
             progress.close();
         }
-        let output = output
-            .map_err(crate::error::into_py)?
-            .ok_or_else(|| PyValueError::new_err("basis size exceeds the backend width"))?;
+        let output = output.map_err(crate::error::into_py)?;
         crate::surrogate::logging::write_merge_log(
             log_filename,
             self.inner.log_every,
             &output.gates,
             &output.merges,
-            |log| propaq_core::engine::reporting::write_phase_event(log, &output.phases),
+            |log| crate::logger::write_engine_phases(log, &output.engine),
         )?;
         Ok(crate::surrogate::model::ActionModel {
             inner: output.model,
@@ -944,22 +906,19 @@ impl RuntimePropagator {
         want_terms: bool,
     ) -> PyResult<RuntimeTermSum>
     where
-        C: StoreCoeff<GateParam = f64> + propaq_propagation::Coeff,
+        C: StoreCoeff,
     {
         let descriptor = self.compiled_basis.as_ref().ok_or_else(|| {
             PyValueError::new_err("compiled basis descriptor must be installed before a run")
         })?;
         let basis_kind = descriptor.kind();
-        let gates = parse_layers::<C>(py, circuit, terms.n_units, terms.bits_per_unit)?;
+        let gates = parse_layers(py, circuit, terms.n_units, terms.bits_per_unit)?;
         let observable: Vec<_> = terms
             .terms
             .iter()
             .map(|(key, coeff)| (key.clone(), C::from_complex(*coeff)))
             .collect();
         let cfg = resolve_config(&self.inner.truncators);
-        let mut cutoff = EmitCutoff::from(&cfg);
-        cutoff.runtime_basis = Some(descriptor.clone());
-        cutoff.batch_kernel = self.inner.batch_kernel.clone();
         let noise_obj = self.inner.noise.as_ref().map(|n| n.bind(py));
         let noise = if self.bounded_weight {
             crate::noise_resolver::resolve_noise(
@@ -976,9 +935,7 @@ impl RuntimePropagator {
                 terms.bits_per_unit,
             )?
         };
-        let bits = runtime_width(terms.n_units, terms.bits_per_unit)?;
-        let runner = hooked_runner_for::<RuntimeBasis, C, crate::logger::GateRecordHook>(bits)
-            .ok_or_else(|| PyValueError::new_err("basis size exceeds the backend width"))?;
+        runtime_width(terms.n_units, terms.bits_per_unit)?;
         let total_gates = gates.iter().map(Vec::len).sum();
         let progress = Progress::new(
             py,
@@ -991,64 +948,31 @@ impl RuntimePropagator {
             self.inner.log_every,
             &cfg,
         )?;
-        if crate::partition_engine::selected()? {
-            let run = crate::partition_engine::Run {
-                basis: descriptor,
-                kernel: self.inner.batch_kernel.as_deref(),
-                observable: &observable,
-                layers: &gates,
-                noise: noise.as_ref(),
-                truncation: &cfg,
-                state: state.map(Bitset::as_words),
-                collect_counts,
-                return_terms: want_terms,
-                progress: progress
-                    .as_ref()
-                    .map(|p| p as &dyn propaq_core::engine::progress::Progress),
-                log: gate_log.as_ref(),
-            };
-            let pool = Arc::clone(&self.inner.pool);
-            let output = py.detach(|| pool.install(|| run.execute()));
-            if let Some(progress) = progress.as_ref() {
-                progress.close();
-            }
-            let (result, rows) = output.map_err(crate::error::into_py)?;
-            if collect_counts {
-                self.last_result = Some(result.into());
-            }
-            return self.collect_terms(terms, rows);
-        }
-        let gate_hook = crate::logger::GateRecordHook {
-            writer: gate_log.as_ref(),
-        };
-        let inputs = RunInputs {
+        let run = crate::partition_engine::Run {
+            basis: descriptor,
+            kernel: self.inner.batch_kernel.as_deref(),
             observable: &observable,
             layers: &gates,
-            n_units: terms.n_units,
-            partitions: self.inner.pool.current_num_threads().max(1),
-            cutoff: &cutoff,
             noise: noise.as_ref(),
+            truncation: &cfg,
+            state: state.map(Bitset::as_words),
             collect_counts,
-            diag_state: state.map(Bitset::as_words),
-            want_terms,
-            log_gates: self.inner.log_filename.is_some(),
+            return_terms: want_terms,
             progress: progress
                 .as_ref()
                 .map(|p| p as &dyn propaq_core::engine::progress::Progress),
+            log: gate_log.as_ref(),
         };
         let pool = Arc::clone(&self.inner.pool);
-        let output = py.detach(|| pool.install(|| runner(&inputs, &gate_hook)));
+        let output = py.detach(|| pool.install(|| run.execute()));
         if let Some(progress) = progress.as_ref() {
             progress.close();
         }
-        let output = output.map_err(crate::error::into_py)?;
-        if let Some(writer) = gate_log.as_ref() {
-            writer.finish(&output.phases)?;
-        }
+        let (result, rows) = output.map_err(crate::error::into_py)?;
         if collect_counts {
-            self.last_result = Some(output.result.into());
+            self.last_result = Some(result.into());
         }
-        self.collect_terms(terms, output.terms)
+        self.collect_terms(terms, rows)
     }
 
     /// Builds a term sum with the metadata of `source` from the rows of a run.
@@ -1086,15 +1010,12 @@ fn parse_kind(name: &str) -> PyResult<BasisKind> {
     }
 }
 
-fn parse_layers<C>(
+fn parse_layers(
     py: Python<'_>,
     circuit: &Bound<'_, PyAny>,
     n_units: usize,
     bits_per_unit: usize,
-) -> PyResult<Vec<Vec<RunGate<C>>>>
-where
-    C: StoreCoeff<GateParam = f64>,
-{
+) -> PyResult<Vec<Vec<RunGate<f64>>>> {
     let layers: Vec<Vec<Py<PyAny>>> = circuit.getattr("layers")?.extract()?;
     let mut out = Vec::with_capacity(layers.len());
     for layer in layers.iter().rev() {
@@ -1133,7 +1054,7 @@ fn parse_symbolic_layers(
     circuit: &Bound<'_, PyAny>,
     n_units: usize,
     bits_per_unit: usize,
-) -> PyResult<Vec<Vec<RunGate<propaq_surrogate::build::Coefficient>>>> {
+) -> PyResult<Vec<Vec<RunGate<propaq_surrogate::GateParam>>>> {
     use propaq_surrogate::GateParam;
 
     let layers: Vec<Vec<Py<PyAny>>> = circuit.getattr("layers")?.extract()?;

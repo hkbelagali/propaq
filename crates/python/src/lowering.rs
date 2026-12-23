@@ -42,10 +42,8 @@ pub fn extract_generator_phase(rotation: &Bound<'_, PyAny>) -> PyResult<num_comp
 ///
 /// Returns `ValueError` if a parameter index is outside `n_params`.
 #[cfg(feature = "surrogate")]
-pub fn validate_parameters<
-    C: propaq_core::algebra::coeff::CoeffRepr<GateParam = propaq_surrogate::GateParam>,
->(
-    layers: &[Vec<RunGate<C>>],
+pub fn validate_parameters(
+    layers: &[Vec<RunGate<propaq_surrogate::GateParam>>],
     n_params: usize,
 ) -> PyResult<()> {
     for gate in layers.iter().flatten() {

@@ -1,6 +1,5 @@
 //! Structured gate logs and Python logger settings.
 
-use propaq_core::engine::distributed::PhaseStats;
 use propaq_core::engine::gate::GateRecord;
 use pyo3::prelude::*;
 use std::io::Write;
@@ -47,25 +46,6 @@ impl Logger {
     }
 }
 
-pub(crate) struct GateRecordHook<'a> {
-    pub(crate) writer: Option<&'a GateLogWriter>,
-}
-
-impl<C: propaq_core::algebra::coeff::CoeffRepr> propaq_core::engine::run::GateHook<C>
-    for GateRecordHook<'_>
-{
-    const ACTIVE: bool = false;
-
-    fn on_gate_record(&self, record: &GateRecord) -> std::io::Result<bool> {
-        if let Some(writer) = self.writer {
-            writer.write_gate(record)?;
-            Ok(true)
-        } else {
-            Ok(false)
-        }
-    }
-}
-
 fn write_gate_record(
     log: &mut impl Write,
     gate: &GateRecord,
@@ -89,7 +69,7 @@ fn write_gate_record(
         gate.terms_before,
         gate.terms_after,
         gate.terms_gained,
-        gate.declined,
+        gate.discarded,
         gate.discarded_coeff_l1,
         gate.discarded_coeff_max,
         weight_cutoff,
@@ -148,33 +128,19 @@ impl GateLogWriter {
         log.flush()
     }
 
-    /// Writes the closing event of the hash partition engine.
-    pub(crate) fn finish_partition_run<C>(
-        &self,
-        output: &propaq_propagation::Output<C>,
-    ) -> std::io::Result<()> {
+    /// Writes the closing event of the run.
+    pub(crate) fn finish<C>(&self, output: &propaq_propagation::Output<C>) -> std::io::Result<()> {
         let mut log = self
             .writer
             .lock()
             .map_err(|error| std::io::Error::other(error.to_string()))?;
-        write_partition_phases(&mut *log, output)?;
+        write_engine_phases(&mut *log, output)?;
         log.flush()
-    }
-
-    pub(crate) fn finish(&self, phases: &PhaseStats) -> PyResult<()> {
-        let mut log = self
-            .writer
-            .lock()
-            .map_err(|error| pyo3::exceptions::PyRuntimeError::new_err(error.to_string()))?;
-        propaq_core::engine::reporting::write_phase_event(&mut *log, phases)
-            .map_err(|e| pyo3::exceptions::PyIOError::new_err(e.to_string()))?;
-        log.flush()
-            .map_err(|e| pyo3::exceptions::PyIOError::new_err(e.to_string()))
     }
 }
 
-/// Writes the closing event of the hash partition engine to a log.
-pub(crate) fn write_partition_phases<C>(
+/// Writes the closing event of a run to a log.
+pub(crate) fn write_engine_phases<C>(
     log: &mut impl Write,
     output: &propaq_propagation::Output<C>,
 ) -> std::io::Result<()> {

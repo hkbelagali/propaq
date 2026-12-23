@@ -2,7 +2,6 @@
 
 import dataclasses
 import math
-import os
 import tempfile
 
 import pytest
@@ -101,9 +100,6 @@ def test_discarded_coeff_stats_are_real_and_bounded():
         assert e.discarded_coeff_max == 0.0
 
 
-@pytest.mark.skipif(
-    os.environ.get("PROPAQ_ENGINE") == "current", reason="the previous engine counts new branches"
-)
 def test_terms_discarded_counts_the_terms_that_the_truncation_removed():
     obs = PauliTermSum({ps(0, 0b1): 1.0})
     circuit = entangling_circuit()
@@ -130,7 +126,6 @@ def test_terms_gained_matches_the_before_after_identity():
     assert any(e.terms_gained > 0 for e in log.truncation_events)
     for e in log.truncation_events:
         assert e.terms_gained >= 0
-        # Reclaim may also remove retained source coefficients below the cutoff.
         assert e.terms_after <= e.terms_before + e.terms_gained
         assert e.discarded_coeff_l1 > 0 or e.terms_after == e.terms_before + e.terms_gained
     assert log.terms_gained == [e.terms_gained for e in log.truncation_events]

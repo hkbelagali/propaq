@@ -1,7 +1,7 @@
-"""Storage bounds follow weight geometry rather than basis names."""
+"""Weight bounds follow weight geometry rather than basis names."""
 
-from propaq import Dirac, Majorana, Pauli
-from propaq.compiler.passes.storage import positions_per_weight, weight_bounded_by_units
+from propaq import Majorana, Pauli
+from propaq.compiler.passes.storage import weight_bounded_by_units
 from tests.basis_examples import Weyl
 
 
@@ -21,16 +21,6 @@ class DoubleLoopWeight(Pauli):
         for index in range(self.n_units):
             result = result + 2
         return result
-
-
-def test_position_bounds_only_follow_proven_weight_functions():
-    assert positions_per_weight(Pauli.ir()) == 2
-    assert positions_per_weight(BitWeight.ir()) == 1
-    assert positions_per_weight(Majorana.ir()) is None
-    assert positions_per_weight(Dirac.ir()) is None
-    for bits in range(256):
-        term = Pauli(bits, n_units=4)
-        assert bits.bit_count() <= 2 * term.weight()
 
 
 def test_weight_bound_proof_handles_basis_masks_and_structured_loops():

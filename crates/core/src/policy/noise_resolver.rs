@@ -33,15 +33,6 @@ pub enum ResolvedNoise {
     /// Damping factor looked up by the noise key of each term.
     KeyTable(KeyedFactors),
 }
-impl ResolvedNoise {
-    /// Whether this model must apply to the physical term store.
-    pub fn depends_on_key(&self) -> bool {
-        matches!(
-            self,
-            Self::TermKernel(_) | Self::TermCallback(_) | Self::KeyTable(_) | Self::BasisAction(_)
-        )
-    }
-}
 /// Fills `out` with the factors of `kernel` for weights 0 to `n_units` in
 /// layer `layer`.
 ///

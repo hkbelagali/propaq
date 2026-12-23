@@ -1,7 +1,7 @@
 use crate::term_io::BasisId;
 use num_complex::Complex64;
-use propaq_core::algebra::coeff::CoeffRepr;
 use propaq_core::algebra::traits::AbstractTerm;
+use propaq_propagation::Coeff;
 use pyo3::prelude::*;
 use pyo3_stub_gen::{PyStubType, TypeInfo};
 
@@ -42,7 +42,7 @@ pub trait BasisCodec: Sized + Send + Sync + 'static {
 // ------------------------------------------------------------ coefficients
 
 /// A coefficient type a `TermSum` can store, seen from the Python boundary.
-pub trait StoreCoeff: CoeffRepr {
+pub trait StoreCoeff: Coeff {
     /// True if the type holds a complex value.
     const IS_COMPLEX: bool;
     /// The value as a complex number.

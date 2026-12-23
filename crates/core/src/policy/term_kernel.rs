@@ -206,9 +206,6 @@ impl<'a> BatchView<'a> {
     }
 }
 
-/// Number of terms a batched call covers at once.
-pub const KERNEL_BATCH: usize = 1024;
-
 /// A custom noise factor for each term.
 pub trait NoiseKernel: Send + Sync {
     /// What this model reads, which decides how the engine evaluates it.

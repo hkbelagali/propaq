@@ -118,7 +118,7 @@ impl CompiledBasis {
 #[pymethods]
 impl CompiledBasis {
     #[new]
-    #[pyo3(signature = (basis_name, file_identity, source_hash, kind, n_units, bits_per_unit, state_bits_per_unit, word_count, flags, addresses, owner, max_fixed_branches=0, max_positions_per_weight=None))]
+    #[pyo3(signature = (basis_name, file_identity, source_hash, kind, n_units, bits_per_unit, state_bits_per_unit, word_count, flags, addresses, owner, max_fixed_branches=0))]
     // The Python signature is public API and Python callers pass these
     // arguments by name. Inside Rust, the body gathers them in a
     // `CompiledBasisSpec`.
@@ -139,7 +139,6 @@ impl CompiledBasis {
         addresses: &Bound<'_, PyDict>,
         owner: Py<PyAny>,
         max_fixed_branches: usize,
-        max_positions_per_weight: Option<usize>,
     ) -> PyResult<Self> {
         let kind = match kind {
             "Pauli" => BasisKind::Pauli,
@@ -171,7 +170,6 @@ impl CompiledBasis {
             bits_per_unit,
             state_bits_per_unit,
             word_count,
-            max_positions_per_weight,
             flags,
             dynamic_action: address("action")?,
             symbolic_action: address("symbolic_action")?,

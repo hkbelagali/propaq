@@ -1,11 +1,7 @@
-//! Basis-independent operator propagation.
+//! Compiled bases, policies, term files and shared types of propaq.
 //!
-//! The engine propagates a sparse sum of basis strings through a circuit of
-//! rotations in the Heisenberg picture. A basis is a type that implements
-//! [`algebra::basis::Basis`]. The main entry point is
-//! [`engine::run::run_at_width`], which applies the gates of a circuit to an
-//! observable and returns the final terms or an expectation value. Some of
-//! the propagation architecture was adopted from monoprop.
+//! The crate does not propagate operators. The crate `propaq-propagation` has
+//! the engine, which uses the types of this crate.
 //!
 //! # Platform support
 //!
@@ -24,9 +20,7 @@ pub mod io;
 pub mod policy;
 #[cfg(feature = "runtime-profiling")]
 pub mod profiling;
-pub mod storage;
 pub mod terms;
-pub use algebra::coeff::CoeffRepr;
 pub use algebra::kind::BasisKind;
 pub use engine::results::PropagationResult;
 pub use policy::term_kernel::{NoiseKernel, TermView, TruncationKernel};

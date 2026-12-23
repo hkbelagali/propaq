@@ -87,8 +87,6 @@ propaq implements the algorithms described in these papers.
 - M. S. Rudolph, T. Jones, Y. Teng, A. Angrisani, and Z. Holmes. [Pauli Propagation: A Computational Framework for Simulating Quantum Systems](https://arxiv.org/abs/2505.21606), 2025.
 - A. Miller et al. [Simulation of Fermionic circuits using Majorana Propagation](https://arxiv.org/abs/2503.18939), 2025.
 
-Propaq adopts several low-level design elements critical for performance from [monoprop](https://github.com/Algorithmiq/monoprop) ([Citation](https://github.com/Algorithmiq/monoprop/blob/main/CITATION.cff) and A. Miller et al., In preparation). These include BasisString, OperatorIndex, InvertedIndex, partitioning, thread assignment, and pinning, and are marked in relevant source files.
-
 ## Installation
 
 ```bash

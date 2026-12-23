@@ -64,15 +64,11 @@ up to 4096 operator bits. Native CPU features and LLVM optimization are enabled
 without fast-math. Structurally proven binary rotations retain the native
 phase-only sine tolerance, avoiding spurious branches near multiples of $\pi$.
 
-Proven numerical binary rotations also export a pure scalar sign function. Rust
-updates the retained cosine coefficient and constructs the XOR child directly,
-calling LLVM only for the algebra's sine sign. The same sign resolves claimed
-held-back branches, without replaying a full batch action. This applies to
-recognized custom bases as well as Pauli and Majorana. Explicit batch kernels
-and other actions retain their checked batch or arena paths. The direct path
-also skips the parallel post-action reclaim pass when cosine is nonzero.
-Native rotation emission already applies the required policies, so the pass
-would return immediately on every partition.
+Proven numerical binary rotations also export a pure scalar sign function. The
+engine updates the cosine coefficient and makes the XOR child directly. It calls
+LLVM only for the sine sign. This applies to recognized custom bases as well as
+Pauli and Majorana. Explicit batch kernels and other actions use the checked
+batch or arena paths.
 
 Recognized fixed actions have an allocation-free batch entry point. Eligibility
 depends on the algebra proof, including for custom bases. General actions use
@@ -109,21 +105,15 @@ and removes zeros. New terms do not propagate again within the same gate.
 Malformed output or query failure aborts the run rather than selecting an
 unrelated algebra implementation.
 
-An optional linear fold drives the existing inverted index. Its mask is computed
-once per gate and shared across partitions. `PROPAQ_ENGINE_DEBUG` reports the
-number of claimed rows alongside fold and reclaim diagnostics. Fixed actions
-keep reusable batch buffers. General actions
-emit through the arena. Weights and overlaps are queried in batches. Proven
-position bounds inform inline storage sizing. Other bases retain adaptive
-overflow storage.
+An optional linear fold gives a mask for each gate. The parity of a key with the
+mask selects the terms that a binary rotation changes. The engine computes the
+mask once for each gate. Fixed actions keep reusable batch buffers. General
+actions emit through the arena. Weights and overlaps are queried in batches.
 
 The runtime constructs scaled expansion results directly from borrowed terms.
 It retains owned input keys across reentrant product and adjoint callbacks.
 Gate memo entries own independent values.
 Emission transfers terms when it invalidates the row handles.
-General actions process at most 4096 source rows per call and route each batch before continuing.
-The arena exchanges owned emission buffers with the partition instead of copying their records.
-These buffers remain private to each worker and preserve source and contribution order.
 Key copies use the bulk slice constructor for all word counts.
 These operations preserve the runtime ABI and numerical compaction order.
 The [copy and dispatch measurements](../../benchmarks/generic_scaling/ROUND3.md) compare the retained changes with the previous engine.
@@ -139,28 +129,19 @@ The internal runtime ABI is `2.22`. Matching Python and native extensions must b
 The compiler and benchmark adapters reject mismatched versions before execution.
 The [numeric lowering report](../../benchmarks/generic_scaling/ROUND4.md) contains measurements, limits, and reproduction instructions.
 
-Set `PROPAQ_WORKER_STATS=1` to record scan and exchange durations for each partition.
-The engine writes JSON records to standard error when it collects final phase statistics.
-Each partition record includes input rows and emitted branches for each scan.
-Run records separate initialization, gate execution, and result readout.
-Records describe partitions. They correspond to workers when each pinned worker owns one partition.
-Elapsed durations include stalls and do not measure useful instructions.
-Recording and output add overhead. Use separate runs for profiling and runtime comparisons.
+The [logger](../guides/logging.md) records the time of each engine phase and the
+busy time of each thread.
 
 The optional Rust feature `runtime-profiling` counts Runtime API calls in thread-local storage.
 Diagnostic tools must reset and collect those counts on each worker.
 Ordinary builds omit these counters.
 The [CPU measurement report](../../benchmarks/generic_scaling/CPU_REPORT.md) describes separate hardware, callback, allocation, and memory latency measurements.
 
-Direct binary rotations use that shared fold on small partitions too, allowing
-the coefficient precheck to reject a branch before reading its key or calling
-LLVM. The former per-partition size threshold is unnecessary for a shared mask.
-
-Clifford deferral remains an explicit basis capability. The runtime constructs
-tableau images from compiled actions and composes them using compiled products.
-It requires a proven binary rotation and single-term products with the needed
-phase structure. The Python frontend conservatively disables deferral whenever noise or
-truncation is configured, so policies always see physical keys.
+Clifford deferral remains an explicit basis capability. The engine keeps deferred
+rotations in a list and transforms each later generator through the list with
+compiled products. It requires a proven binary rotation and single-term products
+with the needed phase structure. The Python frontend disables deferral whenever
+noise or truncation is configured, so policies always see physical keys.
 
 Uniform and keyed damping, basis-defined noise, compiled custom policies,
 truncation, live-term floors, logging, progress, compressed term files, and streaming remain
@@ -217,16 +198,16 @@ compiles the program for that size. Later calls reuse the cached program. The de
 retains the LLVM executable for the full call. Binary operations require equal
 system sizes. A zero-size identity uses the one-unit identity program.
 Storage codecs handle layout and file conversion only. `RuntimePropagator`
-uses `RuntimeBasis` and retains the compiled descriptor while Rust runs
-without the Python interpreter lock.
+retains the compiled descriptor while Rust runs without the Python interpreter
+lock.
 The generated native algebras and the `propaq-bases` crate have been removed.
 The term-file identity table retains only the current Pauli and Majorana
 fingerprints. These entries connect compiled files with native storage readers.
 Retired test-run fingerprints are rejected.
 
 The Rust backend separates computation from Python bindings.
-`propaq-core` owns the basis-neutral engine,
-storage, policies, and scalar expressions. `propaq-surrogate` builds and
+`propaq-core` owns the compiled basis descriptors, term files, policies, and
+scalar expressions. `propaq-propagation` is the engine. `propaq-surrogate` builds and
 evaluates scalar tapes. `propaq-hybrid` contracts observables with matrix
 product states. `propaq-python` binds these components to Python, and the
 `propaq` extension crate exports their Python interfaces.
