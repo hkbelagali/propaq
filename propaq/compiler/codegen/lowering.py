@@ -1100,8 +1100,8 @@ class _LLVMProgramLowerer:
         ) = _llvm_api_type(ir)
         self.wordptr = ir.IntType(64).as_pointer()
         self.fixed_action = self._fixed_action()
-        # Explicit limits are diagnostic overrides. Automatic selection keeps
-        # an existing direct numeric action on its previous lowering.
+        # Explicit limits are diagnostic overrides. Automatic selection uses
+        # the fixed action if the basis has one.
         selected_limit = numeric_expansion_limit
         if selected_limit is None:
             selected_limit = 8 if self.fixed_action is None else 0

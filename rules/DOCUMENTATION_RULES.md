@@ -169,6 +169,7 @@ This illustrative example assumes input convertible to real float64 and uses ord
 
 - Use comments to explain non-obvious reasoning, constraints, mathematical identities, workarounds, and invariants. Avoid narrating a line whose purpose is already evident from the code.
 - Keep comments adjacent to the logic they explain. Update or remove stale comments in the same patch.
+- Never include historical context in comments or docstrings. Describe only the code as it is. Do not mention earlier implementations, removed or renamed code, the commit or version that made a change, or the reason that code moved or changed. Do not use a comparison with an older state, such as "now", "no longer", "previously", or "new". Put history in the commit message or in `CHANGELOG.md`. A citation of a paper is not historical context. A statement about an old file format or interface that the code supports is also permitted.
 - Explain why an unusual implementation is necessary, including a reproducible issue or reference where relevant. Do not add an unsupported performance justification.
 - Prefer clear names and code structure over comments that compensate for avoidable complexity.
 - In Rust, place a specific `// SAFETY:` explanation near each unsafe operation. Explain how the actual program satisfies its preconditions. Do not merely restate that the operation is safe.

@@ -17,12 +17,11 @@
 //! A basis supplies its algebra through [`KeyAlgebra`]. The entry point is
 //! [`run`].
 //!
-//! # Origin
+//! # References
 //!
-//! The partition maps, the outboxes and the parallel exchange come from the
-//! propaq engine at commit `62cb040c`. The exchange is a radix partition step
-//! as in parallel hash joins (Balkesen et al., ICDE 2013).
-//! The file `README.md` of this crate lists the origin of each idea.
+//! The exchange is a radix partition step as in parallel hash joins (Balkesen
+//! et al., ICDE 2013). The file `README.md` of this crate lists the source of
+//! each method.
 
 mod algebra;
 mod coeff;

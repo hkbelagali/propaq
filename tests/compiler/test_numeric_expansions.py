@@ -107,7 +107,7 @@ def test_leaf_capacity_uses_ir_bounds() -> None:
 
 
 class ExistingNumericKernel(Pauli):
-    """Use the compiler's existing direct numeric action strategy."""
+    """Use the compiler's direct numeric action strategy."""
 
 
 def test_existing_numeric_kernel_keeps_its_lowering() -> None:

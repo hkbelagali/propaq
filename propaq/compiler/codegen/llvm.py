@@ -204,7 +204,7 @@ class _Emitter:
         self.double_ptr = self.double.as_pointer()
         self.i32_ptr = self.i32.as_pointer()
         self.pext = self.pdep = None
-        # Zen 1 and Zen 2 use slow microcoded bit permutations. The existing
+        # Zen 1 and Zen 2 use slow microcoded bit permutations. The
         # mask-and-shift implementation avoids that cost on these targets.
         if (
             module.triple.startswith("x86_64")

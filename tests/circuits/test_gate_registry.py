@@ -118,7 +118,7 @@ def test_reregistering_with_wrong_terms_fn_is_revalidated():
     register_qiskit_gate("t", _correct_t_terms)
     PauliCircuit.from_qiskit(_t_circuit())  # validates and caches (t, PAULI)
 
-    register_qiskit_gate("t", _wrong_t_terms)  # same key, now-wrong terms_fn
+    register_qiskit_gate("t", _wrong_t_terms)  # same key, wrong terms_fn
     with pytest.raises(GateValidationError):
         PauliCircuit.from_qiskit(_t_circuit())  # must not reuse the stale cached pass
 

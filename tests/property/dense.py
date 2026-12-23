@@ -2,9 +2,8 @@
 
 Each reference builds the matrix of one basis element from raw words.
 Raw words are a tuple of Python ints. Each int holds 64 bits.
-The layouts and phase conventions are specified below.
 
-Conventions checked against the propaq v0.1.8 wheel.
+The conventions are as follows.
 
 * Qubit q (or unit u) is the q-th bit of the basis-state index.
   The matrix is kron(op_{n-1}, ..., op_0).

@@ -1,6 +1,6 @@
 """UniformNoiseModel against a dense reference.
 
-The convention was found by experiment on v0.1.8 and is fixed here (exact to 1e-9).
+The tests fix this convention to an accuracy of 1e-9.
 
 * The propagator walks the layers last to first.
 * Before it conjugates a layer, it multiplies every term by exp(-gamma * w).

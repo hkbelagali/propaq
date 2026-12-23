@@ -115,7 +115,7 @@ def check_basis_conformance(
 
 
 def native_callables(name: str, n_units: int) -> dict:
-    """Callables that wrap the propaq v0.1.8 native Pauli / Majorana objects."""
+    """Callables that wrap the propaq native Pauli / Majorana objects."""
     from propaq.datatypes import MajoranaMonomial, PauliString
 
     def e_of(phase) -> int:
