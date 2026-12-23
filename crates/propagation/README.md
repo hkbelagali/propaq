@@ -15,6 +15,8 @@ If the run has a minimum number of terms, the limits are a separate phase, becau
 
 The threads form a team for the length of a run. Between phases they wait actively, and after some milliseconds they sleep between checks. Each partition has a home thread. A thread does its own partitions first and then takes partitions from other threads.
 
+Each thread keeps its buffers between gates. A column that grows gets new space from the memory pool of the current thread. Both rules prevent waits for the locks of the memory allocator.
+
 The table has 32-bit slots and linear probing. A slot holds the row in its low bits and a part of the hash in the other bits. The gather phase does 32 searches at the same time and loads the necessary cache lines before it uses them.
 
 ### Changes from the earlier engine

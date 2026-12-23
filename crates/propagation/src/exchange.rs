@@ -1,6 +1,6 @@
 //! Partition map and the exchange of terms between partitions.
 
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use num_complex::Complex64;
 use propaq_core::error::{Error, Result};
@@ -13,6 +13,7 @@ use crate::load::PartitionSizes;
 use crate::partition::Partition;
 use crate::prefetch::parity;
 use crate::team::Team;
+use crate::truncation::Buffers;
 
 /// Rows in one call to the algebra.
 pub(crate) const BATCH: usize = 1024;
@@ -53,6 +54,8 @@ struct Outbox<C, const W: usize> {
     parcels: Vec<Parcel<C, W>>,
     /// First parcel of each destination, then the number of parcels.
     starts: Vec<usize>,
+    /// Next free position of each destination.
+    next: Vec<usize>,
     /// Rows that send, for a rotation.
     marks: Vec<Mark>,
     /// Contributions that are not in order yet, for an action.
@@ -65,6 +68,7 @@ impl<C: Coeff, const W: usize> Outbox<C, W> {
         Self {
             parcels: Vec::new(),
             starts: vec![0; partitions + 1],
+            next: Vec::with_capacity(partitions + 1),
             marks: Vec::new(),
             staged: Vec::new(),
             owners: Vec::new(),
@@ -87,9 +91,8 @@ impl<C: Coeff, const W: usize> Outbox<C, W> {
         self.staged.push(Parcel { key, coeff });
     }
 
-    /// Makes space for one parcel for each of `owners` and returns the next
-    /// free position of each destination.
-    fn allocate(&mut self, owners: impl Iterator<Item = u16>) -> Vec<usize> {
+    /// Makes space for one parcel for each of `owners` and sets `next`.
+    fn allocate(&mut self, owners: impl Iterator<Item = u16>) {
         for owner in owners {
             self.starts[usize::from(owner) + 1] += 1;
         }
@@ -108,19 +111,25 @@ impl<C: Coeff, const W: usize> Outbox<C, W> {
             };
             self.parcels.resize(total, filler);
         }
-        self.starts.clone()
+        self.next.clone_from(&self.starts);
+    }
+
+    /// Puts a parcel at the next position of its destination.
+    fn put(&mut self, owner: u16, parcel: Parcel<C, W>) {
+        let position = &mut self.next[usize::from(owner)];
+        self.parcels[*position] = parcel;
+        *position += 1;
     }
 
     /// Puts the staged contributions in order.
     fn deliver(&mut self) {
         let owners = std::mem::take(&mut self.owners);
-        let mut next = self.allocate(owners.iter().copied());
-        for (parcel, &owner) in self.staged.drain(..).zip(&owners) {
-            let position = &mut next[usize::from(owner)];
-            self.parcels[*position] = parcel;
-            *position += 1;
+        let mut staged = std::mem::take(&mut self.staged);
+        self.allocate(owners.iter().copied());
+        for (parcel, &owner) in staged.drain(..).zip(&owners) {
+            self.put(owner, parcel);
         }
-        self.owners = owners;
+        (self.owners, self.staged) = (owners, staged);
     }
 
     fn for_owner(&self, owner: usize) -> &[Parcel<C, W>] {
@@ -174,21 +183,51 @@ impl<C, const W: usize> Default for Changes<C, W> {
     }
 }
 
-/// One [`Scratch`] for each worker.
-pub(crate) struct Workers(Vec<Mutex<Scratch>>);
+/// Buffers of one thread. They keep their space between gates, because an
+/// allocation can make threads wait for each other.
+pub(crate) struct Workspace<C, const W: usize> {
+    scratch: Scratch,
+    /// Rows of a batch that a gate changes.
+    selected: Vec<u32>,
+    /// Keys of a batch.
+    pub(crate) gathered: Vec<[u64; W]>,
+    kept: Vec<Kept<C>>,
+    pub(crate) limits: Buffers,
+}
 
-impl Workers {
-    pub(crate) fn new() -> Self {
+impl<C, const W: usize> Default for Workspace<C, W> {
+    fn default() -> Self {
+        Self {
+            scratch: Scratch::default(),
+            selected: Vec::new(),
+            gathered: Vec::new(),
+            kept: Vec::new(),
+            limits: Buffers::default(),
+        }
+    }
+}
+
+/// One [`Workspace`] for each thread. The alignment keeps the locks of two
+/// threads on separate cache lines.
+#[repr(align(128))]
+struct Worker<C, const W: usize>(Mutex<Workspace<C, W>>);
+
+pub(crate) struct Workers<C, const W: usize>(Vec<Worker<C, W>>);
+
+impl<C, const W: usize> Workers<C, W> {
+    fn new() -> Self {
         let count = rayon::current_num_threads().max(1);
-        Self((0..count).map(|_| Mutex::default()).collect())
+        Self((0..count).map(|_| Worker(Mutex::default())).collect())
     }
 
-    fn with<T>(&self, work: impl FnOnce(&mut Scratch) -> T) -> T {
+    /// Returns the workspace of the current thread.
+    ///
+    /// A task holds only the workspace of its thread, and it starts no other
+    /// tasks. The lock is thus free.
+    pub(crate) fn lock(&self) -> MutexGuard<'_, Workspace<C, W>> {
         let index = rayon::current_thread_index().unwrap_or(0) % self.0.len();
-        // A worker holds only its own lock, and an algebra starts no tasks.
-        // The lock is thus free.
-        let mut scratch = self.0[index].lock().unwrap_or_else(PoisonError::into_inner);
-        work(&mut scratch)
+        let workspace = self.0[index].0.lock();
+        workspace.unwrap_or_else(PoisonError::into_inner)
     }
 }
 
@@ -198,6 +237,7 @@ pub(crate) struct Exchange<C, const W: usize> {
     pub(crate) changes: Vec<Changes<C, W>>,
     /// Contributions by source partition.
     outboxes: Vec<Outbox<C, W>>,
+    pub(crate) workers: Workers<C, W>,
     /// Largest mean number of terms in a partition below the largest number of
     /// partitions.
     rows: usize,
@@ -224,6 +264,7 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
             parts: vec![first],
             changes: Vec::new(),
             outboxes: Vec::new(),
+            workers: Workers::new(),
             rows,
         };
         exchange.resize_buffers();
@@ -296,6 +337,7 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
         let mut mask = [0; W];
         let has_mask = algebra.commutation_mask(generator, &mut mask)?;
         let count = self.parts.len();
+        let workers = &self.workers;
         let sources = self
             .parts
             .iter_mut()
@@ -305,15 +347,17 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
             outbox.reset();
             changes.rows.reset(part.len());
             let (keys, coeffs) = part.columns_mut();
-            let mut selected: Vec<u32> = Vec::with_capacity(BATCH);
-            let mut gathered: Vec<[u64; W]> = Vec::with_capacity(BATCH);
+            let mut workspace = workers.lock();
+            let Workspace {
+                selected, gathered, ..
+            } = &mut *workspace;
             let mut signs = [0i8; BATCH];
             // A partition has at most 2^31 rows.
             for (keys, first) in keys.chunks(BATCH).zip((0u32..).step_by(BATCH)) {
                 selected.clear();
                 gathered.clear();
                 if has_mask {
-                    select(keys, &mask, &mut selected);
+                    select(keys, &mask, selected);
                     gathered.extend(selected.iter().map(|&row| keys[row as usize]));
                 } else {
                     selected.extend(0..keys.len() as u32);
@@ -323,8 +367,8 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
                     continue;
                 }
                 let signs = &mut signs[..gathered.len()];
-                algebra.rotation_signs(generator, flat(&gathered), signs)?;
-                for ((&row, key), &sign) in selected.iter().zip(&gathered).zip(signs.iter()) {
+                algebra.rotation_signs(generator, flat(gathered), signs)?;
+                for ((&row, key), &sign) in selected.iter().zip(gathered.iter()).zip(signs.iter()) {
                     if sign != 0 {
                         let owner = owner(hash(&product(key, generator)), count);
                         outbox.marks.push(Mark {
@@ -338,15 +382,14 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
             }
             let marks = std::mem::take(&mut outbox.marks);
             if sends {
-                let mut next = outbox.allocate(marks.iter().map(|mark| mark.owner));
+                outbox.allocate(marks.iter().map(|mark| mark.owner));
                 for mark in &marks {
                     let row = mark.row as usize;
-                    let position = &mut next[usize::from(mark.owner)];
-                    outbox.parcels[*position] = Parcel {
+                    let parcel = Parcel {
                         key: product(&keys[row], generator),
                         coeff: coeffs[row].times(&sin, mark.negative),
                     };
-                    *position += 1;
+                    outbox.put(mark.owner, parcel);
                     coeffs[row] = coeffs[row].times(&cos, false);
                     changes.rows.insert(row);
                 }
@@ -372,8 +415,8 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
         team: &Team,
         algebra: &dyn KeyAlgebra,
         action: Action<'_>,
-        workers: &Workers,
     ) -> Result<()> {
+        let workers = &self.workers;
         let sources = self
             .parts
             .iter_mut()
@@ -384,7 +427,8 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
             changes.rows.reset(part.len());
             let mut failure = None;
             let (keys, coeffs) = part.columns_mut();
-            let mut kept: Vec<Kept<C>> = Vec::with_capacity(BATCH);
+            let mut workspace = workers.lock();
+            let Workspace { scratch, kept, .. } = &mut *workspace;
             for (batch, (keys, coeffs)) in
                 keys.chunks(BATCH).zip(coeffs.chunks_mut(BATCH)).enumerate()
             {
@@ -422,7 +466,7 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
                         outbox.stage(key, coeff);
                     }
                 };
-                workers.with(|scratch| algebra.act(action, flat(keys), scratch, &mut emit))?;
+                algebra.act(action, flat(keys), scratch, &mut emit)?;
                 for (index, (coeff, kept)) in coeffs.iter_mut().zip(kept.drain(..)).enumerate() {
                     *coeff = match kept {
                         Kept::Unchanged => continue,
@@ -446,6 +490,7 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
         frame: &Frame<W>,
     ) -> Result<()> {
         let one = C::multiplier(&Factor::Number(Complex64::ONE))?;
+        let workers = &self.workers;
         let sources = self
             .parts
             .iter_mut()
@@ -453,13 +498,13 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
             .zip(&mut self.changes);
         team.each(sources, |_, ((part, outbox), changes)| {
             outbox.reset();
-            let mut physical = Vec::with_capacity(BATCH);
+            let physical = &mut workers.lock().gathered;
             let mut negative = [false; BATCH];
             for (keys, coeffs) in part.keys().chunks(BATCH).zip(part.coeffs().chunks(BATCH)) {
                 physical.clear();
                 physical.extend_from_slice(keys);
                 let negative = &mut negative[..keys.len()];
-                frame.push(algebra, &mut physical, negative)?;
+                frame.push(algebra, physical, negative)?;
                 for ((&key, coeff), &negative) in physical.iter().zip(coeffs).zip(&*negative) {
                     outbox.stage(key, coeff.times(&one, negative));
                 }
@@ -469,7 +514,7 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
             outbox.deliver();
             Ok::<_, Error>(())
         })?;
-        self.gather(team, false, |_, _| Ok(()))?;
+        self.gather(team, false, |_, _, _| Ok(()))?;
         Ok(())
     }
 
@@ -483,9 +528,10 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
         &mut self,
         team: &Team,
         unique: bool,
-        finish: impl Fn(&mut Partition<C, W>, &mut Changes<C, W>) -> Result<T> + Sync,
+        finish: impl Fn(&mut Partition<C, W>, &mut Changes<C, W>, &mut Workspace<C, W>) -> Result<T>
+            + Sync,
     ) -> Result<Vec<T>> {
-        let outboxes = &self.outboxes;
+        let (outboxes, workers) = (&self.outboxes, &self.workers);
         team.each(
             self.parts.iter_mut().zip(&mut self.changes),
             |owner, (part, changes)| {
@@ -494,7 +540,7 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
                 let parcels = outboxes.iter().flat_map(|outbox| outbox.for_owner(owner));
                 let arrivals = unique.then_some(&mut changes.arrivals);
                 part.merge(parcels, &mut changes.rows, arrivals)?;
-                finish(part, changes)
+                finish(part, changes, &mut workers.lock())
             },
         )
     }

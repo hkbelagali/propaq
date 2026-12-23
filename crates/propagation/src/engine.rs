@@ -12,7 +12,7 @@ use propaq_core::policy::truncation::ResolvedConfig;
 
 use crate::algebra::{Action, Angle, KeyAlgebra};
 use crate::coeff::Coeff;
-use crate::exchange::{flat, Exchange, Workers, HEAVY_ROWS, LIGHT_ROWS};
+use crate::exchange::{flat, Exchange, HEAVY_ROWS, LIGHT_ROWS};
 use crate::frame::{quarter_turns, Frame};
 use crate::hook::{GateRecord, Hook, Operator, Retain, Trigger, TruncationRecord, Update, Visit};
 use crate::load::{Load, PhaseLoad};
@@ -297,7 +297,6 @@ struct Run<'a, C, H, const W: usize> {
     limits: Limits<'a>,
     /// Deferred rotations, if the run can use them.
     frame: Option<Frame<W>>,
-    workers: Workers,
     hook: &'a mut H,
     times: PhaseTimes,
     load: Option<Load>,
@@ -345,7 +344,7 @@ impl<C: Coeff, H: Hook<C>, const W: usize> Run<'_, C, H, W> {
                             load,
                             |load| &mut load.gather,
                             team,
-                            || exchange.gather(team, unique, |_, _| Ok(())),
+                            || exchange.gather(team, unique, |_, _, _| Ok(())),
                         )
                     })?;
                 }
@@ -425,7 +424,6 @@ impl<C: Coeff, H: Hook<C>, const W: usize> Run<'_, C, H, W> {
         let Self {
             team,
             exchange,
-            workers,
             times,
             load,
             ..
@@ -439,7 +437,7 @@ impl<C: Coeff, H: Hook<C>, const W: usize> Run<'_, C, H, W> {
                 phase: gate.phase,
                 angle: &gate.angle,
             };
-            exchange.scatter_action(team, algebra, action, workers)
+            exchange.scatter_action(team, algebra, action)
         };
         timed(&mut times.scatter, || {
             measured(load, |load| &mut load.scatter, team, scatter)
@@ -503,7 +501,6 @@ fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
         exchange: Exchange::new(team, &keys, coeffs, rows)?,
         limits,
         frame: framed.then(Frame::new),
-        workers: Workers::new(),
         hook,
         times: PhaseTimes::default(),
         load: options.measure_load.then(Load::default),
@@ -526,12 +523,9 @@ fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
         let layer = LayerContext::new(index, total);
         if let Some(noise) = &noise {
             let Run {
-                exchange,
-                workers,
-                times,
-                ..
+                exchange, times, ..
             } = &mut run;
-            let replaced = timed(&mut times.noise, || noise.apply(exchange, layer, workers))?;
+            let replaced = timed(&mut times.noise, || noise.apply(exchange, layer))?;
             let pass = if replaced && !run.limits.reads_layer() {
                 Pass::Stored(Scope::Changed)
             } else {

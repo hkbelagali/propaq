@@ -7,7 +7,7 @@ use propaq_core::policy::term_kernel::{BatchView, LayerContext};
 
 use crate::algebra::{Action, KeyAlgebra};
 use crate::coeff::Coeff;
-use crate::exchange::{flat, Exchange, Workers, BATCH};
+use crate::exchange::{flat, Exchange, BATCH};
 use crate::team::Team;
 
 /// A noise model with the geometry of the run.
@@ -35,7 +35,6 @@ impl Noise<'_> {
         &self,
         exchange: &mut Exchange<C, W>,
         layer: LayerContext,
-        workers: &Workers,
     ) -> Result<bool> {
         match self.model {
             ResolvedNoise::BasisAction(strength) => {
@@ -43,8 +42,8 @@ impl Noise<'_> {
                     strength: *strength,
                     layer: layer.index,
                 };
-                exchange.scatter_action(self.team, self.algebra, action, workers)?;
-                exchange.gather(self.team, false, |_, _| Ok(()))?;
+                exchange.scatter_action(self.team, self.algebra, action)?;
+                exchange.gather(self.team, false, |_, _, _| Ok(()))?;
                 return Ok(true);
             }
             ResolvedNoise::UniformRate(rate) => {

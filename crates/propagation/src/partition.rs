@@ -31,12 +31,18 @@ impl<C, const W: usize> Default for Partition<C, W> {
     }
 }
 
-/// Reserves space for `additional` items and at most one eighth more than the
+/// Makes space for `additional` items and at most one eighth more than the
 /// new length.
+///
+/// The new space comes from the memory pool of the current thread. A
+/// reallocation keeps the pool of the first thread, and other threads then
+/// wait for its lock.
 fn reserve<T>(column: &mut Vec<T>, additional: usize) {
     let needed = column.len() + additional;
     if needed > column.capacity() {
-        column.reserve_exact(additional + needed / 8);
+        let mut larger = Vec::with_capacity(needed + needed / 8);
+        larger.append(column);
+        *column = larger;
     }
 }
 
@@ -138,15 +144,16 @@ impl<C: Coeff, const W: usize> Partition<C, W> {
         mut arrivals: Option<&mut Vec<Parcel<C, W>>>,
     ) -> Result<()> {
         let mut parcels = parcels.inspect(|parcel| prefetch(std::slice::from_ref(*parcel), 0));
-        let mut group: Vec<&Parcel<C, W>> = Vec::with_capacity(GROUP);
         let mut hashes = [0; GROUP];
         let mut candidates = [None; GROUP];
-        loop {
-            group.clear();
-            group.extend(parcels.by_ref().take(GROUP));
-            if group.is_empty() {
-                return Ok(());
+        while let Some(first) = parcels.next() {
+            let mut group = [first; GROUP];
+            let mut count = 1;
+            for (place, parcel) in group[1..].iter_mut().zip(&mut parcels) {
+                *place = parcel;
+                count += 1;
             }
+            let group = &group[..count];
             for (parcel, hash_of) in group.iter().zip(&mut hashes) {
                 *hash_of = hash(&parcel.key);
                 self.table.prefetch(*hash_of);
@@ -180,6 +187,7 @@ impl<C: Coeff, const W: usize> Partition<C, W> {
                 }
             }
         }
+        Ok(())
     }
 
     /// Removes all terms and keeps the allocated space.

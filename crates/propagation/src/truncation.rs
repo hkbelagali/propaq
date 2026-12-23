@@ -9,7 +9,7 @@ use propaq_core::policy::truncation::ResolvedConfig;
 
 use crate::algebra::KeyAlgebra;
 use crate::coeff::Coeff;
-use crate::exchange::{flat, Changes, Exchange, BATCH};
+use crate::exchange::{flat, Changes, Exchange, Workspace, BATCH};
 use crate::partition::Partition;
 use crate::team::Team;
 
@@ -84,9 +84,15 @@ pub(crate) struct Limits<'a> {
     stale: bool,
 }
 
-/// Buffers for the limits of one batch.
+/// Buffers for a pass on one partition.
 #[derive(Default)]
-struct Buffers {
+pub(crate) struct Buffers {
+    /// Rows that fail a limit.
+    dead: Vec<u32>,
+    /// Rows of a batch.
+    rows: Vec<usize>,
+    /// Results for the arrivals of all batches.
+    arrivals: Vec<bool>,
     weights: Vec<u32>,
     magnitudes: Vec<f64>,
     kept: Vec<bool>,
@@ -165,8 +171,8 @@ impl<'a> Limits<'a> {
         let active = self.any();
         let scope = self.scope(Scope::Changed, active);
         let this = &*self;
-        let parts = exchange.gather(team, unique, |part, changes| {
-            this.filter(part, changes, scope, active, layer)
+        let parts = exchange.gather(team, unique, |part, changes, workspace| {
+            this.filter(part, changes, workspace, scope, active, layer)
         })?;
         self.stale = false;
         Ok(Summary::new(exchange.len(), parts))
@@ -189,8 +195,9 @@ impl<'a> Limits<'a> {
         let scope = self.scope(scope, active);
         let this = &*self;
         let parts = exchange.parts.iter_mut().zip(&mut exchange.changes);
+        let workers = &exchange.workers;
         let parts = team.each(parts, |_, (part, changes)| {
-            this.filter(part, changes, scope, active, layer)
+            this.filter(part, changes, &mut workers.lock(), scope, active, layer)
         })?;
         self.stale = self.any() && !active;
         Ok(Summary::new(exchange.len(), parts))
@@ -202,13 +209,18 @@ impl<'a> Limits<'a> {
         &self,
         part: &mut Partition<C, W>,
         changes: &mut Changes<C, W>,
+        workspace: &mut Workspace<C, W>,
         scope: Scope,
         active: bool,
         layer: LayerContext,
     ) -> Result<(usize, f64, f64)> {
         let mut totals = (0, 0.0, 0.0f64);
-        let mut dead = Vec::new();
-        let mut buffers = Buffers::default();
+        let Workspace {
+            gathered, limits, ..
+        } = workspace;
+        let buffers = limits;
+        let mut dead = std::mem::take(&mut buffers.dead);
+        dead.clear();
         let mut discard = |coeff: &C| {
             if !coeff.is_zero() {
                 let magnitude = coeff.magnitude();
@@ -224,7 +236,7 @@ impl<'a> Limits<'a> {
         if active && scope == Scope::All {
             for (batch, (keys, coeffs)) in keys.chunks(BATCH).zip(coeffs.chunks(BATCH)).enumerate()
             {
-                self.examine(keys, coeffs.iter(), layer, &mut buffers)?;
+                self.examine(keys, coeffs.iter(), layer, buffers)?;
                 for (index, coeff) in coeffs.iter().enumerate() {
                     if !buffers.kept[index] {
                         discard(coeff);
@@ -233,14 +245,23 @@ impl<'a> Limits<'a> {
                 }
             }
         } else if active && full {
-            let rows: Vec<usize> = changes.rows.iter().collect();
-            for rows in rows.chunks(BATCH) {
-                let gathered: Vec<_> = rows.iter().map(|&row| keys[row]).collect();
+            let mut changed = changes.rows.iter();
+            loop {
+                let mut rows = std::mem::take(&mut buffers.rows);
+                rows.clear();
+                rows.extend(changed.by_ref().take(BATCH));
+                gathered.clear();
+                gathered.extend(rows.iter().map(|&row| keys[row]));
                 let selected = rows.iter().map(|&row| &coeffs[row]);
-                self.examine(&gathered, selected, layer, &mut buffers)?;
+                self.examine(gathered, selected, layer, buffers)?;
                 for (&row, _) in rows.iter().zip(&buffers.kept).filter(|(_, kept)| !**kept) {
                     discard(&coeffs[row]);
                     dead.push(row as u32);
+                }
+                let is_last = rows.len() < BATCH;
+                buffers.rows = rows;
+                if is_last {
+                    break;
                 }
             }
         } else if scope == Scope::All {
@@ -257,14 +278,15 @@ impl<'a> Limits<'a> {
         }
         let arrivals = &mut changes.arrivals;
         if active && (self.weight.is_some() || self.kernel.is_some() || self.keep) {
-            let mut kept = Vec::with_capacity(arrivals.len());
+            buffers.arrivals.clear();
             for arrivals in arrivals.chunks(BATCH) {
-                let gathered: Vec<_> = arrivals.iter().map(|arrival| arrival.key).collect();
+                gathered.clear();
+                gathered.extend(arrivals.iter().map(|arrival| arrival.key));
                 let coeffs = arrivals.iter().map(|arrival| &arrival.coeff);
-                self.examine(&gathered, coeffs, layer, &mut buffers)?;
-                kept.extend_from_slice(&buffers.kept);
+                self.examine(gathered, coeffs, layer, buffers)?;
+                buffers.arrivals.extend_from_slice(&buffers.kept);
             }
-            let mut kept = kept.into_iter();
+            let mut kept = buffers.arrivals.iter().copied();
             arrivals.retain(|arrival| {
                 let kept = kept.next().unwrap_or(true);
                 if !kept {
@@ -283,6 +305,7 @@ impl<'a> Limits<'a> {
             });
         }
         part.replace(&dead, arrivals)?;
+        buffers.dead = dead;
         Ok(totals)
     }
 
