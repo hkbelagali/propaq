@@ -46,7 +46,7 @@ propagator instance owns its native state and compiled module.
 `compiler.passes.pipeline` optimizes a clone, preserving the frontend snapshot.
 It fuses compatible projections and bit counts while preserving guards and
 short-circuit evaluation. The rotation pass recognizes real two-branch XOR
-actions. The fold pass constructs typed index-mask functions by transposing
+actions. The commutation mask pass constructs typed mask functions by transposing
 proven linear expressions. Unsupported transposes retain a compiled per-bit
 probe evaluated once per generator.
 
@@ -105,7 +105,7 @@ and removes zeros. New terms do not propagate again within the same gate.
 Malformed output or query failure aborts the run rather than selecting an
 unrelated algebra implementation.
 
-An optional linear fold gives a mask for each gate. The parity of a key with the
+A basis can have a commutation mask for each gate. The parity of a key with the
 mask selects the terms that a binary rotation changes. The engine computes the
 mask once for each gate. Fixed actions keep reusable batch buffers. General
 actions emit through the arena. Weights and overlaps are queried in batches.
@@ -125,7 +125,7 @@ Symbolic values, unbounded products, and dynamic expansion regions retain arena 
 Successful direct numeric kernels retain their previous lowering.
 The selection uses IR bounds and available kernels rather than basis names.
 
-The internal runtime ABI is `2.22`. Matching Python and native extensions must be rebuilt after an ABI change.
+The internal runtime ABI is `3.22`. Matching Python and native extensions must be rebuilt after an ABI change.
 The compiler and benchmark adapters reject mismatched versions before execution.
 The [numeric lowering report](../../benchmarks/generic_scaling/ROUND4.md) contains measurements, limits, and reproduction instructions.
 

@@ -180,7 +180,7 @@ impl CompiledBasis {
             canonical: address("canonical")?,
             keep: address("keep")?,
             noise_key: address("noise_key")?,
-            fold: address("fold")?,
+            commutation_mask: address("commutation_mask")?,
             rotation_sign: address("rotation_sign")?,
         };
         // SAFETY: `try_new` rejects null addresses and inconsistent

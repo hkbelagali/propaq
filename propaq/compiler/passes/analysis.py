@@ -480,7 +480,7 @@ def hoist_gate_values(
     return rewritten, tuple((arg.name_hint, value) for arg, value in values.values())
 
 
-def unchanged_fold(algebra: ModuleOp) -> SSAValue | None:
+def unchanged_predicate(algebra: ModuleOp) -> SSAValue | None:
     """Return a proven affine unchanged predicate, otherwise keep a general scan."""
     action = next(fn for fn in functions(algebra) if function_name(fn) == "conjugate")
     source = action.body.block.args[0]

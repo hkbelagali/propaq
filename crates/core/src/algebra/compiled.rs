@@ -10,7 +10,7 @@ use super::scalar::Scalar;
 use crate::engine::batch::BatchKernel;
 
 /// Runtime vtable schema version and callback count.
-pub const RUNTIME_ABI_VERSION: (u32, u32) = (2, 22);
+pub const RUNTIME_ABI_VERSION: (u32, u32) = (3, 22);
 
 /// Arena-local scalar handle. It is invalid after the arena is reset.
 pub type ScalarId = u64;
@@ -1220,8 +1220,9 @@ pub type OverlapQueryFn = unsafe extern "C" fn(
 /// Compiled query ABI writing canonical key words for each input row.
 pub type CanonicalQueryFn =
     unsafe extern "C" fn(*const u64, usize, usize, *const RuntimeApi, *mut c_void, *mut u64) -> i32;
-/// Compiled generator query that writes a linear selection mask.
-pub type FoldFn = unsafe extern "C" fn(*const u64, *const RuntimeApi, *mut c_void, *mut u64) -> i32;
+/// Compiled generator query that writes a commutation mask.
+pub type CommutationMaskFn =
+    unsafe extern "C" fn(*const u64, *const RuntimeApi, *mut c_void, *mut u64) -> i32;
 
 /// Return zero for an unchanged row. Otherwise return its sine sign.
 pub(crate) type RotationSignFn = unsafe extern "C" fn(*const u64, *const u64) -> i32;
@@ -1269,8 +1270,8 @@ pub struct CompiledBasisSpec {
     pub keep: Option<usize>,
     /// Query for the noise key of a term.
     pub noise_key: Option<usize>,
-    /// Fold that gives the linear predicate of unchanged rows.
-    pub fold: Option<usize>,
+    /// Function that writes the commutation mask of a generator.
+    pub commutation_mask: Option<usize>,
     /// Query for the sine sign of a binary rotation.
     pub rotation_sign: Option<usize>,
 }
@@ -1335,7 +1336,7 @@ impl CompiledBasisSpec {
             ("canonical", self.canonical),
             ("keep", self.keep),
             ("noise_key", self.noise_key),
-            ("fold", self.fold),
+            ("commutation_mask", self.commutation_mask),
             ("rotation_sign", self.rotation_sign),
         ];
         if let Some((name, _)) = addresses.iter().find(|(_, address)| *address == Some(0)) {
@@ -1374,7 +1375,7 @@ pub struct CompiledBasis {
     pub(crate) canonical: Option<CanonicalQueryFn>,
     pub(crate) keep: Option<IntegerQueryFn>,
     pub(crate) noise_key: Option<IntegerQueryFn>,
-    pub(crate) fold: Option<FoldFn>,
+    pub(crate) commutation_mask: Option<CommutationMaskFn>,
     pub(crate) rotation_sign: Option<RotationSignFn>,
 }
 
@@ -1466,7 +1467,7 @@ impl CompiledBasis {
                 canonical: spec.canonical.map(|p| std::mem::transmute(p)),
                 keep: spec.keep.map(|p| std::mem::transmute(p)),
                 noise_key: spec.noise_key.map(|p| std::mem::transmute(p)),
-                fold: spec.fold.map(|p| std::mem::transmute(p)),
+                commutation_mask: spec.commutation_mask.map(|p| std::mem::transmute(p)),
                 rotation_sign: spec.rotation_sign.map(|p| std::mem::transmute(p)),
             }
         })
@@ -1644,16 +1645,16 @@ impl CompiledBasis {
         generator: &[u64],
         mask: &mut [u64],
     ) -> Result<bool, &'static str> {
-        let Some(function) = self.fold else {
+        let Some(function) = self.commutation_mask else {
             return Ok(false);
         };
         if generator.len() != self.word_count || mask.len() != self.word_count {
-            return Err("compiled fold width mismatch");
+            return Err("compiled commutation mask width mismatch");
         }
         let mut arena = RuntimeArena::empty(self.word_count, 0);
-        // SAFETY: `function` is a live function with the fold ABI, by the
+        // SAFETY: `function` is a live function with the mask ABI, by the
         // contract of `CompiledBasis::try_new`. The check above gives both
-        // slices the `word_count` words that the fold reads and writes. The
+        // slices the `word_count` words that the function reads and writes. The
         // context pointer comes from the exclusive local `arena`, which is not
         // used until the call ends.
         let status = unsafe {
@@ -1665,12 +1666,12 @@ impl CompiledBasis {
             )
         };
         if arena.failed() {
-            return Err("compiled fold helper failed");
+            return Err("compiled commutation mask helper failed");
         }
         match status {
             0 => Ok(true),
             1 => Ok(false),
-            _ => Err("compiled fold returned failure"),
+            _ => Err("compiled commutation mask returned failure"),
         }
     }
 
@@ -2225,7 +2226,7 @@ mod tests {
             canonical: None,
             keep: None,
             noise_key: None,
-            fold: None,
+            commutation_mask: None,
             rotation_sign: None,
         }
     }

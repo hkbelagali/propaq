@@ -806,7 +806,7 @@
       "sha256": "599dae67b3b07fc83565caad5a16a7528069461e963f935e6ce27067257bade4",
       "lines": 1793,
       "method": "implementation_or_targeted_review",
-      "notes": "Reviewed numeric and symbolic SSA lowering, dynamic checks, callback wrappers, query outputs, fold masks, target fingerprint and JIT lifetime. Shared integer division fix applies here."
+      "notes": "Reviewed numeric and symbolic SSA lowering, dynamic checks, callback wrappers, query outputs, commutation masks, target fingerprint and JIT lifetime. Shared integer division fix applies here."
     },
     {
       "path": "propaq/compiler/dialects/__init__.py",
@@ -865,7 +865,7 @@
       "notes": "Reviewed conservative expansion, eager-use checks, binary degree and affine bounds, projection rewrites and gate hoisting."
     },
     {
-      "path": "propaq/compiler/passes/fold.py",
+      "path": "propaq/compiler/passes/commutation_mask.py",
       "sha256": "951dc7363c9eb0c91dc768dc1ad59216fa6eaa791c8df0f72c62513bf62fd570",
       "lines": 185,
       "method": "implementation_or_targeted_review",
@@ -1327,7 +1327,7 @@
       "notes": "Included in the test-source inventory and Python syntax checks. The pytest run includes the configured suite with optional dependency skips. This entry does not claim that every optional test executed."
     },
     {
-      "path": "tests/compiler/test_fold.py",
+      "path": "tests/compiler/test_commutation_mask.py",
       "sha256": "b3c9e5aa99604942f77a8baeacc5dfb0125dbf5d72fbd5b61248c21c7e944dd9",
       "lines": 60,
       "method": "test_and_static_validation",

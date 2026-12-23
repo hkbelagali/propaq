@@ -1,4 +1,4 @@
-"""Construct SSA index masks by transposing proven binary linear expressions."""
+"""Construct SSA commutation masks by transposing proven binary linear expressions."""
 
 from xdsl.dialects.builtin import ModuleOp
 from xdsl.dialects.func import FuncOp
@@ -173,7 +173,7 @@ def linear_mask(algebra: ModuleOp, predicate: SSAValue) -> FuncOp | None:
         result = builder.scalar(left)
         builder.block.add_op(make_return([result]))
         function = make_function(
-            "fold_mask",
+            "__propaq_commutation_mask",
             [arg.name_hint for arg in builder.arguments],
             [arg.type for arg in builder.arguments],
             BITS,

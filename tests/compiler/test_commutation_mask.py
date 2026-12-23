@@ -1,15 +1,15 @@
-"""Closed-form index masks preserve binary linear predicates."""
+"""Closed-form commutation masks preserve binary linear predicates."""
 
 import random
 
 import pytest
 
 from propaq import Circuit, Expansion, Majorana, Pauli, Propagator, Rotation
-from propaq.compiler.passes.analysis import unchanged_fold
-from propaq.compiler.passes.fold import linear_mask
+from propaq.compiler.passes.analysis import unchanged_predicate
+from propaq.compiler.passes.commutation_mask import linear_mask
 
 
-class PrefixFold(Pauli):
+class PrefixParity(Pauli):
     def commutes(self, other):
         return ((self.bits.prefix_parity() | other.bits) ^ (self.bits >> 1)).count() % 2 == 0
 
@@ -24,10 +24,10 @@ class UnsupportedStride(Pauli):
         return (self.bits[0::3].count() + other.bits.count() * 0) % 2 == 0
 
 
-@pytest.mark.parametrize("basis", [Pauli, Majorana, PrefixFold, SlicePrefix])
+@pytest.mark.parametrize("basis", [Pauli, Majorana, PrefixParity, SlicePrefix])
 def test_linear_masks_do_not_probe_individual_bits(basis):
     algebra = basis.ir()
-    mask = linear_mask(algebra, unchanged_fold(algebra))
+    mask = linear_mask(algebra, unchanged_predicate(algebra))
     assert mask is not None
     mask.verify()
     assert not any(op.name == "propaq.loop" for op in mask.walk())
@@ -35,13 +35,13 @@ def test_linear_masks_do_not_probe_individual_bits(basis):
 
 def test_unsupported_transposes_retain_the_proven_probe_fallback():
     algebra = UnsupportedStride.ir()
-    predicate = unchanged_fold(algebra)
+    predicate = unchanged_predicate(algebra)
     assert predicate is not None
     assert linear_mask(algebra, predicate) is None
 
 
-@pytest.mark.parametrize("basis", [PrefixFold, SlicePrefix, UnsupportedStride])
-def test_index_masks_match_eager_at_word_boundaries(basis):
+@pytest.mark.parametrize("basis", [PrefixParity, SlicePrefix, UnsupportedStride])
+def test_commutation_masks_match_eager_at_word_boundaries(basis):
     rng = random.Random(59)
     prop = Propagator(basis=basis, n_threads=1, pin_threads=False)
     for units in (1, 3, 32, 33, 65):

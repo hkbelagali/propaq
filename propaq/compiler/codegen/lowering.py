@@ -34,7 +34,7 @@ from propaq.compiler.dialects import (
     verify_program,
 )
 from propaq.compiler.frontend import BasisCompileError
-from propaq.compiler.passes.analysis import unchanged_fold
+from propaq.compiler.passes.analysis import unchanged_predicate
 from propaq.compiler.passes.pipeline import optimize
 from propaq.compiler.passes.rotation import analyze_rotation
 from propaq.compiler.passes.symbolic import validate_symbolic
@@ -76,7 +76,7 @@ class CompiledProgram:
     symbolic_action_address: int | None
     queries: dict[str, int]
     function_addresses: dict[str, int]
-    fold_address: int | None
+    commutation_mask_address: int | None
     word_count: int
     n_units: int
     bits_per_unit: int
@@ -102,8 +102,8 @@ class CompiledProgram:
             result["symbolic_action"] = self.symbolic_action_address
         if self.fixed_action is not None:
             result["fixed_action"] = self.fixed_action.function_address
-        if self.fold_address is not None:
-            result["fold"] = self.fold_address
+        if self.commutation_mask_address is not None:
+            result["commutation_mask"] = self.commutation_mask_address
         if self.rotation_sign_address is not None:
             result["rotation_sign"] = self.rotation_sign_address
         return result
@@ -1126,7 +1126,7 @@ class _LLVMProgramLowerer:
             if mode == "numeric" or self._symbolic_allowed
         }
         self.queries = self._query_wrappers()
-        self.fold_address = self._fold_wrapper()
+        self.commutation_mask_address = self._commutation_mask_wrapper()
         self.rotation_sign = self._rotation_sign_wrapper()
         self._compile_engine()
 
@@ -1571,7 +1571,7 @@ class _LLVMProgramLowerer:
         builder.ret(ir.Constant(i32, 0))
         return fn
 
-    def _fold_wrapper(self):
+    def _commutation_mask_wrapper(self):
         from xdsl.ir import Block
 
         from propaq.compiler.dialects import (
@@ -1581,9 +1581,9 @@ class _LLVMProgramLowerer:
             make_value,
         )
         from propaq.compiler.passes.analysis import _expand
-        from propaq.compiler.passes.fold import linear_mask
+        from propaq.compiler.passes.commutation_mask import linear_mask
 
-        predicate = unchanged_fold(self.algebra)
+        predicate = unchanged_predicate(self.algebra)
         if predicate is None:
             return None
         action = self.functions["conjugate"]
@@ -1600,7 +1600,7 @@ class _LLVMProgramLowerer:
         guard_value = emit_value(guard_block, _expand(predicate, self.functions, bindings))
         guard_block.add_op(make_return([guard_value]))
         guard_fn = make_function(
-            "__propaq_fold_guard",
+            "__propaq_commutation_guard",
             [arg.name_hint for arg in action_args],
             [arg.type for arg in action_args],
             BOOL,
@@ -1622,7 +1622,7 @@ class _LLVMProgramLowerer:
                 self.ir.IntType(32),
                 [generator_ptr_type, self.api_ptr, self.voidptr, generator_ptr_type],
             ),
-            name="propaq_fold_mask",
+            name="propaq_commutation_mask",
         )
         generator_ptr, api, context, output_ptr = wrapper.args
         emitter.current_api, emitter.current_context = api, context
@@ -1642,7 +1642,7 @@ class _LLVMProgramLowerer:
                     self.ir.Constant(self.ir.DoubleType(), 0.0),
                 )
             )
-        guard_llvm = self.function_map[("numeric", "__propaq_fold_guard")]
+        guard_llvm = self.function_map[("numeric", "__propaq_commutation_guard")]
         guard_values = [
             emitter._to_llvm(builder, arg, value)
             for arg, value in zip(action_args, common_args, strict=True)
@@ -1658,7 +1658,7 @@ class _LLVMProgramLowerer:
         builder.ret(self.ir.Constant(self.ir.IntType(32), 1))
         builder.position_at_end(valid_block)
         if mask_fn is not None:
-            mask_llvm = self.function_map[("numeric", "fold_mask")]
+            mask_llvm = self.function_map[("numeric", "__propaq_commutation_mask")]
             mask_values = [
                 emitter._to_llvm(builder, arg, value)
                 for arg, value in zip(action_args, common_args, strict=True)
@@ -1675,7 +1675,7 @@ class _LLVMProgramLowerer:
                 )
             builder.ret(self.ir.Constant(self.ir.IntType(32), 0))
         else:
-            self._emit_fold_probe_loop(
+            self._emit_mask_probe_loop(
                 builder, wrapper, generator, output_ptr, action_args, guard_llvm, emitter
             )
         return wrapper
@@ -1694,7 +1694,7 @@ class _LLVMProgramLowerer:
         emitter.function_map = self.function_map
         _FunctionLowerer(emitter, function, llvm_function, "numeric").run()
 
-    def _emit_fold_probe_loop(
+    def _emit_mask_probe_loop(
         self, builder, wrapper, generator, output_ptr, action_args, guard_llvm, emitter
     ):
         ir = self.ir
@@ -1702,13 +1702,13 @@ class _LLVMProgramLowerer:
         for index in range(self.word_count):
             builder.store(ir.Constant(i64, 0), builder.gep(output_ptr, [ir.Constant(i64, index)]))
         preheader = builder.block
-        header = wrapper.append_basic_block("fold.probe.header")
-        body = wrapper.append_basic_block("fold.probe.body")
-        latch = wrapper.append_basic_block("fold.probe.latch")
-        after = wrapper.append_basic_block("fold.probe.exit")
+        header = wrapper.append_basic_block("mask.probe.header")
+        body = wrapper.append_basic_block("mask.probe.body")
+        latch = wrapper.append_basic_block("mask.probe.latch")
+        after = wrapper.append_basic_block("mask.probe.exit")
         builder.branch(header)
         builder.position_at_end(header)
-        index = builder.phi(i64, name="fold.bit")
+        index = builder.phi(i64, name="mask.bit")
         index.add_incoming(ir.Constant(i64, 0), preheader)
         builder.cbranch(
             builder.icmp_unsigned("<", index, ir.Constant(i64, self.logical_width)), body, after
@@ -1812,9 +1812,9 @@ class _LLVMProgramLowerer:
             if "symbolic" in self.action_addresses
             else None
         )
-        fold_address = (
-            self.engine.get_function_address(self.fold_address.name)
-            if self.fold_address is not None
+        commutation_mask_address = (
+            self.engine.get_function_address(self.commutation_mask_address.name)
+            if self.commutation_mask_address is not None
             else None
         )
         if not action_address or any(not address for address in query_addresses.values()):
@@ -1870,7 +1870,7 @@ class _LLVMProgramLowerer:
             symbolic_address,
             query_addresses,
             function_addresses,
-            fold_address,
+            commutation_mask_address,
             self.word_count,
             self.n_units,
             self.bits_per_unit,
