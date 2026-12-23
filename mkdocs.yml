@@ -88,6 +88,8 @@ plugins:
           paths: [.]
           options:
             docstring_style: google
+            docstring_options:
+              returns_multiple_items: false
             docstring_section_style: table
             show_source: false
             show_root_heading: true
@@ -210,15 +212,18 @@ nav:
           - examples/policies/03_batch_policy_performance.ipynb
   - API reference:
       - reference/index.md
+      - Bases: reference/bases.md
       - propaq.datatypes: reference/datatypes.md
       - propaq.circuits: reference/circuits.md
       - propaq.propagators: reference/propagators.md
       - propaq.noise: reference/noise.md
+      - propaq.policies: reference/policies.md
       - propaq.truncation: reference/truncation.md
       - propaq.models: reference/models.md
       - propaq.extrapolators: reference/extrapolators.md
       - propaq.hybrid: reference/hybrid.md
       - propaq.log_parser: reference/log_parser.md
+      - propaq.compiler: reference/compiler.md
       - Results and logging: reference/runtime.md
   - Architecture:
       - Compiled operator actions: architecture/compiler.md

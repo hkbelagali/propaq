@@ -1,4 +1,6 @@
-"""Tests for build options, the module cache, and the shared compiler contracts."""
+"""
+Tests for build options, the module cache, and the shared compiler contracts.
+"""
 
 import ctypes
 import dataclasses

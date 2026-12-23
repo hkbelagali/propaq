@@ -1,4 +1,6 @@
-"""Kraus products compile for a basis with contraction-valued multiplication."""
+"""
+Kraus products compile for a basis with contraction-valued multiplication.
+"""
 
 import numpy as np
 import pytest

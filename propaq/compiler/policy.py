@@ -1,4 +1,6 @@
-"""Compile policy definitions and bind owned native parameters and counters."""
+"""
+Compile policy definitions and bind owned native parameters and counters.
+"""
 
 from __future__ import annotations
 
@@ -44,7 +46,9 @@ class _PolicyCode:
 
     @property
     def ir(self) -> ModuleOp:
-        """Return the verified IR without exposing the cached instance to mutation."""
+        """
+        Return the verified IR without exposing the cached instance to mutation.
+        """
         return self._ir.clone()
 
 
@@ -67,7 +71,8 @@ def compile_policy(
 def compile_policy(
     model: Model, basis: type[Basis], n_units: int
 ) -> CompiledNoisePolicy | CompiledTruncationPolicy:
-    """Bind a policy to one geometry and allocate its counters.
+    """
+    Bind a policy to one geometry and allocate its counters.
 
     Args:
         model: Definition with source-visible methods and supported parameters.

@@ -8,18 +8,17 @@ use std::sync::Mutex;
 
 use crate::truncators::ResolvedConfig;
 
-/// Structured event logger for propagator runs, writing JSON Lines to a file.
+/// A structured event logger for propagator runs.
 ///
-/// Arguments:
-///     filename: Path to write the JSON Lines event log.
-///     log_every: Emit a gate-event record every N gate applications (default 1).
+/// The logger writes one JSON object on each line of a file. `LogParser` reads the
+/// file.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(module = "propaq._rust_core")]
 pub struct Logger {
-    /// Destination of the JSON-lines gate log.
+    /// The path of the log file.
     #[pyo3(get)]
     pub filename: String,
-    /// Gate interval between selected log records.
+    /// The number of gates between two gate records.
     #[pyo3(get)]
     pub log_every: usize,
 }
@@ -27,16 +26,13 @@ pub struct Logger {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl Logger {
-    /// Configure verbose logging for a propagator run.
+    /// Configure the log file for a propagator run.
     ///
-    /// Events are written as JSON Lines to *filename*. Each gate application
-    /// and truncation step produces one record.
+    /// A run overwrites an existing file.
     ///
-    /// *filename* is overwritten (truncated), not appended to.
-    ///
-    /// Arguments:
-    ///     filename: Path to write the JSON Lines event log. Overwritten if it already exists.
-    ///     log_every: Emit a gate-event record every N gate applications (default 1).
+    /// Args:
+    ///     filename: The path of the log file.
+    ///     log_every: The number of gates between two gate records.
     #[new]
     #[pyo3(signature = (filename, log_every=1))]
     pub fn new(filename: String, log_every: usize) -> Self {

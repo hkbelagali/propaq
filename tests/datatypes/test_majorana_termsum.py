@@ -143,7 +143,9 @@ def test_merge_mixed_overlap_and_new():
 
 
 class EvenWeightTruncation:
-    """Truncates terms with even Pauli weight."""
+    """
+    Truncates terms with even Pauli weight.
+    """
 
     def should_truncate(self, weight, abs_coeff):
         return weight % 2 == 0
@@ -175,7 +177,9 @@ def test_apply_damping_custom_python_noise():
 
 
 def _ref(modes_int: int, n_modes: int) -> MajoranaMonomial:
-    """Return a reference monomial for lookup. Equality uses only mode bits."""
+    """
+    Return a reference monomial for lookup. Equality uses only mode bits.
+    """
     return MajoranaMonomial(modes_int, n_modes)
 
 

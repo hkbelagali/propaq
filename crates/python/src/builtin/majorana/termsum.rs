@@ -12,16 +12,12 @@ crate::define_basis_module! {
     termsum: MajoranaTermSum,
     streamer: MajoranaTermStreamer,
     streamer_repr: "MajoranaTermStreamer",
-    add_doc: "Add *coeff* * *term* to the sum, accumulating if the monomial is already present.",
-    item_doc: "monomial",
-    sum_doc: "MajoranaTermSum",
-    file_item_doc: "monomials",
-    streamer_doc: "MajoranaTermStreamer",
+    add_doc: "Add a Majorana monomial with a coefficient to the sum.",
+    item_doc: "Return a list of Majorana monomial and coefficient pairs.",
+    sum_doc: "Load a `MajoranaTermSum` from a gzip-compressed binary file.",
+    file_item_doc: "Add all Majorana monomials of a term file to this sum, one term at a time.",
+    streamer_doc: "The `MajoranaTermStreamer` supplies the terms of an open file.",
     termsum_docs: {
-        /// A mutable, weighted sum of Majorana monomials with real coefficients.
-        ///
-        /// Arguments:
-        ///     terms: Optional initial mapping of MajoranaMonomial to real coefficient.
-        ///     dtype: Coefficient precision, "float64" (default) or "float32".
+        /// A mutable sum of Majorana monomials with real coefficients.
     },
 }

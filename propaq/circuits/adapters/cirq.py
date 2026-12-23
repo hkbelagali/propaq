@@ -1,5 +1,5 @@
 """
-Shared Cirq-operation to generator-rotation dispatch, used by every from_cirq.
+Convert Cirq operations to generator rotations for every `from_cirq` constructor.
 """
 
 from __future__ import annotations
@@ -51,11 +51,13 @@ def _is_non_unitary(op: cirq.Operation) -> bool:
 
 
 def _decompose(op: cirq.Operation) -> list[tuple[cirq.Operation, list[int]]]:
-    """Decompose a single Cirq operation into native operations, returning
-    (sub_op, local_qubit_indices).
+    """
+    Decompose one Cirq operation into native operations and local qubit indices.
 
-    Decomposes a canonical copy of the operation (on fresh LineQubits) rather
-    than `op` itself, mirroring _gates.py's throwaway-circuit approach
+    The function decomposes a copy of the operation on new `LineQubit` objects.
+
+    Raises:
+        ValueError: If the operation has no gate or no native decomposition.
     """
     import cirq
 
@@ -104,7 +106,18 @@ def _decompose(op: cirq.Operation) -> list[tuple[cirq.Operation, list[int]]]:
 def cirq_gate_terms(
     op: cirq.Operation, q_indices: list[int], width: int, rep: _Rep
 ) -> list[list[tuple[Any, Any]]]:
-    """Groups of ordered (generator, angle) terms for one Cirq operation."""
+    """
+    Return the ordered groups of generators and angles for one Cirq operation.
+
+    Args:
+        op: The Cirq operation.
+        q_indices: The qubit indices that the operation acts on.
+        width: The system width in qubits or modes.
+        rep: The target representation.
+
+    Raises:
+        ValueError: If the operation is not unitary.
+    """
     import cirq
 
     if _is_non_unitary(op):
@@ -125,8 +138,11 @@ def cirq_gate_terms(
 def _dispatch_native_cirq(
     op: cirq.Operation, q_indices: list[int], width: int, rep: _Rep
 ) -> list[list[tuple[Any, Any]]]:
-    """Groups of ordered (generator, angle) terms via propaq's built-in native gates and
-    Cirq-decomposition fallback.
+    """
+    Return the generator groups from the native gates or the Cirq decomposition.
+
+    Raises:
+        ValueError: If a gate has the wrong number of qubits.
     """
     import cirq
 

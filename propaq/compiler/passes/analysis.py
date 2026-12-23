@@ -1,4 +1,6 @@
-"""Conservative SSA index proofs and gate partial evaluation."""
+"""
+Conservative SSA index proofs and gate partial evaluation.
+"""
 
 from typing import Any
 
@@ -402,7 +404,9 @@ def _prune(value):
 
 
 def optimize_function(function: FuncOp, *, algebra: ModuleOp) -> FuncOp:
-    """Fuse proven bit projections and inline total algebra expressions in SSA."""
+    """
+    Fuse proven bit projections and inline total algebra expressions in SSA.
+    """
     optimized = function.clone()
     if optimized.attributes.get("propaq.mutated_arguments"):
         return optimized
@@ -429,7 +433,9 @@ def optimize_function(function: FuncOp, *, algebra: ModuleOp) -> FuncOp:
 def hoist_gate_values(
     function: FuncOp, *, algebra: ModuleOp
 ) -> tuple[FuncOp, tuple[tuple[str | None, SSAValue], ...]]:
-    """Cache total gate-only SSA expressions in the generator context."""
+    """
+    Cache total gate-only SSA expressions in the generator context.
+    """
     rewritten = optimize_function(function, algebra=algebra)
     if rewritten.attributes.get("propaq.mutated_arguments"):
         return rewritten, ()
@@ -481,7 +487,9 @@ def hoist_gate_values(
 
 
 def unchanged_fold(algebra: ModuleOp) -> SSAValue | None:
-    """Return a proven affine unchanged predicate, otherwise keep a general scan."""
+    """
+    Return a proven affine unchanged predicate, otherwise keep a general scan.
+    """
     action = next(fn for fn in functions(algebra) if function_name(fn) == "conjugate")
     source = action.body.block.args[0]
     first = next((op for op in action.body.block.ops if op.regions), None)

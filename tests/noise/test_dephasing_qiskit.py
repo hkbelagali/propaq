@@ -1,4 +1,6 @@
-"""Validates the `DephasingNoise` model"""
+"""
+Validate the `DephasingNoise` model against Qiskit.
+"""
 
 import math
 
@@ -17,7 +19,9 @@ from propaq.propagators.native import PauliPropagator
 
 
 class DephasingNoise(GateNoiseModel):
-    """Per-qubit dephasing"""
+    """
+    Per-qubit dephasing.
+    """
 
     _X_MASK = 0x5555555555555555  # the low bit of every interleaved (x, z) pair
 
@@ -50,7 +54,9 @@ def _qiskit_reference(
     gamma: float,
     initial_bits: int,
 ) -> float:
-    """A single-layer circuit's noisy expectation value"""
+    """
+    Return the noisy expectation value of a single-layer circuit.
+    """
 
     sv = Statevector.from_label(format(initial_bits, f"0{n}b"))
     for gx, gz, theta in gens:

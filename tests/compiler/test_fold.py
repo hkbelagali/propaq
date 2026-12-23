@@ -1,4 +1,6 @@
-"""Closed-form index masks preserve binary linear predicates."""
+"""
+Closed-form index masks preserve binary linear predicates.
+"""
 
 import random
 

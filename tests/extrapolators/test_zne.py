@@ -117,7 +117,9 @@ def test_build_noise_default_returns_uniform_noise_model():
 
 
 class StretchedExponentialNoise(GateNoiseModel):
-    """A custom Python noise model with a fixed `beta`, swept on `gamma`."""
+    """
+    A custom Python noise model with a fixed `beta`, swept on `gamma`.
+    """
 
     def __init__(self, gamma: float, beta: float) -> None:
         self.gamma = gamma
@@ -128,8 +130,9 @@ class StretchedExponentialNoise(GateNoiseModel):
 
 
 def test_custom_noise_subclass_sweeps_a_custom_model():
-    """Overriding `build_noise` lets the sweep drive a custom `GateNoiseModel`
-    instead of the hardcoded `UniformNoiseModel`."""
+    """
+    Check that an override of `build_noise` can sweep a custom `GateNoiseModel`.
+    """
 
     seen_gammas: list[float] = []
 

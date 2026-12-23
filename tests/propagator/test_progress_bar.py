@@ -1,4 +1,6 @@
-"""Tests for the `progress_bar` constructor argument on every propagator."""
+"""
+Tests for the `progress_bar` constructor argument on every propagator.
+"""
 
 import math
 
@@ -18,7 +20,9 @@ def ps(x: int, z: int) -> PauliString:
 
 
 class FakeBar:
-    """Stands in for tqdm, recording what the engine asks it to draw."""
+    """
+    Stands in for tqdm, recording what the engine asks it to draw.
+    """
 
     instances: list["FakeBar"] = []
 
@@ -47,7 +51,9 @@ class FakeBar:
 
 @pytest.fixture
 def bars(monkeypatch):
-    """Replaces tqdm.auto.tqdm for the duration of one test."""
+    """
+    Replace `tqdm.auto.tqdm` for the duration of one test.
+    """
     import tqdm.auto
 
     FakeBar.instances = []
@@ -80,7 +86,9 @@ def test_enabled_builds_one_bar_totalling_the_gate_count(bars):
 
 @pytest.mark.parametrize("n_gates, every", [(10, 5), (7, 3), (5, 8), (9, 1), (13, 4)])
 def test_advance_totals_the_gate_count(bars, n_gates, every):
-    """Every gate is accounted for, whatever the interval and the throttle."""
+    """
+    Every gate is accounted for, whatever the interval and the throttle.
+    """
     PauliPropagator(progress_bar=True, progress_every=every).expectation_value(
         observable(), circuit(n_gates), initial_state=0
     )
@@ -89,7 +97,9 @@ def test_advance_totals_the_gate_count(bars, n_gates, every):
 
 
 def test_coalesces_draws_on_a_fast_circuit(bars):
-    """A circuit finishing well inside the throttle must not draw per gate."""
+    """
+    Check that a circuit shorter than the throttle interval does not draw for each gate.
+    """
     n_gates = 200
     PauliPropagator(progress_bar=True).expectation_value(
         observable(), circuit(n_gates), initial_state=0
@@ -100,8 +110,11 @@ def test_coalesces_draws_on_a_fast_circuit(bars):
 
 
 def test_reports_the_term_count(bars):
-    """The first tick always draws, so a term count is shown even on a run
-    shorter than the throttle interval."""
+    """
+    Check that a run shorter than the throttle interval shows a term count.
+
+    The first tick always draws.
+    """
     PauliPropagator(progress_bar=True).expectation_value(observable(), circuit(6), initial_state=0)
     assert bars[0].postfixes, "the first tick should have drawn"
     shown = [p["terms"] for p in bars[0].postfixes]
@@ -118,7 +131,9 @@ def test_closes_the_bar(bars):
 
 
 def test_closes_the_bar_when_the_run_raises(bars):
-    """A failed run must not leave the bar holding the terminal line."""
+    """
+    Check that a failed run does not leave the bar on the terminal line.
+    """
 
     class ExplodingNoise:
         def damping_factor_term(self, basis_kind, words, n_units, weight):
@@ -144,7 +159,9 @@ def test_does_not_change_the_result(bars, n_threads):
 
 
 def test_progress_every_zero_is_treated_as_one(bars):
-    """`every` is clamped, so a zero cannot divide by zero in the loop."""
+    """
+    `every` is clamped, so a zero cannot divide by zero in the loop.
+    """
     PauliPropagator(progress_bar=True, progress_every=0).expectation_value(
         observable(), circuit(4), initial_state=0
     )

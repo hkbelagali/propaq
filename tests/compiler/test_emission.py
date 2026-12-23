@@ -1,4 +1,6 @@
-"""Streaming preserves real scalar factors without introducing complex arithmetic."""
+"""
+Streaming preserves real scalar factors without introducing complex arithmetic.
+"""
 
 import math
 

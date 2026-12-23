@@ -1,4 +1,6 @@
-"""A reusable, dict-backed `AbstractTermSum`, for a Python-defined operator basis."""
+"""
+A dictionary-based term sum for operator bases that Python defines.
+"""
 
 from __future__ import annotations
 
@@ -18,49 +20,72 @@ TermT = TypeVar("TermT", bound=AbstractTerm)
 
 class DictTermSum(AbstractTermSum[TermT]):
     """
-    A dict-backed sum of basis terms with complex coefficients.
+    A dictionary-based sum of basis terms with complex coefficients.
 
-    This satisfies the `AbstractTermSum` interface, so a new operator basis
-    only needs to define its `AbstractTerm` subclass to get a working term sum.
-    Subclassing and setting a `term_type` class attribute enables term loading
-    from disk.
+    The class implements `AbstractTermSum`. A new operator basis only needs an
+    `AbstractTerm` subclass. To load terms from a file without a `term_type` argument,
+    set the `term_type` attribute in a subclass.
 
     ```python
     class WeylTermSum(DictTermSum[WeylString]):
         term_type = WeylString
     ```
-
-    Arguments:
-        terms: Optional initial mapping of term to coefficient.
     """
 
     term_type: ClassVar[type[AbstractTerm] | None] = None
-    """The `AbstractTerm` subclass `from_file` rebuilds keys as, if set by a subclass."""
+    """
+    The `AbstractTerm` subclass that `from_file` uses by default, or None.
+    """
 
     def __init__(self, terms: Mapping[TermT, complex] | None = None) -> None:
-        """Construct a term sum from an optional initial mapping."""
+        """
+        Construct a term sum from an optional mapping.
+
+        Args:
+            terms: The initial mapping from terms to coefficients.
+        """
         self._terms: dict[TermT, complex] = dict(terms) if terms else {}
 
     def add(self, term: TermT, coeff: complex) -> None:
-        """Add *coeff* * *term* to the sum, accumulating if already present."""
+        """
+        Add a term with a coefficient, or add to the coefficient of an existing term.
+
+        Args:
+            term: The term to add.
+            coeff: The coefficient of the term.
+        """
         self._terms[term] = self._terms.get(term, 0j) + coeff
 
     def scale(self, factor: complex) -> None:
-        """Multiply every coefficient by *factor* in-place."""
+        """
+        Multiply every coefficient by a factor in place.
+
+        Args:
+            factor: The factor.
+        """
         for term in self._terms:
             self._terms[term] *= factor
 
     def merge(self, other: AbstractTermSum[TermT]) -> None:
-        """Add all terms from *other* into this sum."""
+        """
+        Add all terms of another sum to this sum in place.
+
+        Args:
+            other: The sum to add.
+        """
         for term, coeff in other.items():
             self.add(term, coeff)
 
     def truncate(self, policy: object | Sequence[object] | TruncationPolicy | None) -> None:
-        """Remove terms according to *policy*, in-place.
+        """
+        Remove terms in place according to a truncation policy.
 
-        Arguments:
-            policy: A truncator, a sequence of truncators, a `TruncationPolicy`,
-                or None. See `resolve_truncation` for the accepted forms.
+        Args:
+            policy: A truncator, a sequence of truncators, a `TruncationPolicy`, or
+                None. `resolve_truncation` lists the accepted forms.
+
+        Raises:
+            TypeError: If `policy` has an unsupported form.
         """
         cutoff = ResolvedTruncation.from_truncators(resolve_truncation(policy))
         self._terms = {
@@ -68,43 +93,53 @@ class DictTermSum(AbstractTermSum[TermT]):
         }
 
     def items(self) -> list[tuple[TermT, complex]]:
-        """Return all (term, coefficient) pairs."""
+        """
+        Return a list of term and coefficient pairs.
+        """
         return list(self._terms.items())
 
     def copy(self) -> DictTermSum[TermT]:
-        """Return a shallow copy of this term sum."""
+        """
+        Return a shallow copy of this term sum.
+        """
         return type(self)(dict(self._terms))
 
     def norm_squared(self) -> float:
-        """Return the sum of |coefficient|^2 over all terms."""
+        """
+        Return the sum of the squared coefficient magnitudes.
+        """
         return sum(abs(coeff) ** 2 for coeff in self._terms.values())
 
     def save(self, path: str) -> None:
-        """Save this term sum to a gzip-compressed binary file.
+        """
+        Save this term sum to a gzip-compressed binary file.
 
-        Every coefficient has to be real.
-
-        Arguments:
-            path: Destination file path.
+        Args:
+            path: The path of the output file.
 
         Raises:
-            ValueError: If a coefficient is complex, or terms serialize to
-                differing byte lengths.
+            ValueError: If a coefficient is not real, or if the terms differ in system
+                size or byte length.
         """
         save_terms(self._terms.items(), path)
 
     @classmethod
     def from_file(cls, path: str, term_type: type[TermT] | None = None) -> DictTermSum[TermT]:
-        """Load a term sum from a gzip-compressed binary file.
+        """
+        Load a term sum from a gzip-compressed binary file.
 
-        Arguments:
-            path: Path to the file written by `save`, or by a propagator's
-                ``filename`` parameter.
-            term_type: The `AbstractTerm` subclass to rebuild keys as. Falls
-                back to `term_type` if a subclass sets it.
+        Args:
+            path: The path of a file from `save` or from the `filename` argument of a
+                propagator.
+            term_type: The `AbstractTerm` subclass of the keys. The class attribute
+                `term_type` applies when this argument is None.
+
+        Returns:
+            The loaded term sum.
 
         Raises:
-            TypeError: If neither *term_type* nor the class attribute is set.
+            TypeError: If neither `term_type` nor the class attribute is set.
+            ValueError: If the file is corrupt or has an unsupported format.
         """
         resolved = term_type or cls.term_type
         if resolved is None:
@@ -117,11 +152,17 @@ class DictTermSum(AbstractTermSum[TermT]):
 
     @classmethod
     def hermitian(cls, term: TermT, coeff: complex = 1.0) -> DictTermSum[TermT]:
-        r"""The Hermitian observable \(\tfrac{1}{2}(c B + \bar{c} B^\dagger)\) built from one term.
+        r"""
+        Build a Hermitian observable from one term.
 
-        Arguments:
+        The observable is \(\tfrac{1}{2}(c B + \bar{c} B^\dagger)\).
+
+        Args:
             term: The basis term \(B\).
             coeff: The coefficient \(c\).
+
+        Returns:
+            The Hermitian term sum.
         """
         out = cls({term: 0.5 * coeff})
         phase, dagger = term.dagger()
@@ -129,17 +170,25 @@ class DictTermSum(AbstractTermSum[TermT]):
         return out
 
     def __len__(self) -> int:
-        """Number of distinct terms in the sum."""
+        """
+        Return the number of distinct terms.
+        """
         return len(self._terms)
 
     def __getitem__(self, term: TermT) -> complex:
-        """The coefficient of *term*, or 0 if absent."""
+        """
+        Return the coefficient of a term, or 0 if the term is absent.
+        """
         return self._terms.get(term, 0j)
 
     def __setitem__(self, term: TermT, coeff: complex) -> None:
-        """Set the coefficient of *term* directly, replacing any existing value."""
+        """
+        Set the coefficient of a term and replace any existing value.
+        """
         self._terms[term] = coeff
 
     def __repr__(self) -> str:
-        """A short representation naming the term count."""
+        """
+        Return a short representation with the number of terms.
+        """
         return f"{type(self).__name__}({len(self._terms)} terms)"

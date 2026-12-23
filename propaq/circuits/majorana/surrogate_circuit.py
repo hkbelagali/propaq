@@ -1,4 +1,6 @@
-"""Surrogate circuit representation for Majorana propagation."""
+"""
+Surrogate circuits in the Majorana representation.
+"""
 
 from typing import TYPE_CHECKING
 
@@ -26,23 +28,22 @@ if TYPE_CHECKING:
 
 class SurrogateMajoranaCircuit(AbstractSurrogateCircuit[SurrogateMajoranaRotation]):
     """
-    A Majorana circuit whose gates carry symbolic parameter indices instead of angles.
+    A Majorana circuit whose gates carry symbolic parameter indices.
 
-    Produced from a `MajoranaCircuit` (via `from_majorana_circuit`) or from bare
-    generators (via `from_generators_and_param_indices`). Feed it to
-    `MajoranaSurrogatePropagator.build` to compile a `MajoranaSurrogateModel`.
-
-    Attributes:
-        n_modes: The number of Majorana modes (carried from the source circuit).
-        n_params: Total number of distinct parameter indices used (max index + 1).
-        parameter_sources: One `ParamSource` per parameter index. `from_qiskit`
-            populates it. Other constructors leave it empty.
-        qiskit_parameters: Distinct `Parameter` objects in first-seen order.
-            `from_qiskit` populates this attribute.
+    Pass the circuit to `MajoranaSurrogatePropagator.build` to compile a
+    `MajoranaSurrogateModel`. The user assigns the `param_index` integers. At evaluation
+    time, element `i` of the parameter vector is the angle of index `i`. Rotations
+    with the same index share one parameter.
     """
 
     def __init__(self, layers: list[list[SurrogateMajoranaRotation]], n_modes: int) -> None:
-        """Construct a SurrogateMajoranaCircuit from a list of layers of surrogate rotations."""
+        """
+        Construct a circuit from layers of surrogate rotations.
+
+        Args:
+            layers: The layers, in application order.
+            n_modes: The number of Majorana modes in the circuit.
+        """
         super().__init__(layers)
         self.n_modes = n_modes
 
@@ -53,16 +54,18 @@ class SurrogateMajoranaCircuit(AbstractSurrogateCircuit[SurrogateMajoranaRotatio
         param_indices: list[int | None],
     ) -> "SurrogateMajoranaCircuit":
         """
-        Construct from a MajoranaCircuit and a matching list of parameter indices.
+        Construct a surrogate circuit from a `MajoranaCircuit` and parameter indices.
 
-        Arguments:
-            circuit: A MajoranaCircuit whose rotations will be given symbolic indices.
-            param_indices: One entry per rotation in `circuit.rotations` order.
-                An integer assigns that rotation a symbolic index. `None` keeps
-                the rotation's own numeric angle from `circuit`.
+        Args:
+            circuit: The source circuit.
+            param_indices: One entry for each rotation in `circuit.rotations`. An
+                integer assigns a symbolic index. None keeps the angle of the rotation.
 
         Returns:
-            A SurrogateMajoranaCircuit with the same layer structure.
+            A surrogate circuit with the same layers.
+
+        Raises:
+            ValueError: If the number of indices does not match the number of rotations.
         """
         rotations = circuit.rotations
         if len(param_indices) != len(rotations):
@@ -97,15 +100,18 @@ class SurrogateMajoranaCircuit(AbstractSurrogateCircuit[SurrogateMajoranaRotatio
         n_modes: int,
     ) -> "SurrogateMajoranaCircuit":
         """
-        Construct from lists of generators and corresponding parameter indices.
+        Construct a surrogate circuit from generators and parameter indices.
 
-        Arguments:
-            generators: Majorana monomials for each gate.
-            param_indices: Symbolic parameter index for each gate.
-            n_modes: Number of Majorana modes in the system.
+        Args:
+            generators: One Majorana monomial for each gate.
+            param_indices: One symbolic parameter index for each gate.
+            n_modes: The number of Majorana modes in the system.
 
         Returns:
-            A SurrogateMajoranaCircuit with one gate per layer.
+            A surrogate circuit with one gate in each layer.
+
+        Raises:
+            ValueError: If the two lists have different lengths.
         """
         if len(generators) != len(param_indices):
             raise ValueError("generators and param_indices must have equal length")
@@ -117,25 +123,28 @@ class SurrogateMajoranaCircuit(AbstractSurrogateCircuit[SurrogateMajoranaRotatio
     @classmethod
     def from_qiskit(cls, qc: QuantumCircuit, n_modes: int) -> "SurrogateMajoranaCircuit":
         """
-        Construct a SurrogateMajoranaCircuit from a Qiskit QuantumCircuit, which may
-        be parameterized with `qiskit.circuit.Parameter`s. Each gate angle may be
-        any affine (real-linear) combination of Parameters, e.g. `2*theta + phi + 1`.
+        Construct a surrogate circuit from a parameterized Qiskit `QuantumCircuit`.
 
-        Gates in the native rotation basis (xx_plus_yy, p, rz, rx, ry, cp, x, swap)
-        are converted directly. Any other gate is decomposed via Qiskit's
-        transpiler into that basis first (see `propaq.circuits.adapters.gates`), which
-        works for arbitrary unitary gates as long as any free `Parameter`s survive
-        the decomposition affinely, at the cost of a `UserWarning` and however many
-        rotations the decomposition produces.
+        An angle can be any affine combination of Qiskit `Parameter` objects.
+        An example is `2*theta + phi + 1`. A decomposed gate must keep each free
+        parameter affine.
 
-        Arguments:
-            qc: A Qiskit QuantumCircuit to convert.
+        The constructor converts the gates `xx_plus_yy`, `p`, `rz`, `rx`, `ry`, `rzz`,
+        `rxx`, `ryy`, `rzx`, `cp`, `x`, and `swap` directly. The Qiskit transpiler
+        decomposes any other gate into native gates. This works for all unitary gates,
+        including a multi-qubit `UnitaryGate`. Each decomposition emits a
+        `GateDecompositionWarning`, which Python ignores by default.
+
+        Args:
+            qc: The Qiskit circuit to convert.
             n_modes: The number of Majorana modes in the system.
 
         Returns:
-            A SurrogateMajoranaCircuit. `parameter_sources` (length `n_params`) and
-            `qiskit_parameters` (distinct Parameters used) are populated for later
-            binding of qiskit Parameter values to `param_index` slots.
+            The converted circuit. `parameter_sources` and `qiskit_parameters` record
+            how to bind parameter values to the `param_index` slots.
+
+        Raises:
+            ValueError: If an angle is not affine or an operation is not supported.
         """
         pool = ParamIndexPool()
 
@@ -188,28 +197,31 @@ class SurrogateMajoranaCircuit(AbstractSurrogateCircuit[SurrogateMajoranaRotatio
     @classmethod
     def from_cirq(cls, circuit: "cirq.Circuit", n_modes: int) -> "SurrogateMajoranaCircuit":
         """
-        Construct a SurrogateMajoranaCircuit from a Cirq Circuit, which may be
-        parameterized with `sympy.Symbol`s. Each gate angle may be any affine
-        (real-linear) combination of symbols, e.g. `2*theta + phi + 1`.
+        Construct a surrogate circuit from a parameterized Cirq `Circuit`.
 
-        Gates in the native rotation basis (ZPowGate, XPowGate, YPowGate,
-        CZPowGate, SWAP, PhasedISwapPowGate) are converted directly. Any other
-        gate is decomposed via Cirq's own decomposition protocol into that basis
-        first (see `propaq.circuits.adapters.cirq`), which works for arbitrary
-        unitary gates as long as any free symbols survive the decomposition
-        affinely.
+        An angle can be any affine combination of SymPy symbols.
+        An example is `2*theta + phi + 1`. A decomposed gate must keep each free
+        parameter affine.
+
+        The constructor converts Z, X, Y, CZ, ZZ, XX, and YY power gates, `SWAP`, and
+        `PhasedISwapPowGate` directly. The Cirq decomposition protocol converts any other
+        unitary gate into native gates. Each decomposition emits a
+        `GateDecompositionWarning`, which Python ignores by default.
 
         Install the optional `cirq` extra with `pip install propaq[cirq]`.
 
-        Arguments:
-            circuit: A Cirq Circuit to convert. Qubits are indexed by their sorted
-                order (`sorted(circuit.all_qubits())`), not by any coordinate value.
+        Args:
+            circuit: The Cirq circuit to convert. The sorted order of its qubits sets
+                the qubit indices.
             n_modes: The number of Majorana modes in the system.
 
         Returns:
-            A SurrogateMajoranaCircuit. `parameter_sources` (length `n_params`) and
-            `qiskit_parameters` (distinct sympy Symbols used) are populated for
-            later binding of symbol values to `param_index` slots.
+            The converted circuit. `parameter_sources` and `qiskit_parameters` record
+            how to bind parameter values to the `param_index` slots.
+
+        Raises:
+            ImportError: If Cirq is not installed.
+            ValueError: If an angle is not affine or an operation is not supported.
         """
         try:
             import cirq  # noqa: F401

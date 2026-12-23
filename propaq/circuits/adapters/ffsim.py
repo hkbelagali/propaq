@@ -1,5 +1,5 @@
 """
-ffsim gate primitives to Majorana rotation generators.
+Convert ffsim gate primitives to Majorana rotation generators.
 """
 
 import numpy as np
@@ -17,19 +17,21 @@ def orbital_rotation_generators(
     mat: np.ndarray, n_modes: int, mode_offset: int = 0, tol: float = 1e-12
 ) -> list[tuple[MajoranaMonomial, float]]:
     """
-    (generator, angle) pairs for an orbital rotation on one spin sector.
+    Return the generators and angles of an orbital rotation on one spin sector.
 
     Install the optional `ffsim` extra with `pip install propaq[ffsim]`.
 
-    Arguments:
+    Args:
         mat: The unitary orbital rotation matrix for this spin sector.
         n_modes: The total number of Majorana modes in the system.
-        mode_offset: Qubit/orbital index of orbital 0 in this spin sector (0
-            for alpha, norb for beta).
-        tol: Matrix entries smaller than this value are treated as zero.
+        mode_offset: The qubit index of the first orbital in this spin sector.
+        tol: The magnitude below which a matrix entry is zero.
 
     Returns:
-        Ordered (generator, angle) pairs, to be applied in sequence.
+        The generator and angle pairs, in application order.
+
+    Raises:
+        ImportError: If ffsim is not installed.
     """
     try:
         import ffsim
@@ -83,9 +85,9 @@ def diag_coulomb_generators(
     n_modes: int,
 ) -> list[tuple[MajoranaMonomial, float]]:
     """
-    (generator, angle) pairs for a diagonal Coulomb evolution.
+    Return the generators and angles of a diagonal Coulomb evolution.
 
-    Arguments:
+    Args:
         mat_aa: The alpha-alpha diagonal Coulomb matrix, or None to skip it.
         mat_ab: The alpha-beta diagonal Coulomb matrix, or None to skip it.
         mat_bb: The beta-beta diagonal Coulomb matrix, or None to skip it.
@@ -94,7 +96,7 @@ def diag_coulomb_generators(
         n_modes: The total number of Majorana modes in the system.
 
     Returns:
-        (generator, angle) pairs. Order does not matter because all terms commute.
+        The generator and angle pairs. All terms commute, so the order has no effect.
     """
     acc: dict[int, complex] = {}
 
@@ -135,16 +137,17 @@ def uccsd_generator_terms(
     t1: np.ndarray, t2: np.ndarray, n_modes: int
 ) -> list[tuple[MajoranaMonomial, float]]:
     """
-    (generator, angle) pairs for a single first-order Trotter step of a
-    restricted UCCSD generator T - T^dagger.
+    Return one first-order Trotter step of a restricted UCCSD generator.
 
-    Arguments:
-        t1: The t1 amplitudes, shape (nocc, nvrt).
-        t2: The t2 amplitudes, shape (nocc, nocc, nvrt, nvrt).
-        n_modes: The total number of Majorana modes in the system (4 * norb).
+    The generator is `T - T^dagger`.
+
+    Args:
+        t1: The t1 amplitudes with shape `(nocc, nvrt)`.
+        t2: The t2 amplitudes with shape `(nocc, nocc, nvrt, nvrt)`.
+        n_modes: The total number of Majorana modes, which is `4 * norb`.
 
     Returns:
-        (generator, angle) pairs, to be applied as one Trotter sweep.
+        The generator and angle pairs, in application order.
     """
     nocc, nvrt = t1.shape
     norb = nocc + nvrt

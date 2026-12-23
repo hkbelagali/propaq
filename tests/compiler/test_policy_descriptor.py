@@ -1,4 +1,6 @@
-"""Reject inconsistent compiler descriptors before executing a policy."""
+"""
+Reject inconsistent compiler descriptors before executing a policy.
+"""
 
 from __future__ import annotations
 

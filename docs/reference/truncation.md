@@ -19,11 +19,5 @@ See the [truncation guide](../guides/truncation.md) and
         - resolve_truncation
         - ResolvedTruncation
 
-::: propaq.policies
-    options:
-      members:
-        - CompiledTruncator
-        - PolicyTerm
-        - PolicyCounter
-        - u64
-        - splitmix64
+To define a predicate in Python, see
+[`CompiledTruncator`][propaq.policies.CompiledTruncator].

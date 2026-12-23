@@ -1,4 +1,6 @@
-"""Configuration of one cached basis compilation."""
+"""
+Configuration of one cached basis compilation.
+"""
 
 from __future__ import annotations
 
@@ -7,7 +9,8 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class BuildOptions:
-    """Select the program variants compiled for one basis class.
+    """
+    Select the program variants compiled for one basis class.
 
     The record is immutable and hashable, so it serves as part of the module cache key.
     Use `dataclasses.replace` to derive a variant from an existing record. The checks in
@@ -25,7 +28,9 @@ class BuildOptions:
     clifford_frame: bool = False
 
     def __post_init__(self) -> None:
-        """Validate the option types."""
+        """
+        Validate the option types.
+        """
         values = (self.surrogate, self.clifford_frame)
         if not all(isinstance(value, bool) for value in values):
             raise TypeError("compiler options must be booleans")

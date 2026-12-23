@@ -1,4 +1,6 @@
-"""Interacting Dirac lattice dynamics agree with a fixed-particle reference."""
+"""
+Interacting Dirac lattice dynamics agree with a fixed-particle reference.
+"""
 
 import pytest
 

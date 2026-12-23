@@ -19,22 +19,17 @@ use propaq_core::storage::terms::{split_planes, Position, TermBasis};
 
 use super::codec::term_from_words;
 
-/// A Majorana monomial, a product of Majorana operators encoded as a mode bitmask.
+/// A product of Majorana operators as an integer bitmask.
 ///
-/// Bit 2k is set if \(\gamma_{2k}\) (even mode) is active on site k.
-/// Bit 2k+1 is set if \(\gamma_{2k+1}\) (odd mode) is active on site k.
-///
-/// Arguments:
-///     modes: Integer bitmask encoding occupied Majorana modes.
-///     n_modes: Total number of Majorana modes (must be even, equal to 2 * n_qubits).
-///     is_number_preserving: Whether the monomial preserves particle number (default True).
+/// Bit `2k` selects the even mode \(\gamma_{2k}\) of site `k`. Bit `2k + 1` selects the
+/// odd mode \(\gamma_{2k+1}\).
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(module = "propaq._rust_core")]
 #[derive(Clone)]
 pub struct MajoranaMonomial {
     /// Occupied Majorana-operator indices.
     pub modes: Bitset,
-    /// Total number of Majorana-operator slots.
+    /// The total number of Majorana modes in the system.
     #[pyo3(get)]
     pub n_modes: usize,
     /// Number-preservation flag supplied by Python or derived by `from_modes`.
@@ -104,7 +99,7 @@ impl MajoranaMonomial {
         }
     }
 
-    /// Computes the Jordan-Wigner qubit weight of a Majorana mode set
+    /// Computes the Jordan-Wigner qubit weight of a Majorana mode set.
     pub fn compute_weight_for(modes: &Bitset, n_modes: usize) -> u32 {
         let n_qubits = n_modes / 2;
         if n_qubits == 0 {
@@ -134,12 +129,12 @@ impl MajoranaMonomial {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl MajoranaMonomial {
-    /// Construct a Majorana monomial from a mode bitmask.
+    /// Create a Majorana monomial from a bitmask.
     ///
-    /// Arguments:
-    ///     modes: Integer bitmask where bit 2k (2k+1) is set if Majorana mode gamma_{2k} (gamma_{2k+1}) is active.
-    ///     n_modes: Total number of Majorana modes (must be even).
-    ///     is_number_preserving: Whether the monomial preserves particle number.
+    /// Args:
+    ///     modes: The bitmask of the active Majorana modes.
+    ///     n_modes: The total number of Majorana modes, which must be even.
+    ///     is_number_preserving: Whether the monomial preserves the particle number.
     #[new]
     #[pyo3(signature = (modes, n_modes, is_number_preserving = true))]
     fn new(modes: &Bound<'_, PyAny>, n_modes: usize, is_number_preserving: bool) -> PyResult<Self> {
@@ -154,50 +149,51 @@ impl MajoranaMonomial {
         })
     }
 
-    /// The active mode indices as a Python integer bitmask.
+    /// The bitmask of the active Majorana modes.
     #[getter]
     fn modes(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         bitset_to_pyint(py, &self.modes)
     }
 
-    /// The number of Majorana modes in the system
+    /// The total number of Majorana modes in the system.
     #[getter]
     fn n_modes(&self) -> usize {
         self.n_modes
     }
 
-    /// Whether or not the monomial preserves particle number (i.e. fully paired).
+    /// Whether the monomial preserves the particle number.
     #[getter]
     fn is_number_preserving(&self) -> bool {
         self.is_number_preserving
     }
 
-    /// Number of active Majorana modes in the monomial (popcount of the mode bitmask).
+    /// The number of active Majorana modes.
     #[getter]
     fn length(&self) -> usize {
         self.modes.count_ones() as usize
     }
 
-    /// Pauli weight of this monomial under the Jordan-Wigner mapping.
+    /// The Pauli weight of the monomial after the Jordan-Wigner transform.
     #[getter]
     fn weight(&self) -> u32 {
         self.weight
     }
 
-    /// Number of Majorana modes shared with *other* (popcount of modes & other.modes).
-    /// Arguments:
-    ///     other: Another MajoranaMonomial to compare with.
-    /// Returns:
-    ///     The number of Majorana modes that are active in both self and other.
+    /// Return the number of active modes that two monomials share.
+    ///
+    /// Args:
+    ///     other: The other monomial.
     fn overlap(&self, other: &MajoranaMonomial) -> u32 {
         (&self.modes & &other.modes).count_ones()
     }
 
-    /// Return True if this monomial commutes with *other*.
-    /// Arguments:
-    ///     other: Another MajoranaMonomial to check commutation with.
-    /// Returns:
-    ///     True if self and other commute, False otherwise.
+    /// Return whether this monomial commutes with another monomial.
+    ///
+    /// Args:
+    ///     other: The other monomial.
+    ///
+    /// Raises:
+    ///     ValueError: If the two monomials have different numbers of modes.
     pub fn commutes_with(&self, py: Python<'_>, other: &MajoranaMonomial) -> PyResult<bool> {
         self.check_size(other)?;
         let owner = CompiledBasis::builtin(py, "Majorana", self.n_modes.div_ceil(2))?;
@@ -207,18 +203,18 @@ impl MajoranaMonomial {
         result
     }
 
-    /// Pauli weight of the compiled product monomial.
-    /// Arguments:
-    ///     other: Another MajoranaMonomial to multiply with.
-    /// Returns:
-    ///     The Pauli weight of the resulting monomial from multiplying self and other.
+    /// Return the Pauli weight of the product with another monomial.
+    ///
+    /// Args:
+    ///     other: The right operand.
+    ///
+    /// Raises:
+    ///     ValueError: If the two monomials have different numbers of modes.
     fn resulting_weight(&self, py: Python<'_>, other: &MajoranaMonomial) -> PyResult<u32> {
         Ok(self.__matmul__(py, other)?.1.weight)
     }
 
-    /// Multiply two Majorana monomials, returning (phase, product).
-    ///
-    /// The phase factor accounts for the anticommutation relations of Majorana operators.
+    /// Multiply two monomials and return the phase and the product.
     fn __matmul__(
         &self,
         py: Python<'_>,
@@ -232,15 +228,12 @@ impl MajoranaMonomial {
         Ok((phase, term_from_words(&words, self.n_modes)))
     }
 
-    /// Compute \(\langle \psi |M| \psi \rangle\) for this Majorana monomial M.
+    /// Return the diagonal expectation \(\langle \psi | M | \psi \rangle\) in a basis state.
     ///
-    /// Returns 0.0 if M has any unpaired modes.
-    /// Paired modes include the canonical Hermitian phase in the diagonal matrix element.
+    /// The value is 0 if the monomial has an unpaired mode.
     ///
-    /// Arguments:
-    ///     diag_state: Computational basis state as a bitstring integer.
-    /// Returns:
-    ///     Expectation value of the Majorana monomial in the given basis state.
+    /// Args:
+    ///     diag_state: The computational basis state as an integer bitmask.
     pub fn trace_with_diag_state(&self, diag_state: &Bound<'_, PyAny>) -> PyResult<f64> {
         let bs = pyint_to_bitset(diag_state, self.n_modes)?;
         let owner = CompiledBasis::builtin(diag_state.py(), "Majorana", self.n_modes.div_ceil(2))?;
@@ -250,7 +243,7 @@ impl MajoranaMonomial {
         result
     }
 
-    /// Serialize the mode bitmask as a little-endian byte string.
+    /// Return the bitmask of the modes as little-endian bytes.
     fn to_bytes<'py>(&self, py: Python<'py>) -> Bound<'py, PyBytes> {
         let byte_length = self.n_modes.div_ceil(8);
         let mut bytes = self.modes.to_le_bytes();

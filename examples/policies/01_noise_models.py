@@ -1,4 +1,6 @@
-"""Compiled noise definitions for several policy inputs."""
+"""
+Compiled noise definitions for several policy inputs.
+"""
 
 from propaq.bases.pauli import Pauli
 from propaq.bits import BitMask
@@ -7,57 +9,81 @@ from propaq.policies import CompiledNoise, PolicyCounter, PolicyTerm, u64
 
 
 class UniformNoise(CompiledNoise):
-    """Scale coefficients by an exponential of their weight."""
+    """
+    Scale coefficients by an exponential of their weight.
+    """
 
     def __init__(self, rate: float) -> None:
-        """Bind the parameters used by the compiled method."""
+        """
+        Bind the parameters used by the compiled method.
+        """
         self.rate = rate
 
     def factor(self, term: PolicyTerm) -> float:
-        """Return the coefficient factor for this term and context."""
+        """
+        Return the coefficient factor for this term and context.
+        """
         return exp(-self.rate * term.weight)
 
 
 class ThermalNoise(CompiledNoise):
-    """Apply a stretched exponential factor."""
+    """
+    Apply a stretched exponential factor.
+    """
 
     def __init__(self, rate: float, power: float) -> None:
-        """Bind the parameters used by the compiled method."""
+        """
+        Bind the parameters used by the compiled method.
+        """
         self.rate = rate
         self.power = power
 
     def factor(self, term: PolicyTerm) -> float:
-        """Return the coefficient factor for this term and context."""
+        """
+        Return the coefficient factor for this term and context.
+        """
         return exp(-((self.rate * term.weight) ** self.power))
 
 
 class MaskedSupportNoise(CompiledNoise):
-    """Count occupied Pauli units in the selected region."""
+    """
+    Count occupied Pauli units in the selected region.
+    """
 
     def __init__(self, rate: float, n_units: int) -> None:
-        """Bind the parameters used by the compiled method."""
+        """
+        Bind the parameters used by the compiled method.
+        """
         selected_units = (0, 35)
         mask_value = sum(1 << (2 * unit) for unit in selected_units)
         self.rate = rate
         self.mask = BitMask(mask_value, n_bits=2 * n_units)
 
     def factor(self, term: PolicyTerm) -> float:
-        """Return the coefficient factor for this term and context."""
+        """
+        Return the coefficient factor for this term and context.
+        """
         support = term.key | (term.key >> 1)
         selected_units = (support & self.mask).count()
         return exp(-self.rate * selected_units)
 
 
 class LayerNoise(CompiledNoise):
-    """Increase damping with circuit depth."""
+    """
+    Increase damping with circuit depth.
+    """
 
     def __init__(self, rate: float, slope: float) -> None:
-        """Bind the parameters used by the compiled method."""
+        """
+        Bind the parameters used by the compiled method.
+        """
         self.rate = rate
         self.slope = slope
 
     def factor(self, term: PolicyTerm) -> float:
-        """Return the coefficient factor for this term and context."""
+        """
+        Return the coefficient factor for this term and context.
+        """
         depth = 0.0
         if term.n_layers > 0:
             depth = float(term.layer_index) / float(term.n_layers)
@@ -65,24 +91,32 @@ class LayerNoise(CompiledNoise):
 
 
 class DriftingNoise(CompiledNoise):
-    """Advance an explicit counter during weight-table preparation."""
+    """
+    Advance an explicit counter during weight-table preparation.
+    """
 
     evaluation_scope = "weight_table"
 
     def __init__(self, rate: float, drift: float) -> None:
-        """Bind the parameters used by the compiled method."""
+        """
+        Bind the parameters used by the compiled method.
+        """
         self.rate = rate
         self.drift = drift
         self.counter = PolicyCounter(initial=0)
 
     def factor(self, term: PolicyTerm) -> float:
-        """Return the coefficient factor for this term and context."""
+        """
+        Return the coefficient factor for this term and context.
+        """
         call_index = self.counter.next_u64()
         return exp(-self.rate * term.weight * (1.0 + self.drift * float(call_index)))
 
 
 def main() -> None:
-    """Compile the examples and check their numerical results."""
+    """
+    Compile the examples and check their numerical results.
+    """
     n_units = 40
     key_words = [u64(1), u64(1 << 6)]
 

@@ -1,7 +1,8 @@
-"""Shared Qiskit-instruction to generator-rotation dispatch, used by every from_qiskit.
+"""
+Convert Qiskit instructions to generator rotations for every `from_qiskit` constructor.
 
-Gates outside NATIVE_GATES are decomposed via Qiskit's transpiler into the native
-rotation basis (FALLBACK_BASIS).
+The Qiskit transpiler decomposes a gate outside `NATIVE_GATES` into the gates of
+`FALLBACK_BASIS`.
 """
 
 from __future__ import annotations
@@ -27,11 +28,15 @@ from propaq.datatypes.pauli.termsum import _xx_plus_yy_terms as _pauli_xx_plus_y
 
 
 class GateDecompositionWarning(UserWarning):
-    """Emitted when a gate is decomposed into native rotations via transpilation.
+    """
+    Warn that the transpiler decomposed a gate into native rotations.
 
-    Suppressed by default since decomposition can happen often (e.g. inside a hot
-    loop or surrogate build) and is expected behavior, not a bug. Re-enable it with
-    warnings.filterwarnings("always", category=propaq.circuits.GateDecompositionWarning).
+    Python ignores this warning by default, because decomposition is normal behavior
+    and can occur often. To show the warning, use the filter below.
+
+    ```python
+    warnings.filterwarnings("always", category=propaq.circuits.GateDecompositionWarning)
+    ```
     """
 
 
@@ -48,19 +53,16 @@ NON_UNITARY_OPS = frozenset(
 
 @dataclass(frozen=True)
 class _Rep:
-    """Bundles the representation-specific term helpers gate_terms dispatches to.
+    """
+    The representation-specific helpers that `gate_terms` uses.
 
     Attributes:
-        termsum_cls: The term-sum class (`PauliTermSum` or `MajoranaTermSum`) gates
-            in this representation are built from.
-        rz_terms: Builds the term sum for an RZ/phase gate, called as
-            `rz_terms(angle, qubit, n_modes)`.
-        cp_terms: Builds the term sum for a controlled-phase gate, called as
-            `cp_terms(angle, control, target, n_modes)`.
-        xx_plus_yy_terms: Builds the term sum for an XX+YY gate, called as
-            `xx_plus_yy_terms(angle, q0, q1, n_modes)`.
-        qubits_in_width: Converts a system width (qubit count for Pauli, mode
-            count for Majorana) into the equivalent number of qubits.
+        termsum_cls: The term sum class of the representation.
+        rz_terms: The function that builds the terms of an RZ or phase gate.
+        cp_terms: The function that builds the terms of a controlled-phase gate.
+        xx_plus_yy_terms: The function that builds the terms of an XX+YY gate.
+        qubits_in_width: The function that converts a system width to a number of
+            qubits.
     """
 
     termsum_cls: type[PauliTermSum] | type[MajoranaTermSum]
@@ -83,40 +85,51 @@ MAJORANA = _Rep(
 
 
 GateRep = _Rep
-"""Public alias of `_Rep`, for type-hinting a custom `terms_fn`'s `rep` parameter."""
+"""
+The type of the `rep` argument of a custom `terms_fn`.
+
+Use this name in type annotations. The attribute `termsum_cls` holds the term sum
+class of the representation. The attributes `rz_terms`, `cp_terms`, and
+`xx_plus_yy_terms` hold functions that build the terms of the native gates. The
+function `qubits_in_width` converts a system width to a number of qubits.
+"""
 
 
 @cache
 def _unit_pauli_term(
     termsum_cls: type[PauliTermSum] | type[MajoranaTermSum], label: str
 ) -> tuple[Any, float]:
-    """(generator, unit coefficient) for a weight-1 Pauli label, via from_sparse_pauli_op."""
+    """
+    Return the generator and unit coefficient of a weight-1 Pauli label.
+    """
     term_sum = termsum_cls.from_sparse_pauli_op(SparsePauliOp(label))
     ((gen, coeff),) = term_sum.items()
     return gen, float(coeff.real)
 
 
 def _unit_term(rep: _Rep, label: str) -> tuple[Any, float]:
-    """Return the cached unit term of `label` in the term sum class of `rep`."""
+    """
+    Return the cached unit term of `label` in the term sum class of `rep`.
+    """
     # The term sum classes are hashable. Mypy cannot see this for the native base classes.
     return _unit_pauli_term(rep.termsum_cls, label)  # type: ignore[arg-type]
 
 
 def pauli_rotation_generator(rep: _Rep, label: str) -> tuple[Any, float]:
     """
-    Build the (generator, unit coefficient) pair for an n-qubit Pauli label, for
-    use in a custom `terms_fn` passed to `register_qiskit_gate`/`register_cirq_gate`.
-    Works for both the Pauli and Majorana representations.
+    Build the generator and unit coefficient of an n-qubit Pauli label.
 
-    Arguments:
-        rep: The representation to build the generator in. This should be the
-            `rep` argument passed to `terms_fn`.
-        label: An n-qubit Pauli label, e.g. `"XIZ"`.
+    Use this function in a custom `terms_fn` for `register_qiskit_gate` or
+    `register_cirq_gate`. It supports the Pauli and Majorana representations.
+
+    Args:
+        rep: The representation of the generator. Pass the `rep` argument of
+            `terms_fn`.
+        label: An n-qubit Pauli label, such as `"XIZ"`.
 
     Returns:
-        A `(generator, unit_coefficient)` pair, where `generator` is a term in
-        `rep.termsum_cls` and `unit_coefficient` is its coefficient for a unit
-        rotation angle.
+        A pair `(generator, unit_coefficient)`. The second element is the
+        coefficient of the generator for a unit rotation angle.
     """
     return _unit_term(rep, label)
 
@@ -124,7 +137,9 @@ def pauli_rotation_generator(rep: _Rep, label: str) -> tuple[Any, float]:
 def _single_pauli_terms(
     rep: _Rep, axis: str, angle: Any, qubit: int, width: int
 ) -> list[tuple[Any, Any]]:
-    """Terms for a rotation about a single Pauli axis (X or Y) on one qubit."""
+    """
+    Return the terms of a rotation about the X or Y axis of one qubit.
+    """
     n_qubits = rep.qubits_in_width(width)
     label = ["I"] * n_qubits
     label[n_qubits - 1 - qubit] = axis
@@ -135,7 +150,9 @@ def _single_pauli_terms(
 def _two_pauli_terms(
     rep: _Rep, axis_i: str, axis_j: str, angle: Any, i: int, j: int, width: int
 ) -> list[tuple[Any, Any]]:
-    """Terms for a two-qubit Pauli-axis rotation (RZZ/RXX/RYY/RZX) as one generator."""
+    """
+    Return the term of a two-qubit Pauli rotation, such as RZZ or RZX.
+    """
     n_qubits = rep.qubits_in_width(width)
     label = ["I"] * n_qubits
     label[n_qubits - 1 - i] = axis_i
@@ -160,7 +177,9 @@ _decompose_cache: dict[tuple, list[tuple[Instruction, list[int]]]] = {}
 
 
 def _decompose(instr: Instruction) -> list[tuple[Instruction, list[int]]]:
-    """Transpile a single instruction into FALLBACK_BASIS, returning (sub_instr, local_qubits)."""
+    """
+    Transpile one instruction into `FALLBACK_BASIS` with local qubit indices.
+    """
     key = None
     cached = None
     try:
@@ -201,9 +220,19 @@ def _decompose(instr: Instruction) -> list[tuple[Instruction, list[int]]]:
 def gate_terms(
     instr: Instruction, q_indices: list[int], width: int, rep: _Rep
 ) -> list[list[tuple[Any, Any]]]:
-    """Groups of ordered (generator, angle) terms for one Qiskit instruction.
+    """
+    Return the ordered groups of generators and angles for one Qiskit instruction.
 
-    `angle` may be a plain float or a Qiskit ParameterExpression.
+    An angle can be a number or a Qiskit `ParameterExpression`.
+
+    Args:
+        instr: The Qiskit instruction.
+        q_indices: The qubit indices that the instruction acts on.
+        width: The system width in qubits or modes.
+        rep: The target representation.
+
+    Raises:
+        ValueError: If the instruction is not unitary.
     """
     name = instr.name
 
@@ -222,10 +251,14 @@ def gate_terms(
 def _dispatch_native(
     instr: Instruction, q_indices: list[int], width: int, rep: _Rep
 ) -> list[list[tuple[Any, Any]]]:
-    """Groups of ordered (generator, angle) terms via propaq's built-in native gates and
-    Qiskit-transpilation fallback, bypassing the custom-gate registry entirely.
+    """
+    Return the generator groups from the native gates or the Qiskit transpiler.
 
-    `angle` may be a plain float or a Qiskit ParameterExpression.
+    This function does not read the registry of custom gates. An angle can be a number
+    or a Qiskit `ParameterExpression`.
+
+    Raises:
+        ValueError: If a gate has the wrong number of qubits.
     """
     name = instr.name
 

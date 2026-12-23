@@ -1,4 +1,6 @@
-"""Execute example scripts and notebooks serially under the memory guard."""
+"""
+Run the example scripts and notebooks one at a time under the memory guard.
+"""
 
 from __future__ import annotations
 
@@ -13,7 +15,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def notebook(path: Path, output: Path) -> None:
-    """Run notebook cells in one IPython process and save their outputs."""
+    """
+    Run the cells of a notebook in one IPython process and save their outputs.
+
+    Args:
+        path: The path of the notebook.
+        output: The path of the executed notebook.
+    """
     import nbformat
     from IPython.terminal.interactiveshell import TerminalInteractiveShell
     from IPython.utils.capture import capture_output
@@ -55,7 +63,9 @@ def notebook(path: Path, output: Path) -> None:
 
 
 def main() -> int:
-    """Execute selected examples, saving logs and executed notebooks under target."""
+    """
+    Run the selected examples, save their results in `target`, and return the exit status.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", nargs="*", type=Path)
     parser.add_argument("--output-dir", type=Path, default=ROOT / "target/examples")

@@ -1,1 +1,3 @@
-"""Property tests against dense-matrix references."""
+"""
+Property tests against dense-matrix references.
+"""

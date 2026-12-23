@@ -1,4 +1,6 @@
-"""Cache LLVM basis modules against the shared native runtime."""
+"""
+Cache LLVM basis modules against the shared native runtime.
+"""
 
 from __future__ import annotations
 
@@ -19,7 +21,9 @@ if TYPE_CHECKING:
 
 
 class BuildSettings(TypedDict):
-    """Describe the active LLVM and xDSL build environment."""
+    """
+    Describe the active LLVM and xDSL build environment.
+    """
 
     pipeline: str
     xdsl: str
@@ -35,7 +39,9 @@ _modules: dict[tuple[object, ...], CompiledModule] = {}
 
 
 def _basis_signature(basis: type[Basis]) -> tuple[object, ...]:
-    """Return a cheap fingerprint of inherited methods and traced scalar constants."""
+    """
+    Return a cheap fingerprint of inherited methods and traced scalar constants.
+    """
     members: list[tuple[object, ...]] = []
     for parent in basis.__mro__:
         for name, value in vars(parent).items():
@@ -58,7 +64,9 @@ def _basis_signature(basis: type[Basis]) -> tuple[object, ...]:
 
 
 def build_settings() -> BuildSettings:
-    """Identify the actual LLVM target and compiler pipeline."""
+    """
+    Identify the actual LLVM target and compiler pipeline.
+    """
     from llvmlite import binding
 
     return {
@@ -74,7 +82,8 @@ def build_settings() -> BuildSettings:
 
 
 def build_module(basis: type[Basis], options: BuildOptions) -> CompiledModule:
-    """Compile a basis for the given options and cache the module.
+    """
+    Compile a basis for the given options and cache the module.
 
     The call does not generate source and does not start an external toolchain. A second
     call with the same basis, basis source, and options returns the cached module.
@@ -122,7 +131,8 @@ def build(
     surrogate: bool = False,
     clifford_frame: bool = False,
 ) -> CompiledModule:
-    """Compile a basis without generating source or invoking a toolchain.
+    """
+    Compile a basis without generating source or invoking a toolchain.
 
     This function keeps the keyword interface. It collects the keywords in a
     `BuildOptions` record and calls `build_module`.

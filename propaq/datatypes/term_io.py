@@ -1,5 +1,5 @@
 """
-Generic term sum I/O operations
+Read and write generic term sum files.
 """
 
 from __future__ import annotations
@@ -22,6 +22,9 @@ _V2_HEAD = struct.Struct("<II16sIQIIQ")  # version, kind, hash, bits, n_units, w
 
 
 def _read_exact(stream: gzip.GzipFile, size: int) -> bytes:
+    """
+    Read exactly `size` bytes or raise `ValueError`.
+    """
     data = stream.read(size)
     if len(data) != size:
         raise ValueError("term file is truncated or corrupt")
@@ -29,18 +32,19 @@ def _read_exact(stream: gzip.GzipFile, size: int) -> bytes:
 
 
 def save_terms(items: Iterable[tuple[TermT, complex]], path: str) -> None:
-    """Write a ``(term, coefficient)`` sequence to a gzip-compressed binary file.
+    """
+    Write terms and coefficients to a gzip-compressed binary file.
 
-    Arguments:
+    The file format stores real coefficients. `PauliTermSum` and `MajoranaTermSum` can
+    read the same format.
+
+    Args:
         items: The terms and their coefficients.
-        path: Destination path.
+        path: The path of the output file.
 
     Raises:
-        ValueError: If a coefficient has a non-negligible imaginary part (the
-            on-disk format, shared with `PauliTermSum`/`MajoranaTermSum`, is
-            real-valued), or if the terms do not all serialize to the same
-            number of bytes or do not have the same system size.
-
+        ValueError: If a coefficient is not real, or if the terms differ in system
+            size or byte length.
     """
     materialized = list(items)
     key_stride = len(materialized[0][0].to_bytes()) if materialized else 0
@@ -67,18 +71,20 @@ def save_terms(items: Iterable[tuple[TermT, complex]], path: str) -> None:
 
 
 def load_terms(term_type: type[TermT], path: str) -> dict[TermT, complex]:
-    """Read a term map written by `save_terms`, `PauliTermSum.save`, or `MajoranaTermSum.save`.
+    """
+    Read terms from a file of `save_terms` or of a native term sum.
 
-    Arguments:
-        term_type: The `AbstractTerm` subclass to rebuild keys as, via its
-            `AbstractTerm.from_bytes`.
-        path: Source path.
+    Args:
+        term_type: The `AbstractTerm` subclass of the keys. Its `from_bytes` or
+            `from_words` method rebuilds each key.
+        path: The path of the input file.
 
     Returns:
-        The terms and their (real-valued) coefficients.
+        A mapping from terms to real coefficients.
 
     Raises:
-        ValueError: If the header is inconsistent or a record is truncated.
+        ValueError: If the header is not consistent, a record is not complete, or
+            the format is not supported.
     """
     terms: dict[TermT, complex] = {}
     with gzip.open(path, "rb") as f:
@@ -94,9 +100,14 @@ def load_terms(term_type: type[TermT], path: str) -> dict[TermT, complex]:
 
 
 def _load_v2(term_type: type[TermT], f: gzip.GzipFile) -> dict[TermT, complex]:
-    """Read the rest of a v2 file (the magic is read). Keys are canonical words.
+    """
+    Read the rest of a version 2 file after its magic bytes.
 
-    The term type must have a classmethod ``from_words(words, n_units)``.
+    The keys are canonical words. The term type must have a class method
+    `from_words(words, n_units)`.
+
+    Raises:
+        ValueError: If the header is not supported or the term type cannot read words.
     """
     version, kind, _hash, bits, n_units, wpk, ctype, n_terms = _V2_HEAD.unpack(
         _read_exact(f, _V2_HEAD.size)

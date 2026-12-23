@@ -1,4 +1,6 @@
-"""Create random circuit and use a known expectation value to test that the PauliPropagator is correctly implemented."""
+"""
+Create random circuit and use a known expectation value to test that the PauliPropagator is correctly implemented.
+"""
 
 import numpy as np
 from qiskit import QuantumCircuit

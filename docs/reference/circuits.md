@@ -12,6 +12,9 @@ See the [circuits and gates guide](../guides/circuits.md).
 ::: propaq.circuits
     options:
       members:
+        - Circuit
+        - Rotation
+        - Parameter
         - PauliCircuit
         - MajoranaCircuit
         - SurrogatePauliCircuit
@@ -22,6 +25,7 @@ See the [circuits and gates guide](../guides/circuits.md).
         - SurrogateMajoranaRotation
         - AbstractRotation
         - AbstractCircuit
+        - AbstractSurrogateCircuit
         - register_qiskit_gate
         - register_cirq_gate
         - pauli_rotation_generator

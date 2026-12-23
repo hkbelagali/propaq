@@ -1,4 +1,6 @@
-"""Index-fold proofs and conservative fallback for arbitrary actions."""
+"""
+Index-fold proofs and conservative fallback for arbitrary actions.
+"""
 
 import pytest
 

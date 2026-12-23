@@ -1,4 +1,6 @@
-"""Thread invariance. n_threads in {1, 2, 4} give the same counts and values."""
+"""
+Thread invariance. n_threads in {1, 2, 4} give the same counts and values.
+"""
 
 import numpy as np
 import pytest
@@ -77,7 +79,9 @@ def _fixed_case(name, n, n_gates, seed):
 
 @pytest.mark.parametrize("name", ["pauli", "majorana"])
 def test_threads_larger_case(name):
-    """A case with enough terms that every thread has work."""
+    """
+    Check a case with enough terms that every thread has work.
+    """
     from propaq.truncation import TruncationPolicy
 
     n = 12

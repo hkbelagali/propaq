@@ -1,4 +1,5 @@
-"""Random small circuits through the propagators against exact dense Heisenberg evolution.
+"""
+Random small circuits through the propagators against exact dense Heisenberg evolution.
 
 No truncation and no noise. The observable is a random real combination of
 basis elements. Each case checks the expectation value in a basis state and

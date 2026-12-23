@@ -1,4 +1,6 @@
-"""Complex symbolic actions agree with independent dense propagation."""
+"""
+Complex symbolic actions agree with independent dense propagation.
+"""
 
 import math
 

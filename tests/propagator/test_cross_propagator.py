@@ -41,7 +41,9 @@ def _make_circuit(seed: int = 0) -> QuantumCircuit:
 
 
 def _dm_expectation_noisy(qc: QuantumCircuit, obs: SparsePauliOp, damping: float) -> float:
-    """Schrodinger-picture DensityMatrix simulation with per-layer per-qubit depolarizing noise."""
+    """
+    Schrodinger-picture DensityMatrix simulation with per-layer per-qubit depolarizing noise.
+    """
     n = qc.num_qubits
     p = 0.75 * (1.0 - math.exp(-damping))
     s = math.sqrt

@@ -1,4 +1,6 @@
-"""Compile LLVM IR text to retained native code with the project optimization pipeline."""
+"""
+Compile LLVM IR text to retained native code with the project optimization pipeline.
+"""
 
 from __future__ import annotations
 
@@ -10,7 +12,8 @@ _OPTIMIZATION_LEVEL = 3
 
 @dataclass(frozen=True)
 class JitModule:
-    """Own the llvmlite objects that keep generated machine code alive.
+    """
+    Own the llvmlite objects that keep generated machine code alive.
 
     The machine code stays valid only while this record, or a tuple that holds its three
     members, stays reachable.
@@ -27,7 +30,8 @@ class JitModule:
 
 
 def jit_compile(llvm_ir: str) -> JitModule:
-    """Optimize LLVM IR for the host CPU and finalize it in an MCJIT engine.
+    """
+    Optimize LLVM IR for the host CPU and finalize it in an MCJIT engine.
 
     The pipeline runs at optimization level 3 with the host CPU name and features. It
     verifies the module before and after optimization.

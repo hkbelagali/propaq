@@ -1,4 +1,6 @@
-"""Typed operations and construction/introspection helpers for Propaq IR."""
+"""
+Typed operations and construction/introspection helpers for Propaq IR.
+"""
 
 from __future__ import annotations
 
@@ -124,7 +126,9 @@ _POLICY_PARAMETER_OPS = {"policy_param", "policy_table", "policy_next"}
 
 
 def _make_value_class(mnemonic: str) -> type[IRDLOperation]:
-    """Create a distinct, registered IRDL operation class for an expression."""
+    """
+    Create a distinct, registered IRDL operation class for an expression.
+    """
 
     def verify_(self: Any) -> None:
         argc = len(self.args)
@@ -506,14 +510,18 @@ for _name in POLICY_OP_TYPES:
 
 @irdl_op_definition
 class ReturnOp(IRDLOperation):
-    """Return one value from a basis function."""
+    """
+    Return one value from a basis function.
+    """
 
     name = "propaq.return"
     values = var_operand_def(Attribute)
     traits = traits_def(IsTerminator())
 
     def verify_(self: ReturnOp) -> None:
-        """Check return arity and the enclosing function's result type."""
+        """
+        Check return arity and the enclosing function's result type.
+        """
         if len(self.values) != 1:
             raise VerifyException("basis functions return exactly one value")
         function = next((op for op in _ancestors(self) if isinstance(op, FuncOp)), None)
@@ -525,14 +533,18 @@ class ReturnOp(IRDLOperation):
 
 @irdl_op_definition
 class YieldOp(IRDLOperation):
-    """Yield carried values from a structured region."""
+    """
+    Yield carried values from a structured region.
+    """
 
     name = "propaq.yield"
     values = var_operand_def(Attribute)
     traits = traits_def(IsTerminator())
 
     def verify_(self: YieldOp) -> None:
-        """Require an enclosing structured control-flow operation."""
+        """
+        Require an enclosing structured control-flow operation.
+        """
         parent = next(_ancestors(self), None)
         if not isinstance(parent, IfOp | LoopOp):
             raise VerifyException("yield is only valid at the end of an if or loop region")
@@ -540,14 +552,18 @@ class YieldOp(IRDLOperation):
 
 @irdl_op_definition
 class EmitOp(IRDLOperation):
-    """Terminate an action kernel by emitting an expansion."""
+    """
+    Terminate an action kernel by emitting an expansion.
+    """
 
     name = "propaq.emit"
     values = var_operand_def(Attribute)
     traits = traits_def(IsTerminator())
 
     def verify_(self: EmitOp) -> None:
-        """Check the emitted expansion and kernel function signature."""
+        """
+        Check the emitted expansion and kernel function signature.
+        """
         if len(self.values) != 1 or self.values[0].type != EXPANSION:
             raise VerifyException("emit terminator takes exactly one expansion")
         function = next((op for op in _ancestors(self) if isinstance(op, FuncOp)), None)
@@ -561,7 +577,9 @@ class EmitOp(IRDLOperation):
 
 @irdl_op_definition
 class UnreachableOp(IRDLOperation):
-    """Mark a function path that terminates in every preceding branch."""
+    """
+    Mark a function path that terminates in every preceding branch.
+    """
 
     name = "propaq.unreachable"
     traits = traits_def(IsTerminator())
@@ -569,7 +587,9 @@ class UnreachableOp(IRDLOperation):
 
 @irdl_op_definition
 class IfOp(IRDLOperation):
-    """Structured conditional with SSA results for continuing branches."""
+    """
+    Structured conditional with SSA results for continuing branches.
+    """
 
     name = "propaq.if"
     condition = var_operand_def(Attribute)
@@ -578,7 +598,9 @@ class IfOp(IRDLOperation):
     else_region = region_def()
 
     def verify_(self: IfOp) -> None:
-        """Check the condition, branch terminators, and yielded result types."""
+        """
+        Check the condition, branch terminators, and yielded result types.
+        """
         if len(self.condition) != 1 or self.condition[0].type != BOOL:
             raise VerifyException("if condition must be boolean")
         continuing = 0
@@ -603,7 +625,9 @@ class IfOp(IRDLOperation):
 
 @irdl_op_definition
 class LoopOp(IRDLOperation):
-    """Structured loop with an induction value and carried SSA values."""
+    """
+    Structured loop with an induction value and carried SSA values.
+    """
 
     name = "propaq.loop"
     operands_ = var_operand_def(Attribute)
@@ -613,7 +637,9 @@ class LoopOp(IRDLOperation):
     n_bounds = attr_def(IntegerAttr)
 
     def verify_(self: LoopOp) -> None:
-        """Check loop bounds, block arguments, and carried result types."""
+        """
+        Check loop bounds, block arguments, and carried result types.
+        """
         kind = self.kind
         n_bounds = self.n_bounds
         if not isinstance(kind, StringAttr) or kind.data not in {"range", "subsets"}:
@@ -659,7 +685,9 @@ def make_value(
     value: Any = None,
     location: LocationAttr | None = None,
 ) -> SSAValue:
-    """Build an expression op detached from a block and return its single result."""
+    """
+    Build an expression op detached from a block and return its single result.
+    """
     op_class = VALUE_OPS[mnemonic]
     attrs: dict[str, Attribute]
     if mnemonic == "constant" and result_type == UINT:
@@ -679,7 +707,9 @@ def make_if(
     result_types: Sequence[Attribute] = (),
     location: LocationAttr | None = None,
 ) -> IfOp:
-    """Create a conditional with its two region blocks and result types."""
+    """
+    Create a conditional with its two region blocks and result types.
+    """
     op = IfOp.build(
         operands=[[condition]],
         result_types=[list(result_types)],
@@ -697,7 +727,9 @@ def make_loop(
     body_block: Block,
     location: LocationAttr | None = None,
 ) -> LoopOp:
-    """Create a loop with bounds, carried values, and a body block."""
+    """
+    Create a loop with bounds, carried values, and a body block.
+    """
     op = LoopOp.build(
         operands=[list(bounds) + list(iter_args)],
         result_types=[list(arg.type for arg in iter_args)],
@@ -713,7 +745,9 @@ def make_loop(
 
 
 def make_return(values: Sequence[SSAValue] = (), location: LocationAttr | None = None) -> ReturnOp:
-    """Create a typed function return terminator."""
+    """
+    Create a typed function return terminator.
+    """
     op = ReturnOp.build(operands=[list(values)])
     if location is not None:
         op.location = location
@@ -721,7 +755,9 @@ def make_return(values: Sequence[SSAValue] = (), location: LocationAttr | None =
 
 
 def make_yield(values: Sequence[SSAValue] = (), location: LocationAttr | None = None) -> YieldOp:
-    """Create a structured-region yield terminator."""
+    """
+    Create a structured-region yield terminator.
+    """
     op = YieldOp.build(operands=[list(values)])
     if location is not None:
         op.location = location
@@ -729,7 +765,9 @@ def make_yield(values: Sequence[SSAValue] = (), location: LocationAttr | None = 
 
 
 def make_emit(values: Sequence[SSAValue] = (), location: LocationAttr | None = None) -> EmitOp:
-    """Create an expansion-emission terminator."""
+    """
+    Create an expansion-emission terminator.
+    """
     op = EmitOp.build(operands=[list(values)])
     if location is not None:
         op.location = location
@@ -737,7 +775,9 @@ def make_emit(values: Sequence[SSAValue] = (), location: LocationAttr | None = N
 
 
 def make_unreachable(location: LocationAttr | None = None) -> UnreachableOp:
-    """Create a terminator for a path proven to be unreachable."""
+    """
+    Create a terminator for a path proven to be unreachable.
+    """
     op = UnreachableOp.build()
     if location is not None:
         op.location = location
@@ -745,7 +785,9 @@ def make_unreachable(location: LocationAttr | None = None) -> UnreachableOp:
 
 
 def emit_value(block: Block, value: SSAValue) -> SSAValue:
-    """Insert a detached expression and all detached expression dependencies."""
+    """
+    Insert a detached expression and all detached expression dependencies.
+    """
     op = value.owner
     if not isinstance(op, Operation) or op.parent is not None:
         return value
@@ -757,7 +799,9 @@ def emit_value(block: Block, value: SSAValue) -> SSAValue:
 
 
 def opcode(value: SSAValue) -> str:
-    """Return the Propaq operation mnemonic or `argument`."""
+    """
+    Return the Propaq operation mnemonic or `argument`.
+    """
     if isinstance(value, Block) or not isinstance(value.owner, Operation):
         return "argument"
     name = value.owner.name
@@ -765,13 +809,17 @@ def opcode(value: SSAValue) -> str:
 
 
 def operands(value: SSAValue) -> tuple[SSAValue, ...]:
-    """Return the SSA operands of an operation result."""
+    """
+    Return the SSA operands of an operation result.
+    """
     owner = value.owner
     return tuple(owner.operands) if isinstance(owner, Operation) else ()
 
 
 def literal(value: SSAValue) -> Any:
-    """Decode a native operation attribute payload."""
+    """
+    Decode a native operation attribute payload.
+    """
     owner = value.owner
     if isinstance(owner, Operation) and "data" in owner.attributes:
         return _decode(owner.attributes["data"])
@@ -779,12 +827,16 @@ def literal(value: SSAValue) -> Any:
 
 
 def type_of(value: SSAValue) -> Attribute:
-    """Return a value's xDSL type attribute."""
+    """
+    Return a value's xDSL type attribute.
+    """
     return value.type
 
 
 def same(lhs: SSAValue, rhs: SSAValue) -> bool:
-    """Compare expression structure and block argument identity."""
+    """
+    Compare expression structure and block argument identity.
+    """
     if lhs is rhs:
         return True
     left, right = lhs.owner, rhs.owner
@@ -800,7 +852,9 @@ def same(lhs: SSAValue, rhs: SSAValue) -> bool:
 
 
 def expression_key(value: SSAValue) -> tuple[Any, ...]:
-    """Return a structural key for an expression SSA value."""
+    """
+    Return a structural key for an expression SSA value.
+    """
     owner = value.owner
     if not isinstance(owner, Operation):
         return ("arg", id(value))

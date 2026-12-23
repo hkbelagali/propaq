@@ -49,7 +49,9 @@ def surrogate_ev(
 
 class TestNumericalAgreement:
     def test_commuting_generator(self):
-        """A commuting generator causes no branching and leaves the EV unchanged."""
+        """
+        Check that a commuting generator does not branch or change the expectation value.
+        """
         obs = MajoranaTermSum({mm(0b0011): 1.0})  # gamma_0 gamma_1
         gen = mm(0b1100)  # gamma_2 gamma_3 (commutes)
         angle = 0.4
@@ -60,7 +62,9 @@ class TestNumericalAgreement:
         assert surr == pytest.approx(numerical, rel=1e-9)
 
     def test_anticommuting_generator(self):
-        """gamma_1 gamma_2 anticommutes with gamma_0 gamma_1: branching occurs."""
+        """
+        Check the branches of `gamma_1 gamma_2`, which anticommutes with `gamma_0 gamma_1`.
+        """
         obs = MajoranaTermSum({mm(0b0011): 1.0})
         gen = mm(0b0110)  # gamma_1 gamma_2
         angle = 0.7
@@ -146,8 +150,11 @@ class TestFrequencyTruncation:
 
 class TestParameterReuseDedup:
     def _reused_param_circuit(self):
-        """Two parameters, each behind two gates, interleaved so a naive
-        gate-indexed scheme would keep every branch distinct."""
+        """
+        Return a circuit with two interleaved parameters that each control two gates.
+
+        A scheme with one index for each gate would keep every branch distinct.
+        """
         obs = MajoranaTermSum({mm(0b0011): 1.0})
         params = [0.35, 0.65]
         gens = [mm(0b0110), mm(0b1001), mm(0b0110), mm(0b1001)]
@@ -189,9 +196,9 @@ class TestSaveLoad:
             os.unlink(path)
 
     def test_round_trip_with_shared_parameter(self):
-        """Save/load must preserve the parameter-space factor runs (and their
-        dedup state) exactly for a circuit with a parameter reused across
-        several gates."""
+        """
+        Check that a file preserves the factors of a parameter that several gates share.
+        """
         obs = MajoranaTermSum({mm(0b0011): 1.0})
         angle = 0.4
         gens = [mm(0b0110), mm(0b1001), mm(0b0101)]

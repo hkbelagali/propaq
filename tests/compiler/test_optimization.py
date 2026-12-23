@@ -1,4 +1,6 @@
-"""Gate-only scalar lifting preserves term-dependent work and guards."""
+"""
+Gate-only scalar lifting preserves term-dependent work and guards.
+"""
 
 from propaq import Circuit, Expansion, Majorana, Pauli, Propagator, Rotation
 from propaq.compiler.dialects import BITS, INT, REAL, functions, opcode

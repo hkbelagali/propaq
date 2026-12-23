@@ -1,4 +1,6 @@
-"""Assignments to arguments remain local to each propagated source."""
+"""
+Assignments to arguments remain local to each propagated source.
+"""
 
 import math
 

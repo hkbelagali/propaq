@@ -1,1 +1,3 @@
-"""Algebra analysis, optimization, and kernel lowering."""
+"""
+Algebra analysis, optimization, and kernel lowering.
+"""

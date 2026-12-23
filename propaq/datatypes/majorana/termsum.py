@@ -1,4 +1,6 @@
-"""Datatype representing a sum of Majorana terms."""
+"""
+Sums of Majorana terms.
+"""
 
 import itertools
 import math
@@ -17,9 +19,10 @@ T = TypeVar("T")
 
 
 def _xx_plus_yy_terms(theta, i: int, j: int, n_modes: int) -> list[tuple[MajoranaMonomial, Any]]:
-    """Return raw `(generator, coefficient)` terms for an XX+YY gate.
+    """
+    Return the generators and coefficients of an XX+YY gate.
 
-    `theta` may be a float or a Qiskit ParameterExpression.
+    The angle can be a number or a Qiskit `ParameterExpression`.
     """
     lo, hi = min(i, j), max(i, j)
     d = hi - lo
@@ -47,21 +50,22 @@ def _xx_plus_yy_terms(theta, i: int, j: int, n_modes: int) -> list[tuple[Majoran
 
 
 def _rz_terms(raw_angle, q: int, n_modes: int) -> list[tuple[MajoranaMonomial, Any]]:
-    """Return raw `(generator, coefficient)` terms for a Z rotation.
+    """
+    Return the generators and coefficients of a Z rotation.
 
-    `raw_angle` may be a float or a Qiskit ParameterExpression. The coefficient is
-    `-raw_angle` (Jordan-Wigner sign
-    convention), matching both `from_phase` (raw_angle = gate angle) and
-    `from_rz_angle` (raw_angle = the already-signed angle passed in)."""
+    The angle can be a number or a Qiskit `ParameterExpression`.
+    In the Jordan-Wigner convention, the coefficient is the negated angle.
+    """
     modes_n = BitMask((1 << (2 * q)) | (1 << (2 * q + 1)))
     m_q = MajoranaMonomial(modes_n, n_modes, is_number_preserving=True)
     return [(m_q, -raw_angle)]
 
 
 def _cp_terms(phi, i: int, j: int, n_modes: int) -> list[tuple[MajoranaMonomial, Any]]:
-    """Return raw `(generator, coefficient)` terms for a controlled-phase gate.
+    """
+    Return the generators and coefficients of a controlled-phase gate.
 
-    `phi` may be a float or a Qiskit ParameterExpression.
+    The angle can be a number or a Qiskit `ParameterExpression`.
     """
     modes_i = BitMask((1 << (2 * i)) | (1 << (2 * i + 1)))
     modes_j = BitMask((1 << (2 * j)) | (1 << (2 * j + 1)))
@@ -76,10 +80,15 @@ def _cp_terms(phi, i: int, j: int, n_modes: int) -> list[tuple[MajoranaMonomial,
 def _ladder_factor_monomials(
     mode: int, is_raise: bool, n_modes: int
 ) -> list[tuple[MajoranaMonomial, complex]]:
-    """Raw (monomial, coefficient) pairs for a single ladder operator.
+    """
+    Return the monomials and coefficients of one ladder operator.
 
+    The Majorana operators `gamma` give the expansion below.
+
+    ```text
     a_p^dagger = (gamma_2p - i * gamma_2p+1) / 2
     a_p        = (gamma_2p + i * gamma_2p+1) / 2
+    ```
     """
     even = MajoranaMonomial(BitMask(1 << (2 * mode)), n_modes, is_number_preserving=False)
     odd = MajoranaMonomial(BitMask(1 << (2 * mode + 1)), n_modes, is_number_preserving=False)
@@ -90,10 +99,11 @@ def _ladder_factor_monomials(
 def _expand_ladder_term(
     actions: Sequence[tuple[int, bool]], coeff: complex, n_modes: int
 ) -> dict[int, complex]:
-    """Expand a product of ladder operators into a bitmask -> complex coefficient map.
+    """
+    Expand a product of ladder operators into bitmasks and complex coefficients.
 
-    `actions` is a sequence of (mode_index, is_raise) pairs in operator order.
-    The result is not yet flushed into a real-valued MajoranaTermSum
+    The `actions` argument lists the mode index and creation flag of each operator, in
+    operator order.
     """
     acc: dict[int, complex] = {}
     factor_options = [
@@ -116,9 +126,11 @@ def _expand_ladder_term(
 def _flush_ladder_terms(
     term_sum: "MajoranaTermSum", acc: dict[int, complex], n_modes: int, tol: float = 1e-9
 ) -> None:
-    """Add accumulated ladder-term coefficients to a MajoranaTermSum.
+    """
+    Add accumulated ladder coefficients to a term sum.
 
-    Raises if a coefficient has a non-negligible imaginary part
+    Raises:
+        ValueError: If a coefficient has a non-negligible imaginary part.
     """
     n_qubits = n_modes // 2
     for bitmask, value in acc.items():
@@ -136,8 +148,7 @@ def _flush_ladder_terms(
 
 def _jw_inverse_transform(modes: int, n_qubits: int) -> tuple[str, complex]:
     """
-    Invert the Jordan-Wigner transform to recover the Pauli string and forward phase.
-    from a Majorana modes bitmask.
+    Return the Pauli string and forward phase of a Majorana bitmask.
     """
     fwd_phase: complex = 1 + 0j
     z_parity = 0
@@ -169,7 +180,7 @@ def _jw_inverse_transform(modes: int, n_qubits: int) -> tuple[str, complex]:
 
 def _jw_transform(pauli_str: str, n_qubits: int) -> tuple[int, complex]:
     """
-    Apply the Jordan-Wigner inverse transform to a single Pauli string.
+    Return the Majorana bitmask and forward phase of a Pauli string.
     """
     modes = 0
     z_parity = 0
@@ -202,22 +213,25 @@ def _jw_transform(pauli_str: str, n_qubits: int) -> tuple[int, complex]:
 
 
 def is_majorana_term_sum(obj: object) -> "TypeGuard[MajoranaTermSum[Any]]":
-    """True for a `MajoranaTermSum`, whether it is the Python wrapper below or
-    a bare Rust instance.
+    """
+    Return whether an object is a `MajoranaTermSum` or a bare Rust instance of it.
+
+    Args:
+        obj: The object to test.
     """
     return isinstance(obj, _RustMajoranaTermSum)
 
 
 class MajoranaTermSum(_RustMajoranaTermSum, Generic[T]):
     r"""
-    Class representing a sum of Majorana monomials.
+    A sum of Majorana monomials.
 
     ```math
     \sum_i c_i M_i
     ```
 
-    Backend is implemented in Rust for performance, but this class provides a
-    Python interface for constructing and manipulating sums of Majorana monomials.
+    The Rust backend stores the terms. This class adds Python constructors and
+    conversions.
     """
 
     @classmethod
@@ -228,15 +242,15 @@ class MajoranaTermSum(_RustMajoranaTermSum, Generic[T]):
         n_modes: int,
     ) -> "MajoranaTermSum[MajoranaMonomial]":
         """
-        Construct from an XX+YY gate between qubits q_indices[0] and q_indices[1].
+        Construct the generator of an XX+YY gate on two qubits.
 
-        Arguments:
-            instr: The instruction representing the gate.
-            q_indices: The indices of the qubits the gate acts on.
+        Args:
+            instr: The gate instruction.
+            q_indices: The indices of the qubits that the gate acts on.
             n_modes: The total number of Majorana modes in the system.
 
         Returns:
-            The corresponding MajoranaTermSum.
+            The generator of the gate as a term sum.
         """
         i, j = q_indices
         theta = float(instr.params[0])
@@ -254,15 +268,15 @@ class MajoranaTermSum(_RustMajoranaTermSum, Generic[T]):
         n_modes: int,
     ) -> "MajoranaTermSum[MajoranaMonomial]":
         """
-        Construct from a phase gate on qubit q_indices[0].
+        Construct the generator of a phase gate on one qubit.
 
-        Arguments:
-            instr: The instruction representing the gate.
-            q_indices: The indices of the qubits the gate acts on.
+        Args:
+            instr: The gate instruction.
+            q_indices: The indices of the qubits that the gate acts on.
             n_modes: The total number of Majorana modes in the system.
 
         Returns:
-            The corresponding MajoranaTermSum.
+            The generator of the gate as a term sum.
         """
         q = q_indices[0]
         theta = float(instr.params[0])
@@ -277,15 +291,15 @@ class MajoranaTermSum(_RustMajoranaTermSum, Generic[T]):
         cls: "type[MajoranaTermSum[Any]]", q: int, angle: float, n_modes: int
     ) -> "MajoranaTermSum[MajoranaMonomial]":
         """
-        Construct from a raw Rz rotation angle.
+        Construct the generator of an RZ rotation from its angle.
 
-        Arguments:
-            q: The index of the qubit the gate acts on.
+        Args:
+            q: The index of the qubit that the gate acts on.
             angle: The rotation angle in radians.
             n_modes: The total number of Majorana modes in the system.
 
         Returns:
-            The corresponding MajoranaTermSum.
+            The generator of the gate as a term sum.
         """
         term_sum = cls()
         for gen, coeff in _rz_terms(angle, q, n_modes):
@@ -300,15 +314,15 @@ class MajoranaTermSum(_RustMajoranaTermSum, Generic[T]):
         n_modes: int,
     ) -> "MajoranaTermSum[MajoranaMonomial]":
         """
-        Construct from an RZ gate.
+        Construct the generator of an RZ gate on one qubit.
 
-        Arguments:
-            instr: The instruction representing the gate.
-            q_indices: The indices of the qubits the gate acts on.
+        Args:
+            instr: The gate instruction.
+            q_indices: The indices of the qubits that the gate acts on.
             n_modes: The total number of Majorana modes in the system.
 
         Returns:
-            The corresponding MajoranaTermSum.
+            The generator of the gate as a term sum.
         """
         return cls.from_phase(instr, q_indices, n_modes)
 
@@ -320,15 +334,15 @@ class MajoranaTermSum(_RustMajoranaTermSum, Generic[T]):
         n_modes: int,
     ) -> "MajoranaTermSum[MajoranaMonomial]":
         """
-        Construct from a controlled-phase gate between q_indices[0] and q_indices[1].
+        Construct the generator of a controlled-phase gate on two qubits.
 
-        Arguments:
-            instr: The instruction representing the gate.
-            q_indices: The indices of the qubits the gate acts on.
+        Args:
+            instr: The gate instruction.
+            q_indices: The indices of the qubits that the gate acts on.
             n_modes: The total number of Majorana modes in the system.
 
         Returns:
-            The corresponding MajoranaTermSum.
+            The generator of the gate as a term sum.
         """
         i, j = q_indices
         phi = float(instr.params[0])
@@ -346,17 +360,15 @@ class MajoranaTermSum(_RustMajoranaTermSum, Generic[T]):
         n_modes: int,
     ) -> "MajoranaTermSum[MajoranaMonomial]":
         """
-        Construct from a SWAP gate between q_indices[0] and q_indices[1].
+        Construct the generator of a SWAP gate on two qubits.
 
-        Arguments:
-            instr: The instruction representing the gate, if any. SWAP carries
-                no gate parameters. `None` when called from a non-Qiskit
-                frontend, e.g. propaq.circuits.adapters.cirq.
-            q_indices: The indices of the qubits the gate acts on.
+        Args:
+            instr: The gate instruction, or None. SWAP has no parameters.
+            q_indices: The indices of the qubits that the gate acts on.
             n_modes: The total number of Majorana modes in the system.
 
         Returns:
-            The corresponding MajoranaTermSum.
+            The generator of the gate as a term sum.
         """
         i, j = q_indices
         lo, hi = min(i, j), max(i, j)
@@ -390,15 +402,15 @@ class MajoranaTermSum(_RustMajoranaTermSum, Generic[T]):
         n_modes: int,
     ) -> "MajoranaTermSum[MajoranaMonomial]":
         """
-        Construct from an X gate on qubit q_indices[0].
+        Construct the generator of an X gate on one qubit.
 
-        Arguments:
-            instr: The instruction representing the gate.
-            q_indices: The indices of the qubits the gate acts on.
+        Args:
+            instr: The gate instruction.
+            q_indices: The indices of the qubits that the gate acts on.
             n_modes: The total number of Majorana modes in the system.
 
         Returns:
-            The corresponding MajoranaTermSum.
+            The generator of the gate as a term sum.
         """
         i = q_indices[0]
         angle = math.pi
@@ -415,13 +427,15 @@ class MajoranaTermSum(_RustMajoranaTermSum, Generic[T]):
         cls: "type[MajoranaTermSum[Any]]", op: SparsePauliOp
     ) -> "MajoranaTermSum[MajoranaMonomial]":
         """
-        Construct from a real SparsePauliOp via the Jordan-Wigner inverse transform.
+        Construct a term sum from a Qiskit `SparsePauliOp`.
 
-        Arguments:
-            op: The SparsePauliOp to convert.
+        The constructor applies the Jordan-Wigner transform to each Pauli string.
+
+        Args:
+            op: The operator to convert. Its coefficients must be real.
 
         Returns:
-            The corresponding MajoranaTermSum.
+            The equivalent term sum.
 
         Raises:
             ValueError: If a coefficient has a nonzero imaginary part.
@@ -452,16 +466,20 @@ class MajoranaTermSum(_RustMajoranaTermSum, Generic[T]):
         cls: "type[MajoranaTermSum[Any]]", op: Any, n_modes: int
     ) -> "MajoranaTermSum[MajoranaMonomial]":
         """
-        Construct from an OpenFermion FermionOperator.
+        Construct a term sum from an OpenFermion `FermionOperator`.
 
         Install the optional `openfermion` extra with `pip install propaq[openfermion]`.
 
-        Arguments:
-            op: The OpenFermion FermionOperator to convert. Must be Hermitian.
+        Args:
+            op: The Hermitian operator to convert.
             n_modes: The total number of Majorana modes in the system.
 
         Returns:
-            The corresponding MajoranaTermSum.
+            The equivalent term sum.
+
+        Raises:
+            ImportError: If OpenFermion is not installed.
+            ValueError: If the operator is not Hermitian.
         """
         try:
             import openfermion  # noqa: F401
@@ -487,20 +505,24 @@ class MajoranaTermSum(_RustMajoranaTermSum, Generic[T]):
         cls: "type[MajoranaTermSum[Any]]", obj: Any, n_modes: "int | None" = None
     ) -> "MajoranaTermSum[MajoranaMonomial]":
         """
-        Construct from an ffsim object supporting the SupportsFermionOperator protocol
-        (e.g. MolecularHamiltonian, MolecularHamiltonianSpinless,
-        DiagonalCoulombHamiltonian, DoubleFactorizedHamiltonian).
+        Construct a term sum from an ffsim operator.
 
-        Install the optional `ffsim` extra with `pip install propaq[ffsim]`.
+        The object must support the ffsim `SupportsFermionOperator` protocol. Examples are
+        `MolecularHamiltonian` and `DiagonalCoulombHamiltonian`. Install the optional `ffsim`
+        extra with `pip install propaq[ffsim]`.
 
-        Arguments:
-            obj: The ffsim object to convert. Must be Hermitian.
-            n_modes: The total number of Majorana modes in the system. Defaults
-                to `4 * obj.norb` if `obj` exposes a `norb` attribute (2 spin
-                sectors times 2 Majorana modes per spin orbital).
+        Args:
+            obj: The Hermitian ffsim object to convert.
+            n_modes: The total number of Majorana modes in the system. The default is
+                `4 * obj.norb` if the object has a `norb` attribute.
 
         Returns:
-            The corresponding MajoranaTermSum.
+            The equivalent term sum.
+
+        Raises:
+            ImportError: If ffsim is not installed.
+            ValueError: If the operator is not Hermitian, or if `n_modes` is None and
+                the object has no `norb` attribute.
         """
         try:
             import ffsim
@@ -531,14 +553,15 @@ class MajoranaTermSum(_RustMajoranaTermSum, Generic[T]):
 
     def to_sparse_pauli_op(self) -> SparsePauliOp:
         """
-        Convert this MajoranaTermSum back to a Qiskit SparsePauliOp via the inverse
-        Jordan-Wigner transform.
+        Convert this term sum to a Qiskit `SparsePauliOp`.
 
-        Raises:
-            ValueError: If the term sum is empty (n_qubits cannot be inferred).
+        The method applies the inverse Jordan-Wigner transform to each monomial.
 
         Returns:
-            The equivalent SparsePauliOp with simplified (deduplicated) terms.
+            The equivalent operator with simplified terms.
+
+        Raises:
+            ValueError: If the term sum is empty, because the number of qubits is unknown.
         """
         items = self.items()
         if not items:

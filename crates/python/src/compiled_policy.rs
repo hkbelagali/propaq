@@ -432,7 +432,7 @@ fn check_status(status: i32, counters: &CounterCall<'_>) -> Result<()> {
     Err(Error::Runtime(message.into()))
 }
 
-/// Compiled noise code and its immutable parameters and shared counters.
+/// A compiled noise model that is bound to one basis and system size.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(module = "propaq._rust_core", frozen)]
 #[derive(Clone)]
@@ -440,7 +440,7 @@ pub struct CompiledNoisePolicy {
     inner: Arc<Binding<f64>>,
 }
 
-/// Compiled truncation code and its immutable parameters and shared counters.
+/// A compiled truncation predicate that is bound to one basis and system size.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(module = "propaq._rust_core", frozen)]
 #[derive(Clone)]
@@ -470,6 +470,7 @@ macro_rules! binding_methods {
         #[pyo3_stub_gen::derive::gen_stub_pymethods]
         #[pymethods]
         impl $class {
+            /// Create a bound policy from compiler output.
             #[staticmethod]
             #[allow(clippy::too_many_arguments, reason = "private compiler ABI metadata")]
             fn _from_compiler(
@@ -517,66 +518,69 @@ macro_rules! binding_methods {
                 })
             }
 
-            /// Inferred key, layer, state and magnitude dependencies as bits.
+            /// The inputs that the policy reads, as a bit mask.
+            ///
+            /// Bit 0 is the key, bit 1 is the layer, bit 2 is the state, and bit 3 is the
+            /// magnitude.
             #[getter]
             fn depends(&self) -> u32 {
                 self.inner.depends.bits()
             }
 
-            /// Number of basis units this policy was compiled for.
+            /// The number of basis units.
             #[getter]
             fn n_units(&self) -> usize {
                 self.inner.n_units
             }
 
-            /// Number of logical key words per term.
+            /// The number of 64-bit words in a key.
             #[getter]
             fn word_count(&self) -> usize {
                 self.inner.word_count
             }
 
-            /// Basis kind identifier.
+            /// The basis kind. 0 is Pauli, 1 is Majorana, and 2 is a custom basis.
             #[getter]
             fn basis_kind(&self) -> u32 {
                 self.inner.kind.as_u32()
             }
 
-            /// Number of key bits per basis unit.
+            /// The number of key bits for each unit.
             #[getter]
             fn bits_per_unit(&self) -> usize {
                 self.inner.bits_per_unit
             }
 
-            /// Basis used to specialize the policy.
+            /// The basis class of the policy.
             #[getter]
             fn basis(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
                 Ok(self.inner.owner.bind(py).getattr("basis")?.unbind())
             }
 
-            /// Policy evaluation scope.
+            /// The evaluation scope, which is `term` or `weight_table`.
             #[getter]
             fn evaluation_scope(&self) -> &'static str {
                 self.inner.scope.name()
             }
 
-            /// Verified policy intermediate representation.
+            /// The verified xDSL module of the policy.
             #[getter]
             fn ir(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
                 Ok(self.inner.owner.bind(py).getattr("ir")?.unbind())
             }
 
-            /// Generated LLVM intermediate representation.
+            /// The generated LLVM code of the policy.
             #[getter]
             fn llvm_ir(&self, py: Python<'_>) -> PyResult<String> {
                 self.inner.owner.bind(py).getattr("llvm_ir")?.extract()
             }
 
-            /// Read the current value of each counter in declaration order.
+            /// Return the current value of each counter, in declaration order.
             fn state_values(&self) -> Vec<u64> {
                 self.inner.state_values()
             }
 
-            /// Restore the bound counter values. Use between runs for reproducibility.
+            /// Restore the initial value of each counter.
             fn reset_state(&self) {
                 self.inner.reset_state();
             }
@@ -589,7 +593,16 @@ binding_methods!(CompiledTruncationPolicy, true);
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl CompiledNoisePolicy {
-    /// Evaluate a factor on one key.
+    /// Return the factor for one term.
+    ///
+    /// Args:
+    ///     words: The term key as 64-bit words.
+    ///     weight: The weight of the term.
+    ///     layer: The index of the layer.
+    ///     n_layers: The total number of layers.
+    ///
+    /// Raises:
+    ///     ValueError: If the key does not match the policy or the factor is not finite.
     #[pyo3(signature = (words, weight, layer=0, n_layers=0))]
     fn factor_term(
         &self,
@@ -604,7 +617,16 @@ impl CompiledNoisePolicy {
         self.factor(term).map_err(crate::error::into_py)
     }
 
-    /// Evaluate factors for a flat row-major key buffer.
+    /// Return the factors for a batch of terms.
+    ///
+    /// Args:
+    ///     keys: The term keys in one flat list, with one row for each term.
+    ///     weights: The weight of each term.
+    ///     layer: The index of the layer.
+    ///     n_layers: The total number of layers.
+    ///
+    /// Raises:
+    ///     ValueError: If the inputs do not match the policy or a factor is not finite.
     #[pyo3(name = "factor_batch", signature = (keys, weights, layer=0, n_layers=0))]
     fn factors(
         &self,
@@ -629,7 +651,17 @@ impl CompiledNoisePolicy {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl CompiledTruncationPolicy {
-    /// Evaluate the keep decision on one key and coefficient magnitude.
+    /// Return whether the predicate retains one term.
+    ///
+    /// Args:
+    ///     words: The term key as 64-bit words.
+    ///     weight: The weight of the term.
+    ///     magnitude: The absolute value of the coefficient.
+    ///     layer: The index of the layer.
+    ///     n_layers: The total number of layers.
+    ///
+    /// Raises:
+    ///     ValueError: If the key does not match the policy.
     #[pyo3(signature = (words, weight, magnitude, layer=0, n_layers=0))]
     fn keep_term(
         &self,
@@ -645,7 +677,17 @@ impl CompiledTruncationPolicy {
         self.keep(term, magnitude).map_err(crate::error::into_py)
     }
 
-    /// Evaluate keep decisions for a flat row-major key buffer.
+    /// Return whether the predicate retains each term of a batch.
+    ///
+    /// Args:
+    ///     keys: The term keys in one flat list, with one row for each term.
+    ///     weights: The weight of each term.
+    ///     magnitudes: The absolute value of each coefficient.
+    ///     layer: The index of the layer.
+    ///     n_layers: The total number of layers.
+    ///
+    /// Raises:
+    ///     ValueError: If the inputs do not match the policy.
     #[pyo3(name = "keep_batch", signature = (keys, weights, magnitudes, layer=0, n_layers=0))]
     fn decisions(
         &self,

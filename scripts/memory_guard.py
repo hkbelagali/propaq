@@ -1,4 +1,6 @@
-"""Run a command with a memory budget for its process group (Linux)."""
+"""
+Run a command with a memory budget for its process group (Linux).
+"""
 
 import argparse
 import os
@@ -10,7 +12,9 @@ from pathlib import Path
 
 
 def main() -> int:
-    """Supervise a command and terminate its group if it exceeds the budget."""
+    """
+    Run a command, stop its process group above the memory budget, and return its status.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--limit-mib", type=int, default=os.environ.get("PROPAQ_BUILD_MEMORY_MIB", "1500")

@@ -1,4 +1,6 @@
-"""Datatype representing a sum of Pauli terms."""
+"""
+Sums of Pauli terms.
+"""
 
 import math
 from typing import Any, Generic, TypeGuard, TypeVar
@@ -15,9 +17,10 @@ T = TypeVar("T")
 
 
 def _xx_plus_yy_terms(theta, i: int, j: int, n_modes: int) -> list[tuple[PauliString, Any]]:
-    """Return raw `(generator, coefficient)` terms for an XX+YY gate.
+    """
+    Return the generators and coefficients of an XX+YY gate.
 
-    `theta` may be a float or a Qiskit ParameterExpression.
+    The angle can be a number or a Qiskit `ParameterExpression`.
     """
     factor = theta / 2.0
     xy_bits = BitMask((1 << i) | (1 << j))
@@ -28,17 +31,19 @@ def _xx_plus_yy_terms(theta, i: int, j: int, n_modes: int) -> list[tuple[PauliSt
 
 
 def _rz_terms(angle, q: int, n_modes: int) -> list[tuple[PauliString, Any]]:
-    """Return raw `(generator, coefficient)` terms for a Z rotation.
+    """
+    Return the generators and coefficients of a Z rotation.
 
-    `angle` may be a float or a Qiskit ParameterExpression.
+    The angle can be a number or a Qiskit `ParameterExpression`.
     """
     return [(PauliString(BitMask(0), BitMask(1 << q), n_modes), angle)]
 
 
 def _cp_terms(phi, i: int, j: int, n_modes: int) -> list[tuple[PauliString, Any]]:
-    """Return raw `(generator, coefficient)` terms for a controlled-phase gate.
+    """
+    Return the generators and coefficients of a controlled-phase gate.
 
-    `phi` may be a float or a Qiskit ParameterExpression.
+    The angle can be a number or a Qiskit `ParameterExpression`.
     """
     z_i = BitMask(1 << i)
     z_j = BitMask(1 << j)
@@ -51,22 +56,25 @@ def _cp_terms(phi, i: int, j: int, n_modes: int) -> list[tuple[PauliString, Any]
 
 
 def is_pauli_term_sum(obj: object) -> "TypeGuard[PauliTermSum[Any]]":
-    """True for a `PauliTermSum`, whether it is the Python wrapper below or a
-    bare Rust instance.
+    """
+    Return whether an object is a `PauliTermSum` or a bare Rust instance of it.
+
+    Args:
+        obj: The object to test.
     """
     return isinstance(obj, _RustPauliTermSum)
 
 
 class PauliTermSum(_RustPauliTermSum, Generic[T]):
     r"""
-    Class representing a sum of Pauli terms.
+    A sum of Pauli terms.
 
     ```math
     \sum_i c_i P_i
     ```
 
-    Backend is implemented in Rust for performance, but this class provides a
-    Python interface for constructing and manipulating sums of Pauli terms.
+    The Rust backend stores the terms. This class adds Python constructors and
+    conversions.
     """
 
     @classmethod
@@ -77,15 +85,15 @@ class PauliTermSum(_RustPauliTermSum, Generic[T]):
         n_modes: int,
     ) -> "PauliTermSum[PauliString]":
         """
-        Construct from an XX+YY gate between qubits q_indices[0] and q_indices[1].
+        Construct the generator of an XX+YY gate on two qubits.
 
-        Arguments:
-            instr: The instruction representing the gate.
-            q_indices: The indices of the qubits the gate acts on.
+        Args:
+            instr: The gate instruction.
+            q_indices: The indices of the qubits that the gate acts on.
             n_modes: The total number of qubits in the system.
 
         Returns:
-            The corresponding PauliTermSum.
+            The generator of the gate as a term sum.
         """
         i, j = q_indices
         theta = float(instr.params[0])
@@ -103,15 +111,15 @@ class PauliTermSum(_RustPauliTermSum, Generic[T]):
         n_modes: int,
     ) -> "PauliTermSum[PauliString]":
         """
-        Construct from a phase gate on qubit q_indices[0].
+        Construct the generator of a phase gate on one qubit.
 
-        Arguments:
-            instr: The instruction representing the gate.
-            q_indices: The indices of the qubits the gate acts on.
+        Args:
+            instr: The gate instruction.
+            q_indices: The indices of the qubits that the gate acts on.
             n_modes: The total number of qubits in the system.
 
         Returns:
-            The corresponding PauliTermSum.
+            The generator of the gate as a term sum.
         """
         q = q_indices[0]
         angle = float(instr.params[0])
@@ -126,15 +134,15 @@ class PauliTermSum(_RustPauliTermSum, Generic[T]):
         cls: "type[PauliTermSum[Any]]", q: int, angle: float, n_modes: int
     ) -> "PauliTermSum[PauliString]":
         """
-        Construct from a raw Rz rotation angle.
+        Construct the generator of an RZ rotation from its angle.
 
-        Arguments:
-            q: The index of the qubit the gate acts on.
+        Args:
+            q: The index of the qubit that the gate acts on.
             angle: The rotation angle in radians.
             n_modes: The total number of qubits in the system.
 
         Returns:
-            The corresponding PauliTermSum.
+            The generator of the gate as a term sum.
         """
         term_sum = cls()
         for gen, coeff in _rz_terms(angle, q, n_modes):
@@ -149,15 +157,15 @@ class PauliTermSum(_RustPauliTermSum, Generic[T]):
         n_modes: int,
     ) -> "PauliTermSum[PauliString]":
         """
-        Construct from an RZ gate.
+        Construct the generator of an RZ gate on one qubit.
 
-        Arguments:
-            instr: The instruction representing the gate.
-            q_indices: The indices of the qubits the gate acts on.
+        Args:
+            instr: The gate instruction.
+            q_indices: The indices of the qubits that the gate acts on.
             n_modes: The total number of qubits in the system.
 
         Returns:
-            The corresponding PauliTermSum.
+            The generator of the gate as a term sum.
         """
         return cls.from_phase(instr, q_indices, n_modes)
 
@@ -169,15 +177,15 @@ class PauliTermSum(_RustPauliTermSum, Generic[T]):
         n_modes: int,
     ) -> "PauliTermSum[PauliString]":
         """
-        Construct from a controlled-phase gate between q_indices[0] and q_indices[1].
+        Construct the generator of a controlled-phase gate on two qubits.
 
-        Arguments:
-            instr: The instruction representing the gate.
-            q_indices: The indices of the qubits the gate acts on.
+        Args:
+            instr: The gate instruction.
+            q_indices: The indices of the qubits that the gate acts on.
             n_modes: The total number of qubits in the system.
 
         Returns:
-            The corresponding PauliTermSum.
+            The generator of the gate as a term sum.
         """
         i, j = q_indices
         phi = float(instr.params[0])
@@ -195,17 +203,15 @@ class PauliTermSum(_RustPauliTermSum, Generic[T]):
         n_modes: int,
     ) -> "PauliTermSum[PauliString]":
         """
-        Construct from a SWAP gate between q_indices[0] and q_indices[1].
+        Construct the generator of a SWAP gate on two qubits.
 
-        Arguments:
-            instr: The instruction representing the gate, if any. SWAP carries
-                no gate parameters. `None` when called from a non-Qiskit
-                frontend, e.g. propaq.circuits.adapters.cirq.
-            q_indices: The indices of the qubits the gate acts on.
+        Args:
+            instr: The gate instruction, or None. SWAP has no parameters.
+            q_indices: The indices of the qubits that the gate acts on.
             n_modes: The total number of qubits in the system.
 
         Returns:
-            The corresponding PauliTermSum.
+            The generator of the gate as a term sum.
         """
         i, j = q_indices
         xy_bits = BitMask((1 << i) | (1 << j))
@@ -225,15 +231,15 @@ class PauliTermSum(_RustPauliTermSum, Generic[T]):
         n_modes: int,
     ) -> "PauliTermSum[PauliString]":
         """
-        Construct from an X gate on qubit q_indices[0].
+        Construct the generator of an X gate on one qubit.
 
-        Arguments:
-            instr: The instruction representing the gate.
-            q_indices: The indices of the qubits the gate acts on.
+        Args:
+            instr: The gate instruction.
+            q_indices: The indices of the qubits that the gate acts on.
             n_modes: The total number of qubits in the system.
 
         Returns:
-            The corresponding PauliTermSum.
+            The generator of the gate as a term sum.
         """
         i = q_indices[0]
         term_sum = cls()
@@ -245,13 +251,13 @@ class PauliTermSum(_RustPauliTermSum, Generic[T]):
         cls: "type[PauliTermSum[Any]]", op: SparsePauliOp
     ) -> "PauliTermSum[PauliString]":
         """
-        Construct from a SparsePauliOp with real coefficients.
+        Construct a term sum from a Qiskit `SparsePauliOp`.
 
-        Arguments:
-            op: The SparsePauliOp to convert.
+        Args:
+            op: The operator to convert. Its coefficients must be real.
 
         Returns:
-            The corresponding PauliTermSum.
+            The equivalent term sum.
 
         Raises:
             ValueError: If a coefficient has a nonzero imaginary part.
@@ -275,13 +281,13 @@ class PauliTermSum(_RustPauliTermSum, Generic[T]):
 
     def to_sparse_pauli_op(self) -> SparsePauliOp:
         """
-        Convert this PauliTermSum back to a Qiskit SparsePauliOp.
-
-        Raises:
-            ValueError: If the term sum is empty (n_qubits cannot be inferred).
+        Convert this term sum to a Qiskit `SparsePauliOp`.
 
         Returns:
-            The equivalent SparsePauliOp with simplified (deduplicated) terms.
+            The equivalent operator with simplified terms.
+
+        Raises:
+            ValueError: If the term sum is empty, because the number of qubits is unknown.
         """
         items = self.items()
         if not items:

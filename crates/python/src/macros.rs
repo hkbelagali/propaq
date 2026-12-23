@@ -11,11 +11,11 @@
 ///     termsum: MyTermSum,
 ///     streamer: MyTermStreamer,
 ///     streamer_repr: "MyTermStreamer",
-///     add_doc: "Add terms to this sum.",
-///     item_doc: "Return terms in this sum.",
-///     sum_doc: "Return a term sum.",
-///     file_item_doc: "Read a term file.",
-///     streamer_doc: "Stream terms from a file.",
+///     add_doc: "Add a term with a coefficient to the sum.",
+///     item_doc: "Return a list of term and coefficient pairs.",
+///     sum_doc: "Load a term sum from a gzip-compressed binary file.",
+///     file_item_doc: "Add all terms of a term file to this sum, one term at a time.",
+///     streamer_doc: "The term streamer supplies the terms of an open file.",
 ///     termsum_docs: { #[doc = "A term sum."] },
 /// }
 /// ```
@@ -68,12 +68,17 @@ macro_rules! define_basis_classes {
         #[::pyo3_stub_gen::derive::gen_stub_pymethods]
         #[::pyo3::pymethods]
         impl $S {
-            /// Initialize a term sum.
-            /// All supplied terms must have the same system size.
+            /// Create a term sum.
             ///
-            /// Arguments:
-            ///     terms: Optional initial mapping of term to real coefficient.
-            ///     dtype: Use coefficient precision "float64" (default) or "float32".
+            /// All terms must have the same system size.
+            ///
+            /// Args:
+            ///     terms: An optional mapping from terms to coefficients.
+            ///     dtype: The coefficient precision, which is `"float64"` or `"float32"`. The
+            ///         default is `"float64"`.
+            ///
+            /// Raises:
+            ///     ValueError: If the terms differ in system size or `dtype` is unknown.
             #[new]
             #[pyo3(signature = (terms=None, dtype=None))]
             fn new(
@@ -83,40 +88,61 @@ macro_rules! define_basis_classes {
                 Ok($S { core: $crate::terms::GenericTermSum::from_dict::<$K>(terms, dtype)? })
             }
 
-            /// Coefficient precision is "float64" or "float32".
+            /// The coefficient precision, which is `float64` or `float32`.
             #[getter]
             fn dtype(&self) -> &str {
                 self.core.dtype()
             }
 
+            /// The number of units of each term.
             #[getter(n_units)]
             fn n_units_py(&self) -> usize {
                 self.core.n_units()
             }
 
             #[doc = $adddoc]
-            /// A populated sum requires a term with the same system size.
+            ///
+            /// If the term exists, the method adds to its coefficient.
+            ///
+            /// Args:
+            ///     term: The term to add. It must have the system size of the sum.
+            ///     coeff: The coefficient of the term.
+            ///
+            /// Raises:
+            ///     ValueError: If the system sizes differ.
             pub fn add(&mut self, term: $T, coeff: $K) -> ::pyo3::PyResult<()> {
                 self.core.add(term, coeff)
             }
 
-            /// Multiply every coefficient by *factor* in-place.
+            /// Multiply every coefficient by a factor in place.
+            ///
+            /// Args:
+            ///     factor: The factor.
             fn scale(&mut self, factor: f64) {
                 self.core.scale(factor)
             }
 
-            /// Add all terms from *other* into this sum. Both sums must share the same dtype.
-            /// Populated sums must also have the same system size.
+            /// Add all terms of another sum to this sum in place.
+            ///
+            /// Args:
+            ///     other: The sum to add. It must have the same `dtype` and system size.
+            ///
+            /// Raises:
+            ///     ValueError: If the precisions or system sizes differ.
             pub fn merge(&mut self, other: &$S) -> ::pyo3::PyResult<()> {
                 self.core.merge(&other.core, stringify!($S))
             }
 
-            /// Stream terms from a file and merge them into this sum one at a time,
-            #[doc = concat!("accumulating coefficients for ", $fitem, " already present. The file is")]
-            /// always f64. Values are cast down if this sum is float32.
+            #[doc = $fitem]
             ///
-            /// Arguments:
-            #[doc = concat!("    streamer: A ", $stname, " opened with ", $stname, ".from_file().")]
+            #[doc = $stname]
+            /// The method converts each coefficient to the precision of this sum.
+            ///
+            /// Args:
+            ///     streamer: The term streamer that opened the file.
+            ///
+            /// Raises:
+            ///     ValueError: If the system sizes differ or the file is not valid.
             fn merge_from_file(
                 &mut self,
                 #[gen_stub(override_type(type_repr = $sr))] streamer: &mut $St,
@@ -124,12 +150,19 @@ macro_rules! define_basis_classes {
                 self.core.merge_stream(streamer.inner.by_ref())
             }
 
-            /// Deduplicate and remove terms according to *policy*.
+            /// Remove terms in place according to a truncation policy.
+            ///
+            /// Args:
+            ///     policy: A truncator, a list of truncators, or a `TruncationPolicy`.
             pub fn truncate(&mut self, policy: &::pyo3::Bound<'_, ::pyo3::PyAny>) -> ::pyo3::PyResult<()> {
                 self.core.truncate(policy)
             }
 
-            /// Apply noise damping to every coefficient.
+            /// Apply the factors of a noise model to every coefficient in place.
+            ///
+            /// Args:
+            ///     noise: The noise model.
+            ///     active_modes: The value for the `active_modes` argument of the noise model.
             pub fn apply_damping(
                 &mut self,
                 noise: &::pyo3::Bound<'_, ::pyo3::PyAny>,
@@ -138,20 +171,18 @@ macro_rules! define_basis_classes {
                 self.core.apply_damping(noise, active_modes)
             }
 
-            /// Bytes of resident sparse key storage held by this term sum.
-            ///
-            /// Return keys only. Coefficients and merge metadata are excluded.
+            /// The memory of the stored term keys in bytes, without coefficients.
             #[getter]
             fn sparse_key_bytes(&self) -> usize {
                 self.core.sparse_key_bytes()
             }
 
-            /// Return the sum of |coefficient|^2 over all terms.
+            /// Return the sum of the squared coefficient magnitudes.
             pub fn norm_squared(&self) -> f64 {
                 self.core.norm_squared()
             }
 
-            #[doc = concat!("Return all (", $item, ", coefficient) pairs.")]
+            #[doc = $item]
             fn items(&self) -> Vec<($T, $K)> {
                 self.core.items::<$K>()
             }
@@ -168,16 +199,25 @@ macro_rules! define_basis_classes {
                 self.core.get_item::<$K>(&term)
             }
 
-            /// Return a shallow copy of this term sum.
+            /// Return a copy of this term sum.
             fn copy(&self) -> $S {
                 $S { core: self.core.copy() }
             }
 
-            #[doc = concat!("Load a ", $sumname, " from a gzip-compressed binary file saved by `propagate` or")]
-            /// `expectation_value`. A real file loads as float64. A complex file needs a complex module.
+            #[doc = $sumname]
             ///
-            /// Arguments:
-            ///     path: Path to the file written by the `filename` parameter.
+            /// Real coefficients load as `float64`.
+            ///
+            /// Args:
+            ///     path: The path of a file from `save` or from the `filename` argument of a
+            ///         propagator.
+            ///
+            /// Returns:
+            ///     The loaded term sum.
+            ///
+            /// Raises:
+            ///     ValueError: If the file is not valid, has another basis, or has complex
+            ///         coefficients.
             #[staticmethod]
             fn from_file(py: ::pyo3::Python<'_>, path: &str) -> ::pyo3::PyResult<$S> {
                 let core = py.detach(|| {
@@ -186,11 +226,10 @@ macro_rules! define_basis_classes {
                 Ok($S { core })
             }
 
-            /// Save this term sum to a gzip-compressed binary file. Real coefficients
-            /// are written as f64 and complex ones as complex128 (term file format v2).
+            /// Save this term sum to a gzip-compressed binary file.
             ///
-            /// Arguments:
-            ///     path: Destination file path.
+            /// Args:
+            ///     path: The path of the output file.
             fn save(&self, py: ::pyo3::Python<'_>, path: &str) -> ::pyo3::PyResult<()> {
                 py.detach(|| self.core.save(path))
             }
@@ -202,7 +241,7 @@ macro_rules! define_basis_classes {
 #[macro_export]
 macro_rules! define_basis_streamer {
     ($B:ty, $T:ty, $St:ident) => {
-        /// Lazy loading of terms from a term file.
+        /// An iterator that reads the terms of a term file one at a time.
         #[::pyo3_stub_gen::derive::gen_stub_pyclass]
         #[::pyo3::pyclass(module = "propaq._rust_core")]
         pub struct $St {
@@ -213,10 +252,16 @@ macro_rules! define_basis_streamer {
         #[::pyo3_stub_gen::derive::gen_stub_pymethods]
         #[::pyo3::pymethods]
         impl $St {
-            /// Open a gzip-compressed binary file for lazy streaming.
+            /// Open a gzip-compressed term file for lazy iteration.
             ///
-            /// Arguments:
-            ///     path: Path to a file written by `TermSum.save()`.
+            /// Args:
+            ///     path: The path of a file from the `save` method of a term sum.
+            ///
+            /// Returns:
+            ///     The iterator over term and coefficient pairs.
+            ///
+            /// Raises:
+            ///     ValueError: If the file is not valid or has another basis.
             #[staticmethod]
             fn from_file(path: &str) -> ::pyo3::PyResult<Self> {
                 Ok(Self {

@@ -1,4 +1,6 @@
-"""Native Majorana term operations against independent algebra references."""
+"""
+Native Majorana term operations against independent algebra references.
+"""
 
 import itertools
 import random

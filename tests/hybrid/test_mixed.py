@@ -1,6 +1,5 @@
 """
-Cross-checks against a fully dense qiskit statevector simulation of the whole
-circuit C = circuit1 . circuit2
+Compare hybrid results with a dense Qiskit statevector simulation of the full circuit.
 """
 
 import numpy as np

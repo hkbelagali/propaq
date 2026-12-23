@@ -1,5 +1,5 @@
 """
-Registry letting users supply a custom generator-based decomposition for a specific Qiskit instruction name or Cirq gate type.
+Register custom decompositions for Qiskit instruction names and Cirq gate types.
 """
 
 from __future__ import annotations
@@ -23,23 +23,24 @@ _VALIDATED: set[tuple[object, _Rep]] = set()
 
 
 def register_qiskit_gate(name: str, terms_fn: QiskitTermsFn, *, validate: bool = True) -> None:
-    """Registers a custom generator-based decomposition for the Qiskit instruction named
-    `name`, bypassing propaq's transpile-based decomposition fallback for that gate.
+    """
+    Register a custom decomposition for a Qiskit instruction name.
 
-    `terms_fn(instr, q_indices, width, rep) -> list[list[tuple[generator, angle]]]` must
-    return the same shape as propaq's own built-in dispatch branches (see e.g. the "cp"
-    case in `propaq.circuits.adapters.gates.gate_terms`), built via helpers such as
-    `propaq.circuits.pauli_rotation_generator`. It must be correctly parametric in
-    `width`/`q_indices` rather than hardcoding absolute qubit positions - `_decompose`'s
-    recursive sub-instruction handling relies on the same contract.
+    The registered function replaces the transpiler decomposition for that gate.
 
-    Arguments:
-        name: The Qiskit instruction name to override (e.g. `"cp"`).
-        terms_fn: The generator-based decomposition function, called as
-            `terms_fn(instr, q_indices, width, rep)`.
-        validate: Whether to check `terms_fn`'s output against propaq's built-in
-            dispatch (`GateValidationError` on mismatch) the first time this gate
-            is dispatched, to catch a malformed decomposition early.
+    The function `terms_fn(instr, q_indices, width, rep)` must return a list of groups.
+    Each group is a list of generator and angle pairs. Build the generators with
+    `propaq.circuits.pauli_rotation_generator`. Use the supplied `q_indices` and `width`,
+    because a decomposition can call the function for different qubits.
+
+    Args:
+        name: The Qiskit instruction name, such as `"ccx"`.
+        terms_fn: The function that returns the decomposition.
+        validate: Whether to compare the decomposition with the built-in result at
+            the first use of the gate. A mismatch raises `GateValidationError`.
+
+    Raises:
+        ValueError: If `name` is already a native gate.
     """
     if name in NATIVE_GATES:
         raise ValueError(
@@ -51,25 +52,25 @@ def register_qiskit_gate(name: str, terms_fn: QiskitTermsFn, *, validate: bool =
 
 
 def register_cirq_gate(gate_type: type, terms_fn: CirqTermsFn, *, validate: bool = True) -> None:
-    """Registers a custom generator-based decomposition for the given Cirq gate type,
-    bypassing propaq's cirq.decompose fallback for that gate. Matched by exact
-    `type(op.gate)`, not isinstance/subclass, registering a base class will not also
-    match its subclasses.
+    """
+    Register a custom decomposition for a Cirq gate type.
 
-    `terms_fn(op, q_indices, width, rep) -> list[list[tuple[generator, angle]]]` must
-    return the same shape as propaq's own built-in dispatch branches (see e.g. the
-    ZZPowGate case in `propaq.circuits.adapters.cirq.cirq_gate_terms`), built via helpers
-    such as `propaq.circuits.pauli_rotation_generator`. It must be correctly parametric in
-    `width`/`q_indices` rather than hardcoding absolute qubit positions.
+    The registered function replaces the Cirq decomposition for that gate. The type of
+    the gate must match exactly. A base class does not match its subclasses.
 
-    Arguments:
-        gate_type: The exact Cirq gate type to override (matched by `type(op.gate)`,
-            not isinstance/subclass).
-        terms_fn: The generator-based decomposition function, called as
-            `terms_fn(op, q_indices, width, rep)`.
-        validate: Whether to check `terms_fn`'s output against propaq's built-in
-            dispatch (`GateValidationError` on mismatch) the first time this gate
-            is dispatched, to catch a malformed decomposition early.
+    The function `terms_fn(op, q_indices, width, rep)` must return a list of groups.
+    Each group is a list of generator and angle pairs. Build the generators with
+    `propaq.circuits.pauli_rotation_generator`. Use the supplied `q_indices` and `width`,
+    because a decomposition can call the function for different qubits.
+
+    Args:
+        gate_type: The exact Cirq gate type.
+        terms_fn: The function that returns the decomposition.
+        validate: Whether to compare the decomposition with the built-in result at
+            the first use of the gate. A mismatch raises `GateValidationError`.
+
+    Raises:
+        ValueError: If `gate_type` is already a native gate.
     """
     import cirq
 
@@ -96,8 +97,11 @@ def register_cirq_gate(gate_type: type, terms_fn: CirqTermsFn, *, validate: bool
 def _dispatch_qiskit(
     name: str, instr: Instruction, q_indices: list[int], width: int, rep: _Rep
 ) -> list[list[tuple[Any, Any]]] | None:
-    """Returns the registered terms for `name`, or None if nothing is registered.
-    Validates on first use for a given `(name, rep)` pair, per `register_qiskit_gate`."""
+    """
+    Return the registered terms for `name`, or None if there is no registration.
+
+    The function validates the first use of each name and representation.
+    """
     entry = _QISKIT_REGISTRY.get(name)
     if entry is None:
         return None
@@ -116,8 +120,11 @@ def _dispatch_qiskit(
 def _dispatch_cirq(
     op: cirq.Operation, q_indices: list[int], width: int, rep: _Rep
 ) -> list[list[tuple[Any, Any]]] | None:
-    """Returns the registered terms for `type(op.gate)`, or None if nothing is registered.
-    Validates on first use for a given `(gate_type, rep)` pair, per `register_cirq_gate`."""
+    """
+    Return the registered terms for the gate type, or None if there is no registration.
+
+    The function validates the first use of each gate type and representation.
+    """
     gate = op.gate
     if gate is None:
         return None

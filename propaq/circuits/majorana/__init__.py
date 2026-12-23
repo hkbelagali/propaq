@@ -1,3 +1,7 @@
+"""
+Circuits and rotations in the Majorana representation.
+"""
+
 from .circuit import MajoranaCircuit as MajoranaCircuit
 from .rotations import MajoranaRotation as MajoranaRotation
 from .rotations import (

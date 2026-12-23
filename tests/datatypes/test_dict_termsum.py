@@ -1,4 +1,6 @@
-"""Tests for `DictTermSum`, the reusable dict-backed `AbstractTermSum`."""
+"""
+Tests for `DictTermSum`, the reusable dict-backed `AbstractTermSum`.
+"""
 
 from dataclasses import dataclass
 
@@ -11,7 +13,9 @@ from propaq.truncation import CoefficientTruncator, TermBudget, TruncationPolicy
 
 @dataclass(frozen=True, slots=True)
 class ToyTerm(AbstractTerm):
-    """A minimal `AbstractTerm`: an integer bitmask, weight = popcount."""
+    """
+    A minimal `AbstractTerm` with an integer bitmask and its popcount as the weight.
+    """
 
     bits: int
     size: int = 4

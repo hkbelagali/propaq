@@ -1,7 +1,15 @@
 # API reference
 
 API reference for propaq, including the public modules, classes, and methods.
+
 <div class="grid cards" markdown>
+
+-   __[Bases](bases.md)__
+
+    ---
+
+    The basis interface, expansions, bit masks, and the built-in Pauli,
+    Majorana, and Dirac bases.
 
 -   __[`propaq.datatypes`](datatypes.md)__
 
@@ -28,6 +36,12 @@ API reference for propaq, including the public modules, classes, and methods.
     ---
 
     Built-in uniform damping and compiled noise policy definitions.
+
+-   __[`propaq.policies`](policies.md)__
+
+    ---
+
+    Noise factors and truncation predicates that compile from Python.
 
 -   __[`propaq.truncation`](truncation.md)__
 
@@ -58,5 +72,11 @@ API reference for propaq, including the public modules, classes, and methods.
     ---
 
     Typed parsing of the JSONL event logs written by `Logger`.
+
+-   __[`propaq.compiler`](compiler.md)__
+
+    ---
+
+    Direct access to the basis compiler.
 
 </div>

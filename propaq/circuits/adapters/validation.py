@@ -1,5 +1,5 @@
 """
-Validates a custom-registered gate's terms_fn against propaq's own decomposition path for the same gate.
+Compare a registered gate decomposition with the built-in decomposition.
 """
 
 from __future__ import annotations
@@ -29,8 +29,9 @@ _N_RANDOM_PARAM_SAMPLES = 2
 
 
 class GateValidationError(Exception):
-    """Raised when a custom-registered gate's terms_fn disagrees with propaq's own
-    decomposition path for the same gate."""
+    """
+    Report a registered decomposition that disagrees with the built-in decomposition.
+    """
 
 
 def _rep_name(rep: _Rep) -> str:
@@ -77,8 +78,10 @@ def _compare_against_ground_truth(
     param_label: str,
     mismatches_out: list[str],
 ) -> None:
-    """Propagates a spanning set of Pauli observables through both the registered and
-    ground-truth decompositions and compares the resulting term sums.
+    """
+    Propagate a spanning set of Pauli observables and compare the two results.
+
+    The function appends a message to `mismatches_out` for each difference.
     """
     n = len(q_indices)
     n_qubits_total = rep.qubits_in_width(width)
@@ -124,11 +127,22 @@ def validate_qiskit_gate(
     width: int,
     rep: _Rep,
 ) -> None:
-    """Validates a registered Qiskit terms_fn against `_dispatch_native` for the actual
-    dispatched instance, plus a couple of randomly-sampled parameter values (deterministic
-    per gate name) when all of `instr.params` are plain numbers.
+    """
+    Validate a registered Qiskit decomposition against the built-in result.
 
-    Raises `GateValidationError` on any mismatch.
+    If all parameters are numbers, the function also tests random parameter values.
+    The gate name sets the random seed.
+
+    Args:
+        key: The registered instruction name.
+        terms_fn: The registered function.
+        instr: The instruction to test.
+        q_indices: The qubit indices that the gate acts on.
+        width: The system width in qubits or modes.
+        rep: The target representation.
+
+    Raises:
+        GateValidationError: If the two decompositions differ.
     """
     param_sets: list[tuple[Instruction, str]] = [(instr, "actual")]
     if instr.params and all(isinstance(p, int | float) for p in instr.params):
@@ -159,12 +173,22 @@ def validate_cirq_gate(
     width: int,
     rep: _Rep,
 ) -> None:
-    """Validates a registered Cirq terms_fn against `_dispatch_native_cirq` for the actual
-    dispatched instance. Unlike the Qiskit path, only the actual parameters are checked -
-    there is no generic way to resample an arbitrary custom `cirq.Gate` subclass's
-    parameters.
+    """
+    Validate a registered Cirq decomposition against the built-in result.
 
-    Raises `GateValidationError` on any mismatch.
+    The function tests only the parameters of the given operation. A custom Cirq gate
+    has no general method to set new parameters.
+
+    Args:
+        key: The registered gate type.
+        terms_fn: The registered function.
+        op: The operation to test.
+        q_indices: The qubit indices that the gate acts on.
+        width: The system width in qubits or modes.
+        rep: The target representation.
+
+    Raises:
+        GateValidationError: If the two decompositions differ.
     """
     from propaq.circuits.adapters.cirq import _dispatch_native_cirq
 

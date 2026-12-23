@@ -1,4 +1,6 @@
-"""Bounded numeric expansion values between dynamic arena boundaries."""
+"""
+Bounded numeric expansion values between dynamic arena boundaries.
+"""
 
 from __future__ import annotations
 
@@ -25,13 +27,17 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class _NumericExpansion:
-    """Ordered slots with distinct active keys and exact zero for absent terms."""
+    """
+    Ordered slots with distinct active keys and exact zero for absent terms.
+    """
 
     terms: tuple[tuple[_Term, _Complex], ...]
 
 
 class _NumericExpansionLowerer:
-    """Build exact numeric operations while retaining the dynamic arena contract."""
+    """
+    Build exact numeric operations while retaining the dynamic arena contract.
+    """
 
     def __init__(self, emitter: _ProgramEmitter, limit: int) -> None:
         # The emitter owns this helper. The reverse reference does not own it.
@@ -40,7 +46,9 @@ class _NumericExpansionLowerer:
 
     @staticmethod
     def capacity(function: Any, limit: int) -> int | None:
-        """Bound leaf helpers without expansion arguments or expansion regions."""
+        """
+        Bound leaf helpers without expansion arguments or expansion regions.
+        """
         if result_type(function) != EXPANSION or any(
             arg.type == EXPANSION for arg in function_args(function)
         ):
@@ -98,7 +106,9 @@ class _NumericExpansionLowerer:
         )
 
     def _mul(self, builder: Any, left: _Complex, right: _Complex) -> _Complex:
-        """Match RuntimeScalar multiplication, including exact zero and unit cases."""
+        """
+        Match RuntimeScalar multiplication, including exact zero and unit cases.
+        """
         e, zero = self.emitter, self._zero()
         left_real = builder.fcmp_ordered("==", left.imag, zero.imag)
         right_real = builder.fcmp_ordered("==", right.imag, zero.imag)
@@ -130,7 +140,9 @@ class _NumericExpansionLowerer:
     def _compact(
         self, builder: Any, terms: tuple[tuple[_Term, _Complex], ...]
     ) -> _NumericExpansion:
-        """Keep first-key order and retain cancelled slots until the pass ends."""
+        """
+        Keep first-key order and retain cancelled slots until the pass ends.
+        """
         e = self.emitter
         kept: list[tuple[_Term, _Complex]] = []
         occupied: list[Any] = []
@@ -311,7 +323,9 @@ class _NumericExpansionLowerer:
         return self._compact(builder, tuple(result))
 
     def materialize(self, builder: Any, value: _NumericExpansion) -> Any:
-        """Copy numeric slots once at an arena boundary, with entry-block scratch."""
+        """
+        Copy numeric slots once at an arena boundary, with entry-block scratch.
+        """
         e = self.emitter
         count = len(value.terms)
         with builder.goto_entry_block():

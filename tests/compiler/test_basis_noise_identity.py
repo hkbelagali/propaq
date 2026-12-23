@@ -1,4 +1,6 @@
-"""Noise hooks see the same basis identities through native and compiled APIs."""
+"""
+Noise hooks see the same basis identities through native and compiled APIs.
+"""
 
 import pytest
 

@@ -1,4 +1,6 @@
-"""Count bit projections without packing their selected positions."""
+"""
+Count bit projections without packing their selected positions.
+"""
 
 import random
 

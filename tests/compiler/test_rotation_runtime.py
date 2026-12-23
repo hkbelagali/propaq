@@ -1,4 +1,6 @@
-"""The scalar LLVM rotation path preserves the checked batch action semantics."""
+"""
+The scalar LLVM rotation path preserves the checked batch action semantics.
+"""
 
 import ctypes
 import math

@@ -1,5 +1,5 @@
 """
-Tests for MajoranaTermSum.from_ffsim
+Tests for `MajoranaTermSum.from_ffsim`.
 """
 
 import numpy as np

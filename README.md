@@ -5,11 +5,11 @@
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://www.apache.org/licenses/LICENSE-2.0)
 [![arXiv](https://img.shields.io/badge/arXiv-2609.07730-b31b1b.svg)](https://arxiv.org/abs/2609.07730)
 
-Fast Heisenberg-picture propagation for quantum many-body simulation with a parallel Rust backend.
+Fast Heisenberg-picture propagation for quantum many-body simulation.
 
 ## Gallery
 
-propaq supports Heisenberg propagation in user-defined bases, including Pauli, Majorana, Dirac, Weyl, and Fock-dyad bases.  Additionally, users can define suitable dissipative bases for Lindbladian evolution.
+Propaq supports Heisenberg propagation in user-defined bases, including Pauli, Majorana, Dirac, Weyl, and Fock-dyad bases.  Additionally, users can define suitable bases for Lindbladian evolution.
 
 <table>
   <tr>
@@ -72,22 +72,24 @@ propaq supports Heisenberg propagation in user-defined bases, including Pauli, M
 
 ## Features
 
-The package supports these features.
+Propaq has one compiled engine for all operator bases. A basis defines its bit layout, product, adjoint, weight, overlap, and gate action in Python. Propaq lowers these methods through xDSL to LLVM and runs them on a parallel Rust backend. You do not need a Rust toolchain to add a basis.
 
-- Hybrid Schrodinger-Heisenberg simulation for quantum circuits, with functionality for both Pauli and Majorana propagation.
-- Support for both Pauli and Majorana propagation, with integration with Qiskit and Cirq.
-- Support for custom noise models and truncation policies defined in Python and compiled through xDSL and LLVM.
-- Support to define fast paths for custom unitary gates. 
-- Logging and profiling capabilities for propagation runs, as well as lazy I/O operations for saving and loading results.
-- Extrapolation methods for estimating expectation values in the limit of zero noise and/or zero truncation error.
-- Surrogate and symbolic propagation for expectation values of parameterized circuits. This supports variational quantum algorithms.
+- Custom operator bases: `Propagator` accepts every subclass of `Basis`. The package includes the `Pauli`, `Majorana`, and `Dirac` bases. You can add other bases, such as a qudit Weyl basis.
+- Conversions:  `Circuit` and `Rotation` describe gates in any basis. Currently, support for parsing `Qiskit` and `Cirq` circuits is available. Further conversions can be added by subclassing `Circuit`.
+- Built-in models include uniform damping for any basis and local qubit depolarization for the Pauli basis. Through the compiled basis interface, custom noise can be added.
+- Truncation models are also supported for any basis and can be combined with noise. Truncation models can be composed with each other.
+- Compiled policies: Noise factors and truncation predicates written in Python compile to native code through the same path as a basis.
+- Surrogate models: `SurrogatePropagator` compiles a parameterized circuit into a model that you can evaluate many times. The models support variational algorithms.
+- Hybrid Schrodinger-Heisenberg simulation contracts a propagated observable with a matrix product state. The basis must supply local matrices.
+- Extrapolators estimate expectation values in the limit of zero noise or zero truncation error.
+- Propaq can save, load, and stream terms. It can also log each run and parse the logs for profiling.
 
-propaq implements the algorithms described in these papers.
+Propaq implements the algorithms described in these papers. 
 
 - M. S. Rudolph, T. Jones, Y. Teng, A. Angrisani, and Z. Holmes. [Pauli Propagation: A Computational Framework for Simulating Quantum Systems](https://arxiv.org/abs/2505.21606), 2025.
 - A. Miller et al. [Simulation of Fermionic circuits using Majorana Propagation](https://arxiv.org/abs/2503.18939), 2025.
 
-Propaq adopts several low-level design elements critical for performance from [monoprop](https://github.com/Algorithmiq/monoprop) ([Citation](https://github.com/Algorithmiq/monoprop/blob/main/CITATION.cff) and A. Miller et al., In preparation). These include BasisString, OperatorIndex, InvertedIndex, partitioning, thread assignment, and pinning, and are marked in relevant source files.
+Propaq adopts several low-level design elements critical for performance from [monoprop](https://github.com/Algorithmiq/monoprop) ([Citation](https://github.com/Algorithmiq/monoprop/blob/main/CITATION.cff) and A. Miller et al., In preparation). These include BasisString, OperatorIndex, InvertedIndex, partitioning, thread assignment, and pinning, and are marked in relevant source files. These components were originally implemented for Pauli/Majorana propagation in monoprop, and have been generalized for arbitrary bases in propaq.
 
 ## Installation
 
@@ -98,7 +100,7 @@ pip install propaq
 Requires Python 3.11+ and a pre-built wheel for your platform (Linux x86-64, macOS, Windows).
 
 The core install includes `xdsl`, `llvmlite`, `numpy`, `scipy`, `qiskit`, and
-`tqdm`. Framework integrations are opt-in extras.
+`tqdm`. Users can also install optional dependencies for framework integration.
 
 ```bash
 pip install "propaq[cirq,ffsim,openfermion,hybrid]"
@@ -133,7 +135,7 @@ import numpy as np
 from qiskit import QuantumCircuit
 from qiskit.circuit.library import XXPlusYYGate, RZGate, SwapGate
 
-from propaq import Circuit, Pauli, Propagator, UniformNoiseModel, WeightTruncator
+from propaq import Pauli, PauliCircuit, PauliPropagator, UniformNoiseModel, WeightTruncator
 
 # Build a random 4-qubit circuit
 qc = QuantumCircuit(4)
@@ -143,9 +145,8 @@ qc.append(SwapGate(), [2, 3])
 qc.rx(0.2, 0)
 
 observable = sum(Pauli(2 << (2 * site), n_units=4) for site in range(4))
-circuit = Circuit.from_qiskit(qc, basis=Pauli)
-propagator = Propagator(
-    basis=Pauli,
+circuit = PauliCircuit.from_qiskit(qc)
+propagator = PauliPropagator(
     noise=UniformNoiseModel(damping=0.001),
     truncation=WeightTruncator(4),
 )
@@ -157,7 +158,7 @@ For a more detailed introduction, see the [documentation](https://hkbelagali.git
 
 - [Getting started](https://hkbelagali.github.io/propaq/getting-started/) - installation, quickstart, core concepts
 - [Guides](https://hkbelagali.github.io/propaq/guides/) - truncation, noise, surrogate propagation, extrapolation, streaming
-- [Examples](https://hkbelagali.github.io/propaq/examples/) - the notebooks under [`examples/`](examples), rendered
+- [Examples](https://hkbelagali.github.io/propaq/examples/) - the notebooks under [`examples/`](examples)
 - [API reference](https://hkbelagali.github.io/propaq/reference/)
 
 ### Building the docs locally

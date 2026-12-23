@@ -1,4 +1,6 @@
-"""Native MPS normalization errors require no optional tensor framework."""
+"""
+Native MPS normalization errors require no optional tensor framework.
+"""
 
 import numpy as np
 import pytest

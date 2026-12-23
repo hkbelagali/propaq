@@ -1,4 +1,6 @@
-"""End-to-end checks for the default compiled propagator."""
+"""
+End-to-end checks for the default compiled propagator.
+"""
 
 import gc
 import math
@@ -18,7 +20,9 @@ pytest.importorskip("llvmlite")
 
 
 class GaugePauli(Pauli):
-    """Pauli keys with a nonlinear sign gauge that preserves binary rotations."""
+    """
+    Pauli keys with a nonlinear sign gauge that preserves binary rotations.
+    """
 
     coefficient_dtype = "float64"
     clifford_frame = False
@@ -71,7 +75,9 @@ def _case(basis, n_units=2):
 
 
 def _eager_propagate(observable, circuit, *, uniform_noise=None, coefficient_cutoff=None):
-    """Evaluate basis conjugation directly, independently of the compiled backend."""
+    """
+    Evaluate basis conjugation directly, independently of the compiled backend.
+    """
     terms = dict(observable.terms)
     for layer in reversed(circuit.layers):
         if uniform_noise is not None:

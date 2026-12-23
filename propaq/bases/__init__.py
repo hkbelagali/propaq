@@ -1,4 +1,6 @@
-"""Operator bases expressed through the public algebra API."""
+"""
+Operator bases expressed through the public algebra API.
+"""
 
 from .dirac import Dirac
 from .majorana import Majorana

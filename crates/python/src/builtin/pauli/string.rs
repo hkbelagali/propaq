@@ -19,16 +19,10 @@ use propaq_core::storage::terms::TermBasis;
 
 use super::codec::{term_from_words, words_of};
 
-/// An n-qubit Pauli operator encoded as two integer bitmasks.
+/// An n-qubit Pauli operator as two integer bitmasks.
 ///
-/// `x` and `z` together encode the single-qubit Pauli on each qubit.
-///
-/// 00 -> I, 01 -> X, 10 -> Z, 11 -> Y
-///
-/// Arguments:
-///     x: Integer bitmask where bit k is set if qubit k has an X or Y component.
-///     z: Integer bitmask where bit k is set if qubit k has a Z or Y component.
-///     n_qubits: Total number of qubits in the system.
+/// Bit `k` of `x` and bit `k` of `z` select the operator on qubit `k`. No bit means I,
+/// only `x` means X, only `z` means Z, and both bits mean Y.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(module = "propaq._rust_core")]
 #[derive(Clone)]
@@ -37,7 +31,7 @@ pub struct PauliString {
     pub x: Bitset,
     /// Qubit bits with a Z or Y factor.
     pub z: Bitset,
-    /// Number of qubits used by this operator.
+    /// The total number of qubits in the system.
     #[pyo3(get)]
     pub n_qubits: usize,
     /// Number of qubits with a nonidentity factor.
@@ -58,12 +52,12 @@ impl PauliString {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl PauliString {
-    /// Construct a Pauli monomial from X and Z bitmasks.
+    /// Create a Pauli string from two bitmasks.
     ///
-    /// Arguments:
-    ///     x: Integer bitmask where bit k is set if qubit k has an X or Y component.
-    ///     z: Integer bitmask where bit k is set if qubit k has a Z or Y component.
-    ///     n_qubits: Total number of qubits in the system.
+    /// Args:
+    ///     x: The bitmask of the qubits with an X or Y operator.
+    ///     z: The bitmask of the qubits with a Z or Y operator.
+    ///     n_qubits: The total number of qubits in the system.
     #[new]
     #[pyo3(signature = (x, z, n_qubits))]
     fn new(x: &Bound<'_, PyAny>, z: &Bound<'_, PyAny>, n_qubits: usize) -> PyResult<Self> {
@@ -78,40 +72,37 @@ impl PauliString {
         })
     }
 
-    /// X-component bitmask as a Python int.
+    /// The bitmask of the qubits with an X or Y operator.
     #[getter]
     fn x(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         bitset_to_pyint(py, &self.x)
     }
 
-    /// Z-component bitmask as a Python int.
+    /// The bitmask of the qubits with a Z or Y operator.
     #[getter]
     fn z(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         bitset_to_pyint(py, &self.z)
     }
 
-    /// @private
+    /// The total number of qubits in the system.
     #[getter]
     fn n_qubits(&self) -> usize {
         self.n_qubits
     }
 
-    /// Number of non-identity single-qubit Pauli operators (popcount of x | z).
+    /// The number of qubits with a nonidentity operator.
     #[getter]
     fn weight(&self) -> u32 {
         self.weight
     }
 
-    /// Return True if this Pauli string commutes with *other*.
+    /// Return whether this string commutes with another string.
     ///
-    /// Two Pauli strings commute iff the number of positions where they
-    /// anticommute is even.
+    /// Args:
+    ///     other: The other string.
     ///
-    /// Arguments:
-    ///     other: Another PauliString to check commutation with.
-    ///
-    /// Returns:
-    ///    True if self and other commute, False otherwise.
+    /// Raises:
+    ///     ValueError: If the two strings have different numbers of qubits.
     fn commutes_with(&self, py: Python<'_>, other: &PauliString) -> PyResult<bool> {
         self.check_size(other)?;
         let owner = CompiledBasis::builtin(py, "Pauli", self.n_qubits)?;
@@ -121,10 +112,9 @@ impl PauliString {
         result
     }
 
-    /// Multiply two Pauli strings, returning (phase, product).
+    /// Multiply two strings and return the phase and the product.
     ///
-    /// The phase factor is in {1, i, -1, -i}. Phase and monomial are returned
-    /// separately so that equal monomials (modulo phase) hash identically.
+    /// The phase is 1, i, -1, or -i.
     fn __matmul__(
         &self,
         py: Python<'_>,
@@ -138,15 +128,12 @@ impl PauliString {
         Ok((phase, term_from_words(&words, self.n_qubits)))
     }
 
-    /// Compute \(\langle \psi | P | \psi \rangle\) for this Pauli string P.
+    /// Return the diagonal expectation \(\langle \psi | P | \psi \rangle\) in a basis state.
     ///
-    /// Returns 0.0 if P has any X or Y components (off-diagonal).
-    /// For Z-only P, returns \((-1)^{\text{popcount}(z \text{ AND } \psi)}\).
+    /// The value is 0 if the string has an X or Y operator. Otherwise, it is 1 or -1.
     ///
-    /// Arguments:
-    ///     diag_state: Computational basis state as a bitstring integer.
-    /// Returns:
-    ///     Expectation value of the Pauli string in the given basis state.
+    /// Args:
+    ///     diag_state: The computational basis state as an integer bitmask.
     fn trace_with_diag_state(&self, diag_state: &Bound<'_, PyAny>) -> PyResult<f64> {
         let bs = pyint_to_bitset(diag_state, self.n_qubits)?;
         let owner = CompiledBasis::builtin(diag_state.py(), "Pauli", self.n_qubits)?;
@@ -156,7 +143,7 @@ impl PauliString {
         result
     }
 
-    /// Serialize the monomial as little-endian X bytes concatenated with Z bytes.
+    /// Return the little-endian bytes of `x`, followed by the bytes of `z`.
     fn to_bytes<'py>(&self, py: Python<'py>) -> Bound<'py, PyBytes> {
         let n_bytes = self.n_qubits.div_ceil(8);
         let mut x_bytes = self.x.to_le_bytes();

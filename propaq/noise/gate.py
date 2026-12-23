@@ -1,17 +1,20 @@
-"""Gate-based noise model."""
+"""
+The base class for noise models with Python hooks.
+"""
 
 from propaq._rust_core import GateNoiseModel as _RustGateNoiseModel
 from propaq.noise.base import NoiseModel
 
 
 class GateNoiseModel(_RustGateNoiseModel):
-    """A custom Python noise model.
+    """
+    A noise model with a Python hook.
 
-    Subclass this and define ``damping_factor`` or ``damping_factor_term``
-    directly. See
-    [`NoiseModel`][propaq.noise.base.NoiseModel] for the two hook methods and
-    the [noise guide](../guides/noise.md#python-defined-models) for worked
-    examples of both.
+    Define `damping_factor` or `damping_factor_term` in a subclass. The protocols
+    [`WeightDampingNoise`][propaq.noise.base.WeightDampingNoise] and
+    [`KeyDampingNoise`][propaq.noise.base.KeyDampingNoise] give the signatures. The engine
+    calls the hook in Python, so a `CompiledNoise` definition is usually faster. The
+    [noise guide](../guides/noise.md) compares the options.
     """
 
 

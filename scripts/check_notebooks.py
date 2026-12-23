@@ -1,5 +1,5 @@
 """
-Check that the example notebooks still match propaq's public API.
+Check that the example notebooks match the public API of propaq.
 """
 
 from __future__ import annotations
@@ -27,7 +27,9 @@ IN_GITHUB_ACTIONS = os.environ.get("GITHUB_ACTIONS") == "true"
 
 @dataclass(frozen=True)
 class Problem:
-    """One stale reference, located at *cell* / *line* within a notebook."""
+    """
+    A stale reference at one cell and line of a notebook.
+    """
 
     cell: int
     line: int
@@ -36,28 +38,34 @@ class Problem:
 
 @dataclass(frozen=True)
 class _Obj:
-    """A resolved runtime object. It can be a module, class, or function."""
+    """
+    A resolved runtime object, which can be a module, class, or function.
+    """
 
     value: Any
 
 
 @dataclass(frozen=True)
 class _Inst:
-    """An instance of *cls*, produced by calling it or by a known return type."""
+    """
+    An instance of `cls` from a call or a known return type.
+    """
 
     cls: type
 
 
 @dataclass(frozen=True)
 class _Bound:
-    """A method already bound to an instance, so its ``self`` is spoken for."""
+    """
+    A method that is bound to an instance, so a call omits `self`.
+    """
 
     func: Any
 
 
 def _instance_attributes(cls: type) -> frozenset[str]:
     """
-    Every attribute an instance of *cls* may legitimately carry.
+    Return all attributes that an instance of `cls` can have.
     """
     found: set[str] = set(dir(cls))
 
@@ -80,7 +88,9 @@ def _instance_attributes(cls: type) -> frozenset[str]:
 
 
 def _code_cells(notebook: Path) -> Iterator[tuple[int, str]]:
-    """Yield ``(cell_index, source)`` for each code cell in *notebook*."""
+    """
+    Yield the index and source of each code cell in a notebook.
+    """
     nb = json.loads(notebook.read_text(encoding="utf-8"))
     for index, cell in enumerate(nb.get("cells", [])):
         if cell.get("cell_type") == "code":
@@ -89,7 +99,7 @@ def _code_cells(notebook: Path) -> Iterator[tuple[int, str]]:
 
 def _is_propaq_owned(obj: Any) -> bool:
     """
-    True when *obj* is defined by propaq.
+    Return whether propaq defines an object.
     """
     module = getattr(obj, "__module__", None) or getattr(obj, "__name__", None)
     return isinstance(module, str) and module.split(".")[0] == "propaq"
@@ -97,7 +107,7 @@ def _is_propaq_owned(obj: Any) -> bool:
 
 def _signature_of(func: Any) -> inspect.Signature | None:
     """
-    Signature of *func*, or None when it cannot be introspected.
+    Return the signature of a function, or None if inspection fails.
     """
     try:
         return inspect.signature(func)
@@ -107,7 +117,7 @@ def _signature_of(func: Any) -> inspect.Signature | None:
 
 class _NotebookScope:
     """
-    Tracks the propaq values bound by a notebook, cell by cell.
+    Track the propaq values that a notebook binds, cell by cell.
     """
 
     def __init__(self) -> None:
@@ -120,7 +130,7 @@ class _NotebookScope:
 
     def _report(self, node: ast.AST, message: str) -> None:
         """
-        Record a problem, ignoring a repeat of one already seen.
+        Record a problem once.
         """
         problem = Problem(self._cell, getattr(node, "lineno", 0), message)
         if problem not in self._seen:
@@ -130,7 +140,9 @@ class _NotebookScope:
     # -- resolution --------------------------------------------------------
 
     def _resolve(self, node: ast.expr) -> _Obj | _Inst | _Bound | None:
-        """Resolve *node* to a known value, or None when it cannot be pinned down."""
+        """
+        Resolve a node to a known value, or return None.
+        """
         if isinstance(node, ast.Name):
             return self.names.get(node.id)
 
@@ -143,7 +155,9 @@ class _NotebookScope:
         return None
 
     def _resolve_attribute(self, node: ast.Attribute) -> _Obj | _Inst | _Bound | None:
-        """Resolve ``base.attr``, reporting when *attr* is missing from a propaq base."""
+        """
+        Resolve an attribute and report a missing attribute of a propaq object.
+        """
         base = self._resolve(node.value)
         if base is None or isinstance(base, _Bound):
             return None
@@ -167,7 +181,9 @@ class _NotebookScope:
         return None
 
     def _resolve_call(self, node: ast.Call) -> _Obj | _Inst | None:
-        """Resolve ``f(...)``, reporting when the arguments do not fit *f*."""
+        """
+        Resolve a call and report arguments that do not match the function.
+        """
         func = self._resolve(node.func)
         if func is None or isinstance(func, _Inst):
             return None
@@ -191,7 +207,9 @@ class _NotebookScope:
         return None
 
     def _check_call_signature(self, node: ast.Call, target: Any, *, drop_self: bool) -> None:
-        """Report when *node*'s arguments cannot bind to *target*'s signature."""
+        """
+        Report arguments that do not match the signature of the target.
+        """
         signature = _signature_of(target)
         if signature is None:
             return
@@ -222,14 +240,16 @@ class _NotebookScope:
 
     @staticmethod
     def _wrap(value: Any) -> _Obj | None:
-        """Wrap a resolved attribute, dropping values too dynamic to follow."""
+        """
+        Wrap a resolved attribute, or return None for a dynamic value.
+        """
         return _Obj(value) if value is not None else None
 
     # -- binding -----------------------------------------------------------
 
     def _bind(self, target: ast.expr, value: _Obj | _Inst | _Bound | None) -> None:
         """
-        Bind *target* to *value*, forgetting the name when value is unknown.
+        Bind a target to a value, or forget the name if the value is unknown.
         """
         if not isinstance(target, ast.Name):
             for sub in ast.walk(target):
@@ -243,7 +263,9 @@ class _NotebookScope:
             self.names[target.id] = value
 
     def _bind_import_from(self, node: ast.ImportFrom) -> None:
-        """Handle ``from propaq.x import A``, reporting names that no longer exist."""
+        """
+        Process a `from propaq.x import A` statement and report missing names.
+        """
         if not node.module or node.module.split(".")[0] != "propaq":
             return
         try:
@@ -263,7 +285,9 @@ class _NotebookScope:
             self.names[bound] = _Obj(getattr(module, alias.name))
 
     def _bind_import(self, node: ast.Import) -> None:
-        """Handle ``import propaq.x [as y]``."""
+        """
+        Process an `import propaq.x` statement with an optional alias.
+        """
         for alias in node.names:
             if alias.name.split(".")[0] != "propaq":
                 continue
@@ -282,7 +306,13 @@ class _NotebookScope:
     # -- driving -----------------------------------------------------------
 
     def feed(self, cell: int, source: str) -> None:
-        """Analyse one code cell, carrying bindings forward."""
+        """
+        Analyze one code cell with the bindings of the previous cells.
+
+        Args:
+            cell: The index of the cell.
+            source: The source code of the cell.
+        """
         self._cell = cell
         try:
             tree = ast.parse(source)
@@ -309,7 +339,9 @@ class _NotebookScope:
 
 
 def _check_notebook(notebook: Path) -> list[Problem]:
-    """Every stale reference in *notebook*, in cell order."""
+    """
+    Return each stale reference in a notebook, in cell order.
+    """
     scope = _NotebookScope()
     for index, source in _code_cells(notebook):
         scope.feed(index, source)
@@ -317,7 +349,9 @@ def _check_notebook(notebook: Path) -> list[Problem]:
 
 
 def main() -> int:
-    """Check every published notebook, reporting each stale reference."""
+    """
+    Check each published notebook and return the exit status.
+    """
     notebooks = sorted(
         path for directory in NOTEBOOK_DIRS for path in (REPO_ROOT / directory).glob("*.ipynb")
     )

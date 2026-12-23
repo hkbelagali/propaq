@@ -58,22 +58,7 @@ fn normalize_runtime_key(
     Ok(normalized)
 }
 
-/// Rust-owned raw terms and coefficients for a compiled basis.
-///
-/// Arguments:
-///     terms: Optional mapping from `Term` to coefficient.
-///     n_units: Number of units of every term. The first term sets it when
-///         the value is `None`.
-///     bits_per_unit: Bits that one unit uses in a term key.
-///     dtype: Coefficient storage type. One of `float64`, `float32`, or
-///         `complex128`.
-///     file_identity: Name of the basis in term files.
-///     source_hash: Hash of the basis source, as 64 hexadecimal characters.
-///     kind: Basis kind. One of `Pauli`, `Majorana`, or `Custom`.
-///
-/// Raises:
-///     ValueError: An argument is invalid or a term does not fit the width.
-///     TypeError: `terms` is not a mapping.
+/// The terms and coefficients of a compiled basis in Rust storage.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(module = "propaq._rust_core")]
 pub struct RuntimeTermSum {
@@ -89,6 +74,21 @@ pub struct RuntimeTermSum {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl RuntimeTermSum {
+    /// Create a term sum.
+    ///
+    /// Args:
+    ///     terms: An optional mapping from `Term` to coefficient.
+    ///     n_units: The number of units of each term. The first term sets it when it is
+    ///         None.
+    ///     bits_per_unit: The number of key bits for each unit.
+    ///     dtype: The coefficient type, which is `float64`, `float32`, or `complex128`.
+    ///     file_identity: The name of the basis in term files.
+    ///     source_hash: The hash of the basis source as 64 hexadecimal characters.
+    ///     kind: The basis kind, which is `Pauli`, `Majorana`, or `Custom`.
+    ///
+    /// Raises:
+    ///     ValueError: If an argument is invalid or a term does not fit the width.
+    ///     TypeError: If `terms` is not a mapping.
     #[new]
     #[pyo3(signature = (terms=None, *, n_units=None, bits_per_unit, dtype="complex128", file_identity="custom", source_hash="0000000000000000000000000000000000000000000000000000000000000000", kind="Custom"))]
     // The Python signature is public API and its keyword arguments are part of
@@ -139,11 +139,13 @@ impl RuntimeTermSum {
         Ok(out)
     }
 
+    /// The number of units of each term, or 0 for an empty sum.
     #[getter]
     fn n_units(&self) -> usize {
         self.n_units
     }
 
+    /// The coefficient type.
     #[getter]
     fn dtype(&self) -> &str {
         &self.dtype
@@ -192,6 +194,14 @@ impl RuntimeTermSum {
         self.insert(words, coefficient)
     }
 
+    /// Add a coefficient to a term.
+    ///
+    /// Args:
+    ///     term: The term.
+    ///     coefficient: The coefficient to add.
+    ///
+    /// Raises:
+    ///     ValueError: If the term does not fit the system size.
     fn add(
         &mut self,
         term: PyRef<'_, crate::term::RawKey>,
@@ -200,6 +210,14 @@ impl RuntimeTermSum {
         self.__setitem__(term, coefficient)
     }
 
+    /// Add all terms of a term stream to this sum.
+    ///
+    /// Args:
+    ///     stream: An iterable of term and coefficient pairs, such as a
+    ///         `RuntimeTermStreamer`.
+    ///
+    /// Raises:
+    ///     ValueError: If a term does not fit the system size.
     fn merge_from_file(&mut self, stream: &Bound<'_, PyAny>) -> PyResult<()> {
         let iterator = stream.try_iter()?;
         for row in iterator {
@@ -212,6 +230,7 @@ impl RuntimeTermSum {
         Ok(())
     }
 
+    /// Return a list of term and coefficient pairs.
     fn items(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         let rows = PyList::empty(py);
         for (words, coeff) in &self.terms {
@@ -221,10 +240,28 @@ impl RuntimeTermSum {
         Ok(rows.into_any().unbind())
     }
 
+    /// Save the terms to a gzip-compressed term file.
+    ///
+    /// Args:
+    ///     path: The path of the output file.
     fn save(&self, py: Python<'_>, path: &str) -> PyResult<()> {
         py.detach(|| self.write_file(path))
     }
 
+    /// Load a term sum from a term file.
+    ///
+    /// Args:
+    ///     path: The path of the input file.
+    ///     bits_per_unit: The number of key bits for each unit.
+    ///     file_identity: The name of the basis in term files.
+    ///     source_hash: The hash of the basis source.
+    ///     kind: The basis kind, which is `Pauli`, `Majorana`, or `Custom`.
+    ///
+    /// Returns:
+    ///     The loaded term sum.
+    ///
+    /// Raises:
+    ///     ValueError: If the file does not match the basis.
     #[staticmethod]
     #[pyo3(signature = (path, *, bits_per_unit, file_identity, source_hash, kind))]
     fn from_file(
@@ -298,7 +335,7 @@ impl RuntimeTermSum {
     }
 }
 
-/// Streaming reader for a basis-specific term file.
+/// An iterator over the terms of a term file for a compiled basis.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(module = "propaq._rust_core")]
 pub struct RuntimeTermStreamer {
@@ -308,6 +345,20 @@ pub struct RuntimeTermStreamer {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl RuntimeTermStreamer {
+    /// Open a term file for lazy iteration.
+    ///
+    /// Args:
+    ///     path: The path of the input file.
+    ///     bits_per_unit: The number of key bits for each unit.
+    ///     file_identity: The name of the basis in term files.
+    ///     source_hash: The hash of the basis source.
+    ///     kind: The basis kind, which is `Pauli`, `Majorana`, or `Custom`.
+    ///
+    /// Returns:
+    ///     The iterator over term and coefficient pairs.
+    ///
+    /// Raises:
+    ///     ValueError: If the file does not match the basis.
     #[staticmethod]
     #[pyo3(signature = (path, *, bits_per_unit, file_identity, source_hash, kind))]
     fn from_file(
@@ -425,26 +476,10 @@ impl RuntimeTermSum {
     }
 }
 
-/// Propagator that runs a compiled basis through a circuit.
+/// A propagator that runs a compiled basis through a circuit.
 ///
-/// Install a `CompiledBasis` before a run. Propagation releases the Python
-/// interpreter lock while the worker pool runs.
-///
-/// Arguments:
-///     noise: Optional noise model object.
-///     truncation: Optional truncation policy or list of policies.
-///     n_threads: Number of worker threads. The default uses all cores.
-///     logger: Optional `Logger` that selects the gate log file.
-///     pin_threads: Pin each worker thread to one CPU when true.
-///     progress_bar: Show a tqdm progress bar when true.
-///     progress_every: Number of gates between progress updates.
-///     symbolic: Build symbolic models instead of numerical results.
-///     bounded_weight: Resolve the noise model with the weight-bounded rule
-///         instead of the action rule.
-///
-/// Raises:
-///     ValueError: A truncation policy does not fit the propagator mode.
-///     RuntimeError: The worker pool cannot start.
+/// The compiler front end installs a `CompiledBasis` before a run. The run releases the
+/// Python interpreter lock while the worker threads operate.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(module = "propaq._rust_core")]
 pub struct RuntimePropagator {
@@ -477,6 +512,23 @@ impl RuntimePropagator {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl RuntimePropagator {
+    /// Create a propagator and its worker threads.
+    ///
+    /// Args:
+    ///     noise: An optional noise model.
+    ///     truncation: An optional truncation policy or list of truncators.
+    ///     n_threads: The number of worker threads. The default uses all cores.
+    ///     logger: An optional `Logger`.
+    ///     pin_threads: Whether to pin each worker thread to one CPU.
+    ///     progress_bar: Whether to show a tqdm progress bar.
+    ///     progress_every: The number of gates between progress updates.
+    ///     symbolic: Whether to build surrogate models instead of numerical results.
+    ///     bounded_weight: Whether the weight of each term has a known bound, so that
+    ///         noise can use a weight table.
+    ///
+    /// Raises:
+    ///     ValueError: If a truncator does not fit the propagator mode.
+    ///     RuntimeError: If the worker threads cannot start.
     #[new]
     #[pyo3(signature = (noise=None, truncation=None, n_threads=None, logger=None, pin_threads=true, progress_bar=false, progress_every=1, symbolic=false, bounded_weight=false))]
     // The Python signature is public API and Python callers pass these
@@ -521,6 +573,7 @@ impl RuntimePropagator {
         })
     }
 
+    /// Install the compiled basis for the next run.
     fn _set_compiled_basis(&mut self, basis: Py<CompiledBasis>, py: Python<'_>) -> PyResult<()> {
         let descriptor = basis.bind(py).borrow();
         // SAFETY: `compiled_owner` retains this descriptor while the core
@@ -531,6 +584,7 @@ impl RuntimePropagator {
         Ok(())
     }
 
+    /// Install a compiled batch function for the next run.
     #[pyo3(signature = (address, words, n_units, max_branches, owner, batch_size=256))]
     fn _set_batch_kernel(
         &mut self,
@@ -552,15 +606,21 @@ impl RuntimePropagator {
         }
     }
 
+    /// The current noise model, or None.
     #[getter]
     fn noise(&self, py: Python<'_>) -> Option<Py<PyAny>> {
         self.inner.noise.as_ref().map(|value| value.clone_ref(py))
     }
 
+    /// Replace the noise model.
+    ///
+    /// Args:
+    ///     noise: The new noise model, or None to disable noise.
     fn set_noise(&mut self, noise: Option<Py<PyAny>>) {
         self.inner.noise = noise;
     }
 
+    /// The current truncators, in application order.
     #[getter]
     fn truncators(&self, py: Python<'_>) -> PyResult<Vec<Py<PyAny>>> {
         self.inner
@@ -570,6 +630,13 @@ impl RuntimePropagator {
             .collect()
     }
 
+    /// Replace the truncation pipeline.
+    ///
+    /// Args:
+    ///     truncation: The new truncation policy or list of truncators, or None.
+    ///
+    /// Raises:
+    ///     ValueError: If a truncator does not fit the propagator mode.
     fn set_truncation(&mut self, truncation: Option<&Bound<'_, PyAny>>) -> PyResult<()> {
         let truncators = resolve_truncation(truncation)?;
         if self.symbolic {
@@ -714,6 +781,15 @@ impl RuntimePropagator {
         .map_err(pyo3::exceptions::PyRuntimeError::new_err)
     }
 
+    /// Propagate terms backward through a circuit.
+    ///
+    /// Args:
+    ///     terms: The observable.
+    ///     circuit: The converted circuit.
+    ///     filename: An optional path for the evolved terms.
+    ///
+    /// Returns:
+    ///     The evolved terms.
     fn propagate(
         &mut self,
         py: Python<'_>,
@@ -729,6 +805,19 @@ impl RuntimePropagator {
         Py::new(py, out)
     }
 
+    /// Compute the expectation value of an observable after a circuit.
+    ///
+    /// Args:
+    ///     terms: The observable.
+    ///     circuit: The converted circuit.
+    ///     initial_state: The packed reference state. None is the zero state.
+    ///     filename: An optional path for the evolved terms.
+    ///
+    /// Returns:
+    ///     The expectation value and the run diagnostics.
+    ///
+    /// Raises:
+    ///     ValueError: If the propagator is symbolic.
     fn expectation_value(
         &mut self,
         py: Python<'_>,
@@ -767,6 +856,19 @@ impl RuntimePropagator {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl RuntimePropagator {
+    /// Build a surrogate model for an observable and a circuit.
+    ///
+    /// Args:
+    ///     terms: The observable.
+    ///     n_units: The number of basis units.
+    ///     circuit: The converted circuit with symbolic angles.
+    ///     initial_state: The packed reference state. None is the zero state.
+    ///
+    /// Returns:
+    ///     The compiled surrogate model.
+    ///
+    /// Raises:
+    ///     ValueError: If the propagator is not symbolic.
     fn build(
         &self,
         py: Python<'_>,

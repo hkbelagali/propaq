@@ -1,4 +1,6 @@
-"""Default numerical rotations retain native emission and merge semantics."""
+"""
+Default numerical rotations retain native emission and merge semantics.
+"""
 
 import gzip
 import math

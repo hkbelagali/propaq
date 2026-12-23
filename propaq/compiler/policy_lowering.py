@@ -1,4 +1,6 @@
-"""Lower verified policy IR to native scalar and batch entry points."""
+"""
+Lower verified policy IR to native scalar and batch entry points.
+"""
 
 from __future__ import annotations
 
@@ -32,7 +34,9 @@ ARITHMETIC_ERROR = 3
 
 
 class _PolicyEmitter(_ProgramEmitter):
-    """Reuse numeric, mask, and structured lowering with a policy call context."""
+    """
+    Reuse numeric, mask, and structured lowering with a policy call context.
+    """
 
     def __init__(
         self,

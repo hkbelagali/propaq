@@ -1,5 +1,5 @@
 """
-Helpers for qiskit conversion
+Resolve symbolic Qiskit angles to surrogate parameter slots.
 """
 
 from dataclasses import dataclass
@@ -13,19 +13,21 @@ ParameterT = TypeVar("ParameterT")
 
 @dataclass(frozen=True)
 class ParamSource(Generic[ParameterT]):
-    """Describes how one propaq surrogate parameter slot is evaluated.
+    """
+    The rule that gives the value of one surrogate parameter slot.
 
-    If `parameter` is not None, the slot's value at evaluate time is
-    `scale * value_of(parameter)`. If `parameter` is None, the slot is a fixed
-    constant equal to `scale`, independent of any framework parameter.
-
-    Attributes:
-        parameter: The framework parameter this slot tracks, or None for a fixed constant.
-        scale: The affine coefficient applied to `parameter`'s value (or the constant itself).
+    With a parameter, the value is `scale` times the value of the parameter. Without
+    a parameter, the value is the constant `scale`.
     """
 
     parameter: ParameterT | None
+    """
+    The framework parameter of this slot, or None for a fixed constant.
+    """
     scale: float
+    """
+    The factor of the parameter value, or the constant.
+    """
 
 
 def affine_components(
@@ -34,14 +36,12 @@ def affine_components(
     """
     Decompose a gate angle into its affine components.
 
-    Arguments:
-        expr: A concrete float/int, or a Qiskit ParameterExpression that is
-            affine (real-linear) in each of its free Parameters.
+    Args:
+        expr: A number, or a Qiskit `ParameterExpression` that is affine in each free parameter.
 
     Returns:
-        Returns `(terms, offset)`. `terms` holds one `(Parameter, slope)` pair
-        per free parameter with nonzero slope. `offset` is the residual constant
-        term.
+        A pair `(terms, offset)`. The first element holds one parameter and slope pair
+        for each nonzero slope. The second element is the constant term.
 
     Raises:
         ValueError: If `expr` is not affine in one of its free parameters.
@@ -68,20 +68,28 @@ def affine_components(
 
 
 class ParamIndexPool:
-    """Allocates/reuses surrogate `param_index` values for `(Parameter | None, scale)` keys.
+    """
+    Allocate and reuse surrogate `param_index` values.
 
-    Used once per `from_qiskit` conversion so that identical angle expressions
-    (e.g. an ansatz parameter reused verbatim across several gates) collapse to
-    a single parameter index.
+    A parameter and scale pair identifies each index. One pool serves one `from_qiskit`
+    conversion, so equal angle expressions share one index.
     """
 
     def __init__(self) -> None:
-        """Start an empty angle-slot table."""
+        """
+        Start an empty angle-slot table.
+        """
         self._index_of: dict[tuple[Parameter | None, float], int] = {}
         self.sources: list[ParamSource[Parameter]] = []
 
     def index_for(self, parameter: "Parameter | None", scale: float) -> int:
-        """Reuse a slot for an affine angle component."""
+        """
+        Return the slot of an affine angle component, with a new slot if necessary.
+
+        Args:
+            parameter: The Qiskit parameter, or None for a constant.
+            scale: The factor of the parameter, or the constant.
+        """
         key = (parameter, scale)
         idx = self._index_of.get(key)
         if idx is None:
@@ -92,7 +100,9 @@ class ParamIndexPool:
 
     @property
     def parameters(self) -> tuple[Parameter, ...]:
-        """Distinct Qiskit Parameters actually used, in first-allocated order."""
+        """
+        The distinct Qiskit parameters, in first-allocated order.
+        """
         seen: dict[Parameter, None] = {}
         for src in self.sources:
             if src.parameter is not None and src.parameter not in seen:
@@ -108,12 +118,20 @@ def expand_affine_rotation(
     qiskit_gate_idx: "int | None",
 ) -> list[Any]:
     """
-    Expand one (generator, angle) gate term into a chain of rotations about the
-    same generator, one per affine component of `raw_angle`.
+    Expand one gate term into rotations about the same generator.
 
-    All but the last rotation in the chain are marked `is_intermediate=True`.
-    Returns an empty list if `raw_angle` is the exact constant zero (mirrors
-    skipping an identity gate).
+    Each affine component of the angle becomes one rotation. All rotations except the
+    last one are intermediate.
+
+    Args:
+        generator: The generator of the rotation.
+        raw_angle: The numeric or affine angle.
+        pool: The pool that allocates the parameter indices.
+        rotation_cls: The surrogate rotation class to construct.
+        qiskit_gate_idx: The index of the originating gate, or None.
+
+    Returns:
+        The rotations, or an empty list if the angle is exactly zero.
     """
     terms, offset = affine_components(raw_angle)
     if not terms and offset == 0.0:

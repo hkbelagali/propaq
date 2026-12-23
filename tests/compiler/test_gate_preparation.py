@@ -1,4 +1,6 @@
-"""Boundary checks for numeric gate preparation."""
+"""
+Boundary checks for numeric gate preparation.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +11,9 @@ from propaq.compiler.codegen.abi import RUNTIME_API_FIELDS
 
 
 def test_empty_batch_does_not_read_an_angle_handle() -> None:
-    """An empty action must not access a row-local runtime handle."""
+    """
+    Check that an empty action does not access a row-local runtime handle.
+    """
     program = Pauli.compile().program(2)
     reads = []
     component_type = ctypes.CFUNCTYPE(

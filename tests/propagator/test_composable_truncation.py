@@ -1,4 +1,6 @@
-"""The composable truncator API is shared by the numerical and surrogate propagators."""
+"""
+The composable truncator API is shared by the numerical and surrogate propagators.
+"""
 
 import pytest
 
@@ -85,7 +87,9 @@ class TestNumericalListAPI:
 
 
 class TestCrossPropagator:
-    """The same truncator objects drive both propagators."""
+    """
+    The same truncator objects drive both propagators.
+    """
 
     def test_shared_weight_coefficient_and_term_budget_truncators(self):
         from propaq import PauliSurrogatePropagator, SurrogatePauliCircuit
@@ -102,14 +106,15 @@ class TestCrossPropagator:
         assert isinstance(model.evaluate([0.3]), float)
 
     def test_surrogate_and_numerical_coefficient_truncator_boundary_cases_agree(self):
-        """Numerical `CoefficientTruncator` filters on the exact runtime
-        `|coefficient|`. The surrogate filters on a structural upper bound
-        that ignores unresolved trig factors. These factors can only shrink the
-        true value further (see the `SymbolicCoeff::prune` doc comment).
-        The two aren't the same quantity for intermediate cutoffs, but they
-        must still agree at the boundaries. A cutoff near zero prunes
-        nothing for either, and a cutoff far above any real coefficient
-        prunes everything for both."""
+        """
+        Check that the two coefficient truncators agree at the boundary cutoffs.
+
+        The numerical `CoefficientTruncator` uses the exact coefficient magnitude. The
+        surrogate uses a structural upper bound that ignores unresolved trigonometric
+        factors. These factors can only decrease the true value. The two quantities differ
+        for intermediate cutoffs. A cutoff near zero removes nothing in both cases. A cutoff
+        far above each coefficient removes everything in both cases.
+        """
         from propaq import PauliSurrogatePropagator, SurrogatePauliCircuit
 
         obs = PauliTermSum({ps(0, 0b0001): 1.0})

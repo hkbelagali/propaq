@@ -1,1 +1,3 @@
-"""LLVM lowering for numerical and symbolic basis programs."""
+"""
+LLVM lowering for numerical and symbolic basis programs.
+"""

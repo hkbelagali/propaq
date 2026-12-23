@@ -1,4 +1,6 @@
-"""Circuit representation for circuits in the Pauli representation."""
+"""
+Circuits in the Pauli representation.
+"""
 
 from typing import TYPE_CHECKING
 
@@ -16,11 +18,10 @@ if TYPE_CHECKING:
 
 
 class PauliCircuit(AbstractCircuit[PauliRotation]):
-    """Class representing a circuit in the Pauli representation.
+    """
+    A circuit in the Pauli representation.
 
-    The circuit is represented as a list of layers, where each layer is a list of
-    gates that can be applied in parallel. `AbstractCircuit` provides the layers,
-    the flat rotation list, `append` and `inverse`.
+    The circuit is a list of layers. The gates of one layer can run in parallel.
     """
 
     @classmethod
@@ -30,14 +31,17 @@ class PauliCircuit(AbstractCircuit[PauliRotation]):
         angles: list[float],
     ) -> "PauliCircuit":
         """
-        Construct a PauliCircuit from lists of generators and angles.
+        Construct a circuit from lists of generators and angles.
 
-        Arguments:
-            generators: A list of PauliStrings.
-            angles: A list of angles.
+        Args:
+            generators: One `PauliString` for each rotation.
+            angles: One angle in radians for each rotation.
 
         Returns:
-            A PauliCircuit initialized with the given generators and angles.
+            The circuit with one rotation for each generator.
+
+        Raises:
+            ValueError: If the two lists have different lengths.
         """
         if len(generators) != len(angles):
             raise ValueError("generators and angles must have equal length")
@@ -47,19 +51,22 @@ class PauliCircuit(AbstractCircuit[PauliRotation]):
     @classmethod
     def from_qiskit(cls, qc: QuantumCircuit) -> "PauliCircuit":
         """
-        Construct a PauliCircuit from a Qiskit QuantumCircuit.
+        Construct a circuit from a Qiskit `QuantumCircuit`.
 
-        Gates in the native rotation basis (xx_plus_yy, p, rz, rx, ry, cp, x, swap) are
-        converted directly. Any other gate is decomposed via Qiskit's transpiler into
-        that basis first (see `propaq.circuits.adapters.gates`), which works for arbitrary
-        unitary gates, including multi-qubit `UnitaryGate`s, at the cost of a
-        `UserWarning` and however many rotations the decomposition produces.
+        The constructor converts the gates `xx_plus_yy`, `p`, `rz`, `rx`, `ry`, `rzz`,
+        `rxx`, `ryy`, `rzx`, `cp`, `x`, and `swap` directly. The Qiskit transpiler
+        decomposes any other gate into native gates. This works for all unitary gates,
+        including a multi-qubit `UnitaryGate`. Each decomposition emits a
+        `GateDecompositionWarning`, which Python ignores by default.
 
-        Arguments:
-            qc: A Qiskit QuantumCircuit to convert.
+        Args:
+            qc: The Qiskit circuit to convert.
 
         Returns:
-            A PauliCircuit initialized with the given Qiskit circuit.
+            The converted circuit.
+
+        Raises:
+            ValueError: If the circuit has an unsupported operation.
         """
         n_qubits = qc.num_qubits
 
@@ -101,21 +108,25 @@ class PauliCircuit(AbstractCircuit[PauliRotation]):
     @classmethod
     def from_cirq(cls, circuit: "cirq.Circuit") -> "PauliCircuit":
         """
-        Construct a PauliCircuit from a Cirq Circuit.
+        Construct a circuit from a Cirq `Circuit`.
 
-        Gates in the native rotation basis (ZPowGate, XPowGate, YPowGate, CZPowGate,
-        SWAP, PhasedISwapPowGate) are converted directly. Any other gate is
-        decomposed via Cirq's own decomposition protocol into that basis first (see
-        `propaq.circuits.adapters.cirq`), which works for arbitrary unitary gates.
+        The constructor converts Z, X, Y, CZ, ZZ, XX, and YY power gates, `SWAP`, and
+        `PhasedISwapPowGate` directly. The Cirq decomposition protocol converts any other
+        unitary gate into native gates. Each decomposition emits a
+        `GateDecompositionWarning`, which Python ignores by default.
 
         Install the optional `cirq` extra with `pip install propaq[cirq]`.
 
-        Arguments:
-            circuit: A Cirq Circuit to convert. Qubits are indexed by their sorted
-                order (`sorted(circuit.all_qubits())`), not by any coordinate value.
+        Args:
+            circuit: The Cirq circuit to convert. The sorted order of its qubits sets
+                the qubit indices.
 
         Returns:
-            A PauliCircuit initialized with the given Cirq circuit.
+            The converted circuit.
+
+        Raises:
+            ImportError: If Cirq is not installed.
+            ValueError: If the circuit has an unsupported operation.
         """
         try:
             import cirq  # noqa: F401
