@@ -56,8 +56,6 @@ struct Outbox<C, const W: usize> {
     starts: Vec<usize>,
     /// Next free position of each destination.
     next: Vec<usize>,
-    /// Rows that send, for a rotation.
-    marks: Vec<Mark>,
     /// Contributions that are not in order yet, for an action.
     staged: Vec<Parcel<C, W>>,
     owners: Vec<u16>,
@@ -69,7 +67,6 @@ impl<C: Coeff, const W: usize> Outbox<C, W> {
             parcels: Vec::new(),
             starts: vec![0; partitions + 1],
             next: Vec::with_capacity(partitions + 1),
-            marks: Vec::new(),
             staged: Vec::new(),
             owners: Vec::new(),
         }
@@ -78,7 +75,6 @@ impl<C: Coeff, const W: usize> Outbox<C, W> {
     /// Removes all contributions.
     fn reset(&mut self) {
         self.starts.fill(0);
-        self.marks.clear();
         self.staged.clear();
         self.owners.clear();
     }
@@ -191,7 +187,11 @@ pub(crate) struct Workspace<C, const W: usize> {
     selected: Vec<u32>,
     /// Keys of a batch.
     pub(crate) gathered: Vec<[u64; W]>,
+    /// Rows of a partition that send, for a rotation.
+    marks: Vec<Mark>,
     kept: Vec<Kept<C>>,
+    /// Empty list with the space of the last [`Changes::arrivals`].
+    arrivals: Vec<Parcel<C, W>>,
     pub(crate) limits: Buffers,
 }
 
@@ -201,7 +201,9 @@ impl<C, const W: usize> Default for Workspace<C, W> {
             scratch: Scratch::default(),
             selected: Vec::new(),
             gathered: Vec::new(),
+            marks: Vec::new(),
             kept: Vec::new(),
+            arrivals: Vec::new(),
             limits: Buffers::default(),
         }
     }
@@ -275,8 +277,12 @@ impl<'a, C: Coeff, const W: usize> Rotation<'a, C, W> {
         changed.reset(part.len());
         let (keys, coeffs) = part.columns_mut();
         let Workspace {
-            selected, gathered, ..
+            selected,
+            gathered,
+            marks,
+            ..
         } = workspace;
+        marks.clear();
         let mut signs = [0i8; BATCH];
         // A partition has at most 2^31 rows.
         for (keys, first) in keys.chunks(BATCH).zip((0u32..).step_by(BATCH)) {
@@ -298,7 +304,7 @@ impl<'a, C: Coeff, const W: usize> Rotation<'a, C, W> {
             for ((&row, key), &sign) in selected.iter().zip(gathered.iter()).zip(signs.iter()) {
                 if sign != 0 {
                     let owner = owner(hash(&product(key, generator)), count);
-                    outbox.marks.push(Mark {
+                    marks.push(Mark {
                         row: first + row,
                         // There are at most `MAX_PARTITIONS` owners.
                         owner: owner as u16,
@@ -307,10 +313,9 @@ impl<'a, C: Coeff, const W: usize> Rotation<'a, C, W> {
                 }
             }
         }
-        let marks = std::mem::take(&mut outbox.marks);
         if let Some(sin) = &self.sin {
             outbox.allocate(marks.iter().map(|mark| mark.owner));
-            for mark in &marks {
+            for mark in marks.iter() {
                 let row = mark.row as usize;
                 let parcel = Parcel {
                     key: product(&keys[row], generator),
@@ -321,13 +326,12 @@ impl<'a, C: Coeff, const W: usize> Rotation<'a, C, W> {
                 changed.insert(row);
             }
         } else {
-            for mark in &marks {
+            for mark in marks.iter() {
                 let row = mark.row as usize;
                 coeffs[row] = coeffs[row].times(&self.cos, false);
                 changed.insert(row);
             }
         }
-        outbox.marks = marks;
         Ok(())
     }
 }
@@ -593,13 +597,20 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
         let sources = &*sources;
         let parts = self.parts.iter_mut().zip(outboxes).zip(&mut self.changes);
         let results = team.each(parts, |owner, ((part, outbox), changes)| {
+            let workspace = &mut workers.lock();
+            if changes.arrivals.capacity() == 0 {
+                changes.arrivals = std::mem::take(&mut workspace.arrivals);
+            }
             changes.arrivals.clear();
             changes.grown = !unique;
             let parcels = sources.iter().flat_map(|source| source.for_owner(owner));
             let arrivals = unique.then_some(&mut changes.arrivals);
             part.merge(parcels, &mut changes.rows, arrivals)?;
-            let workspace = &mut workers.lock();
             let result = finish(part, changes, workspace)?;
+            if changes.arrivals.is_empty() {
+                // The next partition of this thread uses the same space.
+                workspace.arrivals = std::mem::take(&mut changes.arrivals);
+            }
             if let Some(next) = next {
                 next.scatter(part, outbox, &mut changes.rows, workspace)?;
             }
