@@ -1,4 +1,4 @@
-"""Default numerical rotations retain native emission and merge semantics."""
+"""Default numerical rotations merge the terms of a gate and then apply the cutoff."""
 
 import gzip
 import math
@@ -21,11 +21,15 @@ def assert_terms(actual, expected, dtype):
         )
 
 
+def above_cutoff(terms, cutoff=0.1):
+    return Expansion({term: c for term, c in terms.items() if abs(c) >= cutoff})
+
+
 @pytest.mark.parametrize("basis", [Pauli, Majorana])
 @pytest.mark.parametrize("units", [1, 65])
 @pytest.mark.parametrize("dtype", ["float32", "float64", "complex128"])
 @pytest.mark.parametrize("threads", [1, 4])
-def test_cutoff_preserves_existing_coefficients_and_claimed_branches(basis, units, dtype, threads):
+def test_cutoff_applies_after_the_terms_of_a_gate_merge(basis, units, dtype, threads):
     shift = 2 * (units - 1)
     source, child, generator = (basis(bits << shift, n_units=units) for bits in (2, 3, 1))
     prop = Propagator(
@@ -37,28 +41,29 @@ def test_cutoff_preserves_existing_coefficients_and_claimed_branches(basis, unit
     )
     assert not prop.clifford_frame
 
-    # A small novel branch is declined, but the original row remains.
+    # A small new term is dropped, but the original term remains.
     result = prop.propagate(source, Circuit([Rotation(generator, 0.01)]))
     assert_terms(result, math.cos(0.01) * source, dtype)
 
-    # A small branch landing on an existing key must still contribute.
-    observable = source + 0.2 * child
-    angle = 0.2
-    expected = sum(
-        (
-            coefficient * term.conjugate(generator, angle)
-            for term, coefficient in observable.items()
-        ),
-        0,
-    )
-    result = prop.propagate(observable, Circuit([Rotation(generator, angle)]))
-    assert_terms(result, expected, dtype)
+    # A contribution below the cutoff must still add to an existing term.
+    for angle in (0.05, -0.05, 0.2, -0.2):
+        observable = source + 0.2 * child
+        expected = sum(
+            (
+                coefficient * term.conjugate(generator, angle)
+                for term, coefficient in observable.items()
+            ),
+            0,
+        )
+        result = prop.propagate(observable, Circuit([Rotation(generator, angle)]))
+        assert_terms(result, above_cutoff(expected), dtype)
 
-    # The source's cosine coefficient falls below the cutoff after the gate.
-    # Native rotation semantics retain it. Post-merge global pruning loses it.
+    # The gate makes the coefficient of the source fall below the cutoff.
     angle = math.acos(0.05)
     result = prop.propagate(source, Circuit([Rotation(generator, angle)]))
-    assert_terms(result, Expansion(source.conjugate(generator, angle)), dtype)
+    expected = above_cutoff(source.conjugate(generator, angle))
+    assert source not in expected.terms and len(expected.terms) == 1
+    assert_terms(result, expected, dtype)
 
 
 def test_rotation_selection_does_not_require_a_frame_capability():
@@ -69,7 +74,7 @@ def test_rotation_selection_does_not_require_a_frame_capability():
     angle = math.acos(0.05)
     assert_terms(
         prop.propagate(term, Circuit([Rotation(generator, angle)])),
-        Expansion(term.conjugate(generator, angle)),
+        above_cutoff(term.conjugate(generator, angle)),
         "complex128",
     )
 
@@ -97,7 +102,7 @@ def test_truncation_disables_deferral_but_keeps_the_rotation_kernel():
     assert not prop.clifford_frame
     assert_terms(
         prop.propagate(term, Circuit([Rotation(generator, angle)])),
-        Expansion(term.conjugate(generator, angle)),
+        above_cutoff(term.conjugate(generator, angle)),
         "float64",
     )
 
@@ -107,7 +112,8 @@ def test_complex_observables_use_the_checked_rotation_with_truncation():
     angle = math.acos(0.05)
     prop = Propagator(basis=Pauli, truncation=CoefficientTruncator(0.1), n_threads=1)
     result = prop.propagate((1 + 0.4j) * term, Circuit([Rotation(generator, angle)]))
-    assert_terms(result, (1 + 0.4j) * term.conjugate(generator, angle), "complex128")
+    expected = above_cutoff((1 + 0.4j) * term.conjugate(generator, angle))
+    assert_terms(result, expected, "complex128")
 
 
 def test_default_rotation_files_keep_the_custom_algebra_hash(tmp_path):

@@ -454,6 +454,7 @@ impl<C: StoreCoeff<GateParam = f64> + Coeff> Run<'_, C> {
             log.finish_partition_run(
                 output.workers,
                 output.terms,
+                output.visited,
                 &output.times,
                 output.load.as_ref(),
             )?;

@@ -153,6 +153,7 @@ impl GateLogWriter {
         &self,
         workers: usize,
         terms: usize,
+        visited: usize,
         times: &propaq_propagation::PhaseTimes,
         load: Option<&propaq_propagation::Load>,
     ) -> std::io::Result<()> {
@@ -162,9 +163,10 @@ impl GateLogWriter {
             .map_err(|error| std::io::Error::other(error.to_string()))?;
         write!(
             log,
-            r#"{{"event":"engine_times","workers":{},"terms":{},"scatter_s":{:.6e},"gather_s":{:.6e},"truncation_s":{:.6e},"noise_s":{:.6e},"balance_s":{:.6e},"frame_s":{:.6e}"#,
+            r#"{{"event":"engine_times","workers":{},"terms":{},"visited":{},"scatter_s":{:.6e},"gather_s":{:.6e},"truncation_s":{:.6e},"noise_s":{:.6e},"balance_s":{:.6e},"frame_s":{:.6e}"#,
             workers,
             terms,
+            visited,
             times.scatter,
             times.gather,
             times.truncation,

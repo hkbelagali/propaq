@@ -83,6 +83,8 @@ def test_direct_and_batch_rotations_match_with_claims_and_overflow(basis, units,
 def test_direct_rotation_avoids_the_noop_reclaim_collective(basis, monkeypatch, capfd):
     import json
 
+    # The debug events and the reclaim step exist only in the previous engine.
+    monkeypatch.setenv("PROPAQ_ENGINE", "current")
     monkeypatch.setenv("PROPAQ_ENGINE_DEBUG", "1")
     observable = basis(2, n_units=1) + 0.2 * basis(3, n_units=1)
     # Accumulate enough no-op gates that the batch reclaim timer is visible
