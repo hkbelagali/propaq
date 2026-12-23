@@ -9,7 +9,7 @@ use propaq_core::policy::truncation::ResolvedConfig;
 
 use crate::algebra::KeyAlgebra;
 use crate::coeff::Coeff;
-use crate::exchange::{flat, Changes, Exchange, Workspace, BATCH};
+use crate::exchange::{flat, Changes, Exchange, Rotation, Workspace, BATCH};
 use crate::partition::Partition;
 use crate::team::Team;
 
@@ -160,18 +160,19 @@ impl<'a> Limits<'a> {
     /// Adds the contributions in the outboxes and applies the limits in one
     /// pass. The limits must be local.
     ///
-    /// [`Exchange::gather`] describes `unique`.
+    /// [`Exchange::gather`] describes `unique` and `next`.
     pub(crate) fn gather<C: Coeff, const W: usize>(
         &mut self,
         team: &Team,
         exchange: &mut Exchange<C, W>,
         unique: bool,
+        next: Option<&Rotation<'_, C, W>>,
         layer: LayerContext,
     ) -> Result<Summary> {
         let active = self.any();
         let scope = self.scope(Scope::Changed, active);
         let this = &*self;
-        let parts = exchange.gather(team, unique, |part, changes, workspace| {
+        let parts = exchange.gather(team, unique, next, |part, changes, workspace| {
             this.filter(part, changes, workspace, scope, active, layer)
         })?;
         self.stale = false;

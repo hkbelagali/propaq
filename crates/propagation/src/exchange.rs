@@ -231,12 +231,114 @@ impl<C, const W: usize> Workers<C, W> {
     }
 }
 
+/// A binary rotation that is ready for all partitions.
+pub(crate) struct Rotation<'a, C: Coeff, const W: usize> {
+    algebra: &'a dyn KeyAlgebra,
+    generator: [u64; W],
+    /// Commutation mask, if the basis has one.
+    mask: Option<[u64; W]>,
+    cos: C::Multiplier,
+    /// The sine, or `None` if it is zero.
+    sin: Option<C::Multiplier>,
+}
+
+impl<'a, C: Coeff, const W: usize> Rotation<'a, C, W> {
+    pub(crate) fn new(
+        algebra: &'a dyn KeyAlgebra,
+        generator: [u64; W],
+        angle: &Angle,
+    ) -> Result<Self> {
+        let (cos, sin) = angle.cos_sin();
+        let is_zero = matches!(sin, Factor::Number(value) if value == Complex64::ZERO);
+        let mut mask = [0; W];
+        let has_mask = algebra.commutation_mask(&generator, &mut mask)?;
+        Ok(Self {
+            algebra,
+            generator,
+            mask: has_mask.then_some(mask),
+            cos: C::multiplier(&cos)?,
+            sin: (!is_zero).then(|| C::multiplier(&sin)).transpose()?,
+        })
+    }
+
+    /// Applies the rotation to one partition and fills its outbox.
+    fn scatter(
+        &self,
+        part: &mut Partition<C, W>,
+        outbox: &mut Outbox<C, W>,
+        changed: &mut RowSet,
+        workspace: &mut Workspace<C, W>,
+    ) -> Result<()> {
+        let generator = &self.generator;
+        let count = outbox.starts.len() - 1;
+        outbox.reset();
+        changed.reset(part.len());
+        let (keys, coeffs) = part.columns_mut();
+        let Workspace {
+            selected, gathered, ..
+        } = workspace;
+        let mut signs = [0i8; BATCH];
+        // A partition has at most 2^31 rows.
+        for (keys, first) in keys.chunks(BATCH).zip((0u32..).step_by(BATCH)) {
+            selected.clear();
+            gathered.clear();
+            if let Some(mask) = &self.mask {
+                select(keys, mask, selected);
+                gathered.extend(selected.iter().map(|&row| keys[row as usize]));
+            } else {
+                selected.extend(0..keys.len() as u32);
+                gathered.extend_from_slice(keys);
+            }
+            if selected.is_empty() {
+                continue;
+            }
+            let signs = &mut signs[..gathered.len()];
+            self.algebra
+                .rotation_signs(generator, flat(gathered), signs)?;
+            for ((&row, key), &sign) in selected.iter().zip(gathered.iter()).zip(signs.iter()) {
+                if sign != 0 {
+                    let owner = owner(hash(&product(key, generator)), count);
+                    outbox.marks.push(Mark {
+                        row: first + row,
+                        // There are at most `MAX_PARTITIONS` owners.
+                        owner: owner as u16,
+                        negative: sign < 0,
+                    });
+                }
+            }
+        }
+        let marks = std::mem::take(&mut outbox.marks);
+        if let Some(sin) = &self.sin {
+            outbox.allocate(marks.iter().map(|mark| mark.owner));
+            for mark in &marks {
+                let row = mark.row as usize;
+                let parcel = Parcel {
+                    key: product(&keys[row], generator),
+                    coeff: coeffs[row].times(sin, mark.negative),
+                };
+                outbox.put(mark.owner, parcel);
+                coeffs[row] = coeffs[row].times(&self.cos, false);
+                changed.insert(row);
+            }
+        } else {
+            for mark in &marks {
+                let row = mark.row as usize;
+                coeffs[row] = coeffs[row].times(&self.cos, false);
+                changed.insert(row);
+            }
+        }
+        outbox.marks = marks;
+        Ok(())
+    }
+}
+
 /// The operator, divided by the hash of the keys.
 pub(crate) struct Exchange<C, const W: usize> {
     pub(crate) parts: Vec<Partition<C, W>>,
     pub(crate) changes: Vec<Changes<C, W>>,
-    /// Contributions by source partition.
-    outboxes: Vec<Outbox<C, W>>,
+    /// Contributions by source partition. A pass can read the first set and
+    /// fill the second set, and then exchange the two.
+    outboxes: [Vec<Outbox<C, W>>; 2],
     pub(crate) workers: Workers<C, W>,
     /// Largest mean number of terms in a partition below the largest number of
     /// partitions.
@@ -263,7 +365,7 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
         let mut exchange = Self {
             parts: vec![first],
             changes: Vec::new(),
-            outboxes: Vec::new(),
+            outboxes: [Vec::new(), Vec::new()],
             workers: Workers::new(),
             rows,
         };
@@ -291,7 +393,23 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
     fn resize_buffers(&mut self) {
         let count = self.parts.len();
         self.changes.resize_with(count, Changes::default);
-        self.outboxes = (0..count).map(|_| Outbox::new(count)).collect();
+        for outboxes in &mut self.outboxes {
+            *outboxes = (0..count).map(|_| Outbox::new(count)).collect();
+        }
+    }
+
+    fn is_too_small(&self, terms: usize) -> bool {
+        self.parts.len() < MAX_PARTITIONS && terms > self.rows * self.parts.len()
+    }
+
+    fn is_too_large(&self, terms: usize) -> bool {
+        self.parts.len() > 1 && terms < self.rows * self.parts.len() / JOIN_FRACTION
+    }
+
+    /// True if [`Self::balance`] does not change the number of partitions.
+    pub(crate) fn is_balanced(&self) -> bool {
+        let terms = self.len();
+        !self.is_too_small(terms) && !self.is_too_large(terms)
     }
 
     /// Changes the number of partitions if the mean size is out of range.
@@ -301,7 +419,7 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
     pub(crate) fn balance(&mut self, team: &Team) -> Result<()> {
         let terms = self.len();
         let before = self.parts.len();
-        while self.parts.len() < MAX_PARTITIONS && terms > self.rows * self.parts.len() {
+        while self.is_too_small(terms) {
             let count = self.parts.len();
             let parts = std::mem::take(&mut self.parts);
             let halves = team.each(parts.into_iter(), |_, part| {
@@ -311,7 +429,7 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
             self.parts = low;
             self.parts.extend(high);
         }
-        while self.parts.len() > 1 && terms < self.rows * self.parts.len() / JOIN_FRACTION {
+        while self.is_too_large(terms) {
             let high = self.parts.split_off(self.parts.len() / 2);
             team.each(self.parts.iter_mut().zip(high), |_, (low, high)| {
                 low.append(high)
@@ -323,85 +441,20 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
         Ok(())
     }
 
-    /// Applies a binary rotation to the rows and fills the outboxes.
+    /// Applies a rotation to the rows and fills the outboxes.
     pub(crate) fn scatter_rotation(
         &mut self,
         team: &Team,
-        algebra: &dyn KeyAlgebra,
-        generator: &[u64; W],
-        angle: &Angle,
+        rotation: &Rotation<'_, C, W>,
     ) -> Result<()> {
-        let (cos, sin) = angle.cos_sin();
-        let sends = !matches!(sin, Factor::Number(value) if value == Complex64::ZERO);
-        let (cos, sin) = (C::multiplier(&cos)?, C::multiplier(&sin)?);
-        let mut mask = [0; W];
-        let has_mask = algebra.commutation_mask(generator, &mut mask)?;
-        let count = self.parts.len();
         let workers = &self.workers;
         let sources = self
             .parts
             .iter_mut()
-            .zip(&mut self.outboxes)
+            .zip(&mut self.outboxes[0])
             .zip(&mut self.changes);
         team.each(sources, |_, ((part, outbox), changes)| {
-            outbox.reset();
-            changes.rows.reset(part.len());
-            let (keys, coeffs) = part.columns_mut();
-            let mut workspace = workers.lock();
-            let Workspace {
-                selected, gathered, ..
-            } = &mut *workspace;
-            let mut signs = [0i8; BATCH];
-            // A partition has at most 2^31 rows.
-            for (keys, first) in keys.chunks(BATCH).zip((0u32..).step_by(BATCH)) {
-                selected.clear();
-                gathered.clear();
-                if has_mask {
-                    select(keys, &mask, selected);
-                    gathered.extend(selected.iter().map(|&row| keys[row as usize]));
-                } else {
-                    selected.extend(0..keys.len() as u32);
-                    gathered.extend_from_slice(keys);
-                }
-                if selected.is_empty() {
-                    continue;
-                }
-                let signs = &mut signs[..gathered.len()];
-                algebra.rotation_signs(generator, flat(gathered), signs)?;
-                for ((&row, key), &sign) in selected.iter().zip(gathered.iter()).zip(signs.iter()) {
-                    if sign != 0 {
-                        let owner = owner(hash(&product(key, generator)), count);
-                        outbox.marks.push(Mark {
-                            row: first + row,
-                            // There are at most `MAX_PARTITIONS` owners.
-                            owner: owner as u16,
-                            negative: sign < 0,
-                        });
-                    }
-                }
-            }
-            let marks = std::mem::take(&mut outbox.marks);
-            if sends {
-                outbox.allocate(marks.iter().map(|mark| mark.owner));
-                for mark in &marks {
-                    let row = mark.row as usize;
-                    let parcel = Parcel {
-                        key: product(&keys[row], generator),
-                        coeff: coeffs[row].times(&sin, mark.negative),
-                    };
-                    outbox.put(mark.owner, parcel);
-                    coeffs[row] = coeffs[row].times(&cos, false);
-                    changes.rows.insert(row);
-                }
-            } else {
-                for mark in &marks {
-                    let row = mark.row as usize;
-                    coeffs[row] = coeffs[row].times(&cos, false);
-                    changes.rows.insert(row);
-                }
-            }
-            outbox.marks = marks;
-            Ok(())
+            rotation.scatter(part, outbox, &mut changes.rows, &mut workers.lock())
         })?;
         Ok(())
     }
@@ -420,7 +473,7 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
         let sources = self
             .parts
             .iter_mut()
-            .zip(&mut self.outboxes)
+            .zip(&mut self.outboxes[0])
             .zip(&mut self.changes);
         team.each(sources, |_, ((part, outbox), changes)| {
             outbox.reset();
@@ -494,7 +547,7 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
         let sources = self
             .parts
             .iter_mut()
-            .zip(&mut self.outboxes)
+            .zip(&mut self.outboxes[0])
             .zip(&mut self.changes);
         team.each(sources, |_, ((part, outbox), changes)| {
             outbox.reset();
@@ -514,7 +567,7 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
             outbox.deliver();
             Ok::<_, Error>(())
         })?;
-        self.gather(team, false, |_, _, _| Ok(()))?;
+        self.gather(team, false, None, |_, _, _| Ok(()))?;
         Ok(())
     }
 
@@ -524,25 +577,38 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
     /// Each destination reads its sources in partition order. If `unique` is
     /// true, a key gets at most one contribution. A new key then stays in
     /// [`Changes::arrivals`], and the caller can reject it without an insert.
+    ///
+    /// If `next` is a rotation, each partition applies it after `finish`. The
+    /// outboxes then have the contributions of that rotation.
     pub(crate) fn gather<T: Send>(
         &mut self,
         team: &Team,
         unique: bool,
+        next: Option<&Rotation<'_, C, W>>,
         finish: impl Fn(&mut Partition<C, W>, &mut Changes<C, W>, &mut Workspace<C, W>) -> Result<T>
             + Sync,
     ) -> Result<Vec<T>> {
-        let (outboxes, workers) = (&self.outboxes, &self.workers);
-        team.each(
-            self.parts.iter_mut().zip(&mut self.changes),
-            |owner, (part, changes)| {
-                changes.arrivals.clear();
-                changes.grown = !unique;
-                let parcels = outboxes.iter().flat_map(|outbox| outbox.for_owner(owner));
-                let arrivals = unique.then_some(&mut changes.arrivals);
-                part.merge(parcels, &mut changes.rows, arrivals)?;
-                finish(part, changes, &mut workers.lock())
-            },
-        )
+        let workers = &self.workers;
+        let [sources, outboxes] = &mut self.outboxes;
+        let sources = &*sources;
+        let parts = self.parts.iter_mut().zip(outboxes).zip(&mut self.changes);
+        let results = team.each(parts, |owner, ((part, outbox), changes)| {
+            changes.arrivals.clear();
+            changes.grown = !unique;
+            let parcels = sources.iter().flat_map(|source| source.for_owner(owner));
+            let arrivals = unique.then_some(&mut changes.arrivals);
+            part.merge(parcels, &mut changes.rows, arrivals)?;
+            let workspace = &mut workers.lock();
+            let result = finish(part, changes, workspace)?;
+            if let Some(next) = next {
+                next.scatter(part, outbox, &mut changes.rows, workspace)?;
+            }
+            Ok(result)
+        })?;
+        if next.is_some() {
+            self.outboxes.swap(0, 1);
+        }
+        Ok(results)
     }
 
     /// Returns the sum of each coefficient times the overlap of its key, or

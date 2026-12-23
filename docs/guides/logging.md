@@ -100,18 +100,21 @@ Then look at the closing [`EnginePhasesEvent`][propaq.log_parser.EnginePhasesEve
 - `scatter_s` / `gather_s` - the split between applying gates and merging the
   terms that each partition receives. Truncation usually runs in the gather
   phase. `truncation_s` is the time of truncation that ran apart from it.
-- `scatter_occupancy` / `gather_occupancy` - the fraction of the thread time
+- `combined_s` - the time of the passes that gather one gate and scatter the next
+  gate together. Long rotation circuits spend most of their time here. In a log
+  that has gate events, the time of such a pass belongs to the first gate.
+- `scatter_occupancy` / `gather_occupancy` / `combined_occupancy` - the fraction of the thread time
   that was busy in each phase. A low value shows that threads wait.
-- `scatter_balance` / `gather_balance` - the mean busy time of the threads
+- `scatter_balance` / `gather_balance` / `combined_balance` - the mean busy time of the threads
   divided by the time of the busiest thread. A low value shows that the work is
-  not divided equally. `scatter_busy_s` and `gather_busy_s` have the busy time
-  of each thread.
+  not divided equally. `scatter_busy_s`, `gather_busy_s` and
+  `combined_busy_s` have the busy time of each thread.
 - `partitions` / `largest_partition` - the number of partitions and the size of
   the largest one. Compare it with `terms / partitions`.
 - `visited` - the number of terms that all gates read. Divide it by the total
   time to get the throughput of the run.
 
-Surrogate builds record the same fields.
+Surrogate builds record the same fields. They do not use combined passes.
 
 ## Progress bars
 

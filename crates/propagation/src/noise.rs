@@ -43,7 +43,7 @@ impl Noise<'_> {
                     layer: layer.index,
                 };
                 exchange.scatter_action(self.team, self.algebra, action)?;
-                exchange.gather(self.team, false, |_, _, _| Ok(()))?;
+                exchange.gather(self.team, false, None, |_, _, _| Ok(()))?;
                 return Ok(true);
             }
             ResolvedNoise::UniformRate(rate) => {

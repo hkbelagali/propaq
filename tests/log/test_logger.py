@@ -95,4 +95,8 @@ def test_engine_phases_event_summarizes_the_run(tmp_path):
     assert 0.0 <= ev.scatter_balance <= 1.0
     assert 0.0 <= ev.gather_balance <= 1.0
     assert len(ev.scatter_busy_s) == len(ev.gather_busy_s) == 2
+    assert ev.combined_s > 0.0
+    assert 0.0 <= ev.combined_occupancy <= 1.0
+    assert 0.0 <= ev.combined_balance <= 1.0
+    assert len(ev.combined_busy_s) == 2
     assert ev.largest_partition <= ev.terms <= ev.peak_terms

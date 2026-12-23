@@ -143,6 +143,12 @@ class EnginePhasesEvent:
     """Mean busy time divided by the busy time of the busiest thread of each scatter phase."""
     gather_balance: float | None = None
     """The same ratio for the gather phase and separate truncation."""
+    combined_s: float = 0.0
+    """Wall seconds of passes that gather one gate and scatter the next gate."""
+    combined_occupancy: float | None = None
+    """Fraction of the thread time in the combined passes that was busy."""
+    combined_balance: float | None = None
+    """The same ratio as `scatter_balance` for the combined passes."""
     largest_partition: int | None = None
     """Terms in the largest partition at the end of the run."""
     peak_terms: int | None = None
@@ -153,6 +159,8 @@ class EnginePhasesEvent:
     """Busy seconds of each thread in the scatter phase."""
     gather_busy_s: list[float] = field(default_factory=list)
     """Busy seconds of each thread in the gather phase and separate truncation."""
+    combined_busy_s: list[float] = field(default_factory=list)
+    """Busy seconds of each thread in the combined passes."""
 
 
 class LogParser:

@@ -1,6 +1,6 @@
 //! Reports and changes to the operator during a run.
 
-use propaq_core::error::Result;
+use propaq_core::error::{Error, Result};
 
 /// Operation that caused a truncation pass.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -106,6 +106,42 @@ pub trait Operator<C> {
     fn retain(&mut self, keep: &Retain<'_, C>) -> Result<()>;
 }
 
+/// The operator while the next gate is not complete.
+pub(crate) struct Hidden {
+    pub(crate) words: usize,
+    pub(crate) terms: usize,
+}
+
+impl Hidden {
+    fn error<T>() -> Result<T> {
+        Err(Error::Runtime(
+            "a hook that uses the operator after a gate must return true from reads_operator"
+                .into(),
+        ))
+    }
+}
+
+impl<C> Operator<C> for Hidden {
+    fn words(&self) -> usize {
+        self.words
+    }
+    fn len(&self) -> usize {
+        self.terms
+    }
+    fn for_each(&self, _visit: &mut Visit<'_, C>) -> Result<()> {
+        Self::error()
+    }
+    fn update(&mut self, _update: &Update<'_, C>) -> Result<()> {
+        Self::error()
+    }
+    fn replace(&mut self, _replace: &mut dyn FnMut(&[C]) -> Result<Vec<C>>) -> Result<()> {
+        Self::error()
+    }
+    fn retain(&mut self, _keep: &Retain<'_, C>) -> Result<()> {
+        Self::error()
+    }
+}
+
 /// Receiver of records and of the live operator.
 ///
 /// All functions do nothing by default. An error stops the run.
@@ -121,6 +157,14 @@ pub trait Hook<C> {
     /// Returns an error if the hook cannot use the record.
     fn on_truncation(&mut self, _record: &TruncationRecord) -> Result<()> {
         Ok(())
+    }
+    /// True if [`Hook::after_gate`] uses its operator.
+    ///
+    /// If the value is false, the engine can start the next gate before the
+    /// call, which is faster. The functions of the operator then return errors,
+    /// except for its size.
+    fn reads_operator(&self) -> bool {
+        true
     }
     /// Gets the values of one gate and the operator after the gate.
     ///
@@ -156,4 +200,8 @@ pub trait Hook<C> {
 /// A hook that does nothing.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct NoHook;
-impl<C> Hook<C> for NoHook {}
+impl<C> Hook<C> for NoHook {
+    fn reads_operator(&self) -> bool {
+        false
+    }
+}

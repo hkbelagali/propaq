@@ -210,13 +210,17 @@ pub(crate) fn write_partition_phases<C>(
     // The debug form of a list of finite numbers is valid JSON.
     writeln!(
         log,
-        r#","scatter_balance":{:.4},"gather_balance":{:.4},"largest_partition":{},"peak_terms":{},"tasks_taken":{},"scatter_busy_s":{:?},"gather_busy_s":{:?}}}"#,
+        r#","scatter_balance":{:.4},"gather_balance":{:.4},"combined_s":{:.6e},"combined_occupancy":{:.4},"combined_balance":{:.4},"largest_partition":{},"peak_terms":{},"tasks_taken":{},"scatter_busy_s":{:?},"gather_busy_s":{:?},"combined_busy_s":{:?}}}"#,
         balance(&load.scatter),
         balance(&load.gather),
+        times.combined,
+        occupancy(&load.combined.busy, times.combined),
+        balance(&load.combined),
         load.last.largest,
         load.peak.terms.max(output.terms),
         load.taken,
         load.scatter.busy,
         load.gather.busy,
+        load.combined.busy,
     )
 }

@@ -2,6 +2,7 @@
 
 mod common;
 
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
@@ -273,6 +274,72 @@ fn a_run_can_measure_the_load_of_each_thread() {
     assert_eq!(load.peak.terms, *output.n_terms.iter().max().unwrap());
     assert!(load.peak.partitions > 1 && load.peak.mean() <= load.peak.largest as f64);
     assert_eq!(case.run::<f64>(2).load, None);
+}
+
+/// A hook that reads the operator in one mode and not in the other mode.
+struct Reader {
+    reads: bool,
+    sizes: Vec<usize>,
+}
+
+impl Hook<f64> for Reader {
+    fn reads_operator(&self) -> bool {
+        self.reads
+    }
+    fn after_gate(&mut self, record: &GateRecord, operator: &mut dyn Operator<f64>) -> Result<()> {
+        assert_eq!(operator.len(), record.terms);
+        self.sizes.push(operator.len());
+        if self.reads {
+            operator.for_each(&mut |_, _| Ok(()))?;
+        }
+        Ok(())
+    }
+}
+
+#[test]
+fn combined_passes_give_the_same_coefficients_as_separate_passes() {
+    // The operator grows through several partition counts and shrinks again.
+    let mut case = Case::new(1, 10, 6);
+    case.limits.coefficient = Some(1e-5);
+    let mut clifford = Case::new(1, 8, 40);
+    clifford.algebra.frame = true;
+    for case in [case, with_clifford_gates(clifford)] {
+        for threads in [1, 3] {
+            let [separate, combined] = [true, false].map(|reads| {
+                let sizes = Vec::new();
+                let mut hook = Reader { reads, sizes };
+                let output = case.try_run::<f64, _>(threads, &mut hook).unwrap();
+                assert_eq!(hook.sizes, output.n_terms);
+                output
+            });
+            assert_eq!(separate.times.combined, 0.0);
+            assert!(combined.times.combined > 0.0);
+            // The partition count can change one gate later, so the order of the
+            // rows can differ.
+            let terms = |output: &Output<f64>| -> BTreeMap<u64, u64> {
+                let bits = output.coeffs.iter().map(|coeff| coeff.to_bits());
+                output.keys.iter().copied().zip(bits).collect()
+            };
+            assert_eq!(terms(&separate), terms(&combined));
+            assert_eq!(separate.visited, combined.visited);
+            assert_eq!(separate.n_terms, combined.n_terms);
+        }
+    }
+}
+
+#[test]
+fn a_hook_cannot_read_an_operator_that_it_did_not_ask_for() {
+    struct Wrong;
+    impl Hook<f64> for Wrong {
+        fn reads_operator(&self) -> bool {
+            false
+        }
+        fn after_gate(&mut self, _: &GateRecord, operator: &mut dyn Operator<f64>) -> Result<()> {
+            operator.for_each(&mut |_, _| Ok(()))
+        }
+    }
+    let error = Case::new(1, 6, 2).try_run(2, &mut Wrong).err().unwrap();
+    assert!(error.to_string().contains("reads_operator"), "{error}");
 }
 
 #[test]

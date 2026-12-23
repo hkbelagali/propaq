@@ -13,6 +13,8 @@ A gate has two parallel phases.
 
 If the run has a minimum number of terms, the limits are a separate phase, because they need the number of all terms.
 
+If the next gate is a binary rotation, a thread applies it to a partition immediately after the gather phase of the present gate, while the data are in the cache. The contributions of the next gate go to a second set of buffers. This combined pass replaces the gather phase and the next scatter phase. The engine does not use it if the partition count must change, if the run has noise at that point or a minimum number of terms, or if a hook reads the operator after each gate.
+
 The threads form a team for the length of a run. Between phases they wait actively, and after some milliseconds they sleep between checks. Each partition has a home thread. A thread does its own partitions first and then takes partitions from other threads.
 
 Each thread keeps its buffers between gates. A column that grows gets new space from the memory pool of the current thread. Both rules prevent waits for the locks of the memory allocator.
@@ -66,6 +68,7 @@ The crate has unsafe code in three functions. `prefetch` calls a processor instr
 | Searches in groups with prefetch | Chen, Ailamaki, Gibbons and Mowry, *Improving Hash Join Performance through Prefetching*, ICDE 2004 |
 | Linear probing and markers for removed slots | Knuth, *The Art of Computer Programming*, volume 3, section 6.4 |
 | Part of the hash in the table | SwissTable |
+| One pass for two gates | Wolf and Lam, *A Data Locality Optimizing Algorithm*, PLDI 1991 (temporal blocking) |
 | Fork and join team | OpenMP |
 | Active wait on separate cache lines | Mellor-Crummey and Scott, *Algorithms for Scalable Synchronization on Shared-Memory Multiprocessors*, ACM TOCS 1991 |
 | Home thread for each partition, then work from other threads | Markatos and LeBlanc, *Using Processor Affinity in Loop Scheduling*, IEEE TPDS 1994 |

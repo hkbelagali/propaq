@@ -323,6 +323,10 @@ struct LogHook<'a> {
 }
 
 impl<C> Hook<C> for LogHook<'_> {
+    fn reads_operator(&self) -> bool {
+        false
+    }
+
     fn wants_truncation(&self) -> bool {
         self.log.is_some()
     }

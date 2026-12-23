@@ -63,6 +63,8 @@ pub struct Load {
     pub scatter: PhaseLoad,
     /// Addition of contributions and all truncation passes.
     pub gather: PhaseLoad,
+    /// Passes that complete one gate and start the next gate.
+    pub combined: PhaseLoad,
     /// Application of deferred Clifford rotations to the terms. Its two steps
     /// count as one phase.
     pub frame: PhaseLoad,

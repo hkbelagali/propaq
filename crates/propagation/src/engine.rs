@@ -12,9 +12,11 @@ use propaq_core::policy::truncation::ResolvedConfig;
 
 use crate::algebra::{Action, Angle, KeyAlgebra};
 use crate::coeff::Coeff;
-use crate::exchange::{flat, Exchange, HEAVY_ROWS, LIGHT_ROWS};
+use crate::exchange::{flat, Exchange, Rotation, HEAVY_ROWS, LIGHT_ROWS};
 use crate::frame::{quarter_turns, Frame};
-use crate::hook::{GateRecord, Hook, Operator, Retain, Trigger, TruncationRecord, Update, Visit};
+use crate::hook::{
+    GateRecord, Hidden, Hook, Operator, Retain, Trigger, TruncationRecord, Update, Visit,
+};
 use crate::load::{Load, PhaseLoad};
 use crate::noise::Noise;
 use crate::team::Team;
@@ -83,6 +85,9 @@ pub struct PhaseTimes {
     /// Addition of the exchanged contributions. It includes the truncation
     /// after a gate if the run has no minimum number of terms.
     pub gather: f64,
+    /// Passes that complete one gate as in `gather` and apply the next gate as
+    /// in `scatter`.
+    pub combined: f64,
     /// Separate truncation passes.
     pub truncation: f64,
     /// Noise.
@@ -301,12 +306,17 @@ struct Run<'a, C, H, const W: usize> {
     times: PhaseTimes,
     load: Option<Load>,
     visited: usize,
+    /// True if the last pass applied the next gate.
+    started: bool,
 }
 
 impl<C: Coeff, H: Hook<C>, const W: usize> Run<'_, C, H, W> {
     /// Applies the limits to the rows in `pass`, changes the number of
     /// partitions if necessary, and reports the pass. `prior` is the number of
     /// terms before the operation.
+    ///
+    /// If `next` is a rotation, the pass can also apply it to the terms. The
+    /// function then sets `started`.
     fn truncate(
         &mut self,
         pass: Pass,
@@ -314,6 +324,7 @@ impl<C: Coeff, H: Hook<C>, const W: usize> Run<'_, C, H, W> {
         layer: LayerContext,
         gate: (usize, Option<usize>),
         prior: usize,
+        next: Option<&Rotation<'_, C, W>>,
     ) -> Result<usize> {
         let Self {
             team,
@@ -326,15 +337,27 @@ impl<C: Coeff, H: Hook<C>, const W: usize> Run<'_, C, H, W> {
         let mut seconds = 0.0;
         let summary = match pass {
             Pass::Gather { unique } if limits.is_local() => {
+                // A partition count that must change waits for a pass that does
+                // not start the next gate.
+                let next = next.filter(|_| exchange.is_balanced());
+                self.started = next.is_some();
                 let summary = timed(&mut seconds, || {
                     measured(
                         load,
-                        |load| &mut load.gather,
+                        |load| match next {
+                            Some(_) => &mut load.combined,
+                            None => &mut load.gather,
+                        },
                         team,
-                        || limits.gather(team, exchange, unique, layer),
+                        || limits.gather(team, exchange, unique, next, layer),
                     )
                 })?;
-                times.gather += seconds;
+                if self.started {
+                    times.combined += seconds;
+                    self.visited += exchange.len();
+                } else {
+                    times.gather += seconds;
+                }
                 summary
             }
             _ => {
@@ -344,7 +367,7 @@ impl<C: Coeff, H: Hook<C>, const W: usize> Run<'_, C, H, W> {
                             load,
                             |load| &mut load.gather,
                             team,
-                            || exchange.gather(team, unique, |_, _, _| Ok(())),
+                            || exchange.gather(team, unique, None, |_, _, _| Ok(())),
                         )
                     })?;
                 }
@@ -364,7 +387,9 @@ impl<C: Coeff, H: Hook<C>, const W: usize> Run<'_, C, H, W> {
                 summary
             }
         };
-        timed(&mut self.times.balance, || self.exchange.balance(self.team))?;
+        if !self.started {
+            timed(&mut self.times.balance, || self.exchange.balance(self.team))?;
+        }
         if self.hook.wants_truncation() {
             self.hook.on_truncation(&TruncationRecord {
                 gate_idx: gate.0,
@@ -400,26 +425,47 @@ impl<C: Coeff, H: Hook<C>, const W: usize> Run<'_, C, H, W> {
         Ok(())
     }
 
+    /// Returns the rotation of a gate, or `None` if the gate needs the general
+    /// action or belongs to the frame.
+    fn rotation<'g>(
+        &self,
+        algebra: &'g dyn KeyAlgebra,
+        gate: &Gate,
+    ) -> Result<Option<Rotation<'g, C, W>>> {
+        if !algebra.caps().binary_rotation || gate.phase != Complex64::ONE {
+            return Ok(None);
+        }
+        let mut generator = [0; W];
+        generator.copy_from_slice(&gate.generator);
+        let mut negative = false;
+        if let Some(frame) = &self.frame {
+            if quarter_turns(&gate.angle).is_some() {
+                return Ok(None);
+            }
+            (generator, negative) = frame.pull(algebra, generator)?;
+        }
+        Rotation::new(algebra, generator, &gate.angle.signed(negative)).map(Some)
+    }
+
     /// Applies one gate and leaves the contributions to other rows in the
     /// outboxes. Returns the next pass, or `None` if no term changed.
     fn apply_gate(&mut self, algebra: &dyn KeyAlgebra, gate: &Gate) -> Result<Option<Pass>> {
-        let mut generator = [0; W];
-        generator.copy_from_slice(&gate.generator);
-        let one = Complex64::new(1.0, 0.0);
-        let binary = algebra.caps().binary_rotation && gate.phase == one;
-        let mut angle = gate.angle.signed(false);
+        if std::mem::take(&mut self.started) {
+            return Ok(Some(Pass::Gather { unique: true }));
+        }
+        let binary = algebra.caps().binary_rotation && gate.phase == Complex64::ONE;
         if !binary || self.frame.as_ref().is_some_and(Frame::is_full) {
             self.materialize(algebra)?;
         }
         if let Some(frame) = self.frame.as_mut().filter(|_| binary) {
             if let Some(quarters) = quarter_turns(&gate.angle) {
+                let mut generator = [0; W];
+                generator.copy_from_slice(&gate.generator);
                 frame.defer(generator, quarters);
                 return Ok(None);
             }
-            let negative;
-            (generator, negative) = frame.pull(algebra, generator)?;
-            angle = gate.angle.signed(negative);
         }
+        let rotation = self.rotation(algebra, gate)?;
         self.visited += self.exchange.len();
         let Self {
             team,
@@ -428,16 +474,16 @@ impl<C: Coeff, H: Hook<C>, const W: usize> Run<'_, C, H, W> {
             load,
             ..
         } = self;
-        let scatter = || {
-            if binary {
-                return exchange.scatter_rotation(team, algebra, &generator, &angle);
+        let scatter = || match &rotation {
+            Some(rotation) => exchange.scatter_rotation(team, rotation),
+            None => {
+                let action = Action::Gate {
+                    generator: &gate.generator,
+                    phase: gate.phase,
+                    angle: &gate.angle,
+                };
+                exchange.scatter_action(team, algebra, action)
             }
-            let action = Action::Gate {
-                generator: &generator,
-                phase: gate.phase,
-                angle: &gate.angle,
-            };
-            exchange.scatter_action(team, algebra, action)
         };
         timed(&mut times.scatter, || {
             measured(load, |load| &mut load.scatter, team, scatter)
@@ -505,6 +551,7 @@ fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
         times: PhaseTimes::default(),
         load: options.measure_load.then(Load::default),
         visited: 0,
+        started: false,
     };
     drop(keys);
 
@@ -517,7 +564,7 @@ fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
     let prior = run.exchange.len();
     let first = LayerContext::new(0, total);
     let everything = Pass::Stored(Scope::All);
-    let mut terms = run.truncate(everything, Trigger::Initial, first, (0, None), prior)?;
+    let mut terms = run.truncate(everything, Trigger::Initial, first, (0, None), prior, None)?;
 
     for (index, gates_of_layer) in (0u32..).zip(layers) {
         let layer = LayerContext::new(index, total);
@@ -531,17 +578,35 @@ fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
             } else {
                 everything
             };
-            run.truncate(pass, Trigger::Noise, layer, (gate_idx, None), terms)?;
+            run.truncate(pass, Trigger::Noise, layer, (gate_idx, None), terms, None)?;
             run.observe(|hook, view| hook.after_noise(index as usize, view))?;
             terms = run.exchange.len();
         } else if index > 0 && run.limits.reads_layer() {
-            terms = run.truncate(everything, Trigger::Noise, layer, (gate_idx, None), terms)?;
+            terms = run.truncate(
+                everything,
+                Trigger::Noise,
+                layer,
+                (gate_idx, None),
+                terms,
+                None,
+            )?;
         }
-        for gate in gates_of_layer {
+        // The engine does nothing between two layers in this case.
+        let joined = noise.is_none() && !run.limits.reads_layer();
+        for (position, gate) in gates_of_layer.iter().enumerate() {
             let start = Instant::now();
             if let Some(pass) = run.apply_gate(algebra, gate)? {
-                let position = (gate_idx, gate.source_idx);
-                terms = run.truncate(pass, Trigger::Gate, layer, position, terms)?;
+                let later = joined.then(|| layers[index as usize + 1..].iter().flatten());
+                let next = gates_of_layer[position + 1..]
+                    .iter()
+                    .chain(later.into_iter().flatten())
+                    .next()
+                    .filter(|_| !run.hook.reads_operator());
+                // An error in the next gate must not hide this gate from the
+                // hook. The next gate finds the error again.
+                let next = next.and_then(|gate| run.rotation(algebra, gate).ok().flatten());
+                let gate = (gate_idx, gate.source_idx);
+                terms = run.truncate(pass, Trigger::Gate, layer, gate, terms, next.as_ref())?;
             }
             let record = GateRecord {
                 gate_idx,
@@ -550,7 +615,12 @@ fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
                 terms,
                 seconds: start.elapsed().as_secs_f64(),
             };
-            run.observe(|hook, view| hook.after_gate(&record, view))?;
+            if run.started {
+                run.hook
+                    .after_gate(&record, &mut Hidden { words: W, terms })?;
+            } else {
+                run.observe(|hook, view| hook.after_gate(&record, view))?;
+            }
             terms = run.exchange.len();
             if let Some(load) = run.load.as_mut().filter(|load| terms > load.peak.terms) {
                 load.peak = run.exchange.sizes();
