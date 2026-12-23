@@ -8,7 +8,7 @@ from the last gate to the first. Gate indices follow this execution order.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass
@@ -112,44 +112,48 @@ class SurrogateMergeEvent:
 class EnginePhasesEvent:
     """
     Class representing the closing per-run summary of the propagation engine.
+
+    Surrogate builds do not record the fields that have a default value.
     """
 
+    workers: int
+    """Number of worker threads."""
     partitions: int
-    """Hash partitions the run used, which is also its worker count."""
-    scan_s: float
-    """Wall seconds spent scanning rows and emitting branches."""
-    absorb_s: float
-    """Wall seconds spent absorbing the routing exchange."""
-    claims_s: float
-    """Wall seconds spent in the pair rule's rescue round."""
-    scan_occupancy: float
-    """Fraction of the pool busy during the scan phase, in [0, 1]."""
-    absorb_occupancy: float
-    """Fraction of the pool busy during the absorb phase, in [0, 1]."""
-    claims_occupancy: float
-    """Fraction of the pool busy during the pair rule's rescue round, in [0, 1]."""
+    """Number of partitions of the operator at the end of the run."""
     terms: int
     """Live terms at the end of the run."""
-    inline_positions: int
-    """Inline key capacity per row the store settled on."""
-    overflow_rows: int
-    """Rows whose keys spilled past that capacity, costing a lookup per read."""
-    overflow_share: float
-    """`overflow_rows` as a fraction of `terms`."""
     visited: int
-    """Rows the scan read across the run."""
-    emitted: int
-    """Branches the scan emitted."""
-    declined: int
-    """Branches the emit gate refused before forming them."""
-    emitted_share: float
-    """`emitted` as a fraction of `visited`."""
-    declined_share: float
-    """`declined` as a fraction of `visited`."""
-    exchange_hits: int
-    """Emitted branches that landed on a key the destination already held."""
-    exchange_hit_share: float
-    """`exchange_hits` as a fraction of `emitted`."""
+    """Terms that each gate read, summed over all gates."""
+    scatter_s: float
+    """Wall seconds in which the threads apply a gate and emit new terms."""
+    gather_s: float
+    """Wall seconds in which each partition merges the terms that it receives."""
+    truncation_s: float
+    """Wall seconds of truncation that ran apart from the gather phase."""
+    noise_s: float
+    """Wall seconds spent on noise."""
+    resize_s: float
+    """Wall seconds spent to split or join partitions."""
+    frame_s: float
+    """Wall seconds spent to apply deferred Clifford gates to the terms."""
+    scatter_occupancy: float
+    """Fraction of the thread time in the scatter phase that was busy, in [0, 1]."""
+    gather_occupancy: float
+    """Fraction of the thread time in the gather phase and separate truncation that was busy."""
+    scatter_balance: float | None = None
+    """Mean busy time divided by the busy time of the busiest thread of each scatter phase."""
+    gather_balance: float | None = None
+    """The same ratio for the gather phase and separate truncation."""
+    largest_partition: int | None = None
+    """Terms in the largest partition at the end of the run."""
+    peak_terms: int | None = None
+    """Largest number of live terms after a gate."""
+    tasks_taken: int | None = None
+    """Partition tasks that a thread took from another thread."""
+    scatter_busy_s: list[float] = field(default_factory=list)
+    """Busy seconds of each thread in the scatter phase."""
+    gather_busy_s: list[float] = field(default_factory=list)
+    """Busy seconds of each thread in the gather phase and separate truncation."""
 
 
 class LogParser:

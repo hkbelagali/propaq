@@ -149,55 +149,55 @@ impl GateLogWriter {
     }
 
     /// Writes the closing event of the hash partition engine.
-    pub(crate) fn finish_partition_run(
+    pub(crate) fn finish_partition_run<C>(
         &self,
-        workers: usize,
-        terms: usize,
-        visited: usize,
-        times: &propaq_propagation::PhaseTimes,
-        load: Option<&propaq_propagation::Load>,
+        output: &propaq_propagation::Output<C>,
     ) -> std::io::Result<()> {
         let mut log = self
             .writer
             .lock()
             .map_err(|error| std::io::Error::other(error.to_string()))?;
+        let (times, load) = (&output.times, output.load.clone().unwrap_or_default());
+        // The gather phase and a separate truncation share one busy time.
+        let gather = times.gather + times.truncation;
+        let occupancy = |busy: &[f64], wall: f64| {
+            busy.iter().sum::<f64>() / (wall.max(1e-12) * output.workers.max(1) as f64)
+        };
+        let balance = |phase: &propaq_propagation::PhaseLoad| {
+            if phase.largest > 0.0 {
+                phase.mean / phase.largest
+            } else {
+                1.0
+            }
+        };
         write!(
             log,
-            r#"{{"event":"engine_times","workers":{},"terms":{},"visited":{},"scatter_s":{:.6e},"gather_s":{:.6e},"truncation_s":{:.6e},"noise_s":{:.6e},"balance_s":{:.6e},"frame_s":{:.6e}"#,
-            workers,
-            terms,
-            visited,
+            r#"{{"event":"engine_phases","workers":{},"partitions":{},"terms":{},"visited":{},"scatter_s":{:.6e},"gather_s":{:.6e},"truncation_s":{:.6e},"noise_s":{:.6e},"resize_s":{:.6e},"frame_s":{:.6e},"scatter_occupancy":{:.4},"gather_occupancy":{:.4}"#,
+            output.workers,
+            load.last.partitions,
+            output.terms,
+            output.visited,
             times.scatter,
             times.gather,
             times.truncation,
             times.noise,
             times.balance,
             times.frame,
+            occupancy(&load.scatter.busy, times.scatter),
+            occupancy(&load.gather.busy, gather),
         )?;
-        if let Some(load) = load {
-            let phases = [
-                ("scatter", &load.scatter),
-                ("gather", &load.gather),
-                ("frame", &load.frame),
-            ];
-            for (name, phase) in phases {
-                // The debug form of a list of finite numbers is valid JSON.
-                write!(
-                    log,
-                    r#","{name}_busy_s":{:?},"{name}_largest_s":{:.6e},"{name}_mean_s":{:.6e}"#,
-                    phase.busy, phase.largest, phase.mean,
-                )?;
-            }
-            for (name, sizes) in [("last", load.last), ("peak", load.peak)] {
-                write!(
-                    log,
-                    r#","{name}_partitions":{},"{name}_terms":{},"{name}_largest_partition":{}"#,
-                    sizes.partitions, sizes.terms, sizes.largest,
-                )?;
-            }
-            write!(log, r#","tasks_taken":{}"#, load.taken)?;
-        }
-        writeln!(log, "}}")?;
+        // The debug form of a list of finite numbers is valid JSON.
+        writeln!(
+            log,
+            r#","scatter_balance":{:.4},"gather_balance":{:.4},"largest_partition":{},"peak_terms":{},"tasks_taken":{},"scatter_busy_s":{:?},"gather_busy_s":{:?}}}"#,
+            balance(&load.scatter),
+            balance(&load.gather),
+            load.last.largest,
+            load.peak.terms.max(output.terms),
+            load.taken,
+            load.scatter.busy,
+            load.gather.busy,
+        )?;
         log.flush()
     }
 

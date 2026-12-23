@@ -451,13 +451,7 @@ impl<C: StoreCoeff<GateParam = f64> + Coeff> Run<'_, C> {
             &mut hook,
         )?;
         if let Some(log) = self.log {
-            log.finish_partition_run(
-                output.workers,
-                output.terms,
-                output.visited,
-                &output.times,
-                output.load.as_ref(),
-            )?;
+            log.finish_partition_run(&output)?;
         }
         let used = (self.basis.n_units() * self.basis.bits_per_unit())
             .div_ceil(64)

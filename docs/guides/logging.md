@@ -94,28 +94,21 @@ circuit where cost takes off.
 
 Then look at the closing [`EnginePhasesEvent`][propaq.log_parser.EnginePhasesEvent].
 
-- `scan_s` / `absorb_s` / `claims_s` - the split between emitting branches,
-  absorbing the routing exchange, and the pair rule's rescue round.
-- `scan_occupancy` / `absorb_occupancy` / `claims_occupancy` - the fraction of workers 
-  that were busy in each phase. If this is low, certain workers are waiting on others to finish
-  often.
-- `overflow_share` - the fraction of rows whose keys spilled past the store's
-  inline capacity, each costing an extra lookup per read.
-- `emitted_share` / `declined_share` - how many of the branches the scan visited
-  it actually formed, versus refused up front.
+- `scatter_s` / `gather_s` - the split between applying gates and merging the
+  terms that each partition receives. Truncation usually runs in the gather
+  phase. `truncation_s` is the time of truncation that ran apart from it.
+- `scatter_occupancy` / `gather_occupancy` - the fraction of the thread time
+  that was busy in each phase. A low value shows that threads wait.
+- `scatter_balance` / `gather_balance` - the mean busy time of the threads
+  divided by the time of the busiest thread. A low value shows that the work is
+  not divided equally. `scatter_busy_s` and `gather_busy_s` have the busy time
+  of each thread.
+- `partitions` / `largest_partition` - the number of partitions and the size of
+  the largest one. Compare it with `terms / partitions`.
+- `visited` - the number of terms that all gates read. Divide it by the total
+  time to get the throughput of the run.
 
-!!! note Changing the store's inline capacity
-
-    If the engine detects that overflows are frequent, it will automatically double the store's inline capacity for the next gate, as long as
-    a weight truncation is not set. If one is set, the store's inline capacity is fixed to twice the truncator's cutoff, ensure that the store never overflows.
-    A hard cap of inline capacity 32 is enforced to avoid unnecessary memory growth.
-    
-!!! note "Release builds inline the phase split"
-
-    In an optimized build, the scan/absorb/claims split is inlined into 
-    the gate loop, and therefore not profiled by tools like `perf`. 
-    The [`EnginePhasesEvent`][propaq.log_parser.EnginePhasesEvent] 
-    reports this split by measuring the time spent in each phase.
+Surrogate builds record only the times, the occupancy and the term counts.
 
 ## Progress bars
 
