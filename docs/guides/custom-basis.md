@@ -208,9 +208,6 @@ whose local factors depend on other sites can override `tensor_product()` to
 return one label per site and a scalar, as Majorana and Dirac do. Set
 `tensor_bits_per_site` if those labels need a different width.
 
-See the [compiler architecture](../architecture/compiler.md) for the current
-scope of symbolic surrogates and performance validation.
-
 ## Symbolic circuits
 
 Use the same basis terms and circuit with symbolic angle slots.

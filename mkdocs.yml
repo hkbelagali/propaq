@@ -220,7 +220,4 @@ nav:
       - propaq.hybrid: reference/hybrid.md
       - propaq.log_parser: reference/log_parser.md
       - Results and logging: reference/runtime.md
-  - Architecture:
-      - Compiled operator actions: architecture/compiler.md
-      - Compliance review: architecture/compliance.md
   - Changelog: changelog.md

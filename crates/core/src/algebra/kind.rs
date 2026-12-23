@@ -8,7 +8,7 @@ pub enum BasisKind {
     Pauli = 0,
     /// Majorana monomials.
     Majorana = 1,
-    /// A basis compiled from Python instance methods. See docs/architecture/compiler.md.
+    /// A basis compiled from Python instance methods.
     Custom = 2,
 }
 
