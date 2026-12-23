@@ -21,17 +21,23 @@ pub(crate) fn prefetch<T>(items: &[T], index: usize) {
 /// Only the first 64 keys are read.
 #[inline(always)]
 fn parity_with<const W: usize>(keys: &[[u64; W]], mask: &[u64; W]) -> u64 {
+    // Two simple loops let the compiler use vector instructions.
+    let mut folded = [0u64; 64];
+    for (folded, key) in folded.iter_mut().zip(keys) {
+        for word in 0..W {
+            *folded ^= key[word] & mask[word];
+        }
+    }
     let mut bits = 0;
-    for (index, key) in keys.iter().take(64).enumerate() {
-        let folded = key.iter().zip(mask).fold(0, |acc, (k, m)| acc ^ (k & m));
+    for (index, folded) in folded.iter().enumerate() {
         bits |= u64::from(folded.count_ones() & 1) << index;
     }
     bits
 }
 
 #[cfg(target_arch = "x86_64")]
-#[target_feature(enable = "popcnt")]
-fn parity_popcnt<const W: usize>(keys: &[[u64; W]], mask: &[u64; W]) -> u64 {
+#[target_feature(enable = "avx2,popcnt")]
+fn parity_avx2<const W: usize>(keys: &[[u64; W]], mask: &[u64; W]) -> u64 {
     parity_with(keys, mask)
 }
 
@@ -41,9 +47,9 @@ fn parity_popcnt<const W: usize>(keys: &[[u64; W]], mask: &[u64; W]) -> u64 {
 #[inline]
 pub(crate) fn parity<const W: usize>(keys: &[[u64; W]], mask: &[u64; W]) -> u64 {
     #[cfg(target_arch = "x86_64")]
-    if is_x86_feature_detected!("popcnt") {
-        // SAFETY: The processor has the POPCNT instruction.
-        return unsafe { parity_popcnt(keys, mask) };
+    if is_x86_feature_detected!("avx2") && is_x86_feature_detected!("popcnt") {
+        // SAFETY: The processor has the AVX2 and POPCNT instructions.
+        return unsafe { parity_avx2(keys, mask) };
     }
     parity_with(keys, mask)
 }

@@ -267,6 +267,9 @@ fn a_run_can_measure_the_load_of_each_thread() {
         assert!(phase.largest <= wall);
     }
     assert_eq!(load.last.terms, output.terms);
+    // Each gate reads the terms that the previous gate left.
+    let before = &output.n_terms[..output.n_terms.len() - 1];
+    assert_eq!(output.visited, 2 + before.iter().sum::<usize>());
     assert_eq!(load.peak.terms, *output.n_terms.iter().max().unwrap());
     assert!(load.peak.partitions > 1 && load.peak.mean() <= load.peak.largest as f64);
     assert_eq!(case.run::<f64>(2).load, None);

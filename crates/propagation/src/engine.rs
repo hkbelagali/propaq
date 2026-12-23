@@ -107,6 +107,8 @@ pub struct Output<C> {
     pub expectation_value: Option<f64>,
     /// Number of terms after each gate, if the run collects counts.
     pub n_terms: Vec<usize>,
+    /// Number of terms that each gate read, summed over all gates.
+    pub visited: usize,
     /// Final terms with a magnitude below the coefficient limit.
     pub terms_below_cutoff: usize,
     /// Bytes of the key columns and the tables at the end of the run.
@@ -299,6 +301,7 @@ struct Run<'a, C, H, const W: usize> {
     hook: &'a mut H,
     times: PhaseTimes,
     load: Option<Load>,
+    visited: usize,
 }
 
 impl<C: Coeff, H: Hook<C>, const W: usize> Run<'_, C, H, W> {
@@ -418,6 +421,7 @@ impl<C: Coeff, H: Hook<C>, const W: usize> Run<'_, C, H, W> {
             (generator, negative) = frame.pull(algebra, generator)?;
             angle = gate.angle.signed(negative);
         }
+        self.visited += self.exchange.len();
         let Self {
             team,
             exchange,
@@ -503,6 +507,7 @@ fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
         hook,
         times: PhaseTimes::default(),
         load: options.measure_load.then(Load::default),
+        visited: 0,
     };
     drop(keys);
 
@@ -599,6 +604,7 @@ fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
         terms: exchange.len(),
         expectation_value,
         n_terms,
+        visited: run.visited,
         terms_below_cutoff,
         key_bytes: exchange.key_bytes(),
         workers: rayon::current_num_threads(),

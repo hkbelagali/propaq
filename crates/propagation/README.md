@@ -41,7 +41,7 @@ The table has 32-bit slots and linear probing. A slot holds the row in its low b
 
 ### Unsafe code
 
-The crate has unsafe code in three functions. `prefetch` calls a processor instruction that does not change memory. `parity` calls code for the POPCNT instruction after a check of the processor. `Team` lets other threads use a function on the stack of the leader, and the leader waits for them before it continues.
+The crate has unsafe code in three functions. `prefetch` calls a processor instruction that does not change memory. `parity` calls code for the AVX2 and POPCNT instructions after a check of the processor. `Team` lets other threads use a function on the stack of the leader, and the leader waits for them before it continues.
 
 ### Load of the threads
 
