@@ -1,6 +1,7 @@
 [workspace]
 members = [
     "crates/core",
+    "crates/propagation",
     "crates/surrogate",
     "crates/hybrid",
     "crates/python",
