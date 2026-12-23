@@ -6,12 +6,12 @@ use propaq_core::algebra::basis::BasisKind;
 use propaq_core::error::Result;
 use propaq_core::policy::term_kernel::{BatchView, Depends, LayerContext, TruncationKernel};
 use propaq_core::policy::truncation::ResolvedConfig;
-use rayon::prelude::*;
 
 use crate::algebra::KeyAlgebra;
 use crate::coeff::Coeff;
 use crate::exchange::{flat, Changes, Exchange, BATCH};
 use crate::partition::Partition;
+use crate::team::Team;
 
 /// Rows that a pass examines.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -30,6 +30,44 @@ pub(crate) struct Summary {
     pub(crate) discarded: usize,
     pub(crate) l1: f64,
     pub(crate) max: f64,
+}
+
+impl Summary {
+    /// Adds the results of [`Limits::filter`] for all partitions.
+    fn new(after: usize, parts: Vec<(usize, f64, f64)>) -> Self {
+        let mut summary = Self {
+            after,
+            ..Self::default()
+        };
+        for (discarded, l1, max) in parts {
+            summary.discarded += discarded;
+            summary.l1 += l1;
+            summary.max = summary.max.max(max);
+        }
+        // Exact zeros do not count as terms.
+        summary.before = after + summary.discarded;
+        summary
+    }
+}
+
+/// Returns the number of terms with the arrivals and without exact zeros.
+///
+/// Only the rows in `scope` can be zero.
+fn live<C: Coeff, const W: usize>(
+    team: &Team,
+    exchange: &Exchange<C, W>,
+    scope: Scope,
+) -> Result<usize> {
+    let parts = exchange.parts.iter().zip(&exchange.changes);
+    let counts = team.each(parts, |_, (part, changes)| {
+        let coeffs = part.coeffs();
+        let zeros = match scope {
+            Scope::Changed => changes.rows.iter().filter(|&r| coeffs[r].is_zero()).count(),
+            Scope::All => coeffs.iter().filter(|c| c.is_zero()).count(),
+        };
+        Ok(part.len() + changes.arrivals.len() - zeros)
+    })?;
+    Ok(counts.into_iter().sum())
 }
 
 /// Term limits of a run.
@@ -98,6 +136,42 @@ impl<'a> Limits<'a> {
         self.stale = true;
     }
 
+    /// True if a partition can apply the limits before the other partitions
+    /// have their contributions. A floor needs the number of all terms first.
+    pub(crate) fn is_local(&self) -> bool {
+        !self.any() || self.min_terms == 0
+    }
+
+    fn scope(&self, scope: Scope, active: bool) -> Scope {
+        // A predicate with a counter runs for each live term in each pass.
+        if active && (self.stale || self.kernel_reads(Depends::STATE)) {
+            Scope::All
+        } else {
+            scope
+        }
+    }
+
+    /// Adds the contributions in the outboxes and applies the limits in one
+    /// pass. The limits must be local.
+    ///
+    /// [`Exchange::gather`] describes `unique`.
+    pub(crate) fn gather<C: Coeff, const W: usize>(
+        &mut self,
+        team: &Team,
+        exchange: &mut Exchange<C, W>,
+        unique: bool,
+        layer: LayerContext,
+    ) -> Result<Summary> {
+        let active = self.any();
+        let scope = self.scope(Scope::Changed, active);
+        let this = &*self;
+        let parts = exchange.gather(team, unique, |part, changes| {
+            this.filter(part, changes, scope, active, layer)
+        })?;
+        self.stale = false;
+        Ok(Summary::new(exchange.len(), parts))
+    }
+
     /// Inserts the arrivals, and removes exact zeros and the terms that fail a
     /// limit.
     ///
@@ -105,46 +179,21 @@ impl<'a> Limits<'a> {
     /// the floor prevents the limits, the next active pass examines all rows.
     pub(crate) fn apply<C: Coeff, const W: usize>(
         &mut self,
+        team: &Team,
         exchange: &mut Exchange<C, W>,
         scope: Scope,
         layer: LayerContext,
     ) -> Result<Summary> {
-        let arrivals: usize = exchange.changes.iter().map(|c| c.arrivals.len()).sum();
-        let zeros: usize = match scope {
-            Scope::Changed => exchange.changes.iter().map(|c| c.zeros).sum(),
-            Scope::All => exchange
-                .parts
-                .par_iter()
-                .map(|part| part.coeffs().iter().filter(|c| c.is_zero()).count())
-                .sum(),
-        };
-        let before = exchange.len() + arrivals - zeros;
-        let active = self.any() && before >= self.min_terms;
-        // A predicate with a counter runs for each live term in each pass.
-        let scope = if active && (self.stale || self.kernel_reads(Depends::STATE)) {
-            Scope::All
-        } else {
-            scope
-        };
+        let active =
+            self.any() && (self.min_terms == 0 || live(team, exchange, scope)? >= self.min_terms);
+        let scope = self.scope(scope, active);
         let this = &*self;
-        let parts = exchange
-            .parts
-            .par_iter_mut()
-            .zip(&mut exchange.changes)
-            .map(|(part, changes)| this.filter(part, changes, scope, active, layer))
-            .collect::<Result<Vec<_>>>()?;
+        let parts = exchange.parts.iter_mut().zip(&mut exchange.changes);
+        let parts = team.each(parts, |_, (part, changes)| {
+            this.filter(part, changes, scope, active, layer)
+        })?;
         self.stale = self.any() && !active;
-        let mut summary = Summary {
-            before,
-            after: exchange.len(),
-            ..Summary::default()
-        };
-        for (discarded, l1, max) in parts {
-            summary.discarded += discarded;
-            summary.l1 += l1;
-            summary.max = summary.max.max(max);
-        }
-        Ok(summary)
+        Ok(Summary::new(exchange.len(), parts))
     }
 
     /// Returns the number, the sum and the largest magnitude of the nonzero
@@ -171,8 +220,7 @@ impl<'a> Limits<'a> {
         let (keys, coeffs) = (part.keys(), part.coeffs());
         // The weight and the keep rule read only the key. A row that was in
         // the operator before a rotation already meets them.
-        let full =
-            self.kernel.is_some() || (changes.replaced && (self.weight.is_some() || self.keep));
+        let full = self.kernel.is_some() || (changes.grown && (self.weight.is_some() || self.keep));
         if active && scope == Scope::All {
             for (batch, (keys, coeffs)) in keys.chunks(BATCH).zip(coeffs.chunks(BATCH)).enumerate()
             {
@@ -207,35 +255,34 @@ impl<'a> Limits<'a> {
                 }
             }
         }
-        let arrivals = std::mem::take(&mut changes.arrivals);
-        let mut kept = vec![true; arrivals.len()];
-        let reads_key = self.weight.is_some() || self.kernel.is_some() || self.keep;
-        if active && !reads_key {
-            for ((_, _, coeff), kept) in arrivals.iter().zip(&mut kept) {
-                if self
-                    .coefficient
-                    .is_some_and(|limit| coeff.magnitude() < limit)
-                {
-                    *kept = false;
-                    discard(coeff);
-                }
-            }
-        } else if active {
-            for (arrivals, kept) in arrivals.chunks(BATCH).zip(kept.chunks_mut(BATCH)) {
-                let gathered: Vec<_> = arrivals.iter().map(|(_, key, _)| *key).collect();
-                let coeffs = arrivals.iter().map(|(_, _, coeff)| coeff);
+        let arrivals = &mut changes.arrivals;
+        if active && (self.weight.is_some() || self.kernel.is_some() || self.keep) {
+            let mut kept = Vec::with_capacity(arrivals.len());
+            for arrivals in arrivals.chunks(BATCH) {
+                let gathered: Vec<_> = arrivals.iter().map(|arrival| arrival.key).collect();
+                let coeffs = arrivals.iter().map(|arrival| &arrival.coeff);
                 self.examine(&gathered, coeffs, layer, &mut buffers)?;
-                kept.copy_from_slice(&buffers.kept);
-                for ((_, _, coeff), _) in arrivals.iter().zip(kept).filter(|(_, kept)| !**kept) {
-                    discard(coeff);
-                }
+                kept.extend_from_slice(&buffers.kept);
             }
+            let mut kept = kept.into_iter();
+            arrivals.retain(|arrival| {
+                let kept = kept.next().unwrap_or(true);
+                if !kept {
+                    discard(&arrival.coeff);
+                }
+                kept
+            });
+        } else if let Some(limit) = self.coefficient.filter(|_| active) {
+            arrivals.retain(|arrival| {
+                // A magnitude that is not a number is not less than the limit.
+                let below = arrival.coeff.magnitude() < limit;
+                if below {
+                    discard(&arrival.coeff);
+                }
+                !below
+            });
         }
-        part.remove(&dead);
-        part.reserve(kept.iter().filter(|&&kept| kept).count());
-        for ((hash, key, coeff), _) in arrivals.into_iter().zip(kept).filter(|(_, kept)| *kept) {
-            part.push(hash, key, coeff)?;
-        }
+        part.replace(&dead, arrivals)?;
         Ok(totals)
     }
 

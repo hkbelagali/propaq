@@ -76,6 +76,8 @@ impl Case {
                 collect_counts: true,
                 return_terms: true,
                 state: is_real.then_some(&state),
+                // The runs with four threads test that this has no other effect.
+                measure_load: threads == 4,
                 progress: None,
             },
         };
@@ -246,6 +248,28 @@ fn many_partitions_match_the_reference() {
     let mut case = Case::new(1, 10, 6);
     case.limits.coefficient = Some(1e-5);
     assert!(case.check::<f64>(1e-12) > 50_000);
+}
+
+#[test]
+fn a_run_can_measure_the_load_of_each_thread() {
+    let mut case = Case::new(1, 10, 8);
+    case.limits.min_terms = Some(10);
+    let output = case.run::<f64>(4);
+    let load = output.load.unwrap();
+    for (phase, wall) in [
+        (&load.scatter, output.times.scatter),
+        (&load.gather, output.times.gather + output.times.truncation),
+    ] {
+        let total: f64 = phase.busy.iter().sum();
+        assert_eq!(phase.busy.len(), 4);
+        assert!(total > 0.0 && (phase.mean * 4.0 - total).abs() < 1e-9 * total);
+        assert!(phase.mean <= phase.largest && phase.largest <= total);
+        assert!(phase.largest <= wall);
+    }
+    assert_eq!(load.last.terms, output.terms);
+    assert_eq!(load.peak.terms, *output.n_terms.iter().max().unwrap());
+    assert!(load.peak.partitions > 1 && load.peak.mean() <= load.peak.largest as f64);
+    assert_eq!(case.run::<f64>(2).load, None);
 }
 
 #[test]
@@ -481,6 +505,9 @@ struct Symbolic(Scalar);
 impl Coeff for Symbolic {
     type Multiplier = Scalar;
     const NUMERIC: bool = false;
+    fn zero() -> Self {
+        Self(Scalar::real(0.0))
+    }
     fn multiplier(factor: &Factor) -> Result<Scalar> {
         Ok(match factor {
             Factor::Number(value) => Scalar::constant(*value),

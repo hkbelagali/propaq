@@ -4,14 +4,15 @@ use propaq_core::algebra::basis::BasisKind;
 use propaq_core::error::{Error, Result};
 use propaq_core::policy::noise_resolver::{retabulate, ResolvedNoise};
 use propaq_core::policy::term_kernel::{BatchView, LayerContext};
-use rayon::prelude::*;
 
 use crate::algebra::{Action, KeyAlgebra};
 use crate::coeff::Coeff;
 use crate::exchange::{flat, Exchange, Workers, BATCH};
+use crate::team::Team;
 
 /// A noise model with the geometry of the run.
 pub(crate) struct Noise<'a> {
+    pub(crate) team: &'a Team,
     pub(crate) model: &'a ResolvedNoise,
     pub(crate) algebra: &'a dyn KeyAlgebra,
     pub(crate) kind: BasisKind,
@@ -28,7 +29,8 @@ fn lookup(table: &[f64], weight: u32) -> Result<f64> {
 impl Noise<'_> {
     /// Applies the noise of one layer to every term.
     ///
-    /// Returns true if the terms were replaced by a noise action.
+    /// Returns true if a noise action ran. The changed rows are then in
+    /// [`Exchange::changes`].
     pub(crate) fn apply<C: Coeff, const W: usize>(
         &self,
         exchange: &mut Exchange<C, W>,
@@ -41,8 +43,8 @@ impl Noise<'_> {
                     strength: *strength,
                     layer: layer.index,
                 };
-                exchange.scatter_action(self.algebra, action, workers)?;
-                exchange.gather(false)?;
+                exchange.scatter_action(self.team, self.algebra, action, workers)?;
+                exchange.gather(self.team, false, |_, _| Ok(()))?;
                 return Ok(true);
             }
             ResolvedNoise::UniformRate(rate) => {
@@ -101,31 +103,26 @@ impl Noise<'_> {
         exchange: &mut Exchange<C, W>,
         factor: impl Fn(u32) -> Result<f64>,
     ) -> Result<()> {
-        let present = exchange
-            .parts
-            .par_iter()
-            .map(|part| {
-                let mut present = Vec::new();
-                let mut weights = [0; BATCH];
-                for keys in part.keys().chunks(BATCH) {
-                    let weights = &mut weights[..keys.len()];
-                    self.algebra.weights(flat(keys), weights)?;
-                    for weight in weights.iter().map(|&weight| weight as usize) {
-                        if weight >= present.len() {
-                            present.resize(weight + 1, false);
-                        }
-                        present[weight] = true;
+        let lists = self.team.each(exchange.parts.iter(), |_, part| {
+            let mut present = Vec::new();
+            let mut weights = [0; BATCH];
+            for keys in part.keys().chunks(BATCH) {
+                let weights = &mut weights[..keys.len()];
+                self.algebra.weights(flat(keys), weights)?;
+                for weight in weights.iter().map(|&weight| weight as usize) {
+                    if weight >= present.len() {
+                        present.resize(weight + 1, false);
                     }
+                    present[weight] = true;
                 }
-                Ok::<_, Error>(present)
-            })
-            .try_reduce(Vec::new, |mut a, mut b| {
-                if a.len() < b.len() {
-                    std::mem::swap(&mut a, &mut b);
-                }
-                a.iter_mut().zip(b).for_each(|(a, b)| *a |= b);
-                Ok(a)
-            })?;
+            }
+            Ok(present)
+        })?;
+        let longest = lists.iter().map(Vec::len).max().unwrap_or(0);
+        let mut present = vec![false; longest];
+        for list in lists {
+            present.iter_mut().zip(list).for_each(|(a, b)| *a |= b);
+        }
         let table = present
             .iter()
             .zip(0u32..)
@@ -147,7 +144,7 @@ impl Noise<'_> {
         exchange: &mut Exchange<C, W>,
         fill: impl Fn(&[u64], &mut [f64]) -> Result<()> + Sync,
     ) -> Result<()> {
-        exchange.parts.par_iter_mut().try_for_each(|part| {
+        self.team.each(exchange.parts.iter_mut(), |_, part| {
             let mut factors = [1.0; BATCH];
             let (keys, coeffs) = part.columns_mut();
             for (keys, coeffs) in keys.chunks(BATCH).zip(coeffs.chunks_mut(BATCH)) {
@@ -158,6 +155,7 @@ impl Noise<'_> {
                 }
             }
             Ok(())
-        })
+        })?;
+        Ok(())
     }
 }

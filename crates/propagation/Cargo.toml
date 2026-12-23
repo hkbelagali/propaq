@@ -8,6 +8,5 @@ name = "propaq_propagation"
 
 [dependencies]
 propaq-core = { path = "../core" }
-hashbrown = { version = "0.17", default-features = false }
 num-complex = "0.4"
 rayon = "1.10"

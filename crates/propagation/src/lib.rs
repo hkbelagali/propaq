@@ -1,13 +1,13 @@
 //! Hash partition engine for Heisenberg propagation in any operator basis.
 //!
 //! The operator is a set of unique keys, each with one coefficient. The engine
-//! divides the keys between partitions by a hash. One worker at a time owns a
-//! partition. A gate has three phases.
+//! divides the keys between partitions by a hash. One thread at a time owns a
+//! partition. A gate has two phases.
 //!
-//! 1. Each partition reads its terms and puts new contributions into one
-//!    outbox for each destination partition.
-//! 2. Each destination partition adds the contributions that it receives.
-//! 3. Each partition applies the truncation limits to merged coefficients.
+//! 1. Each partition reads its terms and puts contributions to other rows into
+//!    its outbox, in the order of their destination partitions.
+//! 2. Each destination partition adds the contributions that it receives and
+//!    applies the truncation limits to merged coefficients.
 //!
 //! The number of partitions and the order of all additions depend on the
 //! operator, and not on the number of threads. The results are thus equal, bit
@@ -22,6 +22,7 @@
 //! The partition maps, the outboxes and the parallel exchange come from the
 //! propaq engine at commit `62cb040c`. The exchange is a radix partition step
 //! as in parallel hash joins (Balkesen et al., ICDE 2013).
+//! The file `README.md` of this crate lists the origin of each idea.
 
 mod algebra;
 mod coeff;
@@ -30,8 +31,12 @@ mod exchange;
 mod frame;
 mod hash;
 mod hook;
+mod load;
 mod noise;
 mod partition;
+mod prefetch;
+mod table;
+mod team;
 mod truncation;
 
 pub use algebra::{Action, Angle, Caps, Factor, KeyAlgebra, Scratch};
@@ -40,3 +45,4 @@ pub use engine::{run, Gate, Inputs, Options, Output, PhaseTimes};
 pub use hook::{
     GateRecord, Hook, NoHook, Operator, Retain, Trigger, TruncationRecord, Update, Visit,
 };
+pub use load::{Load, PartitionSizes, PhaseLoad};

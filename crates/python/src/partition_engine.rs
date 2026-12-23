@@ -443,6 +443,7 @@ impl<C: StoreCoeff<GateParam = f64> + Coeff> Run<'_, C> {
                 options: Options {
                     collect_counts: self.collect_counts,
                     return_terms: self.return_terms,
+                    measure_load: self.log.is_some(),
                     state: self.state,
                     progress: self.progress,
                 },

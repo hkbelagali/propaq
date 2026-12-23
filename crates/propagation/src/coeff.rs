@@ -20,6 +20,9 @@ pub trait Coeff: Clone + Send + Sync + 'static {
     /// numbers.
     const NUMERIC: bool;
 
+    /// Returns zero.
+    fn zero() -> Self;
+
     /// Converts a factor once, before the engine uses it for many terms.
     ///
     /// # Errors
@@ -61,6 +64,9 @@ macro_rules! real_coeff {
             type Multiplier = $type;
             const NUMERIC: bool = true;
 
+            fn zero() -> Self {
+                0.0
+            }
             fn multiplier(factor: &Factor) -> Result<$type> {
                 let value = number(factor)?;
                 if value.im.abs() > REAL_FACTOR_TOLERANCE * value.re.abs().max(1.0) {
@@ -108,6 +114,9 @@ impl Coeff for Complex64 {
     type Multiplier = Complex64;
     const NUMERIC: bool = true;
 
+    fn zero() -> Self {
+        Complex64::ZERO
+    }
     fn multiplier(factor: &Factor) -> Result<Complex64> {
         number(factor)
     }

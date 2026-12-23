@@ -40,6 +40,13 @@ pub enum Factor {
     Symbol(Scalar),
 }
 
+impl Factor {
+    /// True if the factor is the number one.
+    pub(crate) fn is_one(&self) -> bool {
+        matches!(self, Self::Number(value) if *value == Complex64::ONE)
+    }
+}
+
 /// Largest sine that counts as zero in a binary rotation.
 ///
 /// A rotation by a multiple of pi must not create terms from roundoff.

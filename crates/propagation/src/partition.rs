@@ -1,19 +1,24 @@
 //! One partition of the operator.
 
-use hashbrown::HashTable;
 use propaq_core::error::{Error, Result};
 
 use crate::coeff::Coeff;
+use crate::exchange::{Parcel, RowSet};
 use crate::hash::hash;
+use crate::prefetch::prefetch;
+use crate::table::Table;
 
-/// A partition is rebuilt if more than one row in this number is removed.
+/// The table is rebuilt if more than one row in this number is removed.
 const REBUILD_FRACTION: usize = 4;
+
+/// Keys whose memory accesses overlap in time.
+const GROUP: usize = 32;
 
 /// Unique keys and coefficients in flat columns, with a table from key to row.
 pub(crate) struct Partition<C, const W: usize> {
     keys: Vec<[u64; W]>,
     coeffs: Vec<C>,
-    rows: HashTable<u32>,
+    table: Table,
 }
 
 impl<C, const W: usize> Default for Partition<C, W> {
@@ -21,7 +26,7 @@ impl<C, const W: usize> Default for Partition<C, W> {
         Self {
             keys: Vec::new(),
             coeffs: Vec::new(),
-            rows: HashTable::new(),
+            table: Table::default(),
         }
     }
 }
@@ -54,81 +59,196 @@ impl<C: Coeff, const W: usize> Partition<C, W> {
 
     /// Bytes of the key column and of the table.
     pub(crate) fn key_bytes(&self) -> usize {
-        self.keys.capacity() * size_of::<[u64; W]>() + self.rows.allocation_size()
+        self.keys.capacity() * size_of::<[u64; W]>() + self.table.bytes()
     }
 
-    pub(crate) fn find(&self, hash: u64, key: &[u64; W]) -> Option<usize> {
-        self.rows
-            .find(hash, |&row| self.keys[row as usize] == *key)
-            .map(|&row| row as usize)
+    fn find(&self, hash: u64, key: &[u64; W]) -> Option<usize> {
+        self.table.find(hash, |row| self.keys[row] == *key)
     }
 
-    pub(crate) fn reserve(&mut self, additional: usize) {
-        reserve(&mut self.keys, additional);
-        reserve(&mut self.coeffs, additional);
-        let keys = &self.keys;
-        self.rows
-            .reserve(additional, |&row| hash(&keys[row as usize]));
-    }
-
-    /// Adds a key that is not in the partition.
-    pub(crate) fn push(&mut self, key_hash: u64, key: [u64; W], coeff: C) -> Result<()> {
-        let row = u32::try_from(self.keys.len())
-            .map_err(|_| Error::Value("a partition cannot hold more than 2^32 terms".into()))?;
-        self.keys.push(key);
-        self.coeffs.push(coeff);
-        let keys = &self.keys;
-        self.rows
-            .insert_unique(key_hash, row, |&row| hash(&keys[row as usize]));
+    /// Makes space for `additional` new keys.
+    fn reserve(&mut self, additional: usize) -> Result<()> {
+        self.reserve_columns(additional)?;
+        if !self.table.has_space(additional) {
+            self.rebuild(self.keys.len() + additional);
+        }
         Ok(())
     }
 
-    /// Adds `coeff` to a key. Returns the row and true if the key is new.
-    pub(crate) fn add(&mut self, key_hash: u64, key: &[u64; W], coeff: C) -> Result<(usize, bool)> {
+    /// Builds a table with space for `rows` rows from the key column.
+    fn rebuild(&mut self, rows: usize) {
+        self.table.reset(rows);
+        self.index(0);
+    }
+
+    fn reserve_columns(&mut self, additional: usize) -> Result<()> {
+        let rows = self.keys.len() + additional;
+        // The table has at most 2^32 slots.
+        if rows > 1 << 31 {
+            return Err(Error::Value(
+                "a partition cannot hold more than 2^31 terms".into(),
+            ));
+        }
+        reserve(&mut self.keys, additional);
+        reserve(&mut self.coeffs, additional);
+        Ok(())
+    }
+
+    /// Adds the rows from `first` to the table, which must have space.
+    fn index(&mut self, first: usize) {
+        let mut hashes = [0; GROUP];
+        // `reserve_columns` limits the number of rows to 2^31.
+        for (group, start) in self.keys[first..]
+            .chunks(GROUP)
+            .zip((first as u32..).step_by(GROUP))
+        {
+            for (key, hash_of) in group.iter().zip(&mut hashes) {
+                *hash_of = hash(key);
+                self.table.prefetch(*hash_of);
+            }
+            for (&hash_of, row) in hashes[..group.len()].iter().zip(start..) {
+                self.table.insert(hash_of, row);
+            }
+        }
+    }
+
+    /// Adds `coeff` to a key.
+    pub(crate) fn add(&mut self, key: &[u64; W], coeff: C) -> Result<()> {
+        let key_hash = hash(key);
         if let Some(row) = self.find(key_hash, key) {
             self.coeffs[row].add_assign(coeff);
-            return Ok((row, false));
+            return Ok(());
         }
-        self.push(key_hash, *key, coeff)?;
-        Ok((self.keys.len() - 1, true))
+        self.reserve(1)?;
+        self.table.insert(key_hash, self.keys.len() as u32);
+        self.keys.push(*key);
+        self.coeffs.push(coeff);
+        Ok(())
+    }
+
+    /// Adds contributions to the terms and records the rows that changed.
+    ///
+    /// If `arrivals` is a list, all keys in `parcels` are different, and the
+    /// contributions with new keys go to the list. Otherwise the function adds
+    /// a row for each new key.
+    pub(crate) fn merge<'p>(
+        &mut self,
+        parcels: impl Iterator<Item = &'p Parcel<C, W>>,
+        changed: &mut RowSet,
+        mut arrivals: Option<&mut Vec<Parcel<C, W>>>,
+    ) -> Result<()> {
+        let mut parcels = parcels.inspect(|parcel| prefetch(std::slice::from_ref(*parcel), 0));
+        let mut group: Vec<&Parcel<C, W>> = Vec::with_capacity(GROUP);
+        let mut hashes = [0; GROUP];
+        let mut candidates = [None; GROUP];
+        loop {
+            group.clear();
+            group.extend(parcels.by_ref().take(GROUP));
+            if group.is_empty() {
+                return Ok(());
+            }
+            for (parcel, hash_of) in group.iter().zip(&mut hashes) {
+                *hash_of = hash(&parcel.key);
+                self.table.prefetch(*hash_of);
+            }
+            for (candidate, &hash_of) in candidates.iter_mut().zip(&hashes[..group.len()]) {
+                *candidate = self.table.find(hash_of, |_| true);
+                if let Some(row) = *candidate {
+                    prefetch(&self.keys, row);
+                    prefetch(&self.coeffs, row);
+                }
+            }
+            let mut inserted = false;
+            for ((parcel, &hash_of), &candidate) in group.iter().zip(&hashes).zip(&candidates) {
+                let row = match candidate {
+                    Some(row) if self.keys[row] == parcel.key => Some(row),
+                    None if !inserted => None,
+                    // Another row has the same tag, or the group added a row.
+                    _ => self.find(hash_of, &parcel.key),
+                };
+                if let Some(row) = row {
+                    self.coeffs[row].add_assign(parcel.coeff.clone());
+                    changed.insert(row);
+                } else if let Some(arrivals) = &mut arrivals {
+                    if !parcel.coeff.is_zero() {
+                        arrivals.push((*parcel).clone());
+                    }
+                } else {
+                    changed.insert(self.keys.len());
+                    self.add(&parcel.key, parcel.coeff.clone())?;
+                    inserted = true;
+                }
+            }
+        }
     }
 
     /// Removes all terms and keeps the allocated space.
     pub(crate) fn clear(&mut self) {
         self.keys.clear();
         self.coeffs.clear();
-        self.rows.clear();
+        self.table.reset(0);
     }
 
-    /// Removes the rows in `dead`, which are unique and in increasing order.
+    /// Removes the rows in `dead`, which are unique and in increasing order,
+    /// and adds the terms in `arrivals`, whose keys are new.
     ///
-    /// The new row order depends only on the old order and on `dead`.
-    pub(crate) fn remove(&mut self, dead: &[u32]) {
+    /// New terms use the rows of removed terms first. The new row order
+    /// depends only on the old order and on the arguments.
+    pub(crate) fn replace(&mut self, dead: &[u32], arrivals: &mut Vec<Parcel<C, W>>) -> Result<()> {
         if dead.len() * REBUILD_FRACTION > self.len() {
             self.compact(dead);
-            return;
+            self.reserve_columns(arrivals.len())?;
+            self.extend(arrivals.drain(..));
+            self.rebuild(self.keys.len());
+            return Ok(());
         }
+        self.reserve(arrivals.len())?;
+        let shared = dead.len().min(arrivals.len());
+        let (reused, dead) = dead.split_at(shared);
+        let mut arrivals = arrivals.drain(..);
+        let mut hashes = [(0, 0); GROUP];
+        for rows in reused.chunks(GROUP) {
+            for ((&row, arrival), hashes) in rows.iter().zip(arrivals.as_slice()).zip(&mut hashes) {
+                *hashes = (hash(&self.keys[row as usize]), hash(&arrival.key));
+                self.table.prefetch(hashes.0);
+                self.table.prefetch(hashes.1);
+            }
+            for ((&row, arrival), &(old, new)) in rows.iter().zip(&mut arrivals).zip(&hashes) {
+                self.table.remove(old, row);
+                self.table.insert(new, row);
+                self.keys[row as usize] = arrival.key;
+                self.coeffs[row as usize] = arrival.coeff;
+            }
+        }
+        let first = self.keys.len();
+        self.extend(arrivals);
+        self.index(first);
+        self.remove(dead);
+        Ok(())
+    }
+
+    fn extend(&mut self, terms: impl Iterator<Item = Parcel<C, W>>) {
+        for term in terms {
+            self.keys.push(term.key);
+            self.coeffs.push(term.coeff);
+        }
+    }
+
+    /// Moves the last rows into the rows in `dead`.
+    fn remove(&mut self, dead: &[u32]) {
         for &row in dead.iter().rev() {
-            self.forget(row);
+            self.table.remove(hash(&self.keys[row as usize]), row);
             let last = (self.keys.len() - 1) as u32;
             if row != last {
                 let moved = hash(&self.keys[last as usize]);
-                if let Some(slot) = self.rows.find_mut(moved, |&r| r == last) {
-                    *slot = row;
-                }
+                self.table.renumber(moved, last, row);
             }
             self.keys.swap_remove(row as usize);
             self.coeffs.swap_remove(row as usize);
         }
     }
 
-    fn forget(&mut self, row: u32) {
-        let key_hash = hash(&self.keys[row as usize]);
-        if let Ok(entry) = self.rows.find_entry(key_hash, |&r| r == row) {
-            entry.remove();
-        }
-    }
-
+    /// Removes rows from the columns and does not change the table.
     fn compact(&mut self, dead: &[u32]) {
         let is_live = |dead: &mut std::iter::Peekable<std::slice::Iter<'_, u32>>, row: usize| {
             dead.next_if(|&&d| d as usize == row).is_none()
@@ -143,13 +263,6 @@ impl<C: Coeff, const W: usize> Partition<C, W> {
             row += 1;
             is_live(&mut next, row - 1)
         });
-        self.rows.clear();
-        let keys = &self.keys;
-        for (row, key) in keys.iter().enumerate() {
-            // Every row index was a `u32` before the removal.
-            self.rows
-                .insert_unique(hash(key), row as u32, |&r| hash(&keys[r as usize]));
-        }
     }
 
     /// Divides the partition by one bit of the hash and keeps the row order.
@@ -157,20 +270,23 @@ impl<C: Coeff, const W: usize> Partition<C, W> {
         let upper: Vec<bool> = self.keys.iter().map(|key| bit(hash(key))).collect();
         let count = upper.iter().filter(|&&side| side).count();
         let mut halves = [Self::default(), Self::default()];
-        halves[0].reserve(upper.len() - count);
-        halves[1].reserve(count);
-        for ((key, coeff), side) in self.keys.iter().zip(self.coeffs).zip(upper) {
-            halves[usize::from(side)].push(hash(key), *key, coeff)?;
+        halves[0].reserve(upper.len() - count)?;
+        halves[1].reserve(count)?;
+        for ((key, coeff), side) in self.keys.into_iter().zip(self.coeffs).zip(upper) {
+            halves[usize::from(side)].keys.push(key);
+            halves[usize::from(side)].coeffs.push(coeff);
         }
+        halves.iter_mut().for_each(|half| half.index(0));
         Ok(halves)
     }
 
     /// Adds all terms of a partition with other keys.
-    pub(crate) fn append(&mut self, other: Self) -> Result<()> {
-        self.reserve(other.len());
-        for (key, coeff) in other.keys.iter().zip(other.coeffs) {
-            self.push(hash(key), *key, coeff)?;
-        }
+    pub(crate) fn append(&mut self, mut other: Self) -> Result<()> {
+        self.reserve(other.len())?;
+        let first = self.keys.len();
+        self.keys.append(&mut other.keys);
+        self.coeffs.append(&mut other.coeffs);
+        self.index(first);
         Ok(())
     }
 }
@@ -180,18 +296,26 @@ mod tests {
     use super::*;
     use std::collections::HashMap;
 
+    fn key(i: u64) -> [u64; 2] {
+        [i, i.wrapping_mul(0x9e37_79b9_7f4a_7c15)]
+    }
+
+    fn parcel(i: u64, coeff: f64) -> Parcel<f64, 2> {
+        Parcel { key: key(i), coeff }
+    }
+
     fn filled(count: u64) -> Partition<f64, 2> {
         let mut part = Partition::default();
         for i in 0..count {
-            let key = [i, i.wrapping_mul(0x9e37_79b9_7f4a_7c15)];
-            part.push(hash(&key), key, i as f64).unwrap();
+            part.add(&key(i), i as f64).unwrap();
         }
         part
     }
 
     fn check(part: &Partition<f64, 2>, expected: &HashMap<u64, f64>) {
         assert_eq!(part.len(), expected.len());
-        assert_eq!(part.rows.len(), expected.len());
+        assert_eq!(part.coeffs.len(), expected.len());
+        assert_eq!(part.table.len(), expected.len());
         for (row, key) in part.keys.iter().enumerate() {
             assert_eq!(part.find(hash(key), key), Some(row));
             assert_eq!(part.coeffs[row], expected[&key[0]]);
@@ -199,21 +323,38 @@ mod tests {
     }
 
     #[test]
-    fn removal_keeps_the_table_and_the_columns_consistent() {
-        // The first case moves rows and the second case rebuilds the table.
-        for step in [7, 2] {
+    fn replacement_keeps_the_table_and_the_columns_consistent() {
+        // The cases have more removals, more arrivals, a rebuild and no change.
+        for (step, count) in [(7, 20), (50, 900), (2, 100), (2000, 0), (1, 0)] {
             let mut part = filled(1000);
             let dead: Vec<u32> = (0..1000).step_by(step).collect();
-            part.remove(&dead);
-            let live = (0..1000u64)
-                .filter(|i| i % step as u64 != 0)
+            let dead = if step == 2000 { &[][..] } else { &dead };
+            let mut arrivals = (2000..2000 + count).map(|i| parcel(i, 0.5)).collect();
+            part.replace(dead, &mut arrivals).unwrap();
+            assert!(arrivals.is_empty());
+            let expected = (0..1000u64)
+                .filter(|&i| !dead.contains(&(i as u32)))
                 .map(|i| (i, i as f64))
+                .chain((2000..2000 + count).map(|i| (i, 0.5)))
                 .collect();
-            check(&part, &live);
+            check(&part, &expected);
         }
-        let mut part = filled(8);
-        part.remove(&[0, 1, 2, 3, 4, 5, 6, 7]);
-        check(&part, &HashMap::new());
+    }
+
+    #[test]
+    fn repeated_replacement_does_not_fill_the_table_with_markers() {
+        let mut part = filled(1000);
+        for round in 0..200u64 {
+            let dead: Vec<u32> = (0..100).map(|i| i * 10).collect();
+            let first = 1000 + round * 100;
+            let mut arrivals = (first..first + 100).map(|i| parcel(i, 1.0)).collect();
+            part.replace(&dead, &mut arrivals).unwrap();
+        }
+        assert_eq!((part.len(), part.table.len()), (1000, 1000));
+        assert!(part.key_bytes() < 1000 * 16 * 2);
+        for (row, key) in part.keys.iter().enumerate() {
+            assert_eq!(part.find(hash(key), key), Some(row));
+        }
     }
 
     #[test]
@@ -227,11 +368,19 @@ mod tests {
     }
 
     #[test]
-    fn an_added_key_is_merged() {
+    fn a_merge_adds_equal_keys_or_returns_new_keys() {
         let mut part = filled(3);
-        let key = part.keys[1];
-        assert_eq!(part.add(hash(&key), &key, 0.5).unwrap(), (1, false));
-        assert_eq!(part.coeffs[1], 1.5);
-        assert_eq!(part.add(hash(&[9, 9]), &[9, 9], 2.0).unwrap(), (3, true));
+        let (mut changed, mut arrivals) = (RowSet::default(), Vec::new());
+        let parcels = [parcel(1, 0.5), parcel(9, 2.0), parcel(8, 0.0)];
+        part.merge(parcels.iter(), &mut changed, Some(&mut arrivals))
+            .unwrap();
+        assert_eq!(part.coeffs, [0.0, 1.5, 2.0]);
+        assert_eq!((arrivals.len(), arrivals[0].key), (1, key(9)));
+
+        // The repeated new keys are in one group.
+        let parcels = [parcel(9, 2.0), parcel(1, 1.0), parcel(9, 0.5)];
+        part.merge(parcels.iter(), &mut changed, None).unwrap();
+        assert_eq!(part.coeffs, [0.0, 2.5, 2.0, 2.5]);
+        assert_eq!(changed.iter().collect::<Vec<_>>(), [1, 3]);
     }
 }

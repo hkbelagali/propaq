@@ -9,14 +9,15 @@ use propaq_core::error::{Error, Result};
 use propaq_core::policy::noise_resolver::ResolvedNoise;
 use propaq_core::policy::term_kernel::LayerContext;
 use propaq_core::policy::truncation::ResolvedConfig;
-use rayon::prelude::*;
 
 use crate::algebra::{Action, Angle, KeyAlgebra};
 use crate::coeff::Coeff;
-use crate::exchange::{flat, Exchange, Workers};
+use crate::exchange::{flat, Exchange, Workers, HEAVY_ROWS, LIGHT_ROWS};
 use crate::frame::{quarter_turns, Frame};
 use crate::hook::{GateRecord, Hook, Operator, Retain, Trigger, TruncationRecord, Update, Visit};
+use crate::load::{Load, PhaseLoad};
 use crate::noise::Noise;
+use crate::team::Team;
 use crate::truncation::{Limits, Scope};
 
 /// Largest imaginary part of an expectation value, relative to the larger of
@@ -45,6 +46,9 @@ pub struct Options<'a> {
     pub return_terms: bool,
     /// Computational state for the expectation value.
     pub state: Option<&'a [u64]>,
+    /// Measure the division of the work between the threads. This adds a small
+    /// cost to each phase.
+    pub measure_load: bool,
     /// Receiver of progress updates.
     pub progress: Option<&'a dyn Progress>,
 }
@@ -76,9 +80,10 @@ pub struct Inputs<'a, C> {
 pub struct PhaseTimes {
     /// Application of gates to the terms of each partition.
     pub scatter: f64,
-    /// Addition of the exchanged contributions.
+    /// Addition of the exchanged contributions. It includes the truncation
+    /// after a gate if the run has no minimum number of terms.
     pub gather: f64,
-    /// Truncation passes.
+    /// Separate truncation passes.
     pub truncation: f64,
     /// Noise.
     pub noise: f64,
@@ -110,6 +115,21 @@ pub struct Output<C> {
     pub workers: usize,
     /// Wall time of each phase.
     pub times: PhaseTimes,
+    /// Division of the work between the threads, if the run measures it.
+    pub load: Option<Load>,
+}
+
+/// Runs `work` and adds its load to one phase of `load`.
+fn measured<T>(
+    load: &mut Option<Load>,
+    phase: impl FnOnce(&mut Load) -> &mut PhaseLoad,
+    team: &Team,
+    work: impl FnOnce() -> Result<T>,
+) -> Result<T> {
+    match load {
+        Some(load) => phase(load).measure(team, work),
+        None => work(),
+    }
 }
 
 /// Runs `work` and adds its wall time to `total`.
@@ -135,14 +155,15 @@ fn value_error<T>(message: &str) -> Result<T> {
 /// the expectation value is not real.
 pub fn run<C: Coeff, H: Hook<C>>(inputs: Inputs<'_, C>, hook: &mut H) -> Result<Output<C>> {
     validate(&inputs)?;
+    let measures = inputs.options.measure_load;
     match inputs.algebra.words() {
-        1 => propagate::<C, H, 1>(inputs, hook),
-        2 => propagate::<C, H, 2>(inputs, hook),
-        4 => propagate::<C, H, 4>(inputs, hook),
-        8 => propagate::<C, H, 8>(inputs, hook),
-        16 => propagate::<C, H, 16>(inputs, hook),
-        32 => propagate::<C, H, 32>(inputs, hook),
-        64 => propagate::<C, H, 64>(inputs, hook),
+        1 => Team::run(measures, |team| propagate::<C, H, 1>(team, inputs, hook)),
+        2 => Team::run(measures, |team| propagate::<C, H, 2>(team, inputs, hook)),
+        4 => Team::run(measures, |team| propagate::<C, H, 4>(team, inputs, hook)),
+        8 => Team::run(measures, |team| propagate::<C, H, 8>(team, inputs, hook)),
+        16 => Team::run(measures, |team| propagate::<C, H, 16>(team, inputs, hook)),
+        32 => Team::run(measures, |team| propagate::<C, H, 32>(team, inputs, hook)),
+        64 => Team::run(measures, |team| propagate::<C, H, 64>(team, inputs, hook)),
         words if words > 64 => value_error("the basis is too large for a key of 4096 bits"),
         _ => value_error("the number of key words must be a power of two"),
     }
@@ -194,6 +215,7 @@ fn validate<C: Coeff>(inputs: &Inputs<'_, C>) -> Result<()> {
 
 /// Operator access for a hook.
 struct View<'a, C, const W: usize> {
+    team: &'a Team,
     exchange: &'a mut Exchange<C, W>,
     changed: bool,
 }
@@ -216,10 +238,11 @@ impl<C: Coeff, const W: usize> Operator<C> for View<'_, C, W> {
 
     fn update(&mut self, update: &Update<'_, C>) -> Result<()> {
         self.changed = true;
-        self.exchange.parts.par_iter_mut().try_for_each(|part| {
+        self.team.each(self.exchange.parts.iter_mut(), |_, part| {
             let (keys, coeffs) = part.columns_mut();
             update(flat(keys), coeffs)
-        })
+        })?;
+        Ok(())
     }
 
     fn replace(&mut self, replace: &mut dyn FnMut(&[C]) -> Result<Vec<C>>) -> Result<()> {
@@ -242,21 +265,32 @@ impl<C: Coeff, const W: usize> Operator<C> for View<'_, C, W> {
     }
 
     fn retain(&mut self, keep: &Retain<'_, C>) -> Result<()> {
-        self.exchange.parts.par_iter_mut().try_for_each(|part| {
+        self.team.each(self.exchange.parts.iter_mut(), |_, part| {
             let mut kept = vec![true; part.len()];
             keep(flat(part.keys()), part.coeffs(), &mut kept)?;
             let dead: Vec<u32> = (0u32..)
                 .zip(kept)
                 .filter_map(|(row, kept)| (!kept).then_some(row))
                 .collect();
-            part.remove(&dead);
-            Ok(())
-        })
+            part.replace(&dead, &mut Vec::new())
+        })?;
+        Ok(())
     }
 }
 
-/// Position in the circuit and the state of a run.
+/// Input of a truncation pass.
+#[derive(Clone, Copy)]
+enum Pass {
+    /// The stored terms.
+    Stored(Scope),
+    /// The stored terms and the contributions in the outboxes.
+    /// [`Exchange::gather`] describes `unique`.
+    Gather { unique: bool },
+}
+
+/// State of a run.
 struct Run<'a, C, H, const W: usize> {
+    team: &'a Team,
     exchange: Exchange<C, W>,
     limits: Limits<'a>,
     /// Deferred rotations, if the run can use them.
@@ -264,24 +298,71 @@ struct Run<'a, C, H, const W: usize> {
     workers: Workers,
     hook: &'a mut H,
     times: PhaseTimes,
+    load: Option<Load>,
 }
 
 impl<C: Coeff, H: Hook<C>, const W: usize> Run<'_, C, H, W> {
-    /// Applies the limits, changes the number of partitions if necessary, and
-    /// reports the pass. `prior` is the number of terms before the operation.
+    /// Applies the limits to the rows in `pass`, changes the number of
+    /// partitions if necessary, and reports the pass. `prior` is the number of
+    /// terms before the operation.
     fn truncate(
         &mut self,
-        scope: Scope,
+        pass: Pass,
         trigger: Trigger,
         layer: LayerContext,
         gate: (usize, Option<usize>),
         prior: usize,
     ) -> Result<usize> {
-        let start = Instant::now();
-        let summary = self.limits.apply(&mut self.exchange, scope, layer)?;
-        let seconds = start.elapsed().as_secs_f64();
-        self.times.truncation += seconds;
-        timed(&mut self.times.balance, || self.exchange.balance())?;
+        let Self {
+            team,
+            exchange,
+            limits,
+            times,
+            load,
+            ..
+        } = self;
+        let mut seconds = 0.0;
+        let summary = match pass {
+            Pass::Gather { unique } if limits.is_local() => {
+                let summary = timed(&mut seconds, || {
+                    measured(
+                        load,
+                        |load| &mut load.gather,
+                        team,
+                        || limits.gather(team, exchange, unique, layer),
+                    )
+                })?;
+                times.gather += seconds;
+                summary
+            }
+            _ => {
+                if let Pass::Gather { unique } = pass {
+                    timed(&mut times.gather, || {
+                        measured(
+                            load,
+                            |load| &mut load.gather,
+                            team,
+                            || exchange.gather(team, unique, |_, _| Ok(())),
+                        )
+                    })?;
+                }
+                let scope = match pass {
+                    Pass::Stored(scope) => scope,
+                    Pass::Gather { .. } => Scope::Changed,
+                };
+                let summary = timed(&mut seconds, || {
+                    measured(
+                        load,
+                        |load| &mut load.gather,
+                        team,
+                        || limits.apply(team, exchange, scope, layer),
+                    )
+                })?;
+                times.truncation += seconds;
+                summary
+            }
+        };
+        timed(&mut self.times.balance, || self.exchange.balance(self.team))?;
         if self.hook.wants_truncation() {
             self.hook.on_truncation(&TruncationRecord {
                 gate_idx: gate.0,
@@ -306,6 +387,7 @@ impl<C: Coeff, H: Hook<C>, const W: usize> Run<'_, C, H, W> {
         call: impl FnOnce(&mut H, &mut dyn Operator<C>) -> Result<()>,
     ) -> Result<()> {
         let mut view = View {
+            team: self.team,
             exchange: &mut self.exchange,
             changed: false,
         };
@@ -316,8 +398,9 @@ impl<C: Coeff, H: Hook<C>, const W: usize> Run<'_, C, H, W> {
         Ok(())
     }
 
-    /// Applies one gate. Returns false if the terms did not change.
-    fn apply_gate(&mut self, algebra: &dyn KeyAlgebra, gate: &Gate) -> Result<bool> {
+    /// Applies one gate and leaves the contributions to other rows in the
+    /// outboxes. Returns the next pass, or `None` if no term changed.
+    fn apply_gate(&mut self, algebra: &dyn KeyAlgebra, gate: &Gate) -> Result<Option<Pass>> {
         let mut generator = [0; W];
         generator.copy_from_slice(&gate.generator);
         let one = Complex64::new(1.0, 0.0);
@@ -329,39 +412,48 @@ impl<C: Coeff, H: Hook<C>, const W: usize> Run<'_, C, H, W> {
         if let Some(frame) = self.frame.as_mut().filter(|_| binary) {
             if let Some(quarters) = quarter_turns(&gate.angle) {
                 frame.defer(generator, quarters);
-                return Ok(false);
+                return Ok(None);
             }
             let negative;
             (generator, negative) = frame.pull(algebra, generator)?;
             angle = gate.angle.signed(negative);
         }
         let Self {
+            team,
             exchange,
             workers,
             times,
+            load,
             ..
         } = self;
-        timed(&mut times.scatter, || {
+        let scatter = || {
             if binary {
-                return exchange.scatter_rotation(algebra, &generator, &angle);
+                return exchange.scatter_rotation(team, algebra, &generator, &angle);
             }
             let action = Action::Gate {
                 generator: &generator,
                 phase: gate.phase,
                 angle: &gate.angle,
             };
-            exchange.scatter_action(algebra, action, workers)
+            exchange.scatter_action(team, algebra, action, workers)
+        };
+        timed(&mut times.scatter, || {
+            measured(load, |load| &mut load.scatter, team, scatter)
         })?;
-        timed(&mut times.gather, || exchange.gather(binary))?;
-        Ok(true)
+        Ok(Some(Pass::Gather { unique: binary }))
     }
 
     /// Applies the deferred rotations to the terms.
     fn materialize(&mut self, algebra: &dyn KeyAlgebra) -> Result<()> {
         if let Some(frame) = self.frame.as_mut().filter(|frame| !frame.is_empty()) {
-            let exchange = &mut self.exchange;
+            let (team, exchange) = (self.team, &mut self.exchange);
             timed(&mut self.times.frame, || {
-                exchange.materialize(algebra, frame)
+                measured(
+                    &mut self.load,
+                    |load| &mut load.frame,
+                    team,
+                    || exchange.materialize(team, algebra, frame),
+                )
             })?;
             *frame = Frame::new();
         }
@@ -370,6 +462,7 @@ impl<C: Coeff, H: Hook<C>, const W: usize> Run<'_, C, H, W> {
 }
 
 fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
+    team: &Team,
     inputs: Inputs<'_, C>,
     hook: &mut H,
 ) -> Result<Output<C>> {
@@ -385,6 +478,7 @@ fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
         options,
     } = inputs;
     let noise = noise.map(|model| Noise {
+        team,
         model,
         algebra,
         kind,
@@ -395,13 +489,20 @@ fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
     let limits = Limits::new(algebra, kind, n_units, truncation);
     let caps = algebra.caps();
     let framed = caps.clifford_frame && caps.binary_rotation && noise.is_none() && !limits.any();
+    let rows = if caps.binary_rotation {
+        LIGHT_ROWS
+    } else {
+        HEAVY_ROWS
+    };
     let mut run = Run::<C, H, W> {
-        exchange: Exchange::new(&keys, coeffs)?,
+        team,
+        exchange: Exchange::new(team, &keys, coeffs, rows)?,
         limits,
         frame: framed.then(Frame::new),
         workers: Workers::new(),
         hook,
         times: PhaseTimes::default(),
+        load: options.measure_load.then(Load::default),
     };
     drop(keys);
 
@@ -413,7 +514,8 @@ fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
     let mut reported = 0;
     let prior = run.exchange.len();
     let first = LayerContext::new(0, total);
-    let mut terms = run.truncate(Scope::All, Trigger::Initial, first, (0, None), prior)?;
+    let everything = Pass::Stored(Scope::All);
+    let mut terms = run.truncate(everything, Trigger::Initial, first, (0, None), prior)?;
 
     for (index, gates_of_layer) in (0u32..).zip(layers) {
         let layer = LayerContext::new(index, total);
@@ -425,18 +527,22 @@ fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
                 ..
             } = &mut run;
             let replaced = timed(&mut times.noise, || noise.apply(exchange, layer, workers))?;
-            let scope = if replaced { Scope::Changed } else { Scope::All };
-            run.truncate(scope, Trigger::Noise, layer, (gate_idx, None), terms)?;
+            let pass = if replaced && !run.limits.reads_layer() {
+                Pass::Stored(Scope::Changed)
+            } else {
+                everything
+            };
+            run.truncate(pass, Trigger::Noise, layer, (gate_idx, None), terms)?;
             run.observe(|hook, view| hook.after_noise(index as usize, view))?;
             terms = run.exchange.len();
         } else if index > 0 && run.limits.reads_layer() {
-            terms = run.truncate(Scope::All, Trigger::Noise, layer, (gate_idx, None), terms)?;
+            terms = run.truncate(everything, Trigger::Noise, layer, (gate_idx, None), terms)?;
         }
         for gate in gates_of_layer {
             let start = Instant::now();
-            if run.apply_gate(algebra, gate)? {
+            if let Some(pass) = run.apply_gate(algebra, gate)? {
                 let position = (gate_idx, gate.source_idx);
-                terms = run.truncate(Scope::Changed, Trigger::Gate, layer, position, terms)?;
+                terms = run.truncate(pass, Trigger::Gate, layer, position, terms)?;
             }
             let record = GateRecord {
                 gate_idx,
@@ -447,6 +553,9 @@ fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
             };
             run.observe(|hook, view| hook.after_gate(&record, view))?;
             terms = run.exchange.len();
+            if let Some(load) = run.load.as_mut().filter(|load| terms > load.peak.terms) {
+                load.peak = run.exchange.sizes();
+            }
             gate_idx += 1;
             if options.collect_counts {
                 n_terms.push(terms);
@@ -465,16 +574,25 @@ fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
     let exchange = run.exchange;
     let expectation_value = match options.state {
         Some(state) => exchange
-            .expectation(algebra, state)?
+            .expectation(team, algebra, state)?
             .map(real_value)
             .transpose()?,
         None => None,
     };
-    let terms_below_cutoff = truncation.coefficient.map_or(0, |limit| {
-        let below = |c: &&C| c.magnitude() < limit;
-        let parts = exchange.parts.par_iter();
-        parts.map(|p| p.coeffs().iter().filter(below).count()).sum()
-    });
+    let terms_below_cutoff = match truncation.coefficient {
+        Some(limit) => {
+            let below = |c: &&C| c.magnitude() < limit;
+            let counts = team.each(exchange.parts.iter(), |_, part| {
+                Ok(part.coeffs().iter().filter(below).count())
+            })?;
+            counts.into_iter().sum()
+        }
+        None => 0,
+    };
+    if let Some(load) = &mut run.load {
+        load.last = exchange.sizes();
+        load.taken = team.taken();
+    }
     let mut output = Output {
         keys: Vec::new(),
         coeffs: Vec::new(),
@@ -485,6 +603,7 @@ fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
         key_bytes: exchange.key_bytes(),
         workers: rayon::current_num_threads(),
         times: run.times,
+        load: run.load,
     };
     if options.return_terms {
         output.keys.reserve_exact(output.terms * W);
