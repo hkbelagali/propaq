@@ -154,14 +154,15 @@ impl GateLogWriter {
         workers: usize,
         terms: usize,
         times: &propaq_propagation::PhaseTimes,
+        load: Option<&propaq_propagation::Load>,
     ) -> std::io::Result<()> {
         let mut log = self
             .writer
             .lock()
             .map_err(|error| std::io::Error::other(error.to_string()))?;
-        writeln!(
+        write!(
             log,
-            r#"{{"event":"engine_times","workers":{},"terms":{},"scatter_s":{:.6e},"gather_s":{:.6e},"truncation_s":{:.6e},"noise_s":{:.6e},"balance_s":{:.6e}}}"#,
+            r#"{{"event":"engine_times","workers":{},"terms":{},"scatter_s":{:.6e},"gather_s":{:.6e},"truncation_s":{:.6e},"noise_s":{:.6e},"balance_s":{:.6e},"frame_s":{:.6e}"#,
             workers,
             terms,
             times.scatter,
@@ -169,7 +170,32 @@ impl GateLogWriter {
             times.truncation,
             times.noise,
             times.balance,
+            times.frame,
         )?;
+        if let Some(load) = load {
+            let phases = [
+                ("scatter", &load.scatter),
+                ("gather", &load.gather),
+                ("frame", &load.frame),
+            ];
+            for (name, phase) in phases {
+                // The debug form of a list of finite numbers is valid JSON.
+                write!(
+                    log,
+                    r#","{name}_busy_s":{:?},"{name}_largest_s":{:.6e},"{name}_mean_s":{:.6e}"#,
+                    phase.busy, phase.largest, phase.mean,
+                )?;
+            }
+            for (name, sizes) in [("last", load.last), ("peak", load.peak)] {
+                write!(
+                    log,
+                    r#","{name}_partitions":{},"{name}_terms":{},"{name}_largest_partition":{}"#,
+                    sizes.partitions, sizes.terms, sizes.largest,
+                )?;
+            }
+            write!(log, r#","tasks_taken":{}"#, load.taken)?;
+        }
+        writeln!(log, "}}")?;
         log.flush()
     }
 
