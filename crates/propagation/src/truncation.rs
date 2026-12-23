@@ -76,7 +76,8 @@ impl<'a> Limits<'a> {
         }
     }
 
-    fn any(&self) -> bool {
+    /// True if the run has a limit on the terms.
+    pub(crate) fn any(&self) -> bool {
         self.weight.is_some() || self.coefficient.is_some() || self.kernel.is_some() || self.keep
     }
 

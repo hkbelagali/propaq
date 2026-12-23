@@ -24,6 +24,11 @@ pub struct Caps {
     pub overlap: bool,
     /// The basis has a weight.
     pub weight: bool,
+    /// The engine can defer rotations by multiples of a quarter turn. The
+    /// keys must be Hermitian operators, and binary rotations must preserve
+    /// their products. The engine ignores this field in a run with noise, with
+    /// a truncation limit or without `binary_rotation`.
+    pub clifford_frame: bool,
 }
 
 /// Factor of one output term of an action.
@@ -38,7 +43,7 @@ pub enum Factor {
 /// Largest sine that counts as zero in a binary rotation.
 ///
 /// A rotation by a multiple of pi must not create terms from roundoff.
-const PHASE_ONLY_SINE: f64 = 1e-9;
+pub(crate) const ZERO_SINE: f64 = 1e-9;
 
 /// Angle of a gate.
 #[derive(Clone)]
@@ -50,16 +55,21 @@ pub enum Angle {
 }
 
 impl Angle {
+    /// Returns the angle, or its negative if `negative` is true.
+    pub(crate) fn signed(&self, negative: bool) -> Self {
+        match self {
+            _ if !negative => self.clone(),
+            Self::Number(angle) => Self::Number(-angle),
+            Self::Symbol(angle) => Self::Symbol(-angle.clone()),
+        }
+    }
+
     /// Returns the cosine and the sine of the angle.
     pub(crate) fn cos_sin(&self) -> (Factor, Factor) {
         match self {
             Self::Number(angle) => {
                 let (sin, cos) = angle.sin_cos();
-                let sin = if sin.abs() < PHASE_ONLY_SINE {
-                    0.0
-                } else {
-                    sin
-                };
+                let sin = if sin.abs() < ZERO_SINE { 0.0 } else { sin };
                 (
                     Factor::Number(Complex64::new(cos, 0.0)),
                     Factor::Number(Complex64::new(sin, 0.0)),

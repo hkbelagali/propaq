@@ -7,7 +7,7 @@ use num_complex::Complex64;
 use propaq_core::algebra::compiled::{
     ActionCall, CompiledBasis, Query, RuntimeArena, RuntimeScalar, ACTION_NOISE, ACTION_ROTATION,
     FLAG_BINARY_ROTATION, FLAG_HAS_GENERATOR_PHASE, FLAG_HAS_KEEP, FLAG_HAS_NOISE_ACTION,
-    FLAG_HAS_NOISE_KEY,
+    FLAG_HAS_NOISE_KEY, FLAG_SUPPORTS_FRAME,
 };
 use propaq_core::engine::partition::BatchKernel;
 use propaq_core::engine::progress::Progress;
@@ -144,6 +144,7 @@ impl KeyAlgebra for BasisAlgebra<'_> {
             noise_key: basis.has_flag(FLAG_HAS_NOISE_KEY) && basis.has_query(Query::NoiseKey),
             overlap: basis.has_query(Query::Overlap),
             weight: basis.has_query(Query::Weight),
+            clifford_frame: basis.has_flag(FLAG_SUPPORTS_FRAME),
         }
     }
 

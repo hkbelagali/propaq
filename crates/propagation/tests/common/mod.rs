@@ -18,6 +18,8 @@ pub struct Pauli {
     pub binary: bool,
     /// Keep only the terms with an even number of set bits.
     pub keep_even: bool,
+    /// Permit the Clifford frame.
+    pub frame: bool,
 }
 
 impl Pauli {
@@ -27,6 +29,7 @@ impl Pauli {
             mask: true,
             binary: true,
             keep_even: false,
+            frame: false,
         }
     }
 
@@ -68,6 +71,7 @@ impl KeyAlgebra for Pauli {
             noise_key: true,
             overlap: true,
             weight: true,
+            clifford_frame: self.frame,
         }
     }
     fn commutation_mask(&self, generator: &[u64], mask: &mut [u64]) -> Result<bool> {
@@ -105,7 +109,13 @@ impl KeyAlgebra for Pauli {
                     }
                     let other: Vec<u64> = key.iter().zip(generator).map(|(a, b)| a ^ b).collect();
                     emit(row, key, number(angle.cos(), 0.0));
-                    emit(row, &other, number(sign * angle.sin(), 0.0));
+                    // The rule for a rotation by a multiple of pi.
+                    let sin = if angle.sin().abs() < 1e-9 {
+                        0.0
+                    } else {
+                        angle.sin()
+                    };
+                    emit(row, &other, number(sign * sin, 0.0));
                 }
                 // An artificial map with three outputs and complex factors.
                 Action::Noise { strength, .. } => {

@@ -665,3 +665,83 @@ fn incompatible_inputs_are_errors() {
     case.limits.compiled = Some(Arc::new(Kernel(Depends::NONE)));
     assert!(case.try_run::<Symbolic, _>(1, &mut NoHook).is_err());
 }
+
+/// Replaces most angles by multiples of a quarter turn.
+fn with_clifford_gates(mut case: Case) -> Case {
+    let mut random = Random(3);
+    for gate in case.layers.iter_mut().flatten() {
+        if random.below(8) != 0 {
+            let quarters = random.below(9) as f64 - 4.0;
+            gate.angle = Angle::Number(quarters * std::f64::consts::FRAC_PI_2);
+        }
+    }
+    case
+}
+
+#[test]
+fn the_clifford_frame_agrees_with_the_direct_method() {
+    // The last case has more deferred rotations than the frame can hold.
+    for (words, units, layers) in [(1, 6, 8), (2, 40, 3), (64, 2000, 1), (1, 5, 300)] {
+        let mut case = with_clifford_gates(Case::new(words, units, layers));
+        if layers == 300 {
+            // Few other gates keep the operator small.
+            for gate in case.layers.iter_mut().flatten().skip(40) {
+                if quarters_of(gate).is_none() {
+                    gate.angle = Angle::Number(std::f64::consts::PI);
+                }
+            }
+        }
+        let direct = case.run::<f64>(2);
+        case.algebra.frame = true;
+        let framed = case.run::<f64>(1);
+        let map = |o: &Output<f64>| -> Terms {
+            let keys = o.keys.chunks(words).map(<[u64]>::to_vec);
+            let values = o.coeffs.iter().map(|&c| Complex64::new(c, 0.0));
+            keys.zip(values).collect()
+        };
+        let (direct_terms, framed_terms) = (map(&direct), map(&framed));
+        assert!(framed.terms <= direct.terms);
+        for key in direct_terms.keys().chain(framed_terms.keys()) {
+            let value = |terms: &Terms| terms.get(key).copied().unwrap_or_default();
+            assert!((value(&direct_terms) - value(&framed_terms)).norm() < 1e-11);
+        }
+        let error = direct.expectation_value.unwrap() - framed.expectation_value.unwrap();
+        assert!(error.abs() < 1e-11);
+        let threaded = case.run::<f64>(4);
+        assert_eq!(
+            (threaded.keys, threaded.coeffs),
+            (framed.keys, framed.coeffs)
+        );
+    }
+}
+
+/// Returns the angle in quarter turns if it is a multiple of one.
+fn quarters_of(gate: &Gate) -> Option<f64> {
+    let Angle::Number(angle) = gate.angle else {
+        unreachable!()
+    };
+    let quarters = angle / std::f64::consts::FRAC_PI_2;
+    ((quarters - quarters.round()).abs() < 1e-9).then_some(quarters)
+}
+
+#[test]
+fn a_chain_of_clifford_rotations_keeps_the_term_count_in_the_frame() {
+    let mut case = with_clifford_gates(Case::new(1, 6, 10));
+    for gate in case.layers.iter_mut().flatten() {
+        if quarters_of(gate).is_none() {
+            gate.angle = Angle::Number(std::f64::consts::FRAC_PI_2);
+        }
+    }
+    case.algebra.frame = true;
+    assert_eq!(case.run::<f64>(2).n_terms, [2; 60]);
+}
+
+#[test]
+fn the_frame_is_off_in_a_run_with_noise_or_limits() {
+    let mut case = with_clifford_gates(Case::new(1, 5, 4));
+    case.algebra.frame = true;
+    case.limits.weight = Some(3);
+    case.check::<f64>(1e-12);
+    case.noise = Some(ResolvedNoise::UniformRate(0.1));
+    case.check::<f64>(1e-12);
+}

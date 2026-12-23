@@ -14,6 +14,7 @@ use rayon::prelude::*;
 use crate::algebra::{Action, Angle, KeyAlgebra};
 use crate::coeff::Coeff;
 use crate::exchange::{flat, Exchange, Workers};
+use crate::frame::{quarter_turns, Frame};
 use crate::hook::{GateRecord, Hook, Operator, Retain, Trigger, TruncationRecord, Update, Visit};
 use crate::noise::Noise;
 use crate::truncation::{Limits, Scope};
@@ -83,6 +84,8 @@ pub struct PhaseTimes {
     pub noise: f64,
     /// Changes of the number of partitions.
     pub balance: f64,
+    /// Application of deferred Clifford rotations to the terms.
+    pub frame: f64,
 }
 
 /// Outputs of a run.
@@ -256,6 +259,8 @@ impl<C: Coeff, const W: usize> Operator<C> for View<'_, C, W> {
 struct Run<'a, C, H, const W: usize> {
     exchange: Exchange<C, W>,
     limits: Limits<'a>,
+    /// Deferred rotations, if the run can use them.
+    frame: Option<Frame<W>>,
     workers: Workers,
     hook: &'a mut H,
     times: PhaseTimes,
@@ -311,11 +316,25 @@ impl<C: Coeff, H: Hook<C>, const W: usize> Run<'_, C, H, W> {
         Ok(())
     }
 
-    fn apply_gate(&mut self, algebra: &dyn KeyAlgebra, gate: &Gate) -> Result<()> {
+    /// Applies one gate. Returns false if the terms did not change.
+    fn apply_gate(&mut self, algebra: &dyn KeyAlgebra, gate: &Gate) -> Result<bool> {
         let mut generator = [0; W];
         generator.copy_from_slice(&gate.generator);
         let one = Complex64::new(1.0, 0.0);
         let binary = algebra.caps().binary_rotation && gate.phase == one;
+        let mut angle = gate.angle.signed(false);
+        if !binary || self.frame.as_ref().is_some_and(Frame::is_full) {
+            self.materialize(algebra)?;
+        }
+        if let Some(frame) = self.frame.as_mut().filter(|_| binary) {
+            if let Some(quarters) = quarter_turns(&gate.angle) {
+                frame.defer(generator, quarters);
+                return Ok(false);
+            }
+            let negative;
+            (generator, negative) = frame.pull(algebra, generator)?;
+            angle = gate.angle.signed(negative);
+        }
         let Self {
             exchange,
             workers,
@@ -324,7 +343,7 @@ impl<C: Coeff, H: Hook<C>, const W: usize> Run<'_, C, H, W> {
         } = self;
         timed(&mut times.scatter, || {
             if binary {
-                return exchange.scatter_rotation(algebra, &generator, &gate.angle);
+                return exchange.scatter_rotation(algebra, &generator, &angle);
             }
             let action = Action::Gate {
                 generator: &generator,
@@ -333,7 +352,20 @@ impl<C: Coeff, H: Hook<C>, const W: usize> Run<'_, C, H, W> {
             };
             exchange.scatter_action(algebra, action, workers)
         })?;
-        timed(&mut times.gather, || exchange.gather(binary))
+        timed(&mut times.gather, || exchange.gather(binary))?;
+        Ok(true)
+    }
+
+    /// Applies the deferred rotations to the terms.
+    fn materialize(&mut self, algebra: &dyn KeyAlgebra) -> Result<()> {
+        if let Some(frame) = self.frame.as_mut().filter(|frame| !frame.is_empty()) {
+            let exchange = &mut self.exchange;
+            timed(&mut self.times.frame, || {
+                exchange.materialize(algebra, frame)
+            })?;
+            *frame = Frame::new();
+        }
+        Ok(())
     }
 }
 
@@ -360,9 +392,13 @@ fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
     });
     let mut keys = keys.to_vec();
     algebra.canonicalize(&mut keys)?;
+    let limits = Limits::new(algebra, kind, n_units, truncation);
+    let caps = algebra.caps();
+    let framed = caps.clifford_frame && caps.binary_rotation && noise.is_none() && !limits.any();
     let mut run = Run::<C, H, W> {
         exchange: Exchange::new(&keys, coeffs)?,
-        limits: Limits::new(algebra, kind, n_units, truncation),
+        limits,
+        frame: framed.then(Frame::new),
         workers: Workers::new(),
         hook,
         times: PhaseTimes::default(),
@@ -398,9 +434,10 @@ fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
         }
         for gate in gates_of_layer {
             let start = Instant::now();
-            run.apply_gate(algebra, gate)?;
-            let position = (gate_idx, gate.source_idx);
-            terms = run.truncate(Scope::Changed, Trigger::Gate, layer, position, terms)?;
+            if run.apply_gate(algebra, gate)? {
+                let position = (gate_idx, gate.source_idx);
+                terms = run.truncate(Scope::Changed, Trigger::Gate, layer, position, terms)?;
+            }
             let record = GateRecord {
                 gate_idx,
                 layer_idx: index as usize,
@@ -422,6 +459,7 @@ fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
             }
         }
     }
+    run.materialize(algebra)?;
     run.observe(|hook, view| hook.finish(view))?;
 
     let exchange = run.exchange;

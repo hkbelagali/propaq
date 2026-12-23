@@ -6,8 +6,9 @@ use num_complex::Complex64;
 use propaq_core::error::{Error, Result};
 use rayon::prelude::*;
 
-use crate::algebra::{Action, Angle, KeyAlgebra, Scratch};
+use crate::algebra::{Action, Angle, Factor, KeyAlgebra, Scratch};
 use crate::coeff::Coeff;
+use crate::frame::Frame;
 use crate::hash::{hash, owner};
 use crate::partition::Partition;
 
@@ -259,7 +260,7 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
             .try_for_each(|((part, outbox), changes)| {
                 let mut failure = None;
                 for (keys, coeffs) in part.keys().chunks(BATCH).zip(part.coeffs().chunks(BATCH)) {
-                    let mut emit = |row: usize, words: &[u64], factor: crate::Factor| {
+                    let mut emit = |row: usize, words: &[u64], factor: Factor| {
                         let (Some(coeff), Ok(key)) = (coeffs.get(row), <[u64; W]>::try_from(words))
                         else {
                             failure = Some(Error::Runtime(
@@ -284,6 +285,35 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
                 changes.rows.reset(0);
                 failure.map_or(Ok(()), Err)
             })
+    }
+
+    /// Replaces every stored key by the physical key of `frame`.
+    pub(crate) fn materialize(&mut self, algebra: &dyn KeyAlgebra, frame: &Frame<W>) -> Result<()> {
+        let one = C::multiplier(&Factor::Number(Complex64::new(1.0, 0.0)))?;
+        let count = self.parts.len();
+        self.parts
+            .par_iter_mut()
+            .zip(&mut self.outboxes)
+            .zip(&mut self.changes)
+            .try_for_each(|((part, outbox), changes)| {
+                let mut physical = Vec::with_capacity(BATCH);
+                let mut negative = [false; BATCH];
+                for (keys, coeffs) in part.keys().chunks(BATCH).zip(part.coeffs().chunks(BATCH)) {
+                    physical.clear();
+                    physical.extend_from_slice(keys);
+                    let negative = &mut negative[..keys.len()];
+                    frame.push(algebra, &mut physical, negative)?;
+                    for ((&key, coeff), &negative) in physical.iter().zip(coeffs).zip(&*negative) {
+                        let hash = hash(&key);
+                        let coeff = coeff.times(&one, negative);
+                        outbox[owner(hash, count)].push(Parcel { hash, key, coeff });
+                    }
+                }
+                part.clear();
+                changes.rows.reset(0);
+                Ok::<_, Error>(())
+            })?;
+        self.gather(false)
     }
 
     /// Adds the contributions in the outboxes to their partitions.

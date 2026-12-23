@@ -124,6 +124,10 @@ pub trait Hook<C> {
     }
     /// Gets the values of one gate and the operator after the gate.
     ///
+    /// If the run uses the Clifford frame, the operator holds stored keys and
+    /// not physical keys. A hook that reads keys must turn the frame off in
+    /// [`Caps`](crate::Caps).
+    ///
     /// # Errors
     ///
     /// Returns an error if the hook cannot complete its work.
@@ -139,7 +143,7 @@ pub trait Hook<C> {
     fn after_noise(&mut self, _layer_idx: usize, _operator: &mut dyn Operator<C>) -> Result<()> {
         Ok(())
     }
-    /// Gets the final operator.
+    /// Gets the final operator with physical keys.
     ///
     /// # Errors
     ///
