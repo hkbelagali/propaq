@@ -35,6 +35,11 @@ pub enum Factor {
     Symbol(Scalar),
 }
 
+/// Largest sine that counts as zero in a binary rotation.
+///
+/// A rotation by a multiple of pi must not create terms from roundoff.
+const PHASE_ONLY_SINE: f64 = 1e-9;
+
 /// Angle of a gate.
 #[derive(Clone)]
 pub enum Angle {
@@ -50,6 +55,11 @@ impl Angle {
         match self {
             Self::Number(angle) => {
                 let (sin, cos) = angle.sin_cos();
+                let sin = if sin.abs() < PHASE_ONLY_SINE {
+                    0.0
+                } else {
+                    sin
+                };
                 (
                     Factor::Number(Complex64::new(cos, 0.0)),
                     Factor::Number(Complex64::new(sin, 0.0)),

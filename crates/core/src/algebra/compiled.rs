@@ -9,6 +9,7 @@ use super::basis::{Basis, BasisKind, NoRotation};
 use super::fold::LinearFold;
 use super::scalar::Scalar;
 use super::strings::BasisString;
+use crate::engine::partition::BatchKernel;
 
 /// Runtime vtable schema version and callback count.
 pub const RUNTIME_ABI_VERSION: (u32, u32) = (2, 22);
@@ -448,6 +449,15 @@ impl RuntimeArena {
     pub(crate) fn drain_inline_emitted_into(&mut self, output: &mut Vec<ArenaEmission>) {
         output.clear();
         std::mem::swap(output, &mut self.emitted);
+    }
+
+    /// Emitted branches of the last call, without a copy.
+    ///
+    /// Each item is the source row, the key words and the factor.
+    pub fn emitted(&self) -> impl ExactSizeIterator<Item = (usize, &[u64], &RuntimeScalar)> {
+        self.emitted
+            .iter()
+            .map(|branch| (branch.row, branch.term.key.as_slice(), &branch.term.factor))
     }
 
     /// Returns true if a callback rejected an argument during the last call.
@@ -1380,6 +1390,23 @@ pub struct CompiledBasis {
     pub(crate) rotation_sign: Option<RotationSignFn>,
 }
 
+/// Optional query of a compiled basis.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Query {
+    /// Weight of a key.
+    Weight,
+    /// Overlap of a key with a computational state.
+    Overlap,
+    /// Canonical form of a key.
+    Canonical,
+    /// Keep predicate.
+    Keep,
+    /// Integer noise key.
+    NoiseKey,
+    /// Sine sign of a binary rotation.
+    RotationSign,
+}
+
 /// Inputs of one compiled action call over a batch of keys.
 pub struct ActionCall<'a> {
     /// Key words of all rows, `rows * word_count` words in row order.
@@ -1641,6 +1668,106 @@ impl CompiledBasis {
             1 => Ok(None),
             _ => Err("compiled fold returned failure"),
         }
+    }
+
+    /// Returns true if this basis defines `query`.
+    pub fn has_query(&self, query: Query) -> bool {
+        match query {
+            Query::Weight => self.weight.is_some(),
+            Query::Overlap => self.overlap.is_some(),
+            Query::Canonical => self.canonical.is_some(),
+            Query::Keep => self.keep.is_some(),
+            Query::NoiseKey => self.noise_key.is_some(),
+            Query::RotationSign => self.rotation_sign.is_some(),
+        }
+    }
+
+    /// Returns the fixed action as a kernel for batches of `batch_size` rows.
+    pub fn fixed_kernel(&self, batch_size: usize) -> Option<BatchKernel> {
+        self.fixed_action.map(|action| {
+            BatchKernel::from_compiled(
+                action,
+                self.word_count,
+                self.n_units,
+                self.max_fixed_branches,
+                batch_size,
+            )
+        })
+    }
+
+    /// Writes the mask whose odd overlap selects the keys that a gate changes.
+    ///
+    /// Returns false if the basis or the generator has no such mask.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for a width mismatch or a failure of the kernel.
+    pub fn commutation_mask(
+        &self,
+        generator: &[u64],
+        mask: &mut [u64],
+    ) -> Result<bool, &'static str> {
+        let Some(function) = self.fold else {
+            return Ok(false);
+        };
+        if generator.len() != self.word_count || mask.len() != self.word_count {
+            return Err("compiled fold width mismatch");
+        }
+        let mut arena = RuntimeArena::empty(self.word_count, 0);
+        // SAFETY: `function` is a live function with the fold ABI, by the
+        // contract of `CompiledBasis::try_new`. The check above gives both
+        // slices the `word_count` words that the fold reads and writes. The
+        // context pointer comes from the exclusive local `arena`, which is not
+        // used until the call ends.
+        let status = unsafe {
+            function(
+                generator.as_ptr(),
+                runtime_api(),
+                (&mut arena as *mut RuntimeArena).cast(),
+                mask.as_mut_ptr(),
+            )
+        };
+        if arena.failed() {
+            return Err("compiled fold helper failed");
+        }
+        match status {
+            0 => Ok(true),
+            1 => Ok(false),
+            _ => Err("compiled fold returned failure"),
+        }
+    }
+
+    /// Writes the sine sign of each row, or zero for an unchanged row.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for an absent query, a width mismatch or an invalid
+    /// sign.
+    pub fn rotation_signs(
+        &self,
+        generator: &[u64],
+        keys: &[u64],
+        signs: &mut [i8],
+    ) -> Result<(), &'static str> {
+        let function = self
+            .rotation_sign
+            .ok_or("compiled basis has no rotation sign query")?;
+        self.validate_query_keys(keys, signs.len())?;
+        if generator.len() != self.word_count {
+            return Err("compiled rotation sign width mismatch");
+        }
+        for (key, sign) in keys.chunks_exact(self.word_count).zip(signs) {
+            // SAFETY: `function` is a live function with the rotation sign ABI,
+            // by the contract of `CompiledBasis::try_new`. `key` and
+            // `generator` both hold the `word_count` words that it reads.
+            *sign = match unsafe { function(key.as_ptr(), generator.as_ptr()) } {
+                0 => 0,
+                1 => 1,
+                -1 => -1,
+                _ => return Err("compiled rotation sign is invalid"),
+            };
+        }
+        Ok(())
     }
 
     /// Query one basis weight for each row.

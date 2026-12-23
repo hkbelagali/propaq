@@ -171,6 +171,9 @@ fn validate<C: Coeff>(inputs: &Inputs<'_, C>) -> Result<()> {
     if limits.compiled.is_some() && !C::NUMERIC {
         return value_error("a compiled truncation predicate needs numerical coefficients");
     }
+    if matches!(inputs.noise, Some(ResolvedNoise::BasisAction(_))) && !caps.noise_action {
+        return Err(Error::Runtime("compiled basis has no noise action".into()));
+    }
     let supported = match inputs.noise {
         None => true,
         Some(ResolvedNoise::BasisAction(_)) => caps.noise_action,
@@ -395,11 +398,9 @@ fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
         }
         for gate in gates_of_layer {
             let start = Instant::now();
-            if gate.generator.iter().any(|&word| word != 0) {
-                run.apply_gate(algebra, gate)?;
-                let position = (gate_idx, gate.source_idx);
-                terms = run.truncate(Scope::Changed, Trigger::Gate, layer, position, terms)?;
-            }
+            run.apply_gate(algebra, gate)?;
+            let position = (gate_idx, gate.source_idx);
+            terms = run.truncate(Scope::Changed, Trigger::Gate, layer, position, terms)?;
             let record = GateRecord {
                 gate_idx,
                 layer_idx: index as usize,
@@ -460,7 +461,9 @@ fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
 
 fn real_value(value: Complex64) -> Result<f64> {
     if value.im.abs() > REAL_TOLERANCE * value.re.abs().max(1.0) {
-        return value_error("the expectation value is not real");
+        return value_error(
+            "expectation_value requires a real expectation; use propagate() for a complex observable",
+        );
     }
     Ok(value.re)
 }

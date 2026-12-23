@@ -153,6 +153,7 @@ pub struct EmitCutoff {
 ///
 /// The runtime configuration separately retains the JIT owner for at least
 /// as long as this metadata can be used.
+#[derive(Clone)]
 pub struct BatchKernel {
     address: usize,
     words: usize,
@@ -258,6 +259,16 @@ impl BatchKernel {
     /// Returns the number of units in the system.
     pub fn n_units(&self) -> usize {
         self.n_units
+    }
+
+    /// Returns the largest number of branches of one row.
+    pub fn max_branches(&self) -> usize {
+        self.max_branches
+    }
+
+    /// Returns the number of rows that one call should have.
+    pub fn batch_size(&self) -> usize {
+        self.batch_size
     }
 
     /// Calls the kernel on `counts.len()` rows of keys.

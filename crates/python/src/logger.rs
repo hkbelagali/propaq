@@ -148,6 +148,31 @@ impl GateLogWriter {
         log.flush()
     }
 
+    /// Writes the closing event of the hash partition engine.
+    pub(crate) fn finish_partition_run(
+        &self,
+        workers: usize,
+        terms: usize,
+        times: &propaq_propagation::PhaseTimes,
+    ) -> std::io::Result<()> {
+        let mut log = self
+            .writer
+            .lock()
+            .map_err(|error| std::io::Error::other(error.to_string()))?;
+        writeln!(
+            log,
+            r#"{{"event":"engine_times","workers":{},"terms":{},"scatter_s":{:.6e},"gather_s":{:.6e},"truncation_s":{:.6e},"noise_s":{:.6e},"balance_s":{:.6e}}}"#,
+            workers,
+            terms,
+            times.scatter,
+            times.gather,
+            times.truncation,
+            times.noise,
+            times.balance,
+        )?;
+        log.flush()
+    }
+
     pub(crate) fn finish(&self, phases: &PhaseStats) -> PyResult<()> {
         let mut log = self
             .writer

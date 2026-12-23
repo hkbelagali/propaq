@@ -721,8 +721,7 @@ impl RuntimePropagator {
         circuit: &Bound<'_, PyAny>,
         filename: Option<String>,
     ) -> PyResult<Py<RuntimeTermSum>> {
-        let result = self.run(py, &terms, circuit, None, false, true)?;
-        let (out, _, _) = result;
+        let out = self.run(py, &terms, circuit, None, false, true)?;
         if let Some(path) = filename {
             py.detach(|| out.write_file(&path))?;
         }
@@ -752,7 +751,7 @@ impl RuntimePropagator {
             Some(value) => crate::helpers::pyint_to_bitset(value, n_bits)?,
             None => Bitset::zero(),
         };
-        let (out, _, _) = self.run(py, &terms, circuit, Some(&state), true, filename.is_some())?;
+        let out = self.run(py, &terms, circuit, Some(&state), true, filename.is_some())?;
         if let Some(path) = filename {
             py.detach(|| out.write_file(&path))?;
         }
@@ -871,11 +870,7 @@ impl RuntimePropagator {
         state: Option<&Bitset>,
         collect_counts: bool,
         want_terms: bool,
-    ) -> PyResult<(
-        RuntimeTermSum,
-        Vec<propaq_core::engine::run::GateRecord>,
-        propaq_core::engine::distributed::PhaseStats,
-    )> {
+    ) -> PyResult<RuntimeTermSum> {
         let descriptor = self.compiled_basis.as_ref().ok_or_else(|| {
             PyValueError::new_err("compiled basis descriptor must be installed before a run")
         })?;
@@ -915,13 +910,9 @@ impl RuntimePropagator {
         state: Option<&Bitset>,
         collect_counts: bool,
         want_terms: bool,
-    ) -> PyResult<(
-        RuntimeTermSum,
-        Vec<propaq_core::engine::run::GateRecord>,
-        propaq_core::engine::distributed::PhaseStats,
-    )>
+    ) -> PyResult<RuntimeTermSum>
     where
-        C: StoreCoeff<GateParam = f64>,
+        C: StoreCoeff<GateParam = f64> + propaq_propagation::Coeff,
     {
         let descriptor = self.compiled_basis.as_ref().ok_or_else(|| {
             PyValueError::new_err("compiled basis descriptor must be installed before a run")
@@ -968,6 +959,33 @@ impl RuntimePropagator {
             self.inner.log_every,
             &cfg,
         )?;
+        if crate::partition_engine::selected()? {
+            let run = crate::partition_engine::Run {
+                basis: descriptor,
+                kernel: self.inner.batch_kernel.as_deref(),
+                observable: &observable,
+                layers: &gates,
+                noise: noise.as_ref(),
+                truncation: &cfg,
+                state: state.map(Bitset::as_words),
+                collect_counts,
+                return_terms: want_terms,
+                progress: progress
+                    .as_ref()
+                    .map(|p| p as &dyn propaq_core::engine::progress::Progress),
+                log: gate_log.as_ref(),
+            };
+            let pool = Arc::clone(&self.inner.pool);
+            let output = py.detach(|| pool.install(|| run.execute()));
+            if let Some(progress) = progress.as_ref() {
+                progress.close();
+            }
+            let (result, rows) = output.map_err(crate::error::into_py)?;
+            if collect_counts {
+                self.last_result = Some(result.into());
+            }
+            return self.collect_terms(terms, rows);
+        }
         let gate_hook = crate::logger::GateRecordHook {
             writer: gate_log.as_ref(),
         };
@@ -998,23 +1016,32 @@ impl RuntimePropagator {
         if collect_counts {
             self.last_result = Some(output.result.into());
         }
+        self.collect_terms(terms, output.terms)
+    }
+
+    /// Builds a term sum with the metadata of `source` from the rows of a run.
+    fn collect_terms<C: StoreCoeff>(
+        &self,
+        source: &RuntimeTermSum,
+        rows: Option<Vec<(Vec<u64>, C)>>,
+    ) -> PyResult<RuntimeTermSum> {
         let mut out = RuntimeTermSum::empty(
-            terms.n_units,
-            terms.bits_per_unit,
-            &terms.dtype,
-            &terms.file_identity,
-            &terms.source_hash,
-            &terms.kind,
+            source.n_units,
+            source.bits_per_unit,
+            &source.dtype,
+            &source.file_identity,
+            &source.source_hash,
+            &source.kind,
         )?;
-        if let Some(rows) = output.terms {
-            // The distributed store returns unique keys in the selected storage
-            // dtype. Re-inserting them would scan the growing output per row.
+        if let Some(rows) = rows {
+            // The engine returns unique keys in the selected storage dtype.
+            // Re-inserting them would scan the growing output per row.
             out.terms = rows
                 .into_iter()
                 .map(|(key, coeff)| (key, coeff.to_complex()))
                 .collect();
         }
-        Ok((out, output.gates, output.phases))
+        Ok(out)
     }
 }
 

@@ -11,6 +11,7 @@ hybrid = ["dep:propaq-hybrid", "dep:numpy"]
 
 [dependencies]
 propaq-core = { path = "../core" }
+propaq-propagation = { path = "../propagation" }
 propaq-surrogate = { path = "../surrogate", optional = true }
 propaq-hybrid = { path = "../hybrid", optional = true }
 pyo3 = { version = "0.27", features = ["num-complex", "multiple-pymethods"] }

@@ -64,8 +64,8 @@ macro_rules! real_coeff {
             fn multiplier(factor: &Factor) -> Result<$type> {
                 let value = number(factor)?;
                 if value.im.abs() > REAL_FACTOR_TOLERANCE * value.re.abs().max(1.0) {
-                    return Err(Error::Value(
-                        "a complex factor requires a complex coefficient type".into(),
+                    return Err(Error::Runtime(
+                        "complex propagation coefficients require complex128 storage".into(),
                     ));
                 }
                 Ok(value.re as $type)

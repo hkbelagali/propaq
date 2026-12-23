@@ -767,6 +767,7 @@ dependencies = [
  "numpy",
  "propaq-core",
  "propaq-hybrid",
+ "propaq-propagation",
  "propaq-surrogate",
  "pyo3",
  "pyo3-stub-gen",
