@@ -68,24 +68,27 @@ Heisenberg picture. The events are listed below.
 
 Look at [`TruncationEvent`][propaq.log_parser.TruncationEvent].
 
-- `terms_before` / `terms_after` / `terms_gained` - the live term count either
-  side of the gate, and how many of those are new keys created by branching
-- `terms_discarded` - branches the emit cutoff declined to form this gate.
-  This count is independent of the three counts above. A declined branch never reaches the
-  store, so it's not a "loss" subtracted from `terms_gained`, it's a branch
-  that was never attempted.
-- `discarded_coeff_l1` - the total |coefficient| mass thrown away this gate.
-- `discarded_coeff_max` - the single largest discarded coefficient this gate. If this is
-  close to the coefficients you are keeping, the cutoff is too aggressive.
+- `terms_before` / `terms_after` - the number of terms before the gate and after
+  its truncation.
+- `terms_gained` - the increase of the number of terms by the gate, before the
+  truncation. It is zero if the number did not increase.
+- `terms_discarded` - the number of terms that the truncation removed after the
+  gate.
+- `discarded_coeff_l1` - the sum of the coefficient magnitudes of the removed
+  terms.
+- `discarded_coeff_max` - the largest coefficient magnitude of a removed term. If
+  it is near the coefficients that you keep, the cutoff is too aggressive.
 
-!!! note "Term count semantics" 
+!!! note "Term count semantics"
 
-    From the naming, one might expect that `terms_after = terms_before + terms_gained - terms_discarded`. However, this is not the case. The propagator declines 
-    branches that fall below the cutoff, and those branches never reach the store, and are not registered in `terms_after`.
-    The surrogate build's equivalent, [`SurrogateMergeEvent`][propaq.log_parser.SurrogateMergeEvent],
-    runs its truncation pipeline as a separate pass after each gate rather than
-    declining branches during emission, so it has no per-branch decline count or
-    coefficient magnitudes to report.
+    The propagator first adds all contributions to a term. Then it compares the
+    sum with the cutoff. Thus many small contributions to one term can keep the
+    term. If the gate did not decrease the number of terms, `terms_after` is
+    `terms_before + terms_gained - terms_discarded`.
+
+    The surrogate build has [`SurrogateMergeEvent`][propaq.log_parser.SurrogateMergeEvent]
+    as its equivalent. Its coefficients are symbolic, so the event has no
+    coefficient magnitudes.
 
 ### Where is the time going?
 

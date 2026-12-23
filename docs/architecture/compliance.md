@@ -61,7 +61,7 @@ The function `basis_kind` in `propaq.compiler.basis_kind` classifies a basis cla
 
 ### Rotation cutoff contract
 
-For binary numerical rotations, the emit cutoff applies to newly emitted branches. If both sine branches are below the cutoff, both are declined. If at least one branch is admitted, a below-cutoff partner can be retained when its key already exists. The cosine branch of a source term remains even when its coefficient falls below the cutoff. This path does not run a global coefficient sweep after the rotation. Initial terms are filtered before propagation. A later reclaim may remove retained coefficients.
+The partition engine applies the limits after it merges all contributions of a gate. It removes a term if its final coefficient is below the coefficient cutoff. This rule is the same for source terms and new terms, and for rotations and general actions. Initial terms are filtered before propagation. The previous engine, which `PROPAQ_ENGINE=current` selects, applies the cutoff to new branches before the merge and keeps source terms.
 
 The independent Python reference tests apply cutoff decisions to rotation pairs. Analytical tests cover the cutoff boundary and the partner behavior across one and four workers, including 65-unit terms. The golden thread-invariance test compares exact term counts and final live terms below the cutoff between one and four workers. It uses all non-heavy reference workloads. It also compares expectation values at strict tolerances. Separate 65-unit runtime tests compare direct rotations with the checked batch path. The historical Rust-generated golden data represents global post-gate pruning. It is not an oracle for this rotation policy.
 

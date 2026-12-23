@@ -2,6 +2,7 @@
 
 import dataclasses
 import math
+import os
 import tempfile
 
 import pytest
@@ -100,7 +101,10 @@ def test_discarded_coeff_stats_are_real_and_bounded():
         assert e.discarded_coeff_max == 0.0
 
 
-def test_truncation_terms_discarded_is_declined_branches_not_before_minus_after():
+@pytest.mark.skipif(
+    os.environ.get("PROPAQ_ENGINE") == "current", reason="the previous engine counts new branches"
+)
+def test_terms_discarded_counts_the_terms_that_the_truncation_removed():
     obs = PauliTermSum({ps(0, 0b1): 1.0})
     circuit = entangling_circuit()
     path = logpath()
@@ -109,10 +113,9 @@ def test_truncation_terms_discarded_is_declined_branches_not_before_minus_after(
     ).propagate(obs, circuit)
     log = LogParser(path)
 
-    naive_diff = [e.terms_before - e.terms_after for e in log.truncation_events]
-    assert log.terms_discarded != naive_diff
+    assert any(log.terms_discarded)
     for e in log.truncation_events:
-        assert e.terms_discarded >= 0
+        assert e.terms_after == e.terms_before + e.terms_gained - e.terms_discarded
 
 
 def test_terms_gained_matches_the_before_after_identity():

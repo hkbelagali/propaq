@@ -42,16 +42,15 @@ class TruncationEvent:
     layer_idx: int
     """Index of the layer at which truncation was triggered, in engine execution order. """
     trigger: str
-    """Always "emit". The numerical propagators filter continuously at every
-    gate emission rather than via a periodic threshold-triggered pass."""
+    """Always "emit". The numerical propagators apply the limits after each gate."""
     terms_before: int
     """Deduplicated term count before truncation."""
     terms_after: int
     """Term count after truncation."""
     terms_gained: int
-    """New live-term keys created by branching this gate"""
+    """Increase of the number of terms by this gate, before the truncation."""
     terms_discarded: int
-    """Branches the emit cutoff declined to form this gate."""
+    """Terms that the truncation removed after this gate."""
     discarded_coeff_l1: float
     """Sum of |coeff| discarded this gate"""
     discarded_coeff_max: float
