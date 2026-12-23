@@ -12,6 +12,13 @@ use crate::table::Table;
 const REBUILD_FRACTION: usize = 4;
 
 /// Keys whose memory accesses overlap in time.
+///
+/// Searches and insertions use group prefetching. They do one step for all
+/// keys of a group and load the memory of the next step into the cache. The
+/// method is from S. Chen, A. Ailamaki, P. B. Gibbons and T. C. Mowry,
+/// "Improving Hash Join Performance through Prefetching", Proceedings of the
+/// 20th International Conference on Data Engineering (ICDE 2004), section 4.
+/// See <https://www.pdl.cmu.edu/ftp/Database/icde04.pdf>.
 const GROUP: usize = 32;
 
 /// Unique keys and coefficients in flat columns, with a table from key to row.

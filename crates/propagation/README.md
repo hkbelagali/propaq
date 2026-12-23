@@ -65,7 +65,7 @@ The crate has unsafe code in three functions. `prefetch` calls a processor instr
 | Exchange as a radix partition step | Balkesen, Teubner, Alonso and Oezsu, *Main-Memory Hash Joins on Multi-Core CPUs*, ICDE 2013 |
 | Clifford rotations moved past other rotations | Litinski, *A Game of Surface Codes*, Quantum 3, 128, 2019 |
 | Buffer in the order of the destinations, filled by a counting sort | Manegold, Boncz and Kersten, *Optimizing Main-Memory Join on Modern Hardware*, IEEE TKDE 2002 |
-| Searches in groups with prefetch | Chen, Ailamaki, Gibbons and Mowry, *Improving Hash Join Performance through Prefetching*, ICDE 2004 |
+| Searches in groups with prefetch | Chen, Ailamaki, Gibbons and Mowry, [*Improving Hash Join Performance through Prefetching*](https://www.pdl.cmu.edu/ftp/Database/icde04.pdf), ICDE 2004 |
 | Linear probing and markers for removed slots | Knuth, *The Art of Computer Programming*, volume 3, section 6.4 |
 | Part of the hash in the table | SwissTable |
 | One pass for two gates | Wolf and Lam, *A Data Locality Optimizing Algorithm*, PLDI 1991 (temporal blocking) |
