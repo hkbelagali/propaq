@@ -1,4 +1,6 @@
-"""Compile xDSL basis programs and fixed-capacity actions through LLVM."""
+"""
+Compile xDSL basis programs and fixed-capacity actions through LLVM.
+"""
 
 from __future__ import annotations
 
@@ -41,7 +43,9 @@ if TYPE_CHECKING:
 
 
 class LLVMCompileUnsupported(ValueError):
-    """The xDSL action is outside the fixed-capacity LLVM subset."""
+    """
+    The xDSL action is outside the fixed-capacity LLVM subset.
+    """
 
 
 @dataclass(frozen=True)
@@ -63,7 +67,9 @@ class _Complex:
 
 @dataclass(frozen=True)
 class CompiledBatch:
-    """A retained MCJIT kernel and its ABI metadata."""
+    """
+    A retained MCJIT kernel and its ABI metadata.
+    """
 
     function_address: int
     word_count: int
@@ -75,7 +81,9 @@ class CompiledBatch:
 
     @property
     def address(self) -> int:
-        """Return the exported C ABI function address."""
+        """
+        Return the exported C ABI function address.
+        """
         return self.function_address
 
     def run(
@@ -84,7 +92,8 @@ class CompiledBatch:
         generator: int | Sequence[int],
         angle: float,
     ) -> tuple[list[list[list[int]]], list[list[list[float]]], list[int]]:
-        """Return output keys, complex factor pairs, and counts by input row.
+        """
+        Return output keys, complex factor pairs, and counts by input row.
 
         Keys and the generator are integer masks or sequences of integer words.
 
@@ -369,7 +378,9 @@ class _Emitter:
         return self._mask_tail(builder, _Bits(tuple(words), source.width))
 
     def _select_stride(self, builder, bits: _Bits, start: int, step: int) -> _Bits:
-        """Select fixed bit positions without packing them before a reduction."""
+        """
+        Select fixed bit positions without packing them before a reduction.
+        """
         selected = []
         for index, word in enumerate(bits.words):
             offset = 64 * index
@@ -948,7 +959,8 @@ def _branch_count(value) -> int:
 def compile_batch(
     basis: type[Basis], n_units: int, *, algebra: ModuleOp | None = None
 ) -> CompiledBatch:
-    """Compile a basis action for one fixed unit count and bounded branch count.
+    """
+    Compile a basis action for one fixed unit count and bounded branch count.
 
     Args:
         basis: Basis class to compile.
@@ -1022,7 +1034,8 @@ def compile_program(
     *,
     algebra: ModuleOp | None = None,
 ) -> CompiledProgram:
-    """Compile a typed xDSL basis to native action and query entry points.
+    """
+    Compile a typed xDSL basis to native action and query entry points.
 
     This function forwards its arguments to `lower_program`. See that function for the
     meaning of each argument and for the raised exceptions.

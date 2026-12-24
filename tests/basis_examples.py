@@ -1,4 +1,6 @@
-"""Custom basis definitions shared by integration tests."""
+"""
+Custom basis definitions shared by integration tests.
+"""
 
 from __future__ import annotations
 
@@ -14,7 +16,9 @@ from propaq.math import cos, sin
 
 
 class Weyl(Basis):
-    """Weyl strings with packed local X/Z exponents."""
+    """
+    Weyl strings with packed local X/Z exponents.
+    """
 
     dimension = 4
     digit_bits = 2
@@ -125,10 +129,14 @@ class Weyl(Basis):
 
 
 class SitewiseDirac(Dirac):
-    """Scalar local multiplication used as an independent algebra reference."""
+    """
+    Scalar local multiplication used as an independent algebra reference.
+    """
 
     def product(self, other: Dirac) -> Expansion | Literal[0]:
-        """Canonical multiplication, including contractions and zero products."""
+        """
+        Canonical multiplication, including contractions and zero products.
+        """
         ac = self.bits[0::2]
         aa = self.bits[1::2]
         bc = other.bits[0::2]

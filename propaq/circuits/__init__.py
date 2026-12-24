@@ -1,4 +1,6 @@
-"""Circuit representations and gate parameterizations for propaq."""
+"""
+Circuit representations and gate parameterizations for propaq.
+"""
 
 from .abstract import AbstractCircuit as AbstractCircuit
 from .abstract import AbstractRotation as AbstractRotation

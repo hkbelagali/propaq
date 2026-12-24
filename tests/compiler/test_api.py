@@ -1,4 +1,6 @@
-"""Layout, compiler diagnostics, and backend feature integration."""
+"""
+Layout, compiler diagnostics, and backend feature integration.
+"""
 
 import json
 import subprocess

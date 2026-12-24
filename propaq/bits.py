@@ -1,4 +1,6 @@
-"""Sized bitmasks used by basis definitions."""
+"""
+Sized bitmasks used by basis definitions.
+"""
 
 from __future__ import annotations
 
@@ -9,13 +11,24 @@ from typing import overload
 
 @dataclass(frozen=True, init=False)
 class BitMask:
-    """An unsigned bitmask whose logical width includes leading zeros."""
+    """
+    An unsigned bitmask whose logical width includes leading zeros.
+
+    Bit 0 is the least significant bit. Operations between two masks need equal widths.
+    """
 
     value: int
+    """
+    The unsigned integer value of the mask.
+    """
     n_bits: int
+    """
+    The logical width in bits.
+    """
 
     def __init__(self, value: int | str = 0, *, n_bits: int | None = None) -> None:
-        """Construct a mask with an explicit logical width or a binary string.
+        """
+        Construct a mask from an integer or a binary string.
 
         Args:
             value: A nonnegative integer or a string of zeros and ones.
@@ -52,7 +65,9 @@ class BitMask:
 
     @property
     def bits(self) -> BitMask:
-        """The mask itself, for state overlap methods."""
+        """
+        The mask itself, for state overlap methods.
+        """
         return self
 
     def __and__(self, other: BitMask | int) -> BitMask:
@@ -96,19 +111,29 @@ class BitMask:
         return BitMask(value, n_bits=len(positions))
 
     def count(self) -> int:
-        """Count set bits."""
+        """
+        Return the number of set bits.
+        """
         return self.value.bit_count()
 
     def any(self) -> bool:
-        """Return True if any bit is set."""
+        """
+        Return True if any bit is set.
+        """
         return self.value != 0
 
     def to_int(self) -> int:
-        """Return the unsigned integer value."""
+        """
+        Return the unsigned integer value.
+        """
         return self.value
 
     def prefix_parity(self) -> BitMask:
-        """Return the exclusive prefix parity across the logical bitmask."""
+        """
+        Return the exclusive prefix parity of the mask.
+
+        Bit `i` of the result is the parity of all bits below bit `i`.
+        """
         value = self.value
         shift = 1
         while shift < self.n_bits:
@@ -117,7 +142,14 @@ class BitMask:
         return BitMask((value << 1) & ((1 << self.n_bits) - 1), n_bits=self.n_bits)
 
     def interleave(self, other: BitMask) -> BitMask:
-        """Place this mask in even positions and the other in odd positions.
+        """
+        Place this mask in the even positions and the other mask in the odd positions.
+
+        Args:
+            other: The mask for the odd positions.
+
+        Returns:
+            A mask with twice the width.
 
         Raises:
             ValueError: If the two masks have different widths.
@@ -131,7 +163,12 @@ class BitMask:
         return BitMask(value, n_bits=2 * self.n_bits)
 
     def subsets(self) -> Iterator[BitMask]:
-        """Iterate over submasks, including zero."""
+        """
+        Iterate over all submasks, including zero.
+
+        Yields:
+            Each submask, from this mask down to zero.
+        """
         subset = self.value
         while True:
             yield BitMask(subset, n_bits=self.n_bits)

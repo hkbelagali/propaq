@@ -5,15 +5,15 @@ use std::collections::HashMap;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyTuple};
 
-/// Exponential damping noise scales each term of weight `w` by \(\exp(-\gamma w)\). Here `w` is the term's Pauli weight.
+/// Exponential damping by term weight.
 ///
-/// Arguments:
-///     damping: Damping rate \(\gamma\).
+/// The model multiplies a term of weight \(w\) by \(\exp(-\gamma w)\), where
+/// \(\gamma\) is the damping rate. The active basis defines the weight.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(subclass, module = "propaq._rust_core")]
 #[derive(Clone)]
 pub struct UniformNoiseModel {
-    /// Rate used in the weight-dependent exponential damping factor.
+    /// The damping rate \(\gamma\) for each unit of weight.
     #[pyo3(get, set)]
     pub damping: f64,
 }
@@ -21,20 +21,20 @@ pub struct UniformNoiseModel {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl UniformNoiseModel {
-    /// Initialize the uniform noise model.
+    /// Create a uniform noise model.
     ///
-    /// Arguments:
-    ///     damping: Per-weight damping rate \(\gamma\). Each term is multiplied by \(\exp(-\gamma w)\).
+    /// Args:
+    ///     damping: The damping rate \(\gamma\) for each unit of weight.
     #[new]
     fn new(damping: f64) -> Self {
         UniformNoiseModel { damping }
     }
 
-    /// Return the factor \(\exp(-\gamma w)\) applied to a term's coefficient.
+    /// Return the factor \(\exp(-\gamma w)\) for a term weight.
     ///
-    /// Arguments:
-    ///     term_weight: Pauli weight of the term.
-    ///     active_modes: Unused for uniform noise. Present for API compatibility.
+    /// Args:
+    ///     term_weight: The weight \(w\) of the term.
+    ///     active_modes: An unused argument of the noise model interface.
     // `active_modes` is unused by uniform damping but is part of the documented
     // noise-model interface, and pyo3 exposes the parameter name to Python, so
     // renaming it would break `damping_factor(w, active_modes=0)`.
@@ -46,18 +46,19 @@ impl UniformNoiseModel {
         (-self.damping * term_weight as f64).exp()
     }
 
-    /// Apply uniform damping to all terms in *term_sum* in-place.
+    /// Apply the damping to all terms of a term sum in place.
     ///
-    /// Arguments:
-    ///     term_sum: A MajoranaTermSum or PauliTermSum to damp in-place.
+    /// Args:
+    ///     term_sum: The `PauliTermSum` or `MajoranaTermSum` to damp.
     fn apply_noise(&self, py: Python<'_>, term_sum: &Bound<'_, PyAny>) -> PyResult<()> {
         term_sum.call_method1("apply_damping", (self.clone().into_pyobject(py)?, 0u32))?;
         Ok(())
     }
 }
 
-/// Base class for a custom Python noise model. Subclass it and define
-/// `damping_factor` or `damping_factor_term` directly on the subclass.
+/// The base class for a noise model with a Python hook.
+///
+/// Define `damping_factor` or `damping_factor_term` in a subclass.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(subclass, module = "propaq._rust_core")]
 pub struct GateNoiseModel;
@@ -65,14 +66,25 @@ pub struct GateNoiseModel;
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl GateNoiseModel {
-    /// A subclass's own `__init__` constructor arguments are accepted and
-    /// ignored here (`*args`/`**kwargs`)
+    /// Create the base object and ignore all arguments.
+    ///
+    /// A subclass can therefore define its own `__init__` arguments.
     #[new]
     #[pyo3(signature = (*_args, **_kwargs))]
     fn new(_args: &Bound<'_, PyTuple>, _kwargs: Option<&Bound<'_, PyDict>>) -> Self {
         GateNoiseModel
     }
 
+    /// Return the damping factor for a term weight.
+    ///
+    /// A subclass must override this method or define `damping_factor_term`.
+    ///
+    /// Args:
+    ///     _term_weight: The weight of the term.
+    ///     _active_modes: A reserved argument. Propagators pass 0.
+    ///
+    /// Raises:
+    ///     NotImplementedError: If the subclass does not override this method.
     // Override this in subclasses
     fn damping_factor(&self, _term_weight: u32, _active_modes: u32) -> PyResult<f64> {
         Err(not_overridden("damping_factor"))
@@ -90,23 +102,16 @@ fn not_overridden(method: &str) -> PyErr {
 
 pub use propaq_core::policy::noise::{KeyTable, KeyedFactors};
 
-/// Noise that scales each term by a factor chosen from the term's noise key.
+/// A noise model that selects each factor by the noise key of a term.
 ///
-/// A traced basis computes the key with its `noise_key` program. This model
-/// maps each key to a damping factor. A key without an entry gets `default`.
-/// A factor is a number, or a list with one number per layer. Layer 0 is the
-/// first layer applied to the observable. A list shorter than the circuit
-/// repeats its last entry.
-///
-/// Arguments:
-///     factors: Mapping from noise key (int) to a factor or a list of factors.
-///     default: Factor for a key that is not in `factors`. Default 1.0.
+/// The `noise_key` method of the basis computes the key. The model maps each key to a
+/// factor. A key without an entry has the `default` factor.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(subclass, module = "propaq._rust_core")]
 #[derive(Clone)]
 pub struct KeyedNoiseModel {
     entries: Vec<(i64, Vec<f64>)>,
-    /// Factor for a noise key absent from the explicit mapping.
+    /// The factor of a noise key that has no entry.
     #[pyo3(get)]
     pub default: f64,
 }
@@ -127,19 +132,35 @@ fn factor_list(value: &Bound<'_, PyAny>) -> PyResult<Vec<f64>> {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl KeyedNoiseModel {
+    /// Create a noise model from a mapping of factors.
+    ///
+    /// A factor is a number or a list with one number for each layer. Layer 0 is the
+    /// first layer that acts on the observable. If the list is shorter than the circuit,
+    /// its last entry repeats.
+    ///
+    /// Args:
+    ///     factors: The mapping from integer noise keys to factors.
+    ///     default: The factor of a key that has no entry.
+    ///
+    /// Raises:
+    ///     ValueError: If a factor list is empty.
     #[new]
     #[pyo3(signature = (factors, default=1.0))]
     fn new(factors: &Bound<'_, PyDict>, default: f64) -> PyResult<Self> {
         Self::from_dict(factors, default)
     }
 
-    /// Return the factors as a dict from each key to one factor per layer.
+    /// The mapping from each key to its list of factors for the layers.
     #[getter]
     fn factors(&self) -> HashMap<i64, Vec<f64>> {
         self.entries.iter().cloned().collect()
     }
 
-    /// The factor of `key` in layer `layer`.
+    /// Return the factor of a noise key in one layer.
+    ///
+    /// Args:
+    ///     key: The noise key.
+    ///     layer: The index of the layer.
     #[pyo3(signature = (key, layer=0))]
     fn factor(&self, key: i64, layer: usize) -> f64 {
         self.table_for(layer).get(key)

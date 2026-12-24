@@ -1,4 +1,6 @@
-"""Native action scaling, LLVM lowering and propagation logs."""
+"""
+Native action scaling, LLVM lowering and propagation logs.
+"""
 
 import json
 import random

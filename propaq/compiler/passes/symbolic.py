@@ -1,4 +1,6 @@
-"""Validate symbolic dependencies before lowering coefficient programs."""
+"""
+Validate symbolic dependencies before lowering coefficient programs.
+"""
 
 from xdsl.dialects.builtin import ModuleOp
 
@@ -19,7 +21,9 @@ from propaq.compiler.frontend import BasisCompileError
 
 
 def validate_symbolic(algebra: ModuleOp) -> None:
-    """Reject angle dependencies that could alter control flow, keys, or bounds."""
+    """
+    Reject angle dependencies that could alter control flow, keys, or bounds.
+    """
     verify_program(algebra)
     definitions = {function_name(fn): fn for fn in functions(algebra)}
     active = set()

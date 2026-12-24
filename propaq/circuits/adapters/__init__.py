@@ -1,1 +1,3 @@
-"""Framework circuit lowering and custom gate registration."""
+"""
+Framework circuit lowering and custom gate registration.
+"""

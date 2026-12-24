@@ -1,4 +1,6 @@
-"""Native term containers preserve a single declared system size."""
+"""
+Native term containers preserve a single declared system size.
+"""
 
 import pytest
 

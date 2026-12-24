@@ -1,4 +1,6 @@
-"""Focused checks for the authoritative Propaq xDSL dialect."""
+"""
+Focused checks for the authoritative Propaq xDSL dialect.
+"""
 
 import pytest
 from xdsl.dialects.builtin import ArrayAttr, FloatAttr, UnitAttr

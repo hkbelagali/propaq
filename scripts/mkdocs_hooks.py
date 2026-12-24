@@ -1,5 +1,5 @@
 """
-MkDocs build hooks for propaq.
+Provide the MkDocs build hooks for propaq.
 """
 
 from __future__ import annotations
@@ -23,7 +23,9 @@ STRIPPED_METADATA = ("widgets", "vscode")
 
 
 def _staged_bytes(src: Path) -> bytes:
-    """The exact content *src* should have once staged, metadata stripped."""
+    """
+    Return the content of a notebook without its metadata.
+    """
     try:
         nb: dict[str, Any] = json.loads(src.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -39,7 +41,9 @@ def _staged_bytes(src: Path) -> bytes:
 
 
 def _stage_notebook(src: Path, dest: Path) -> bool:
-    """Stage *src* at *dest*, returning True only if *dest* actually changed."""
+    """
+    Copy a notebook to the docs tree and return whether the copy changed.
+    """
     payload = _staged_bytes(src)
     if dest.exists() and dest.read_bytes() == payload:
         return False
@@ -48,10 +52,14 @@ def _stage_notebook(src: Path, dest: Path) -> bool:
 
 
 def on_pre_build(config: Any, **kwargs: Any) -> None:
-    """Stage example notebooks into ``docs/`` before MkDocs collects files.
+    """
+    Copy the example notebooks into `docs/` before MkDocs collects files.
 
-    Runs before file collection, so the staged notebooks are picked up by
-    ``mkdocs-jupyter`` and resolve against the ``nav`` entries in ``mkdocs.yml``.
+    The `nav` entries in `mkdocs.yml` can then refer to the copies.
+
+    Args:
+        config: The MkDocs configuration.
+        **kwargs: Other hook arguments, which this hook ignores.
     """
     docs_dir = Path(config["docs_dir"])
     staged = 0

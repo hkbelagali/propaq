@@ -1,4 +1,6 @@
-"""LLVM bitmask operations whose logical widths may be SSA values."""
+"""
+LLVM bitmask operations whose logical widths may be SSA values.
+"""
 
 from abc import ABC, abstractmethod
 from typing import Any
@@ -7,7 +9,8 @@ from .llvm import _Bits
 
 
 class DynamicBitMasks(ABC):
-    """Keep logical-width semantics within fixed physical word storage.
+    """
+    Keep logical-width semantics within fixed physical word storage.
 
     This class is a mixin for subclasses of the batch emitter. It replaces the checks that
     need compile-time widths with run-time checks. A run-time check reports a failure through
@@ -16,7 +19,8 @@ class DynamicBitMasks(ABC):
 
     @abstractmethod
     def _api_call(self, builder: Any, index: int, args: list[Any]) -> Any:
-        """Call the runtime API field `index` and return the LLVM call result.
+        """
+        Call the runtime API field `index` and return the LLVM call result.
 
         Args:
             builder: Active llvmlite IR builder.
@@ -94,7 +98,9 @@ class DynamicBitMasks(ABC):
         return self._mask_tail(builder, _Bits(tuple(words), bits.width))
 
     def _slice(self, builder, source, start, stop, step):
-        """Slice bits, with run-time bounds checks if any operand is an SSA value."""
+        """
+        Slice bits, with run-time bounds checks if any operand is an SSA value.
+        """
         if (
             isinstance(source.width, int)
             and all(isinstance(v, int) for v in (start, stop, step))

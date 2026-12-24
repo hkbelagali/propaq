@@ -90,7 +90,9 @@ class TestNumericalAgreement:
         assert surr == pytest.approx(numerical, rel=1e-9)
 
     def test_shared_parameter(self):
-        """Two rotations with the same param_index."""
+        """
+        Two rotations with the same param_index.
+        """
         obs = PauliTermSum({ps(0, 0b0001): 1.0})
         angle = 0.5
         gens = [ps(0b0001, 0), ps(0b0010, 0)]
@@ -111,7 +113,9 @@ class TestNumericalAgreement:
         assert surr == pytest.approx(numerical, rel=1e-9)
 
     def test_empty_circuit(self):
-        """For an empty circuit, the surrogate must equal the direct expectation value."""
+        """
+        For an empty circuit, the surrogate must equal the direct expectation value.
+        """
         obs = PauliTermSum({ps(0, 0b0001): 1.0})
         circ = PauliCircuit([])
         sc = SurrogatePauliCircuit.from_pauli_circuit(circ, param_indices=[])
@@ -155,7 +159,9 @@ class TestFrequencyTruncation:
         return obs, sc, circ, angles
 
     def test_max_frequency_zero_drops_all_non_constant(self):
-        """freq=0 keeps only monomials with no trig factors (constant terms)."""
+        """
+        freq=0 keeps only monomials with no trig factors (constant terms).
+        """
         obs, sc, circ, angles = self._circuit_and_obs()
         model = PauliSurrogatePropagator(
             truncation=FrequencyTruncationPolicy(max_frequency=0)
@@ -180,7 +186,9 @@ class TestFrequencyTruncation:
             prev_err = err
 
     def test_exact_at_n_rotations(self):
-        """At max_frequency >= n_rotations, the result must be exact."""
+        """
+        At max_frequency >= n_rotations, the result must be exact.
+        """
         obs, sc, circ, angles = self._circuit_and_obs()
         n_rots = 3
         model = PauliSurrogatePropagator(
@@ -192,8 +200,11 @@ class TestFrequencyTruncation:
 
 class TestParameterReuseDedup:
     def _reused_param_circuit(self):
-        """Two parameters, each behind two gates, interleaved so a naive
-        gate-indexed scheme would keep every branch distinct."""
+        """
+        Return a circuit with two interleaved parameters that each control two gates.
+
+        A scheme with one index for each gate would keep every branch distinct.
+        """
         obs = PauliTermSum({ps(0, 0b0001): 1.0})
         params = [0.3, 0.6]
         gens = [ps(0b0001, 0), ps(0b0010, 0), ps(0b0100, 0), ps(0b1000, 0)]
@@ -226,8 +237,9 @@ class TestParameterReuseDedup:
         assert prev_err < 1e-9
 
     def test_many_reuses_of_one_parameter_matches_numerical(self):
-        """A single parameter drives five separate gates. The trig-power
-        accumulation must compose correctly across that many reuses."""
+        """
+        Check the powers of the trigonometric factors when five gates share one parameter.
+        """
         obs = PauliTermSum({ps(0, 0b0001): 1.0})
         angle = 0.25
         gens = [
@@ -245,7 +257,9 @@ class TestParameterReuseDedup:
 
 
 class TestComposableTruncation:
-    """The `truncation` field accepts a list of individual truncator operators."""
+    """
+    The `truncation` field accepts a list of individual truncator operators.
+    """
 
     def _circ(self):
         obs = PauliTermSum({ps(0, 0b0001): 1.0})
@@ -278,7 +292,9 @@ class TestComposableTruncation:
         assert model.evaluate(angles) == pytest.approx(0.0, abs=1e-12)
 
     def test_single_truncator_accepted(self):
-        """A bare truncator (not wrapped in a list) is accepted directly."""
+        """
+        Check that the propagator accepts one truncator without a list.
+        """
         obs, sc, circ, angles = self._circ()
         model = PauliSurrogatePropagator(truncation=WeightTruncator(3)).build(
             obs, sc, initial_state=0
@@ -358,7 +374,9 @@ class TestLoschmidtEcho:
         assert surr == pytest.approx(1.0, abs=1e-9)
 
     def test_echo_matches_numerical(self):
-        """Surrogate U^dag U matches the numerical propagator at the same angles."""
+        """
+        Surrogate U^dag U matches the numerical propagator at the same angles.
+        """
         obs = PauliTermSum({ps(0, 0b0001): 1.0})
         gen = ps(0b0001, 0)
         angle = 0.7
@@ -411,7 +429,9 @@ class TestSaveLoad:
             os.unlink(path)
 
     def test_load_rejects_unrecognized_format(self):
-        """A non-surrogate/old-format file is rejected, not silently misread."""
+        """
+        Check that the loader rejects a file in another or an older format.
+        """
         with tempfile.NamedTemporaryFile(suffix=".surrogate.gz", delete=False) as f:
             path = f.name
             f.write(b"not a surrogate model file")
@@ -465,7 +485,9 @@ class TestSaveLoad:
 
 class TestNTermsFiltering:
     def test_n_terms_leq_propagated(self):
-        """model.n_terms <= terms from the propagator (zero-overlap terms excluded)."""
+        """
+        model.n_terms <= terms from the propagator (zero-overlap terms excluded).
+        """
         obs = PauliTermSum({ps(0, 0b0001): 1.0})
         gens = [ps(0b0001, 0), ps(0b0011, 0)]
         angles = [0.3, 0.7]

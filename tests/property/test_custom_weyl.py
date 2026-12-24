@@ -1,4 +1,6 @@
-"""Custom Weyl algebra and compiled propagation against independent matrices."""
+"""
+Custom Weyl algebra and compiled propagation against independent matrices.
+"""
 
 import numpy as np
 import pytest

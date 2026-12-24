@@ -1,4 +1,6 @@
-"""Compiled mixing channels agree with independent Kraus evolution."""
+"""
+Compiled mixing channels agree with independent Kraus evolution.
+"""
 
 import json
 

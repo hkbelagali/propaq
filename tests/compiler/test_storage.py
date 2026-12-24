@@ -1,4 +1,6 @@
-"""Real storage keeps precision explicit and rejects imaginary data."""
+"""
+Real storage keeps precision explicit and rejects imaginary data.
+"""
 
 import math
 

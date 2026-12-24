@@ -29,11 +29,14 @@ impl RawKey {
 #[::pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl RawKey {
-    /// A term from raw words. `words` may be shorter than the full key. Missing words are zero.
+    /// Create a term from raw words.
     ///
-    /// Arguments:
-    ///     words: The key words, bit `u * b + j` is bit `j` of unit `u`.
-    ///     n_units: Number of units (qudits, qubits, sites) of the system.
+    /// The list can be shorter than the full key. Missing words are zero.
+    ///
+    /// Args:
+    ///     words: The key words. For `b` bits per unit, bit `u * b + j` is bit `j` of
+    ///         unit `u`.
+    ///     n_units: The number of units of the system.
     #[new]
     fn new(words: Vec<u64>, n_units: usize) -> PyResult<Self> {
         Ok(RawKey::canonical(words, n_units))
@@ -45,7 +48,7 @@ impl RawKey {
         self.words.clone()
     }
 
-    /// Number of units of the system.
+    /// The number of units of the system.
     #[getter(n_units)]
     fn n_units_py(&self) -> usize {
         self.n_units

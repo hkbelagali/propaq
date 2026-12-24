@@ -17,8 +17,14 @@ if isinstance(_readme, str) and _readme:
 
 from ._rust_core import Logger as Logger
 from .bases import Dirac as Dirac
+from .bases import FockDyad as FockDyad
+from .bases import LossDirac as LossDirac
+from .bases import LossMajorana as LossMajorana
+from .bases import LossPauli as LossPauli
 from .bases import Majorana as Majorana
 from .bases import Pauli as Pauli
+from .bases import SpinOne as SpinOne
+from .bases import Weyl as Weyl
 from .basis import Basis as Basis
 from .basis import Expansion as Expansion
 from .bits import BitMask as BitMask

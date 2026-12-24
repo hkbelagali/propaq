@@ -1,4 +1,5 @@
-"""Dense-matrix references for operator bases.
+"""
+Dense-matrix references for operator bases.
 
 Each reference builds the matrix of one basis element from raw words.
 Raw words are a tuple of Python ints. Each int holds 64 bits.
@@ -33,22 +34,30 @@ WORD = (1 << 64) - 1
 
 
 def to_words(value: int, n_words: int) -> tuple[int, ...]:
-    """Split a Python int into `n_words` words of 64 bits."""
+    """
+    Split a Python int into `n_words` words of 64 bits.
+    """
     return tuple((value >> (64 * i)) & WORD for i in range(n_words))
 
 
 def from_words(words) -> int:
-    """Join words into one Python int."""
+    """
+    Join words into one Python int.
+    """
     return sum(int(w) << (64 * i) for i, w in enumerate(words))
 
 
 def kron_little_endian(ops) -> np.ndarray:
-    """kron of per-unit operators. ops[0] acts on the lowest index bit."""
+    """
+    kron of per-unit operators. ops[0] acts on the lowest index bit.
+    """
     return functools.reduce(np.kron, reversed(list(ops)))
 
 
 class DenseBasis:
-    """Base class. A subclass fixes the layout and the dense matrices."""
+    """
+    Base class. A subclass fixes the layout and the dense matrices.
+    """
 
     name = "?"
     bits_per_unit = 1
@@ -80,14 +89,18 @@ class DenseBasis:
         raise NotImplementedError
 
     def state_index(self, diag: int, n_units: int) -> int:
-        """Index of the basis state whose unit u has digit bit u of `diag`."""
+        """
+        Index of the basis state whose unit u has digit bit u of `diag`.
+        """
         return sum(((diag >> u) & 1) * self.local_dim**u for u in range(n_units))
 
     def identity_words(self, n_units: int) -> tuple[int, ...]:
         return (0,) * self.n_words(n_units)
 
     def support(self, words, n_units: int) -> int:
-        """Number of units on which the operator is not the identity (dense)."""
+        """
+        Number of units on which the operator is not the identity (dense).
+        """
         return support_size(self.matrix(words, n_units), self.local_dim, n_units)
 
 
@@ -107,7 +120,8 @@ class PauliDense(DenseBasis):
 
 
 class MajoranaDense(DenseBasis):
-    """Majorana monomials. `n_units` is the number of sites (qubits).
+    """
+    Majorana monomials. `n_units` is the number of sites (qubits).
 
     The word holds 2 * n_units bits, one per mode.
     """
@@ -169,7 +183,9 @@ BASES = {b.name: b for b in (PauliDense(), MajoranaDense(), Z4Dense())}
 
 
 def support_size(m: np.ndarray, local_dim: int, n_units: int) -> int:
-    """Count units where `m` is not a tensor factor of the identity."""
+    """
+    Count units where `m` is not a tensor factor of the identity.
+    """
     d = local_dim
     t = m.reshape([d] * (2 * n_units))  # The axes are row units (high..low), then col units
     count = 0
@@ -191,7 +207,9 @@ def support_size(m: np.ndarray, local_dim: int, n_units: int) -> int:
 
 
 def expand(basis: DenseBasis, n_units: int, mat: np.ndarray, tol: float = 1e-12) -> dict:
-    """Expand `mat` in the basis and return a dict that maps words to complex coeff. Uses orthogonality."""
+    """
+    Expand `mat` in the basis and return a dict that maps words to complex coeff. Uses orthogonality.
+    """
     d = basis.dim(n_units)
     out = {}
     for w in basis.all_words(n_units):
@@ -202,7 +220,9 @@ def expand(basis: DenseBasis, n_units: int, mat: np.ndarray, tol: float = 1e-12)
 
 
 def assemble(basis: DenseBasis, n_units: int, terms: dict) -> np.ndarray:
-    """Sum of coeff * basis matrix."""
+    """
+    Sum of coeff * basis matrix.
+    """
     m = np.zeros((basis.dim(n_units),) * 2, dtype=complex)
     for w, c in terms.items():
         m += c * basis.matrix(w, n_units)
@@ -210,13 +230,17 @@ def assemble(basis: DenseBasis, n_units: int, terms: dict) -> np.ndarray:
 
 
 def dense_rotation(basis: DenseBasis, gen_words, n_units: int, theta: float) -> np.ndarray:
-    """U = exp(-i theta H / 2) with H = (W + W^dag) / 2. For a Hermitian W this is exp(-i theta W / 2)."""
+    """
+    U = exp(-i theta H / 2) with H = (W + W^dag) / 2. For a Hermitian W this is exp(-i theta W / 2).
+    """
     w = basis.matrix(gen_words, n_units)
     return expm(-0.25j * theta * (w + w.conj().T))
 
 
 def damp(basis: DenseBasis, n_units: int, mat: np.ndarray, gamma: float) -> np.ndarray:
-    """Scale each basis component by exp(-gamma * weight). Weight comes from the dense support."""
+    """
+    Scale each basis component by exp(-gamma * weight). Weight comes from the dense support.
+    """
     terms = expand(basis, n_units, mat)
     damped = {w: c * np.exp(-gamma * basis.support(w, n_units)) for w, c in terms.items()}
     return assemble(basis, n_units, damped)
@@ -229,7 +253,8 @@ def heisenberg(
     layers,
     gamma: float = 0.0,
 ) -> np.ndarray:
-    """Heisenberg evolution of `observable` through `layers`.
+    """
+    Heisenberg evolution of `observable` through `layers`.
 
     `layers` is a list of layers. A layer is a list of (gen_words, theta).
     The circuit applies layer 0 first. The propagator walks the layers in

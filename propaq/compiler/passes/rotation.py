@@ -1,4 +1,6 @@
-"""Recognize real two-branch rotations in verified xDSL algebra."""
+"""
+Recognize real two-branch rotations in verified xDSL algebra.
+"""
 
 from dataclasses import dataclass
 
@@ -25,7 +27,9 @@ from propaq.compiler.passes.analysis import _expand, _GateFacts, _same, _variabl
 
 @dataclass(frozen=True)
 class Rotation:
-    """Proven unchanged predicate and real sine-branch sign as SSA functions."""
+    """
+    Proven unchanged predicate and real sine-branch sign as SSA functions.
+    """
 
     guard: FuncOp
     sign: FuncOp
@@ -120,7 +124,9 @@ def _function(name, arguments, value):
 
 
 def analyze_rotation(algebra: ModuleOp) -> Rotation | None:
-    """Select a rotation kernel only for the proven Hermitian binary XOR form."""
+    """
+    Select a rotation kernel only for the proven Hermitian binary XOR form.
+    """
     definitions = {function_name(fn): fn for fn in functions(algebra)}
     action = definitions["conjugate"]
     if len(action.body.block.args) != 3 or action.attributes.get("propaq.mutated_arguments"):

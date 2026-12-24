@@ -55,7 +55,9 @@ from propaq.noise import GateNoiseModel
 
 
 class DephasingNoise(GateNoiseModel):
-    """Per-qubit dephasing noise"""
+    """
+    Per-qubit dephasing noise.
+    """
 
     _X_MASK = 0x5555555555555555  # the low bit of every interleaved (x, z) pair
 
@@ -128,7 +130,9 @@ from propaq.truncation import WeightTruncator
 
 
 class LightConeWeightCutoffExtrapolator(ZeroCutoffExtrapolator):
-    """Light-cone-like truncation, where we only keep terms with weight <= 2 * depth + 1"""
+    """
+    Light-cone-like truncation that keeps terms with weight at most `2 * depth + 1`.
+    """
 
     def truncator_cls(self):
         return WeightTruncator

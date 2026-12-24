@@ -1,4 +1,6 @@
-"""Reference-state layouts are independent of operator-key widths."""
+"""
+Reference-state layouts are independent of operator-key widths.
+"""
 
 import math
 

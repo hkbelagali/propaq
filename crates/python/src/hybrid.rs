@@ -52,7 +52,7 @@ fn mps_from_numpy(arrays: &[PyReadonlyArray3<'_, Complex64>]) -> PyResult<Mps> {
 /// over every term of `observable`. Each MPS site tensor is rank 3 with shape
 /// `(bond_left, 2, bond_right)`. The open boundaries use bonds of size 1.
 ///
-/// Arguments:
+/// Args:
 ///     observable: A `PauliTermSum` that Heisenberg propagation produced, for
 ///         example by `PauliPropagator.propagate(observable, circuit1)`.
 ///     mps_arrays: The site tensors of \(|\Psi\rangle\) in left-to-right
@@ -62,9 +62,9 @@ fn mps_from_numpy(arrays: &[PyReadonlyArray3<'_, Complex64>]) -> PyResult<Mps> {
 ///     The real part of the expectation value.
 ///
 /// Raises:
-///     ValueError: The site count differs from the qubit count of the
-///         observable, the tensor dimensions are inconsistent, or the state
-///         has zero or nonfinite norm.
+///     ValueError: If the numbers of sites and qubits differ or the tensor
+///         dimensions do not agree. Also if the norm of the state is zero or
+///         not finite.
 #[cfg(feature = "builtin")]
 #[gen_stub_pyfunction(module = "propaq._rust_core")]
 #[pyfunction]
@@ -104,7 +104,7 @@ pub fn hybrid_expectation(
 /// complex number. The basis supplies one matrix for each unit label in
 /// `local_table`.
 ///
-/// Arguments:
+/// Args:
 ///     words: Term keys as a `uint64` array with shape `(n_terms, stride)`.
 ///         Unit `u` owns the bits from `u * bits_per_unit` to
 ///         `(u + 1) * bits_per_unit - 1`.
@@ -122,7 +122,7 @@ pub fn hybrid_expectation(
 ///     The complex expectation value.
 ///
 /// Raises:
-///     ValueError: An argument has an inconsistent shape or an invalid value.
+///     ValueError: If an argument has an inconsistent shape or an invalid value.
 #[gen_stub_pyfunction(module = "propaq._rust_core")]
 #[pyfunction]
 pub fn hybrid_expectation_raw(

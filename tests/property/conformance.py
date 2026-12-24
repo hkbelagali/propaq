@@ -1,17 +1,18 @@
-"""Reusable conformance check of a basis against a dense reference.
+"""
+Reusable conformance check of a basis against a dense reference.
 
 Use `check_basis_conformance` for any basis that offers four Python
 callables on raw words.
 
-* ``character(g, t) -> int`` returns chi in Z_M with ``W_g T = w_M^chi T W_g``.
-* ``product(g, t) -> (out_words, e)`` satisfies ``W_g T = w_D^e W_out``.
-* ``weight(t) -> int`` returns the number of units where T is not the identity.
-* ``trace(t, diag)`` returns ``(nonzero, e)`` or a number. It computes ``<d| T |d>``.
+* `character(g, t) -> int` returns chi in Z_M with `W_g T = w_M^chi T W_g`.
+* `product(g, t) -> (out_words, e)` satisfies `W_g T = w_D^e W_out`.
+* `weight(t) -> int` returns the number of units where T is not the identity.
+* `trace(t, diag)` returns `(nonzero, e)` or a number. It computes `<d| T |d>`.
   `diag` is an int with one bit per unit. A tuple means the value is
-  ``w_D^e`` when `nonzero`, else 0. A number is the value itself.
+  `w_D^e` when `nonzero`, else 0. A number is the value itself.
 
 Words are tuples of Python ints, 64 bits each. A callable that takes a
-keyword ``n_units`` receives the unit count there.
+keyword `n_units` receives the unit count there.
 
 Native propaq bases, wrapped as such callables, are in `native_callables`.
 """
@@ -49,7 +50,9 @@ def _trace_value(res, order):
 
 
 def check_pair(basis, n_units, g, t, character, product) -> None:
-    """Check character and product for one pair of words."""
+    """
+    Check character and product for one pair of words.
+    """
     w_char = np.exp(2j * np.pi / basis.char_modulus)
     mg, mt = basis.matrix(g, n_units), basis.matrix(t, n_units)
     where = f"{basis.name} n={n_units} g={g} t={t}"
@@ -63,7 +66,9 @@ def check_pair(basis, n_units, g, t, character, product) -> None:
 
 
 def check_term(basis, n_units, t, diag, weight, trace) -> None:
-    """Check weight and trace for one word and one diagonal state."""
+    """
+    Check weight and trace for one word and one diagonal state.
+    """
     want_w = basis.support(t, n_units)
     got_w = int(_call(weight, t, n_units=n_units))
     assert got_w == want_w, f"weight {got_w} != dense {want_w}; {basis.name} t={t}"
@@ -85,7 +90,8 @@ def check_basis_conformance(
     n_terms: int = 100,
     seed: int = 0,
 ) -> dict:
-    """Check four callables against the dense reference. Raise AssertionError on a mismatch.
+    """
+    Check four callables against the dense reference. Raise AssertionError on a mismatch.
 
     All pairs are checked when there are at most `n_pairs`. Otherwise `n_pairs` random pairs are checked.
     Returns the number of checks per property.
@@ -115,7 +121,9 @@ def check_basis_conformance(
 
 
 def native_callables(name: str, n_units: int) -> dict:
-    """Callables that wrap the propaq v0.1.8 native Pauli / Majorana objects."""
+    """
+    Return callables that wrap the native Pauli and Majorana objects of propaq v0.1.8.
+    """
     from propaq.datatypes import MajoranaMonomial, PauliString
 
     def e_of(phase) -> int:
@@ -166,7 +174,8 @@ def native_callables(name: str, n_units: int) -> dict:
 
 
 def z4_reference_callables(n_units: int) -> dict:
-    """Integer-arithmetic Z4 Weyl callables (the formulas of the prototype).
+    """
+    Integer-arithmetic Z4 Weyl callables (the formulas of the prototype).
 
     They are independent of the dense matrices. The tracer track can compare a
     compiled Z4 basis against them, and against the dense reference.

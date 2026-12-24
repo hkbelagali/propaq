@@ -1,4 +1,5 @@
-"""Loschmidt echo tests using random Qiskit gate circuits (concrete propagators).
+"""
+Loschmidt echo tests using random Qiskit gate circuits (concrete propagators).
 
 Complements test_loschmidt.py / test_pauli_loschmidt.py, which build random circuits
 directly from raw generator/angle rotations.
@@ -87,9 +88,12 @@ def _propagator(rep_name):
 @pytest.mark.parametrize("rep_name", REPS)
 @pytest.mark.parametrize("seed", range(4))
 def test_loschmidt_propaq_inverse(rep_name, seed):
-    """Propagate forward through a random circuit, then backward through its propaq
-    .inverse(). The original observable must be recovered exactly (self-consistent
-    round trip, independent of any physical decomposition correctness)."""
+    """
+    Propagate through a random circuit and then through its propaq inverse.
+
+    The result must be the original observable. This check does not depend on the
+    correctness of the gate decomposition.
+    """
     qc = _random_circuit(seed)
     obs_op = _random_observable_op(seed + 1000)
 
@@ -109,8 +113,12 @@ def test_loschmidt_propaq_inverse(rep_name, seed):
 @pytest.mark.parametrize("rep_name", REPS)
 @pytest.mark.parametrize("seed", range(4))
 def test_loschmidt_qiskit_inverse(rep_name, seed):
-    """Same as above, but the backward circuit is independently re-decomposed from
-    Qiskit's own qc.inverse(), which also exercises decomposition of inverted gates."""
+    """
+    Propagate through a random circuit and then through its Qiskit inverse.
+
+    The test decomposes the inverse circuit independently, so it also checks the
+    decomposition of inverted gates.
+    """
     qc = _random_circuit(seed)
     obs_op = _random_observable_op(seed + 1000)
 
@@ -130,7 +138,9 @@ def test_loschmidt_qiskit_inverse(rep_name, seed):
 @pytest.mark.parametrize("rep_name", REPS)
 @pytest.mark.parametrize("seed", range(4))
 def test_loschmidt_expectation_recovers(rep_name, seed):
-    """<0|(U^-1 U)^dagger O (U^-1 U)|0> must equal <0|O|0>."""
+    """
+    <0|(U^-1 U)^dagger O (U^-1 U)|0> must equal <0|O|0>.
+    """
     qc = _random_circuit(seed)
     full = qc.compose(qc.inverse())
     obs_op = _random_observable_op(seed + 2000)

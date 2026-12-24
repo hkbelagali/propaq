@@ -1,4 +1,6 @@
-"""xDSL optimization preserves its input module and produces verified assembly."""
+"""
+xDSL optimization preserves its input module and produces verified assembly.
+"""
 
 from xdsl.context import Context
 from xdsl.dialects.builtin import Builtin

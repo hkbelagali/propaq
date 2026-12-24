@@ -1,3 +1,9 @@
+"""
+Zero-noise extrapolation with a curve fit.
+
+The extrapolator sweeps the strength of a single-parameter noise model.
+"""
+
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -18,48 +24,75 @@ if TYPE_CHECKING:
 
 @dataclass
 class ZNEResult:
-    """Result of a zero-noise extrapolation run, including the fitted parameters and covariance."""
+    """
+    The result of a zero-noise extrapolation, with the fit parameters and covariance.
+    """
 
     zero_noise_value: float
-    """Extrapolated expectation value at zero noise."""
+    """
+    The extrapolated expectation value at zero noise.
+    """
 
     noise_values: list[float]
-    """Noise values used in the extrapolation."""
+    """
+    The noise values of the sweep.
+    """
     expectation_values: list[float]
-    """Expected values at each noise level."""
+    """
+    The expectation value at each noise value.
+    """
     fit_params: np.ndarray
-    """Fitted parameters."""
+    """
+    The fitted parameters.
+    """
     fit_covariance: np.ndarray
-    """Covariance matrix of the fitted parameters."""
+    """
+    The covariance matrix of the fitted parameters.
+    """
 
 
 class ZeroNoiseExtrapolator:
-    """Zero-noise extrapolation via curve fitting.
+    """
+    A zero-noise extrapolator that uses a curve fit.
 
-    The default sweep scales a `UniformNoiseModel`. A subclass overrides
-    `build_noise` to sweep another single-parameter noise model.
+    The default sweep changes the damping rate of a `UniformNoiseModel`. Override
+    `build_noise` in a subclass to sweep another noise model.
     """
 
     fitting_fn: Callable[..., float]
-    """Function to fit to the noise vs. expectation value data, passed to scipy.optimize.curve_fit."""
+    """
+    The function that `scipy.optimize.curve_fit` fits to the sweep.
+
+    Its first argument is the noise value. The other arguments are the fit parameters.
+    """
 
     noise_values: list[float]
-    """Noise values to sweep over for the extrapolation."""
+    """
+    The noise values to sweep.
+    """
 
     def __init__(self, fitting_fn: Callable[..., float], noise_values: list[float]) -> None:
-        """Construct a ZeroNoiseExtrapolator with a fitting function and noise values."""
+        """
+        Construct an extrapolator with a fit function and noise values.
+
+        Args:
+            fitting_fn: The function to fit. Its first argument is the noise value.
+            noise_values: The noise values to sweep.
+        """
         self.fitting_fn = fitting_fn
         self.noise_values = list(noise_values)
 
     def build_noise(
         self, value: float
     ) -> UniformNoiseModel | GateNoiseModel | CompiledNoise | BasisNoise | NoiseHooks:
-        """Build a fresh noise model carrying the given sweep value.
+        """
+        Return a new noise model for one sweep value.
 
-        The default is `UniformNoiseModel(value)`. This hook is optional by
-        design, so it is not abstract. Override it to sweep another
-        single-parameter noise model, for example one parameter of a custom
-        `GateNoiseModel` subclass with the other parameters held fixed.
+        The default is `UniformNoiseModel(value)`. Override this method to sweep one parameter
+        of another noise model.
+
+        Args:
+            value: The noise value of the sweep.
         """
         return UniformNoiseModel(value)
 
@@ -71,20 +104,22 @@ class ZeroNoiseExtrapolator:
         initial_state: DiagState = 0,
         **curve_fit_kwargs: Any,
     ) -> ZNEResult:
-        """Sweep noise levels, fit, and extrapolate to zero noise.
+        """
+        Sweep the noise values, fit the results, and extrapolate to zero noise.
 
-        Works with any propagator that meets `SweepablePropagator`. The sweep
-        restores the original noise model when it ends.
+        The method accepts any propagator that meets `SweepablePropagator`. It restores the
+        original noise model at the end, also after an error.
 
-        Arguments:
-            propagator: The propagator to sweep noise on.
+        Args:
+            propagator: The propagator for the sweep.
             observable: The observable to measure.
-            circuit: The circuit to propagate.
-            initial_state: Initial state index (default 0).
-            **curve_fit_kwargs: Forwarded to scipy.optimize.curve_fit (e.g. p0=).
+            circuit: The circuit to propagate through.
+            initial_state: The computational reference state.
+            **curve_fit_kwargs: Keyword arguments for `scipy.optimize.curve_fit`, such
+                as `p0`.
 
         Returns:
-            A ZNEResult containing the extrapolated zero-noise value and fit details.
+            The extrapolated value and the fit details.
 
         Raises:
             RuntimeError: If the curve fit does not converge.

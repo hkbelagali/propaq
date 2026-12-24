@@ -1,9 +1,8 @@
 """
-Helpers for Cirq conversion.
+Resolve symbolic Cirq angles to surrogate parameter slots.
 
-Mirrors propaq/circuits/adapters/qiskit_symbolic.py, but built on sympy instead of
-Qiskit's `ParameterExpression`. Cirq parameterizes gates with plain
-sympy.Symbol/sympy.Expr objects rather than a bespoke Parameter class.
+This module uses SymPy expressions. The module `qiskit_symbolic` has the same
+functions for Qiskit parameter expressions.
 """
 
 from __future__ import annotations
@@ -20,13 +19,12 @@ def affine_components(expr: sympy.Expr | float) -> tuple[list[tuple[sympy.Symbol
     """
     Decompose a gate angle into its affine components.
 
-    Arguments:
-        expr: A concrete float/int, or a sympy expression that is affine
-            (real-linear) in each of its free symbols.
+    Args:
+        expr: A number, or a SymPy expression that is affine in each free symbol.
 
     Returns:
-        Returns `(terms, offset)`. `terms` holds one `(Symbol, slope)` pair per
-        free symbol with nonzero slope. `offset` is the residual constant term.
+        A pair `(terms, offset)`. The first element holds one symbol and slope pair
+        for each nonzero slope. The second element is the constant term.
 
     Raises:
         ValueError: If `expr` is not affine in one of its free symbols.
@@ -55,20 +53,28 @@ def affine_components(expr: sympy.Expr | float) -> tuple[list[tuple[sympy.Symbol
 
 
 class ParamIndexPool:
-    """Allocates/reuses surrogate `param_index` values for `(Symbol | None, scale)` keys.
+    """
+    Allocate and reuse surrogate `param_index` values.
 
-    Used once per `from_cirq` conversion so that identical angle expressions
-    (e.g. an ansatz symbol reused verbatim across several gates) collapse to a
-    single parameter index.
+    A symbol and scale pair identifies each index. One pool serves one `from_cirq`
+    conversion, so equal angle expressions share one index.
     """
 
     def __init__(self) -> None:
-        """Start an empty angle-slot table."""
+        """
+        Start an empty angle-slot table.
+        """
         self._index_of: dict[tuple[sympy.Symbol | None, float], int] = {}
         self.sources: list[ParamSource[sympy.Symbol]] = []
 
     def index_for(self, symbol: sympy.Symbol | None, scale: float) -> int:
-        """Reuse a slot for an affine angle component."""
+        """
+        Return the slot of an affine angle component, with a new slot if necessary.
+
+        Args:
+            symbol: The SymPy symbol, or None for a constant.
+            scale: The factor of the symbol, or the constant.
+        """
         key = (symbol, scale)
         idx = self._index_of.get(key)
         if idx is None:
@@ -79,7 +85,9 @@ class ParamIndexPool:
 
     @property
     def parameters(self) -> tuple[sympy.Symbol, ...]:
-        """Distinct sympy Symbols actually used, in first-allocated order."""
+        """
+        The distinct SymPy symbols, in first-allocated order.
+        """
         seen: dict[sympy.Symbol, None] = {}
         for src in self.sources:
             if src.parameter is not None and src.parameter not in seen:
@@ -95,12 +103,20 @@ def expand_affine_rotation(
     qiskit_gate_idx: int | None,
 ) -> list[Any]:
     """
-    Expand one (generator, angle) gate term into a chain of rotations about the
-    same generator, one per affine component of `raw_angle`.
+    Expand one gate term into rotations about the same generator.
 
-    All but the last rotation in the chain are marked `is_intermediate=True`.
-    Returns an empty list if `raw_angle` is the exact constant zero (mirrors
-    skipping an identity gate).
+    Each affine component of the angle becomes one rotation. All rotations except the
+    last one are intermediate.
+
+    Args:
+        generator: The generator of the rotation.
+        raw_angle: The numeric or affine angle.
+        pool: The pool that allocates the parameter indices.
+        rotation_cls: The surrogate rotation class to construct.
+        qiskit_gate_idx: The index of the originating gate, or None.
+
+    Returns:
+        The rotations, or an empty list if the angle is exactly zero.
     """
     terms, offset = affine_components(raw_angle)
     if not terms and offset == 0.0:

@@ -1,4 +1,6 @@
-"""Shared utilities for circuit classes."""
+"""
+Shared utilities for circuit classes.
+"""
 
 from __future__ import annotations
 
@@ -11,20 +13,27 @@ _R = TypeVar("_R", bound="AbstractRotation")
 
 
 def _validate_parameter_index(index: int) -> None:
-    """Reject values that cannot identify a nonnegative symbolic angle slot."""
+    """
+    Reject values that cannot identify a nonnegative symbolic angle slot.
+
+    Raises:
+        ValueError: If `index` is not a nonnegative integer.
+    """
     if not isinstance(index, int) or isinstance(index, bool) or index < 0:
         raise ValueError("a parameter index must be a nonnegative integer")
 
 
 def compound_gate_reversed(rotations: list[_R]) -> list[_R]:
     """
-    Reverse a layer's rotations for the inverse circuit, preserving compound-gate grouping.
+    Reverse the rotations of one layer for the inverse circuit.
 
-    Arguments:
-        rotations: One layer's rotations, in application order.
+    The function keeps the rotations of each compound gate together.
+
+    Args:
+        rotations: The rotations of one layer, in application order.
 
     Returns:
-        The same rotations, regrouped and angle-negated for the inverse circuit.
+        The regrouped rotations with negated angles.
     """
     compound_gates: list[list[_R]] = []
     current: list[_R] = []

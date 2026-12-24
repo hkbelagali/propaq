@@ -1,4 +1,6 @@
-"""Algebra laws of the Pauli, Majorana and Z4 bases against dense matrices."""
+"""
+Algebra laws of the Pauli, Majorana and Z4 bases against dense matrices.
+"""
 
 import numpy as np
 import pytest
@@ -25,7 +27,9 @@ def callables(name, n):
 
 @pytest.mark.parametrize("name,max_n", CASES)
 def test_exhaustive_small(name, max_n):
-    """Every pair of words, for the smallest sizes."""
+    """
+    Every pair of words, for the smallest sizes.
+    """
     for n in (1, 2) if name != "z4_qudit" else (1,):
         basis = BASES[name]
         counts = check_basis_conformance(
@@ -36,7 +40,9 @@ def test_exhaustive_small(name, max_n):
 
 @pytest.mark.parametrize("name,max_n", CASES)
 def test_sampled_helper(name, max_n):
-    """The reusable helper, at the largest size."""
+    """
+    Check the reusable helper at the largest size.
+    """
     counts = check_basis_conformance(name, max_n, n_pairs=300, n_terms=60, **callables(name, max_n))
     assert counts["character"] == 300
 
@@ -69,7 +75,9 @@ def test_weight_and_trace(name, max_n):
 
 @pytest.mark.parametrize("name,max_n", CASES)
 def test_product_is_associative(name, max_n):
-    """(a b) c = a (b c), including the phases. Needs no dense matrix."""
+    """
+    (a b) c = a (b c), including the phases. Needs no dense matrix.
+    """
 
     @fixed(150)
     @given(data=st.data(), n=st.integers(1, max_n))
@@ -89,7 +97,9 @@ def test_product_is_associative(name, max_n):
 
 @pytest.mark.parametrize("name,max_n", CASES)
 def test_character_is_a_bicharacter(name, max_n):
-    """chi(g, a b) = chi(g, a) + chi(g, b) mod M."""
+    """
+    chi(g, a b) = chi(g, a) + chi(g, b) mod M.
+    """
 
     @fixed(150)
     @given(data=st.data(), n=st.integers(1, max_n))
@@ -104,7 +114,9 @@ def test_character_is_a_bicharacter(name, max_n):
 
 
 def test_conformance_detects_wrong_callables():
-    """A wrong callable must make the helper fail."""
+    """
+    Check that a wrong callable makes the helper fail.
+    """
     n = 2
     good = native_callables("pauli", n)
 
@@ -129,7 +141,9 @@ def test_conformance_detects_wrong_callables():
 
 
 def test_dense_references_are_consistent():
-    """Check basic facts of the references. They are Hermitian for +-1 bases and unitary for Z4."""
+    """
+    Check basic facts of the references. They are Hermitian for +-1 bases and unitary for Z4.
+    """
     for name, n in (("pauli", 2), ("majorana", 3)):
         b = BASES[name]
         for w in b.all_words(n):

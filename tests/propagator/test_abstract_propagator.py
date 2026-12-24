@@ -1,4 +1,6 @@
-"""A pure-Python propagator built on `AbstractPropagator` must reproduce `PauliPropagator`."""
+"""
+A pure-Python propagator built on `AbstractPropagator` must reproduce `PauliPropagator`.
+"""
 
 from __future__ import annotations
 
@@ -43,12 +45,16 @@ GATES = [
 
 
 class ToyPauliPropagator(AbstractPropagator[PauliString, PauliRotation]):
-    """A from-scratch Pauli propagator. `apply_gate` is its only algebra-specific code."""
+    """
+    A from-scratch Pauli propagator. `apply_gate` is its only algebra-specific code.
+    """
 
     def apply_gate(
         self, term: PauliString, coeff: complex, rotation: PauliRotation
     ) -> Iterable[tuple[PauliString, complex]]:
-        """Apply the standard rotation branching rule. A commuting term stays unchanged. Other terms split into cos and sin branches."""
+        """
+        Apply the standard rotation branching rule. A commuting term stays unchanged. Other terms split into cos and sin branches.
+        """
         generator = rotation.generator
         if term.commutes_with(generator):
             yield term, coeff
@@ -180,7 +186,9 @@ def test_matches_with_noise_and_weight_truncation(seed):
 
 
 def test_gate_ordering_matches_reversed_layer_and_reversed_gates():
-    """A two-gate, non-commuting layer must be applied in reverse *within* the layer too."""
+    """
+    Check that a layer of two gates that do not commute is applied in reverse order.
+    """
     qc = QuantumCircuit(2)
     qc.rz(0.3, 0)
     qc.cx(0, 1)

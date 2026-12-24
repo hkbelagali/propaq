@@ -14,7 +14,9 @@ from propaq.compiler.codegen.llvm import LLVMCompileUnsupported, _Emitter, compi
 
 
 class FixedFour(Basis):
-    """A fixed four-term action used to exercise direct expansion lowering."""
+    """
+    A fixed four-term action used to exercise direct expansion lowering.
+    """
 
     clifford_frame = False
 

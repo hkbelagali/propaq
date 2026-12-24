@@ -1,5 +1,5 @@
 """
-Tests for the ffsim orbital-rotation/diagonal-Coulomb gate primitives
+Tests for the ffsim orbital rotation and diagonal Coulomb gate primitives.
 """
 
 import numpy as np

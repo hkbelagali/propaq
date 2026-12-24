@@ -3,21 +3,20 @@
 //!
 use pyo3::prelude::*;
 
-/// Expectation, term counts and storage statistics from one propagation.
+/// The expectation value and run diagnostics of one propagation.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(module = "propaq._rust_core")]
 pub struct PropagationResult {
-    /// Live term count after each gate, in execution order.
+    /// The number of live terms after each gate, in execution order.
     #[pyo3(get)]
     pub n_terms: Vec<usize>,
-    /// Real expectation value in the selected computational state.
+    /// The real expectation value in the reference state.
     #[pyo3(get)]
     pub expectation_value: f64,
-    /// Bytes of resident sparse term keys held by the evolved term sum at the
-    /// end of the run.
+    /// The memory of the stored term keys at the end of the run, in bytes.
     #[pyo3(get)]
     pub sparse_key_bytes: usize,
-    /// Live terms whose magnitude is below the coefficient cutoff.
+    /// The number of live terms with a magnitude below the coefficient cutoff.
     #[pyo3(get)]
     pub terms_below_cutoff: usize,
 }
@@ -25,6 +24,13 @@ pub struct PropagationResult {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl PropagationResult {
+    /// Create a result from its values.
+    ///
+    /// Args:
+    ///     expectation_value: The real expectation value.
+    ///     n_terms: The number of live terms after each gate.
+    ///     sparse_key_bytes: The memory of the stored term keys in bytes.
+    ///     terms_below_cutoff: The number of live terms below the coefficient cutoff.
     #[new]
     #[pyo3(signature = (expectation_value, n_terms, sparse_key_bytes=0, terms_below_cutoff=0))]
     fn new(

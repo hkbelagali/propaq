@@ -1,4 +1,6 @@
-"""Targeted unit tests for PauliPropagator, parallel to test_propagator.py for Majorana."""
+"""
+Targeted unit tests for PauliPropagator, parallel to test_propagator.py for Majorana.
+"""
 
 import math
 

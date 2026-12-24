@@ -1,4 +1,6 @@
-"""Ground-truth validation for propaq's structured JSONL logger and LogParser."""
+"""
+Ground-truth validation for propaq's structured JSONL logger and LogParser.
+"""
 
 import dataclasses
 import math

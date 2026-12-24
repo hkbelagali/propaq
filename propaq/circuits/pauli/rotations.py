@@ -1,4 +1,6 @@
-"""Gate parameterization for circuits in the Pauli representation."""
+"""
+Rotation gates in the Pauli representation.
+"""
 
 from propaq.circuits._utils import _validate_parameter_index
 from propaq.circuits.abstract import AbstractRotation
@@ -7,52 +9,52 @@ from propaq.datatypes.pauli import PauliString
 
 class PauliRotation(AbstractRotation[PauliString]):
     r"""
-    Class representing a gate in the Pauli representation, parameterized by a Pauli string and a rotation angle.
-
-    The gate parameterization is given by the equation below.
+    A gate parameterized by a Pauli string and a rotation angle.
 
     ```math
     G = e^{-i \theta P / 2}
     ```
 
-    where \(P\) is a Pauli string and \(\theta\) is the rotation angle in radians
-    (the same half-angle convention as Qiskit's RZ/CP gate parameters, enforced by
-    the propagator regardless of what a naive dense-matrix exponential of \(P\) alone
-    would suggest).
+    Here \(P\) is the Pauli string and \(\theta\) is the angle in radians.
+    This is the half-angle convention of the Qiskit RZ gate.
     """
 
     generator: PauliString
-    """The Pauli string \\(P\\) that generates the rotation."""
+    """
+    The Pauli string \\(P\\) that generates the rotation.
+    """
 
 
 class SurrogateRotation:
     """
-    A Pauli rotation gate parameterized by either a symbolic parameter index
-    or a concrete numeric angle, depending on which one is given.
+    A Pauli rotation with a symbolic parameter index or a fixed angle.
 
-    If `param_index` is not None, the surrogate propagator records which
-    trig factors each term accumulates without binding to a specific angle
-    value, resolved later at `SurrogateModel.evaluate` time. If `angle` is
-    not None, `cos`/`sin` of the angle are computed immediately during
-    propagation and folded directly into each term's scalar, exactly like
-    `PauliRotation`'s numeric propagation. Exactly one of the two must be
-    given.
-
-    Attributes:
-        generator: The Pauli string generating the rotation.
-        param_index: Index into the parameter vector supplied at evaluate
-            time, or None if `angle` is given instead.
-        angle: A concrete rotation angle baked in at build time, or None if
-            `param_index` is given instead.
-        is_intermediate: Whether this gate is intermediate (controls truncation).
-        qiskit_gate_idx: Index of the originating Qiskit gate, or None.
+    Exactly one of `param_index` and `angle` has a value. For a symbolic index, the
+    surrogate records the trigonometric factors of each term. The user supplies the
+    angle at evaluation time. For a fixed angle, the build multiplies the sine and
+    cosine into the coefficient of each term.
     """
 
     generator: PauliString
+    """
+    The Pauli string that generates the rotation.
+    """
     param_index: int | None
+    """
+    The position in the parameter vector, or None for a fixed angle.
+    """
     angle: float | None
+    """
+    The fixed rotation angle in radians, or None for a symbolic index.
+    """
     is_intermediate: bool
+    """
+    Whether truncation must not run after this rotation.
+    """
     qiskit_gate_idx: int | None
+    """
+    The index of the originating Qiskit gate, or None for other circuits.
+    """
 
     def __init__(
         self,
@@ -63,10 +65,18 @@ class SurrogateRotation:
         qiskit_gate_idx: int | None = None,
     ) -> None:
         """
-        Construct a SurrogateRotation from a generator and either a parameter index or an angle.
+        Construct a rotation from a generator and an index or an angle.
+
+        Args:
+            generator: The Pauli string that generates the rotation.
+            param_index: The position in the parameter vector.
+            angle: The fixed rotation angle in radians.
+            is_intermediate: Whether truncation must not run after this rotation.
+            qiskit_gate_idx: The index of the originating Qiskit gate, or None.
 
         Raises:
-            ValueError: If the parameter source is missing, ambiguous, or has an invalid index.
+            ValueError: If both or neither of `param_index` and `angle` are given, or
+                if the index is invalid.
         """
         if (param_index is None) == (angle is None):
             raise ValueError(

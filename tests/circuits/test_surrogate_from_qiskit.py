@@ -115,7 +115,9 @@ def _x_and_swap_circuit() -> tuple[QuantumCircuit, Parameter]:
 
 
 def _random_arbitrary_gate_circuit(seed: int) -> tuple[QuantumCircuit, list[Parameter]]:
-    """Small circuit mixing arbitrary (non-native) gates with free Parameters."""
+    """
+    Small circuit mixing arbitrary (non-native) gates with free Parameters.
+    """
     theta = Parameter("theta")
     phi = Parameter("phi")
     rng = np.random.default_rng(seed)

@@ -1,4 +1,6 @@
-"""Cached projections retain their proved logical widths."""
+"""
+Cached projections retain their proved logical widths.
+"""
 
 import random
 

@@ -1,4 +1,6 @@
-"""Datatypes for propaq."""
+"""
+Datatypes for propaq.
+"""
 
 from .._rust_core import MajoranaTermStreamer as MajoranaTermStreamer
 from .._rust_core import MajoranaTermSum as _RustMajoranaTermSum

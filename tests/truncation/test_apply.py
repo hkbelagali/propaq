@@ -1,4 +1,6 @@
-"""Tests for `resolve_truncation` / `ResolvedTruncation`, the generic truncation interpreter."""
+"""
+Tests for `resolve_truncation` / `ResolvedTruncation`, the generic truncation interpreter.
+"""
 
 import pytest
 

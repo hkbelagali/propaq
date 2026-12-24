@@ -1,4 +1,6 @@
-"""Symbolic noise channels share numerical layer and policy semantics."""
+"""
+Symbolic noise channels share numerical layer and policy semantics.
+"""
 
 import math
 

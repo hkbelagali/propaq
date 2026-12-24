@@ -23,7 +23,8 @@ def coefficients(term_sum) -> dict[tuple[int, int], float]:
 
 
 def touches(words: list[int], unit: int) -> bool:
-    """True if the term acts non-trivially on `unit`.
+    """
+    True if the term acts non-trivially on `unit`.
 
     A basis string carries two bits per unit, interleaved. Unit q owns bits 2q
     and 2q + 1, which always fall in the same word since 2q is even.
@@ -34,7 +35,9 @@ def touches(words: list[int], unit: int) -> bool:
 
 
 class QubitLocalNoise:
-    """Damps only terms touching `unit`, and records every call it received."""
+    """
+    Damps only terms touching `unit`, and records every call it received.
+    """
 
     def __init__(self, unit: int, damping: float):
         self.unit = unit
@@ -53,7 +56,9 @@ class QubitLocalNoise:
 
 
 class WeightOnlyNoise:
-    """Use the classic interface. It has no `damping_factor_term`, so it still tabulates."""
+    """
+    Use the classic interface. It has no `damping_factor_term`, so it still tabulates.
+    """
 
     def __init__(self, damping: float):
         self.damping = damping
@@ -130,8 +135,9 @@ def test_a_key_aware_model_matching_a_weight_model_agrees_with_it():
 
 
 def test_subclassing_gate_noise_model_directly():
-    """A `GateNoiseModel` subclass defines its hooks directly, with a plain
-    `__init__`."""
+    """
+    Check a `GateNoiseModel` subclass with its own hooks and a plain `__init__`.
+    """
 
     class DirectKeyAwareNoise(GateNoiseModel):
         def __init__(self, unit: int, damping: float):

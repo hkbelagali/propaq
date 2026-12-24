@@ -1,4 +1,6 @@
-"""Composable truncation operators shared by the numerical and surrogate propagators."""
+"""
+Truncators for numerical and surrogate propagators.
+"""
 
 from propaq._rust_core import CoefficientTruncator as _RustCoefficientTruncator
 from propaq._rust_core import CompiledTruncationPolicy as _RustCompiledTruncationPolicy
@@ -16,7 +18,9 @@ from .base import Truncator as Truncator
 
 
 class _RustBackedMeta(type):
-    """Metaclass making ``isinstance()`` also match the bare Rust instance."""
+    """
+    A metaclass that makes `isinstance` accept the bare Rust instance.
+    """
 
     def __instancecheck__(cls, instance: object) -> bool:
         # Every class that uses this metaclass defines `_rust_base`. A metaclass cannot declare it.
@@ -24,43 +28,53 @@ class _RustBackedMeta(type):
 
 
 class FrequencyTruncator(_RustFrequencyTruncator, metaclass=_RustBackedMeta):
-    """Drop monomials whose frequency (trig-factor count) exceeds ``frequency``. Surrogate-only."""
+    """
+    Remove monomials with too many trigonometric factors.
+
+    The frequency of a monomial is its number of sine and cosine factors. This truncator
+    applies only to surrogate propagators.
+    """
 
     _rust_base = _RustFrequencyTruncator
 
 
 class CoefficientTruncator(_RustCoefficientTruncator, metaclass=_RustBackedMeta):
-    """Drop contributions with coefficient magnitude below ``coefficient``."""
+    """
+    Remove contributions whose coefficient magnitude is below `coefficient`.
+    """
 
     _rust_base = _RustCoefficientTruncator
 
 
 class WeightTruncator(_RustWeightTruncator, metaclass=_RustBackedMeta):
-    """Drop operator terms whose basis-defined weight exceeds ``weight``.
-    Applies to both propagators.
+    """
+    Remove terms whose basis-defined weight is larger than `weight`.
 
-    This is a heuristic with no universal error bound. Its effect depends on the
-    observable, circuit, and initial state.
+    This truncator applies to numerical and surrogate propagators. It has no universal
+    error bound. Its effect depends on the observable, circuit, and initial state.
     """
 
     _rust_base = _RustWeightTruncator
 
 
 class TermBudget(_RustTermBudget, metaclass=_RustBackedMeta):
-    """Set a live-term floor. Below ``min_terms`` terms, all other lossy truncators
-    (``WeightTruncator``/``CoefficientTruncator``/``CompiledTruncator``) are
-    suppressed, keeping propagation exact until the operator has had room to
-    grow. ``None`` disables the floor.
+    """
+    Set a minimum number of live terms for truncation.
+
+    While the number of live terms is below `min_terms`, the other lossy truncators have
+    no effect. Thus, propagation stays exact until the operator grows. None disables the
+    minimum.
     """
 
     _rust_base = _RustTermBudget
 
 
 class Simplify(_RustSimplify, metaclass=_RustBackedMeta):
-    """Real (lossless) algebraic simplification, surrogate-only.
+    """
+    Combine equal monomials without loss in a surrogate build.
 
-    At every flush, collapses monomials sharing the same canonical
-    trig-factor run into one, summing their scalars.
+    The engine combines monomials with the same trigonometric factors and adds their
+    scalars. This truncator applies only to surrogate propagators.
     """
 
     _rust_base = _RustSimplify

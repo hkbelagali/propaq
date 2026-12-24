@@ -17,4 +17,7 @@ See the [quickstart](../getting-started/quickstart.md) and the
         - PauliSurrogatePropagator
         - MajoranaSurrogatePropagator
         - AbstractPropagator
+        - SweepablePropagator
         - CircuitLike
+
+Each run returns a [`PropagationResult`][propaq._rust_core.PropagationResult].

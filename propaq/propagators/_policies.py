@@ -1,4 +1,6 @@
-"""Convert public policy specifications to a compiled module's classes."""
+"""
+Convert public policy specifications to a compiled module's classes.
+"""
 
 from __future__ import annotations
 
@@ -31,9 +33,10 @@ _CUTOFF_CLASSES: Final[dict[str, type]] = {
 
 
 def noise_spec(value: Any, module: Any, basis: type[Basis]) -> Any:
-    """Lower damping settings or a compiled basis channel.
+    """
+    Convert a noise specification to the classes of a compiled module.
 
-    Source policies bind after the observable supplies its geometry.
+    A policy definition binds later, when the observable supplies the system size.
 
     Args:
         value: The public noise specification.
@@ -54,7 +57,9 @@ def noise_spec(value: Any, module: Any, basis: type[Basis]) -> Any:
 
 
 def truncation_spec(value: Any, module: Any) -> Any:
-    """Lower shared numerical and symbolic truncator specifications."""
+    """
+    Convert a truncation specification to the classes of a compiled module.
+    """
     if isinstance(value, list | tuple):
         return [truncation_spec(item, module) for item in value]
     name = type(value).__name__
@@ -78,12 +83,16 @@ def truncation_spec(value: Any, module: Any) -> Any:
 
 
 def logger_spec(value: Any, module: Any) -> Any:
-    """Create a module-local logger from its public configuration."""
+    """
+    Create a logger of the compiled module from its public configuration.
+    """
     return None if value is None else module.Logger(value.filename, value.log_every)
 
 
 def public_truncators(value: Any) -> list[Any]:
-    """Normalize a public policy into its constituent truncators."""
+    """
+    Convert a public policy to a list of truncators.
+    """
     if value is None:
         return []
     if isinstance(value, list | tuple):

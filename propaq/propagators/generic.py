@@ -1,4 +1,6 @@
-"""Run compiled basis actions through the shared backend."""
+"""
+Run compiled basis actions on the shared engine.
+"""
 
 from __future__ import annotations
 
@@ -46,10 +48,11 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class _PropagatorConfig:
-    """Validated settings of a `Propagator`.
+    """
+    The validated settings of a `Propagator`.
 
-    The checks that involve more than one field run when the object is created.
-    A changed copy comes from `dataclasses.replace`, so every copy is validated.
+    The constructor runs the checks that involve more than one field. Each change makes a
+    new copy with `dataclasses.replace`, so each copy is validated.
     """
 
     basis: type[Basis]
@@ -72,21 +75,10 @@ class _PropagatorConfig:
 
 
 class Propagator:
-    """A basis-independent frontend to the compiled propagation engine.
+    """
+    A propagator for any `Basis` subclass on the compiled engine.
 
-    Args:
-        basis: The `Basis` subclass to propagate in.
-        noise: An optional noise specification.
-        truncation: An optional truncator, sequence of truncators, or policy.
-        dtype: The coefficient storage dtype. None selects the basis default.
-        clifford_frame: Whether to request the Clifford frame. The frame applies
-            only when no noise and no truncation are set.
-        **options: Further settings for the compiled propagator, such as `logger`.
-
-    Raises:
-        TypeError: If `basis` is not a `Basis` subclass or `clifford_frame` is not a bool.
-        ValueError: If `dtype` is not supported, or if the basis lacks a capability
-            that `noise` or `clifford_frame` needs.
+    The constructor compiles the methods of the basis through xDSL and LLVM.
     """
 
     def __init__(
@@ -99,7 +91,24 @@ class Propagator:
         clifford_frame: bool = False,
         **options: Any,
     ) -> None:
-        """Compile a basis and configure its shared backend."""
+        """
+        Compile a basis and configure the engine.
+
+        Args:
+            basis: The `Basis` subclass for the propagation.
+            noise: An optional noise specification.
+            truncation: An optional truncator, sequence of truncators, or policy.
+            dtype: The coefficient storage type. None selects the default of the basis.
+            clifford_frame: Whether to request the Clifford frame. The frame applies
+                only without noise and truncation.
+            **options: More settings for the compiled propagator, such as `logger`.
+
+        Raises:
+            TypeError: If `basis` is not a `Basis` subclass or `clifford_frame` is not a
+                bool.
+            ValueError: If `dtype` is not supported, or if the basis lacks a capability
+                that `noise` or `clifford_frame` needs.
+        """
         self._configure(
             _PropagatorConfig(
                 basis=basis,
@@ -112,9 +121,10 @@ class Propagator:
         )
 
     def _configure(self, config: _PropagatorConfig) -> None:
-        """Build the backend for `config`, then adopt it.
+        """
+        Build the engine for `config`, then store both.
 
-        The propagator keeps its previous state when the build fails.
+        The propagator keeps its previous state if the build fails.
         """
         clifford_frame = (
             config.clifford_frame and config.noise is None and config.truncation is None
@@ -141,25 +151,46 @@ class Propagator:
 
     @property
     def noise(self) -> Any:
-        """The configured public noise specification."""
+        """
+        The current noise specification, or None.
+        """
         return self._config.noise
 
     def set_noise(self, noise: NoiseSpec | None) -> None:
-        """Replace the noise policy, retaining the other run settings."""
+        """
+        Replace the noise and keep the other settings.
+
+        Args:
+            noise: The new noise specification, or None to disable noise.
+
+        Raises:
+            ValueError: If the basis does not support the noise.
+        """
         self._configure(replace(self._config, noise=noise))
 
     def set_truncation(self, truncation: TruncationSpec | None) -> None:
-        """Replace the truncation pipeline, retaining the other run settings."""
+        """
+        Replace the truncation pipeline and keep the other settings.
+
+        Args:
+            truncation: The new truncator, sequence of truncators, or policy. None
+                disables truncation.
+        """
         self._configure(replace(self._config, truncation=truncation))
 
     @property
     def truncators(self) -> list[Any]:
-        """Public truncator specifications used by cutoff extrapolators."""
+        """
+        The current truncation pipeline, in application order.
+        """
         return public_truncators(self._config.truncation)
 
     def _inputs(
         self, observable: Any, circuit: Circuit, *, dtype: str | None = None
     ) -> tuple[Expansion, Any, Any]:
+        """
+        Validate an observable and a circuit and convert them to engine inputs.
+        """
         observable = Expansion(observable)
         if observable.basis is not self.basis:
             raise ValueError("observable must belong to the propagator's basis")
@@ -178,7 +209,16 @@ class Propagator:
         *,
         filename: str | PathLike[str] | None = None,
     ) -> Expansion:
-        """Back-propagate the observable and return a public expansion.
+        """
+        Propagate an observable backward through a circuit.
+
+        Args:
+            observable: A basis term or an `Expansion` in the basis of this propagator.
+            circuit: The circuit to propagate through.
+            filename: An optional path for the evolved terms, as a compressed file.
+
+        Returns:
+            The evolved observable.
 
         Raises:
             ValueError: If the observable or circuit does not match the basis or size.
@@ -195,7 +235,17 @@ class Propagator:
         initial_state: int = 0,
         filename: str | PathLike[str] | None = None,
     ) -> PropagationResult:
-        """Return a real expectation and backend propagation diagnostics.
+        """
+        Compute the expectation value of an observable after a circuit.
+
+        Args:
+            observable: A basis term or an `Expansion` in the basis of this propagator.
+            circuit: The circuit to propagate through.
+            initial_state: The computational reference state, as an integer bitmask.
+            filename: An optional path for the evolved terms, as a compressed file.
+
+        Returns:
+            The real expectation value and the run diagnostics.
 
         Raises:
             ValueError: If the inputs do not match the basis or size, or if

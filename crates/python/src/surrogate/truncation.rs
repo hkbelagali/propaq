@@ -5,18 +5,20 @@ use pyo3::prelude::*;
 
 use crate::truncators::{FrequencyTruncator, TermBudget, Truncator, WeightTruncator};
 
-/// Legacy combined frequency, weight and live-term-floor settings.
+/// A combined policy with frequency, weight, and live-term limits.
+///
+/// New code can use a list of truncators instead.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(module = "propaq._rust_core")]
 #[derive(Clone)]
 pub struct FrequencyTruncationPolicy {
-    /// Drop monomials with more than this many trig factors (None = no limit).
+    /// The largest retained number of trigonometric factors, or None for no limit.
     #[pyo3(get, set)]
     pub max_frequency: Option<usize>,
-    /// Drop Pauli/Majorana terms with weight exceeding this value (None = no limit).
+    /// The largest retained term weight, or None for no limit.
     #[pyo3(get, set)]
     pub weight_cutoff: Option<u32>,
-    /// Live-term floor below which truncation is suppressed entirely.
+    /// The number of live terms below which no truncation applies, or None.
     #[pyo3(get, set)]
     pub min_terms: Option<usize>,
 }
@@ -24,7 +26,12 @@ pub struct FrequencyTruncationPolicy {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl FrequencyTruncationPolicy {
-    /// Create the combined policy. Optional limits default to no limit.
+    /// Create the combined policy.
+    ///
+    /// Args:
+    ///     max_frequency: The largest retained number of trigonometric factors.
+    ///     weight_cutoff: The largest retained term weight.
+    ///     min_terms: The number of live terms below which no truncation applies.
     #[new]
     #[pyo3(signature = (max_frequency=None, weight_cutoff=None, min_terms=None))]
     pub fn new(

@@ -1,4 +1,6 @@
-"""Tests for propaq.circuits.register_qiskit_gate and its first-dispatch validation."""
+"""
+Tests for propaq.circuits.register_qiskit_gate and its first-dispatch validation.
+"""
 
 import math
 import warnings

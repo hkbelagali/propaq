@@ -12,7 +12,7 @@ use crate::compiled_policy::CompiledTruncationPolicy;
 #[pyclass(subclass, module = "propaq._rust_core")]
 #[derive(Clone)]
 pub struct FrequencyTruncator {
-    /// Maximum frequency. `None` disables this limit.
+    /// The largest retained frequency, or None for no limit.
     #[pyo3(get, set)]
     pub frequency: Option<usize>,
 }
@@ -20,7 +20,10 @@ pub struct FrequencyTruncator {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl FrequencyTruncator {
-    /// Create a symbolic frequency limit. `None` keeps all frequencies.
+    /// Create a symbolic frequency limit.
+    ///
+    /// Args:
+    ///     frequency: The largest retained frequency, or None for no limit.
     #[new]
     #[pyo3(signature = (frequency=None))]
     pub fn new(frequency: Option<usize>) -> Self {
@@ -35,15 +38,16 @@ impl FrequencyTruncator {
     }
 }
 
-/// Select contributions by a minimum coefficient magnitude.
+/// Remove contributions with a small coefficient magnitude.
 ///
-/// Binary rotations retain cosine contributions and apply this limit to sine
-/// branch admission. General actions apply it after merging contributions.
+/// For a rotation with two branches, the limit applies to each new sine branch. The
+/// cosine branch stays. For all other actions, the limit applies after equal terms
+/// combine.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(subclass, module = "propaq._rust_core")]
 #[derive(Clone)]
 pub struct CoefficientTruncator {
-    /// Minimum admitted magnitude. `None` disables this limit.
+    /// The smallest retained magnitude, or None for no limit.
     #[pyo3(get, set)]
     pub coefficient: Option<f64>,
 }
@@ -51,7 +55,10 @@ pub struct CoefficientTruncator {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl CoefficientTruncator {
-    /// Create a coefficient limit. `None` keeps all magnitudes.
+    /// Create a coefficient limit.
+    ///
+    /// Args:
+    ///     coefficient: The smallest retained magnitude, or None for no limit.
     #[new]
     #[pyo3(signature = (coefficient=None))]
     pub fn new(coefficient: Option<f64>) -> Self {
@@ -66,17 +73,15 @@ impl CoefficientTruncator {
     }
 }
 
-/// Drop whole Pauli/Majorana terms whose operator weight exceeds `weight`.
-/// Applies to both propagators.
+/// Remove terms whose basis-defined weight is larger than `weight`.
 ///
-/// This is an approximation. A weight limit alone gives no general bound on
-/// the expectation error.
-///
+/// This truncator applies to numerical and surrogate propagators. A weight limit
+/// gives no general bound on the error of the expectation value.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(subclass, module = "propaq._rust_core")]
 #[derive(Clone)]
 pub struct WeightTruncator {
-    /// Maximum basis-defined weight. `None` disables this limit.
+    /// The largest retained weight, or None for no limit.
     #[pyo3(get, set)]
     pub weight: Option<u32>,
 }
@@ -84,7 +89,10 @@ pub struct WeightTruncator {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl WeightTruncator {
-    /// Create a basis-weight limit. `None` keeps all weights.
+    /// Create a weight limit.
+    ///
+    /// Args:
+    ///     weight: The largest retained weight, or None for no limit.
     #[new]
     #[pyo3(signature = (weight=None))]
     pub fn new(weight: Option<u32>) -> Self {
@@ -99,12 +107,12 @@ impl WeightTruncator {
     }
 }
 
-/// Term-count floor, below which truncation is suppressed.
+/// Set the number of live terms below which no lossy truncation applies.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(subclass, module = "propaq._rust_core")]
 #[derive(Clone)]
 pub struct TermBudget {
-    /// Live-term floor below which lossy truncation is disabled.
+    /// The number of live terms below which no lossy truncation applies, or None.
     #[pyo3(get, set)]
     pub min_terms: Option<usize>,
 }
@@ -112,7 +120,10 @@ pub struct TermBudget {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl TermBudget {
-    /// Create a live-term floor for lossy truncation.
+    /// Create a minimum number of live terms.
+    ///
+    /// Args:
+    ///     min_terms: The number of live terms below which no truncation applies.
     #[new]
     #[pyo3(signature = (min_terms=None))]
     pub fn new(min_terms: Option<usize>) -> Self {
@@ -124,12 +135,12 @@ impl TermBudget {
     }
 }
 
-/// Control lossless sharing and simplification of symbolic coefficients.
+/// Combine equal symbolic monomials without loss.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(subclass, module = "propaq._rust_core")]
 #[derive(Clone)]
 pub struct Simplify {
-    /// Whether the surrogate performs the simplification pass.
+    /// Whether the surrogate build simplifies its coefficients.
     #[pyo3(get, set)]
     pub enabled: bool,
 }
@@ -137,7 +148,10 @@ pub struct Simplify {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl Simplify {
-    /// Create the symbolic simplification switch.
+    /// Create the simplification switch.
+    ///
+    /// Args:
+    ///     enabled: Whether the surrogate build simplifies its coefficients.
     #[new]
     #[pyo3(signature = (enabled=true))]
     pub fn new(enabled: bool) -> Self {
@@ -237,24 +251,20 @@ pub fn resolve_config(truncators: &[Truncator]) -> ResolvedConfig {
     r
 }
 
-/// Controls when and how terms are discarded during propagation.
+/// A combined policy with weight, coefficient, and live-term limits.
 ///
-/// Arguments:
-///     weight_cutoff: Discard terms with Pauli weight strictly greater than this value.
-///         None disables weight-based truncation.
-///     coeff_cutoff: Discard terms with |coefficient| strictly less than this value.
-///     min_terms: Live-term floor below which truncation is suppressed.
+/// New code can use a list of truncators instead.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(subclass, module = "propaq._rust_core")]
 #[derive(Clone)]
 pub struct TruncationPolicy {
-    /// Maximum weight. `None` disables this limit.
+    /// The largest retained weight, or None for no limit.
     #[pyo3(get, set)]
     pub weight_cutoff: Option<u32>,
-    /// Minimum admitted coefficient magnitude.
+    /// The smallest retained coefficient magnitude.
     #[pyo3(get, set)]
     pub coeff_cutoff: f64,
-    /// Live-term floor below which lossy truncation is disabled.
+    /// The number of live terms below which no truncation applies, or None.
     #[pyo3(get, set)]
     pub min_terms: Option<usize>,
 }
@@ -262,12 +272,12 @@ pub struct TruncationPolicy {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl TruncationPolicy {
-    /// Initialize the truncation policy.
+    /// Create the combined policy.
     ///
-    /// Arguments:
-    ///     weight_cutoff: Discard terms with Pauli weight strictly greater than this value.
-    ///     coeff_cutoff: Discard terms with |coefficient| strictly less than this value.
-    ///     min_terms: Live-term floor below which truncation is suppressed.
+    /// Args:
+    ///     weight_cutoff: The largest retained weight, or None for no limit.
+    ///     coeff_cutoff: The smallest retained coefficient magnitude.
+    ///     min_terms: The number of live terms below which no truncation applies.
     #[new]
     #[pyo3(signature = (weight_cutoff=None, coeff_cutoff=0.0, min_terms=None))]
     fn new(weight_cutoff: Option<u32>, coeff_cutoff: f64, min_terms: Option<usize>) -> Self {
@@ -278,7 +288,11 @@ impl TruncationPolicy {
         }
     }
 
-    /// Return True if a term with *weight* and |coefficient| *abs_coeff* should be discarded.
+    /// Return whether the limits remove a term.
+    ///
+    /// Args:
+    ///     weight: The weight of the term.
+    ///     abs_coeff: The magnitude of the coefficient.
     fn should_truncate(&self, weight: u32, abs_coeff: f64) -> bool {
         self.weight_cutoff.is_some_and(|wc| weight > wc) || abs_coeff < self.coeff_cutoff
     }

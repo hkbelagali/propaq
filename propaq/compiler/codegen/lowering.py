@@ -1,4 +1,6 @@
-"""Lower verified Propaq SSA functions and runtime entry points to LLVM."""
+"""
+Lower verified Propaq SSA functions and runtime entry points to LLVM.
+"""
 
 from __future__ import annotations
 
@@ -71,7 +73,9 @@ _HAS_BINARY_ROTATION = 1 << 9
 
 @dataclass(frozen=True)
 class CompiledProgram:
-    """Retained LLVM program and the native ABI metadata needed to call it."""
+    """
+    Retained LLVM program and the native ABI metadata needed to call it.
+    """
 
     action_address: int
     symbolic_action_address: int | None
@@ -97,7 +101,9 @@ class CompiledProgram:
 
     @property
     def addresses(self) -> dict[str, int]:
-        """Return the flat address map expected by the native descriptor."""
+        """
+        Return the flat address map expected by the native descriptor.
+        """
         result = dict(self.queries)
         result["action"] = self.action_address
         if self.symbolic_action_address is not None:
@@ -112,12 +118,16 @@ class CompiledProgram:
 
     @property
     def max_fixed_branches(self) -> int:
-        """Return the fixed action's output capacity, or zero if unavailable."""
+        """
+        Return the fixed action's output capacity, or zero if unavailable.
+        """
         return self.fixed_action.max_branches if self.fixed_action is not None else 0
 
 
 def _constant_unit_phase(value: SSAValue) -> complex | None:
-    """Return a constant phase in the set 1, -1, i and -i."""
+    """
+    Return a constant phase in the set 1, -1, i and -i.
+    """
     op = opcode(value)
     if op == "neg":
         parent = _constant_unit_phase(operands(value)[0])
@@ -134,7 +144,9 @@ def _identifier(name: str) -> str:
 
 
 def _llvm_api_type(ir):
-    """Build the frozen native RuntimeApi vtable type."""
+    """
+    Build the frozen native RuntimeApi vtable type.
+    """
     i32, i64, f64 = ir.IntType(32), ir.IntType(64), ir.DoubleType()
     voidp, i64p = ir.IntType(8).as_pointer(), i64.as_pointer()
     api = ir.global_context.get_identified_type("propaq.RuntimeApi")
@@ -189,7 +201,9 @@ def _llvm_type(ir, attr, symbolic: bool, bits_type, complex_type):
 
 
 class _ProgramEmitter(DynamicBitMasks, _Emitter):
-    """Lower operation SSA while delegating dynamic algebra to RuntimeApi."""
+    """
+    Lower operation SSA while delegating dynamic algebra to RuntimeApi.
+    """
 
     state_width: int
 
@@ -808,7 +822,9 @@ class _ProgramEmitter(DynamicBitMasks, _Emitter):
 
 
 class _FunctionLowerer:
-    """Emit one verified xDSL function, including structured regions."""
+    """
+    Emit one verified xDSL function, including structured regions.
+    """
 
     def __init__(self, emitter: _ProgramEmitter, function, llvm_function, mode):
         self.emitter = emitter
@@ -833,7 +849,8 @@ class _FunctionLowerer:
             )
 
     def run(self) -> None:
-        """Lower the whole function body.
+        """
+        Lower the whole function body.
 
         Raises:
             LLVMCompileUnsupported: If the body does not end in a lowered terminator.
@@ -845,7 +862,8 @@ class _FunctionLowerer:
             )
 
     def block(self, block: Any, inherited: dict[Any, Any]) -> tuple[str, tuple[Any, ...], Any]:
-        """Lower the operations of one block.
+        """
+        Lower the operations of one block.
 
         Returns:
             The terminator state, the yielded values, and the value environment of the block.
@@ -884,7 +902,9 @@ class _FunctionLowerer:
         return "open", (), env
 
     def if_op(self, operation: Any, env: dict[Any, Any]) -> tuple[str, tuple[Any, ...]]:
-        """Lower a structured conditional and return its state and merged values."""
+        """
+        Lower a structured conditional and return its state and merged values.
+        """
         condition = self.emitter._eval(operation.condition[0], env, self.builder)
         parent_function = self.llvm_function
         then_block = parent_function.append_basic_block("if.then")
@@ -926,7 +946,9 @@ class _FunctionLowerer:
         return "open", tuple(results)
 
     def loop_op(self, operation: Any, env: dict[Any, Any]) -> tuple[str, tuple[Any, ...]]:
-        """Lower a structured loop and return its state and carried values."""
+        """
+        Lower a structured loop and return its state and carried values.
+        """
         e, b = self.emitter, self.builder
         operands = tuple(operation.operands)
         n_bounds = operation.n_bounds.value.data
@@ -1059,7 +1081,9 @@ class _FunctionLowerer:
 
 
 class _LLVMProgramLowerer:
-    """Build all native helpers, batch entry points, and query kernels."""
+    """
+    Build all native helpers, batch entry points, and query kernels.
+    """
 
     def __init__(
         self,
@@ -1763,7 +1787,9 @@ class _LLVMProgramLowerer:
         builder.ret(ir.Constant(i32, 0))
 
     def _rotation_sign_wrapper(self):
-        """Expose just the proven real sign, without batch copies or trig."""
+        """
+        Expose just the proven real sign, without batch copies or trig.
+        """
         rotation = analyze_rotation(self.algebra)
         if rotation is None or self.fixed_action is None:
             return None
@@ -1795,7 +1821,9 @@ class _LLVMProgramLowerer:
             return None
 
     def _compile_engine(self) -> None:
-        """Optimize the generated module and retain its machine code."""
+        """
+        Optimize the generated module and retain its machine code.
+        """
         jit = jit_compile(str(self.module))
         self.engine = jit.engine
         self.module_ref = jit.module_ref
@@ -1903,7 +1931,8 @@ def lower_program(
     *,
     algebra: ModuleOp | None = None,
 ) -> CompiledProgram:
-    """Compile one basis specialization to retained native LLVM entry points.
+    """
+    Compile one basis specialization to retained native LLVM entry points.
 
     Args:
         basis: Basis class to compile.

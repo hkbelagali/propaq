@@ -1,4 +1,6 @@
-"""Framework adapters produce public circuits without legacy circuit wrappers."""
+"""
+Framework adapters produce public circuits without legacy circuit wrappers.
+"""
 
 import pytest
 

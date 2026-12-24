@@ -11,19 +11,10 @@ See the [noise guide](../guides/noise.md) and [compiled policy guide](../guides/
         - UniformNoiseModel
         - DepolarizingNoise
         - GateNoiseModel
-        - CompiledNoise
+        - WeightDampingNoise
+        - KeyDampingNoise
+        - LayerDampingNoise
+        - NoiseModel
 
-::: propaq.noise.base.NoiseModel
-    options:
-      heading_level: 3
-
-## Policy definitions
-
-::: propaq.policies
-    options:
-      members:
-        - CompiledNoise
-        - PolicyTerm
-        - PolicyCounter
-        - u64
-        - splitmix64
+To define a factor in Python, see
+[`CompiledNoise`][propaq.policies.CompiledNoise].

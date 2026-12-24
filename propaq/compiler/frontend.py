@@ -1,4 +1,6 @@
-"""Lower ordinary basis methods directly to the Propaq xDSL dialect."""
+"""
+Lower ordinary basis methods directly to the Propaq xDSL dialect.
+"""
 
 from __future__ import annotations
 
@@ -28,7 +30,9 @@ if TYPE_CHECKING:
 
 
 class BasisCompileError(TypeError):
-    """A basis method cannot be compiled."""
+    """
+    A basis method cannot be compiled.
+    """
 
 
 SCALARS = {INT, REAL, COMPLEX, BOOL}
@@ -46,7 +50,9 @@ RETURNS = {
 
 
 class _Frontend:
-    """Build function regions and expression SSA values while walking Python AST."""
+    """
+    Build function regions and expression SSA values while walking Python AST.
+    """
 
     error_type: type[TypeError] = BasisCompileError
     return_types = RETURNS
@@ -333,7 +339,9 @@ class _Frontend:
 
     @staticmethod
     def _assigned_names(nodes):
-        """Find names assigned in a structured region, excluding loop indices."""
+        """
+        Find names assigned in a structured region, excluding loop indices.
+        """
         result = set()
         for node in nodes:
             if isinstance(node, ast.Assign):
@@ -655,7 +663,8 @@ class _Frontend:
 
 
 def compile_basis(basis: type[Basis]) -> ModuleOp:
-    """Validate and lower a Basis subclass to a verified xDSL module.
+    """
+    Validate and lower a Basis subclass to a verified xDSL module.
 
     Args:
         basis: Basis class whose methods the frontend traces.

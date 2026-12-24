@@ -1,4 +1,6 @@
-"""Helpers for the term file tests (plain module, imported by name)."""
+"""
+Helpers for the term file tests (plain module, imported by name).
+"""
 
 import gzip
 import struct
@@ -8,7 +10,9 @@ HEAD = struct.Struct("<II16sIQIIQ")  # version, kind, hash, bits, n_units, wpk, 
 
 
 def read_header(path):
-    """The v2 header of a file as a dict."""
+    """
+    Return the v2 header of a file as a dict.
+    """
     with gzip.open(path, "rb") as f:
         assert f.read(8) == MAGIC
         v, kind, h, bits, n_units, wpk, ctype, n_terms = HEAD.unpack(f.read(HEAD.size))
@@ -27,7 +31,9 @@ def read_header(path):
 def write_v2(
     path, *, kind, bits, n_units, terms, ir_hash=b"\0" * 16, complex_=False, version=2, wpk=None
 ):
-    """Write a v2 file by hand. `terms` is a list of (words, coeff)."""
+    """
+    Write a v2 file by hand. `terms` is a list of (words, coeff).
+    """
     if wpk is None:
         wpk = max(1, -(-n_units * bits // 64))
     with gzip.open(path, "wb") as f:
@@ -42,7 +48,9 @@ def write_v2(
 
 
 def pauli_words(x, z, n):
-    """Return the canonical words of a Pauli string. Bit 2q is x_q and bit 2q+1 is z_q."""
+    """
+    Return the canonical words of a Pauli string. Bit 2q is x_q and bit 2q+1 is z_q.
+    """
     out = [0] * max(1, -(-2 * n // 64))
     for q in range(n):
         for off, v in ((0, x), (1, z)):
@@ -52,7 +60,9 @@ def pauli_words(x, z, n):
 
 
 def strip(words):
-    """Words without trailing zero words (one word stays)."""
+    """
+    Return the words without trailing zero words, but keep at least one word.
+    """
     w = list(words)
     while len(w) > 1 and w[-1] == 0:
         w.pop()

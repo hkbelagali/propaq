@@ -1,4 +1,6 @@
-"""Abstract propagator interface, and the reusable Heisenberg engine behind it."""
+"""
+The abstract propagator interface and its reusable Heisenberg engine.
+"""
 
 from __future__ import annotations
 
@@ -26,14 +28,18 @@ _RotationT_co = TypeVar("_RotationT_co", covariant=True)
 
 
 class _HasLayers(Protocol[_RotationT_co]):
-    """Structural match for a circuit that exposes ``.layers``."""
+    """
+    Structural match for a circuit that has a `layers` attribute.
+    """
 
     @property
     def layers(self) -> Sequence[Sequence[_RotationT_co]]: ...
 
 
 class _HasRotations(Protocol[_RotationT_co]):
-    """Structural match for an object that exposes a flat ``.rotations`` list."""
+    """
+    Structural match for an object that has a flat `rotations` list.
+    """
 
     @property
     def rotations(self) -> Sequence[_RotationT_co]: ...
@@ -48,73 +54,103 @@ CircuitLike: TypeAlias = (
 
 
 class SweepablePropagator(Protocol):
-    """Structural contract of a propagator that an extrapolator can drive.
+    """
+    The structural contract of a propagator for an extrapolator.
 
-    `AbstractPropagator` and its subclasses meet this contract. The native
-    propagators `Propagator`, `PauliPropagator` and `MajoranaPropagator` meet
-    it without inheritance. An extrapolator changes the noise or the truncation,
-    runs `expectation_value`, and restores the previous setting.
+    `AbstractPropagator`, `Propagator`, `PauliPropagator`, and `MajoranaPropagator` meet
+    this contract. An extrapolator changes the noise or the truncation, runs
+    `expectation_value`, and restores the previous setting.
     """
 
     @property
     def noise(self) -> Any:
-        """The current noise model, or None."""
+        """
+        The current noise model, or None.
+        """
         ...
 
     @property
     def truncators(self) -> Sequence[Any]:
-        """The current truncation pipeline."""
+        """
+        The current truncation pipeline.
+        """
         ...
 
     def set_noise(self, noise: Any) -> None:
-        """Replace the noise model."""
+        """
+        Replace the noise model.
+
+        Args:
+            noise: The new noise specification, or None to disable noise.
+        """
         ...
 
     def set_truncation(self, truncation: Any) -> None:
-        """Replace the truncation pipeline."""
+        """
+        Replace the truncation pipeline.
+
+        Args:
+            truncation: The new truncator, sequence of truncators, or policy. None
+                disables truncation.
+        """
         ...
 
     def expectation_value(
         self, observable: Any, circuit: Any, *, initial_state: Any = ...
     ) -> PropagationResult:
-        """Return the expectation value and run diagnostics."""
+        """
+        Return the expectation value and run diagnostics.
+
+        Args:
+            observable: The observable to propagate.
+            circuit: The circuit to propagate through.
+            initial_state: The computational reference state.
+        """
         ...
 
 
 class AbstractPropagator(ABC, Generic[TermT, RotationT]):
-    """Heisenberg-picture propagation over an arbitrary operator basis.
+    """
+    Heisenberg-picture propagation in an arbitrary operator basis.
 
-    A subclass must implement `apply_gate`. It may override `apply_layer` and
-    `apply_noise` to change how a whole layer or the noise step runs.
-
-    Arguments:
-        noise: Optional noise model. This is `UniformNoiseModel`,
-            `GateNoiseModel`, `CompiledNoise`, or any object that has the
-            hooks of `WeightDampingNoise`, `KeyDampingNoise` or `LayerDampingNoise`.
-        truncation: A truncator, a sequence of truncators, a
-            `TruncationPolicy`, or None. Surrogate-only and engine-only
-            truncators are rejected.
-
-    Raises:
-        TypeError: If `truncation` has an unsupported form.
+    A subclass must implement `apply_gate`. It can override `apply_layer` to change how a
+    gate acts on all terms. It can override `apply_noise` to change the noise step. This
+    engine runs in Python. Use `Propagator` for compiled propagation.
     """
 
     basis_kind: ClassVar[int] = -1
-    """The integer that identifies the basis for a key-aware noise model.
+    """
+    The integer that identifies the basis for a key-aware noise model.
 
-    ``0`` is Pauli, ``1`` is Majorana and ``2`` is a custom basis.
-    The default ``-1`` has no declared layout.
+    0 is Pauli, 1 is Majorana, and 2 is a custom basis. The default -1 declares no
+    layout.
     """
 
     term_sum_type: ClassVar[type[AbstractTermSum] | None] = None
-    """Container type built for a propagated result."""
+    """
+    The container type of a propagated result.
+
+    None selects the class of the observable.
+    """
 
     def __init__(
         self,
         noise: UniformNoiseModel | GateNoiseModel | CompiledNoise | NoiseHooks | None = None,
         truncation: object | Sequence[object] | TruncationPolicy | None = None,
     ) -> None:
-        """Construct a propagator with an optional noise model and truncation pipeline."""
+        """
+        Construct a propagator with optional noise and truncation.
+
+        Args:
+            noise: An optional noise model. It can be a `UniformNoiseModel`, a
+                `GateNoiseModel`, a `CompiledNoise`, or an object with the hooks of
+                `WeightDampingNoise`, `KeyDampingNoise`, or `LayerDampingNoise`.
+            truncation: A truncator, a sequence of truncators, a `TruncationPolicy`, or
+                None. Surrogate-only and engine-only truncators are not accepted.
+
+        Raises:
+            TypeError: If `truncation` has an unsupported form.
+        """
         # Set the state directly. An overridden `set_noise` or `set_truncation`
         # must not run before the subclass state exists.
         self._noise = noise
@@ -124,17 +160,20 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
 
     @property
     def noise(self) -> UniformNoiseModel | GateNoiseModel | CompiledNoise | NoiseHooks | None:
-        """The current noise model, or None."""
+        """
+        The current noise model, or None.
+        """
         return getattr(self, "_noise", None)
 
     def set_noise(
         self,
         noise: UniformNoiseModel | GateNoiseModel | CompiledNoise | NoiseHooks | None = None,
     ) -> None:
-        """Replace the noise model.
+        """
+        Replace the noise model.
 
-        Arguments:
-            noise: The new model, or None to disable noise.
+        Args:
+            noise: The new noise specification, or None to disable noise.
         """
         self._noise = noise
         self._compiled_noise_bindings.clear()
@@ -142,31 +181,34 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
 
     @property
     def truncators(self) -> list[object]:
-        """The current truncation pipeline, in application order."""
+        """
+        The current truncation pipeline, in application order.
+        """
         return list(getattr(self, "_truncators", ()))
 
     def set_truncation(
         self,
         truncation: object | Sequence[object] | TruncationPolicy | None = None,
     ) -> None:
-        """Replace the truncation pipeline.
+        """
+        Replace the truncation pipeline.
 
-        Arguments:
-            truncation: A truncator, a sequence of truncators, a legacy
-                `TruncationPolicy`, or None.
+        Args:
+            truncation: The new truncator, sequence of truncators, or policy. None
+                disables truncation.
 
         Raises:
-            TypeError: If ``truncation`` is not one of the accepted forms, or
-                names a surrogate-only (`FrequencyTruncator`/`Simplify`) or
-                engine-only (`CompiledTruncator`) truncator. See
-                `resolve_truncation`.
+            TypeError: If `truncation` has an unsupported form. `resolve_truncation`
+                lists the accepted forms.
         """
         self._store_truncation(truncation)
 
     def _store_truncation(
         self, truncation: object | Sequence[object] | TruncationPolicy | None
     ) -> None:
-        """Resolve `truncation` and store the pipeline with its cutoff summary."""
+        """
+        Resolve `truncation` and store the pipeline with its cutoff summary.
+        """
         truncators = resolve_truncation(truncation)
         cutoff = ResolvedTruncation.from_truncators(truncators)
         self._truncators = truncators
@@ -176,30 +218,32 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
     def apply_gate(
         self, term: TermT, coeff: complex, rotation: RotationT
     ) -> Iterable[tuple[TermT, complex]]:
-        r"""Branch one basis term under one gate.
+        """
+        Apply one gate to one basis term.
 
-        Arguments:
-            term: The basis term being conjugated.
-            coeff: The term's current coefficient.
-            rotation: The gate, typically an `AbstractRotation` carrying a
-                ``generator`` and an ``angle``.
+        Args:
+            term: The basis term.
+            coeff: The current coefficient of the term.
+            rotation: The gate, which is usually an `AbstractRotation`.
 
         Returns:
-            The ``(child_term, child_coeff)`` pairs of the expansion.
+            The terms and coefficients of the resulting expansion.
         """
 
     @staticmethod
     def layers_of(circuit: CircuitLike) -> list[list[RotationT]]:
-        """Normalize a circuit into its gate layers, in Heisenberg application order.
+        """
+        Convert a circuit to gate layers in Heisenberg application order.
 
-        Arguments:
-            circuit: The circuit to normalize.
+        Args:
+            circuit: An object with `layers` or `rotations`, or a sequence of rotations
+                or layers.
 
         Returns:
-            One (reversed) list of rotations per (reversed) layer.
+            The layers in reverse order, with reversed rotations in each layer.
 
         Raises:
-            TypeError: If ``circuit`` is none of the accepted forms.
+            TypeError: If `circuit` has an unsupported form.
         """
         layers = getattr(circuit, "layers", None)
         if layers is None:
@@ -223,21 +267,19 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
     def apply_layer(
         self, terms: dict[TermT, complex], rotation: RotationT, layer_index: int
     ) -> dict[TermT, complex]:
-        """Apply one gate to every live term, folding branches back together.
+        """
+        Apply one gate to all live terms and combine equal terms.
 
-        Override this to transform a whole term map at once.
+        Truncation applies to each new contribution before the terms combine. Override this
+        method to transform a complete term map or to use another truncation rule.
 
-        Truncation applies to each emitted contribution before merging. A
-        subclass can override this hook to use another approximation rule.
-
-        Arguments:
-            terms: The live terms, as a ``dict`` that maps each term to its coefficient.
+        Args:
+            terms: The mapping from live terms to coefficients.
             rotation: The gate to apply.
-            layer_index: Index of this gate's layer, in the reversed
-                (Heisenberg) order `layers_of` produces.
+            layer_index: The index of the layer in the order of `layers_of`.
 
         Returns:
-            The evolved term map.
+            The new term map.
         """
         cutoff = self._cutoff.at_size(len(terms))
         out: dict[TermT, complex] = {}
@@ -251,20 +293,24 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
     def apply_noise(
         self, terms: dict[TermT, complex], layer_index: int, n_layers: int
     ) -> dict[TermT, complex]:
-        """Damp every live coefficient by this layer's noise, then reclaim.
+        """
+        Apply the noise of one layer to all coefficients, then truncate.
 
-        Arguments:
-            terms: The live terms, as a ``dict`` that maps each term to its coefficient.
-            layer_index: Index of the layer about to be applied, in the
-                reversed (Heisenberg) order `layers_of` produces.
-            n_layers: Total number of layers in the circuit.
+        The method can change `terms` in place. If the noise model has more than one hook,
+        `damping_factor_term` has the highest priority. The next hooks are `factor_term` and
+        `damping_factor`.
+
+        Args:
+            terms: The mapping from live terms to coefficients.
+            layer_index: The index of the layer in the order of `layers_of`.
+            n_layers: The total number of layers in the circuit.
+
+        Returns:
+            The new term map.
 
         Raises:
-            NotImplementedError: If the noise model has none of the hooks
-                ``damping_factor_term``, ``factor_term`` and ``damping_factor``.
-                A key hook takes precedence over `factor_term`, which takes
-                precedence over `damping_factor`. No one hook is required by the
-                nominal interface. The check runs on the first noisy layer.
+            NotImplementedError: If the noise model has none of the three hooks.
+            ValueError: If a compiled noise model does not match the terms.
         """
         noise = self._noise
         if noise is None or not terms:
@@ -362,7 +408,9 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
     def _run(
         self, observable: AbstractTermSum[TermT], circuit: CircuitLike
     ) -> tuple[dict[TermT, complex], list[int]]:
-        """Back-propagate ``circuit``, returning the raw term map and per-gate live counts."""
+        """
+        Propagate through a circuit and return the term map and the term counts per gate.
+        """
         self._compiled_noise_tables.clear()
         terms: dict[TermT, complex] = {}
         for term, coeff in observable.items():
@@ -389,25 +437,19 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
     def propagate(
         self, observable: AbstractTermSum[TermT], circuit: CircuitLike, filename: str | None = None
     ) -> AbstractTermSum[TermT]:
-        r"""Back-propagate *circuit* through *observable* in the Heisenberg picture.
+        r"""
+        Propagate an observable backward through a circuit.
 
-        Layers, and the gates within each layer, are applied in reverse, so the
-        result is \(U^\dagger O U\).
+        The engine applies the layers in reverse order. The result is \(U^\dagger O U\).
 
-        If *filename* is given, the final term sum is saved to a gzip-compressed
-        binary file at that path.
-
-        Arguments:
-            observable: The term sum to back-propagate (matching this
-                propagator's basis).
-            circuit: The circuit to propagate through. It can be any value that
-                `layers_of` accepts.
-            filename: Optional path to save the evolved term sum to,
-                gzip-compressed.
+        Args:
+            observable: The term sum to propagate, in the basis of this propagator.
+            circuit: A circuit in a form that `layers_of` accepts.
+            filename: An optional path for the evolved terms, as a compressed file.
 
         Returns:
-            The evolved term sum, in the same container class as *observable*
-            unless `term_sum_type` says otherwise.
+            The evolved term sum. Its class is `term_sum_type`, or the class of
+            `observable` if that attribute is None.
         """
         terms, _ = self._run(observable, circuit)
         out = self._wrap(terms, observable)
@@ -422,29 +464,24 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
         initial_state: DiagState = 0,
         filename: str | None = None,
     ) -> PropagationResult:
-        r"""Compute the expectation value of *observable* after evolving through *circuit*.
+        r"""
+        Compute the expectation value of an observable after a circuit.
 
-        Evaluates \(\langle f | U^\dagger O U | f \rangle\) by summing each
-        evolved term's `AbstractTerm.trace_with_diag_state` against
-        *initial_state*.
+        The method evaluates \(\langle f | U^\dagger O U | f \rangle\). It adds the
+        `trace_with_diag_state` value of each evolved term.
 
-        Arguments:
-            observable: The term sum whose expectation value is computed.
-            circuit: The circuit to propagate through.
-            initial_state: The reference state, passed through unchanged to
-                `AbstractTerm.trace_with_diag_state`. Both `PauliString` and
-                `MajoranaMonomial` read it as an integer bitmask.
-            filename: Optional path to save the evolved term sum to,
-                gzip-compressed.
+        Args:
+            observable: The term sum to propagate, in the basis of this propagator.
+            circuit: A circuit in a form that `layers_of` accepts.
+            initial_state: The reference state for `trace_with_diag_state`. `PauliString`
+                and `MajoranaMonomial` read it as an integer bitmask.
+            filename: An optional path for the evolved terms, as a compressed file.
 
         Returns:
-            The expectation value, plus the diagnostics collected during the
-            run.
+            The expectation value and the run diagnostics.
 
         Raises:
-            ValueError: If the summed value has a non-negligible imaginary
-                part. `PropagationResult` is real-valued, matching the two
-                built-in propagators.
+            ValueError: If the value has a non-negligible imaginary part.
         """
         terms, n_terms = self._run(observable, circuit)
         out = self._wrap(terms, observable)
@@ -478,14 +515,15 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
         )
 
     def save_terms(self, terms: AbstractTermSum[TermT], filename: str) -> None:
-        """Write *terms* to a gzip-compressed binary file at *filename*.
+        """
+        Write a term sum to a gzip-compressed binary file.
 
-        Delegates to the term sum's own ``save`` when it has one, otherwise
-        uses the `from_bytes` and `to_bytes` methods to serialize terms.
+        The method uses the `save` method of the term sum if it exists. Otherwise, it uses the
+        `to_bytes` method of each term.
 
-        Arguments:
+        Args:
             terms: The term sum to write.
-            filename: Destination path.
+            filename: The path of the output file.
         """
         save = getattr(terms, "save", None)
         if callable(save):
@@ -496,7 +534,9 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
     def _wrap(
         self, terms: dict[TermT, complex], like: AbstractTermSum[TermT]
     ) -> AbstractTermSum[TermT]:
-        """Put a raw term map back into a term sum container."""
+        """
+        Convert a term map to a term sum.
+        """
         container = self.term_sum_type or type(like)
         demoted = {term: self._demote(coeff) for term, coeff in terms.items()}
         # `AbstractTermSum` declares no constructor. Every built-in term sum
@@ -505,7 +545,9 @@ class AbstractPropagator(ABC, Generic[TermT, RotationT]):
 
     @staticmethod
     def _demote(coeff: complex) -> complex | float:
-        """Collapse *coeff* to a real `float` if its imaginary part is negligible."""
+        """
+        Convert a coefficient to a float if its imaginary part is negligible.
+        """
         if abs(coeff.imag) <= 1e-9 * max(abs(coeff.real), 1.0):
             return coeff.real
         return coeff

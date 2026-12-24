@@ -1,4 +1,6 @@
-"""Interpret a truncation pipeline generically, for a Python-defined propagator."""
+"""
+Interpret a truncation pipeline for a propagator that Python defines.
+"""
 
 from __future__ import annotations
 
@@ -29,18 +31,20 @@ _Truncator: TypeAlias = "_RustWeightTruncator | _RustCoefficientTruncator | _Rus
 def resolve_truncation(
     truncation: object | Sequence[object] | TruncationPolicy | None = None,
 ) -> list[_Truncator]:
-    """Normalize the flexible ``truncation`` argument into a truncator list.
+    """
+    Convert a `truncation` argument into a list of truncators.
 
-    Arguments:
-        truncation: The pipeline, in any of the accepted forms.
+    Args:
+        truncation: A truncator, a sequence of truncators, a `TruncationPolicy`, or
+            None.
 
     Returns:
         The truncators, in application order.
 
     Raises:
-        TypeError: If ``truncation`` (or one of its elements) is not one of the
-            accepted forms, or is a surrogate-only (`FrequencyTruncator`/
-            `Simplify`) or engine-only (`CompiledTruncator`) truncator
+        TypeError: If an element has an unsupported form. `FrequencyTruncator` and
+            `Simplify` need a surrogate propagator. `CompiledTruncator` needs the
+            Rust engine.
     """
     if truncation is None:
         ops: list[object] = []
@@ -83,19 +87,34 @@ def resolve_truncation(
 @dataclass(frozen=True, slots=True)
 class ResolvedTruncation:
     """
-    A truncator pipeline collapsed to the values the emit gate compares against.
+    The cutoff values of a truncation pipeline.
     """
 
     weight_cutoff: int | None = None
+    """
+    The largest retained weight, or None for no cutoff.
+    """
     coeff_cutoff: float | None = None
+    """
+    The smallest retained coefficient magnitude, or None for no cutoff.
+    """
     min_terms: int | None = None
+    """
+    The number of live terms below which no cutoff applies, or None.
+    """
 
     @classmethod
     def from_truncators(cls, truncators: Sequence[_Truncator]) -> ResolvedTruncation:
-        """Collapse a truncator list into one `ResolvedTruncation`, last-wins per type.
+        """
+        Combine a list of truncators into one set of cutoff values.
 
-        Arguments:
-            truncators: The truncators, as returned by `resolve_truncation`.
+        If two truncators have the same type, the last one applies.
+
+        Args:
+            truncators: The truncators from `resolve_truncation`.
+
+        Returns:
+            The combined cutoff values.
         """
         weight_cutoff = coeff_cutoff = min_terms = None
         for op in truncators:
@@ -108,26 +127,26 @@ class ResolvedTruncation:
         return cls(weight_cutoff=weight_cutoff, coeff_cutoff=coeff_cutoff, min_terms=min_terms)
 
     def at_size(self, n_live: int) -> ResolvedTruncation:
-        """The cutoff to use when emitting children of a term sum with `n_live` live terms.
+        """
+        Return the cutoff values for a term sum of a given size.
 
-        Arguments:
-            n_live: The number of terms live before this emission.
+        Below `min_terms`, the result has no weight or coefficient cutoff. Otherwise, the
+        result is this object.
 
-        Returns:
-            ``self`` unchanged, unless `min_terms` is set and ``n_live`` is
-            below it, in which case `weight_cutoff` and `coeff_cutoff` are
-            suppressed (returned as `None`) and `min_terms` is kept.
+        Args:
+            n_live: The number of live terms before the next gate.
         """
         if self.min_terms is not None and n_live < self.min_terms:
             return replace(self, weight_cutoff=None, coeff_cutoff=None)
         return self
 
     def admits(self, weight: int, coeff: complex) -> bool:
-        """True if a term of this weight and coefficient belongs in the store.
+        """
+        Return whether the cutoffs retain a term.
 
-        Arguments:
-            weight: The term's weight.
-            coeff: The term's coefficient.
+        Args:
+            weight: The weight of the term.
+            coeff: The coefficient of the term.
         """
         if self.weight_cutoff is not None and weight > self.weight_cutoff:
             return False

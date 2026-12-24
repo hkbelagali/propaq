@@ -1,4 +1,6 @@
-"""Storage bounds follow weight geometry rather than basis names."""
+"""
+Storage bounds follow weight geometry rather than basis names.
+"""
 
 from propaq import Dirac, Majorana, Pauli
 from propaq.compiler.passes.storage import positions_per_weight, weight_bounded_by_units

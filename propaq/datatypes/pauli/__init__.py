@@ -1,4 +1,6 @@
-"""Native pauli terms and term sums."""
+"""
+Native Pauli terms and term sums.
+"""
 
 from propaq._rust_core import PauliString as PauliString
 

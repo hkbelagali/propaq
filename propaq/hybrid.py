@@ -1,12 +1,12 @@
 """
 Hybrid Schrodinger-Heisenberg expectation values.
 
-For a circuit C = C1 . C2, <Psi_0|C^dagger O C|Psi_0> splits into a
-Heisenberg half and a Schrodinger half (|Psi> = C2|Psi_0>, as an MPS via quimb).
-`hybrid_expectation_value` contracts every term of theta against |Psi>
-in one native call.
+A circuit `C = C1 C2` splits the expectation value of an observable into two parts. The
+Heisenberg part propagates the observable through `C1`. The Schrodinger part builds the
+state `C2|Psi_0>` as a matrix product state with quimb. `hybrid_expectation_value`
+contracts the two parts in one native call.
 
-Requires the `quimb` optional dependency (`pip install propaq[hybrid]`).
+Install the optional `hybrid` extra with `pip install propaq[hybrid]`.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ __all__ = ["hybrid_expectation_value"]
 
 def _build_mps(circuit2: QuantumCircuit, initial_state: int) -> Any:
     """
-    Builds the MPS |Psi> = C2|Psi_0> via quimb.
+    Build the matrix product state of `circuit2` on a basis state with quimb.
     """
     import qiskit.qasm2 as qasm2
     import quimb.tensor as qtn
@@ -51,7 +51,7 @@ def _build_mps(circuit2: QuantumCircuit, initial_state: int) -> Any:
 
 def _is_mps(obj: object) -> bool:
     """
-    True if *obj* is already a quimb `MatrixProductState`
+    Return whether an object is a quimb `MatrixProductState`.
     """
     try:
         import quimb.tensor as qtn
@@ -62,8 +62,10 @@ def _is_mps(obj: object) -> bool:
 
 def _to_pauli_term_sum(term_sum: AbstractTermSum) -> PauliTermSum:
     """
-    Converts *term_sum* to an equivalent `PauliTermSum` if it's a Majorana
-    term sum, passing Pauli term sums through unchanged.
+    Return a named term sum as a `PauliTermSum`.
+
+    Raises:
+        TypeError: If the term sum has an unsupported type.
     """
     if is_pauli_term_sum(term_sum):
         return term_sum
@@ -76,9 +78,10 @@ def _to_pauli_term_sum(term_sum: AbstractTermSum) -> PauliTermSum:
 
 def _normalize_mps_arrays(mps: Any) -> list[np.ndarray]:
     """
-    Extracts *mps*'s site tensors as rank-3 `(bond_l, phys, bond_r)`
-    complex128 arrays, with dummy size-1 bonds inserted at the open
-    boundaries
+    Return the site tensors of a matrix product state as complex rank-3 arrays.
+
+    Each array has the shape `(left_bond, physical, right_bond)`. The function adds bonds
+    of size 1 at the open boundaries.
     """
     n = mps.L
     arrays = []
@@ -98,11 +101,13 @@ def _normalize_mps_arrays(mps: Any) -> list[np.ndarray]:
 
 def _generic_expectation(terms: Any, basis: Any, mps_arrays: list[np.ndarray]) -> complex:
     """
-    Contracts a term sum of any compiled basis against the MPS.
+    Contract a term sum of a compiled basis with a matrix product state.
 
-    *basis* is a module made by `load_basis`. It gives the matrix of each
-    unit label (`local_table`) and the terms as raw words (`export_terms`).
-    The basis must provide a local table. Its spec sets `local_dim` and `local_matrix`.
+    The `basis` argument is a compiled module. Its `local_table` gives the matrix of each
+    local label, and its `export_terms` gives the terms as raw words.
+
+    Raises:
+        ValueError: If the basis has no local matrices or does not match the state.
     """
     local_dim, flat = basis.local_table()
     if local_dim == 0:
@@ -137,6 +142,12 @@ def _generic_expectation(terms: Any, basis: Any, mps_arrays: list[np.ndarray]) -
 
 
 def _expansion_expectation(observable: Basis | Expansion, mps_arrays: list[np.ndarray]) -> complex:
+    """
+    Contract a basis term or an expansion with a matrix product state.
+
+    Raises:
+        ValueError: If the local matrices are not valid or do not match the state.
+    """
     expansion = Expansion(observable)
     basis = expansion.basis
     n_sites = len(mps_arrays)
@@ -175,33 +186,31 @@ def hybrid_expectation_value(
     basis: Any = None,
 ) -> float:
     """
-    Computes `<Psi|theta|Psi>` for an already Heisenberg-propagated
-    observable `theta` and `|Psi> = C2|Psi_0>`.
+    Compute the expectation value of a propagated observable in a second state.
 
-    Arguments:
-        propagated_observable: theta = C1^dagger O C1, already propagated
-        circuit2: The Schrodinger half. Either a plain Qiskit `QuantumCircuit`, or an
-            already-built quimb `MatrixProductState` representing `|Psi> =
-            C2|Psi_0>` directly
-        initial_state: Computational basis reference state as a bitstring
-            integer (bit q = qubit q), matching `AbstractPropagator.expectation_value`'s
-            convention. Only used when *circuit2* is a `QuantumCircuit`.
-        basis: A module made by `Basis.compile()` for a basis with
-            local matrices. Pass it when *propagated_observable* is a term sum of that
-            module. The MPS then needs one physical index of dimension
-            `local_dim` for each unit, so *circuit2* must be an MPS. Leave it
-            `None` for Pauli and Majorana term sums.
+    The observable is the result of the Heisenberg propagation through the first part of
+    the circuit. The state is the result of the second part.
+
+    Args:
+        propagated_observable: The propagated observable.
+        circuit2: The second part of the circuit as a Qiskit `QuantumCircuit`, or its
+            final state as a quimb `MatrixProductState`.
+        initial_state: The computational reference state as an integer. Bit `q` gives
+            qubit `q`. The function uses it only with a `QuantumCircuit`.
+        basis: The compiled module of the basis if `propagated_observable` is a term
+            sum of that module. In that case, `circuit2` must be a matrix product
+            state with the physical dimension `local_dim`. None applies to all other
+            observables.
 
     Returns:
-        The real expectation value. For a basis given by *basis* with
-        a non-Hermitian observable the imaginary part is dropped.
+        The real expectation value.
 
     Raises:
-        ValueError: If the observable and the MPS differ in size, if the observable
-            already has a basis and *basis* is given, if the basis has no local
-            matrices, or if the expectation of a basis term sum has an imaginary part.
-        TypeError: If a generic *basis* is given without an MPS, or if the term sum
-            has an unsupported type.
+        ValueError: If the observable and state differ in size, or if the value has
+            an imaginary part. The function also raises it for a basis without local
+            matrices, or if `basis` is given for an observable that has a basis.
+        TypeError: If `basis` is given without a matrix product state, or if the
+            observable has an unsupported type.
     """
     if isinstance(propagated_observable, Basis | Expansion):
         if basis is not None:

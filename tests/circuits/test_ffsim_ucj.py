@@ -1,5 +1,5 @@
 """
-Tests for MajoranaCircuit.from_ffsim_ucj
+Tests for `MajoranaCircuit.from_ffsim_ucj`.
 """
 
 import numpy as np

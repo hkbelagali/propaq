@@ -1,4 +1,6 @@
-"""Build symbolic models from the instance-based algebra API."""
+"""
+Build surrogate models for any compiled basis.
+"""
 
 from __future__ import annotations
 
@@ -43,7 +45,9 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class _SurrogateConfig:
-    """Validated settings of a `SurrogatePropagator`."""
+    """
+    The validated settings of a `SurrogatePropagator`.
+    """
 
     basis: type[Basis]
     truncation: Any = None
@@ -56,17 +60,11 @@ class _SurrogateConfig:
 
 
 class SurrogatePropagator:
-    """Compile symbolic action coefficients once for repeated evaluation.
+    """
+    A builder of surrogate models for any `Basis` subclass.
 
-    Args:
-        basis: The `Basis` subclass to build surrogates in.
-        truncation: An optional truncator, sequence of truncators, or policy.
-        logger: An optional `Logger`.
-        noise: An optional noise specification.
-        **options: Further settings for the compiled propagator.
-
-    Raises:
-        TypeError: If `basis` is not a `Basis` subclass.
+    One build propagates the observable with symbolic angles. The resulting model then
+    evaluates many sets of angles.
     """
 
     def __init__(
@@ -78,7 +76,19 @@ class SurrogatePropagator:
         noise: NoiseSpec | None = None,
         **options: Any,
     ) -> None:
-        """Compile the symbolic specialization and configure build policies."""
+        """
+        Compile the symbolic basis and configure the engine.
+
+        Args:
+            basis: The `Basis` subclass for the propagation.
+            truncation: An optional truncator, sequence of truncators, or policy.
+            logger: An optional `Logger`.
+            noise: An optional noise specification.
+            **options: More settings for the compiled propagator.
+
+        Raises:
+            TypeError: If `basis` is not a `Basis` subclass.
+        """
         self._configure(
             _SurrogateConfig(
                 basis=basis,
@@ -90,9 +100,10 @@ class SurrogatePropagator:
         )
 
     def _configure(self, config: _SurrogateConfig) -> None:
-        """Build the backend for `config`, then adopt it.
+        """
+        Build the engine for `config`, then store both.
 
-        The propagator keeps its previous state when the build fails.
+        The propagator keeps its previous state if the build fails.
         """
         module = config.basis.compile(surrogate=True)
         options = dict(config.options)
@@ -110,23 +121,48 @@ class SurrogatePropagator:
 
     @property
     def truncators(self) -> list[Any]:
-        """The public truncation specifications used by this builder."""
+        """
+        The current truncation pipeline, in application order.
+        """
         return public_truncators(self._config.truncation)
 
     def set_truncation(self, truncation: TruncationSpec | None = None) -> None:
-        """Replace build policies while retaining the basis and run settings."""
+        """
+        Replace the truncation pipeline and keep the other settings.
+
+        Args:
+            truncation: The new truncator, sequence of truncators, or policy. None
+                disables truncation.
+        """
         self._configure(replace(self._config, truncation=truncation))
 
     def set_noise(self, noise: NoiseSpec | None = None) -> None:
-        """Replace the noise specification used for symbolic builds."""
+        """
+        Replace the noise and keep the other settings.
+
+        Args:
+            noise: The new noise specification, or None to disable noise.
+        """
         self._configure(replace(self._config, noise=noise))
 
     def build(self, observable: Any, circuit: Circuit, *, initial_state: int = 0) -> Any:
-        """Build a model whose evaluate and evaluate_batch methods accept angle slots.
+        """
+        Build a surrogate model for an observable and a circuit.
+
+        The `evaluate` and `evaluate_batch` methods of the model accept one value for each
+        angle slot.
+
+        Args:
+            observable: A basis term or an `Expansion` in the basis of this propagator.
+            circuit: The circuit, with a `Parameter` for each symbolic angle.
+            initial_state: The computational reference state, as an integer bitmask.
+
+        Returns:
+            The compiled surrogate model.
 
         Raises:
-            ValueError: If the observable does not match the basis, a coefficient
-                is nonfinite, or `initial_state` does not fit in the system.
+            ValueError: If the observable does not match the basis, if a coefficient is
+                not finite, or if `initial_state` does not fit in the system.
         """
         observable = Expansion(observable)
         if observable.basis is not self.basis:
@@ -140,5 +176,13 @@ class SurrogatePropagator:
         return self.backend.build(terms, n_units, gates, initial_state=initial_state)
 
     def load(self, path: str | PathLike[str]) -> Any:
-        """Load a model for this propagator's symbolic representation."""
+        """
+        Load a surrogate model from a file.
+
+        Args:
+            path: The path of a file that the model `save` method wrote.
+
+        Returns:
+            The loaded surrogate model.
+        """
         return self.module.SurrogateModel.load(str(path))

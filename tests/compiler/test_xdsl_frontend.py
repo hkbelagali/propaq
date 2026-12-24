@@ -1,4 +1,6 @@
-"""Direct AST lowering keeps structured control flow and SSA joins in xDSL."""
+"""
+Direct AST lowering keeps structured control flow and SSA joins in xDSL.
+"""
 
 import inspect
 
