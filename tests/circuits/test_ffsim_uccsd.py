@@ -42,7 +42,9 @@ def test_trotter_error_vanishes_with_amplitude_scale():
     t2_dir = rng.standard_normal((nocc, nocc, nvrt, nvrt)) + 1j * rng.standard_normal(
         (nocc, nocc, nvrt, nvrt)
     )
-    t2_dir = 0.5 * (t2_dir + t2_dir.transpose(1, 0, 3, 2)) # symmetrize over first two and last two indices
+    t2_dir = 0.5 * (
+        t2_dir + t2_dir.transpose(1, 0, 3, 2)
+    )  # symmetrize over first two and last two indices
 
     rng2 = np.random.default_rng(500)
     labels = ["".join(rng2.choice(list("IXYZ"), 2 * norb)) for _ in range(5)]
