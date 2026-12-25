@@ -16,15 +16,6 @@
 //! | n_terms | u64 |
 //! | terms | key as `words per key` u64 words, then the coefficient |
 //!
-//! A key uses the canonical `BasisString` layout. Unit `u` owns the bits
-//! `u * bits_per_unit ..  (u + 1) * bits_per_unit`. A coefficient is one f64,
-//! or two f64 (real, imaginary) for complex128.
-//!
-//! A file without the magic is a legacy v0.1.8 file. It holds
-//! `n_terms`, `key_stride` and `system_size` (3 x u64), then raw key bytes
-//! and one f64 per term. The reader converts it to the canonical layout.
-//! The reader needs the kind of the basis for this (Pauli or Majorana).
-//!
 //! Writers always write v2.
 //!
 use std::fs::File;
