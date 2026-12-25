@@ -1,4 +1,6 @@
-"""Core propagators for quantum simulation."""
+"""
+Numerical and surrogate propagators.
+"""
 
 from propaq._rust_core import PropagationResult as PropagationResult
 

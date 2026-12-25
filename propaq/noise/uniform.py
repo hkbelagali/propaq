@@ -1,4 +1,6 @@
-"""Uniform noise model."""
+"""
+The uniform noise model.
+"""
 
 from propaq._rust_core import UniformNoiseModel as _RustUniformNoiseModel
 from propaq.noise.base import NoiseModel
@@ -6,11 +8,10 @@ from propaq.noise.base import NoiseModel
 
 class UniformNoiseModel(_RustUniformNoiseModel):
     r"""
-    Exponential damping noise scales each term of weight w by \(\exp(-\gamma w)\),
-    where \(w\) is the term weight defined by the active basis.
+    Exponential damping by term weight.
 
-    Arguments:
-        damping: Per-weight damping rate \(\gamma\). Each term is multiplied by \(\exp(-\gamma w)\).
+    The model multiplies a term of weight \(w\) by \(\exp(-\gamma w)\), where \(\gamma\)
+    is the damping rate. The active basis defines the weight.
     """
 
     pass

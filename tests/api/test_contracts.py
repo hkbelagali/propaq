@@ -1,4 +1,6 @@
-"""Contract tests for the abstract families and the construction helpers."""
+"""
+Contract tests for the abstract families and the construction helpers.
+"""
 
 from __future__ import annotations
 

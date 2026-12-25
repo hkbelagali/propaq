@@ -1,4 +1,6 @@
-"""Tests for Logger/LogParser integration, focusing on qiskit_gate_idx tracking."""
+"""
+Tests for Logger/LogParser integration, focusing on qiskit_gate_idx tracking.
+"""
 
 import math
 
@@ -20,7 +22,9 @@ def mon(modes_int: int) -> MajoranaMonomial:
 
 
 def _qiskit_circuit() -> QuantumCircuit:
-    """Build a 2-qubit circuit with rz (1 rotation) then xx_plus_yy with beta!=0 (4 rotations)."""
+    """
+    Build a 2-qubit circuit with rz (1 rotation) then xx_plus_yy with beta!=0 (4 rotations).
+    """
     qc = QuantumCircuit(2)
     qc.rz(0.2, 0)
     qc.append(XXPlusYYGate(0.3, 0.1), [0, 1])

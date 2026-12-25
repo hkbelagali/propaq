@@ -1,4 +1,6 @@
-"""Compiled local depolarization agrees with independent Kraus evolution."""
+"""
+Compiled local depolarization agrees with independent Kraus evolution.
+"""
 
 from __future__ import annotations
 

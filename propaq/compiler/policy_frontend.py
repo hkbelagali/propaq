@@ -1,4 +1,6 @@
-"""Import policy methods and verify their native storage and effect contracts."""
+"""
+Import policy methods and verify their native storage and effect contracts.
+"""
 
 from __future__ import annotations
 
@@ -145,7 +147,9 @@ def _scalar(value: object) -> tuple[Attribute, int | float]:
 
 
 class _PolicyFrontend(_Frontend):
-    """Extend the structured frontend with typed policy inputs and effects."""
+    """
+    Extend the structured frontend with typed policy inputs and effects.
+    """
 
     error_type = PolicyCompileError
     method_family = "policy"

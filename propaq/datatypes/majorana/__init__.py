@@ -1,4 +1,6 @@
-"""Native majorana terms and term sums."""
+"""
+Native majorana terms and term sums.
+"""
 
 from propaq._rust_core import MajoranaMonomial as MajoranaMonomial
 

@@ -1,4 +1,6 @@
-"""Commutation mask proofs and conservative fallback for arbitrary actions."""
+"""
+Commutation mask proofs and conservative fallback for arbitrary actions.
+"""
 
 import pytest
 

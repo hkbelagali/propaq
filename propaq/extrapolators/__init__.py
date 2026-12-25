@@ -1,4 +1,6 @@
-"""Extrapolation techniques for Heisenberg simulations."""
+"""
+Zero-noise and zero-cutoff extrapolation.
+"""
 
 from .zce import CoefficientCutoffExtrapolator as CoefficientCutoffExtrapolator
 from .zce import WeightCutoffExtrapolator as WeightCutoffExtrapolator

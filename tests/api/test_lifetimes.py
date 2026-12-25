@@ -1,4 +1,6 @@
-"""Python callback cycles release their native propagators and worker pools."""
+"""
+Python callback cycles release their native propagators and worker pools.
+"""
 
 import gc
 import weakref

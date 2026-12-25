@@ -1,4 +1,6 @@
-"""propaq noise models."""
+"""
+Noise models for numerical and surrogate propagation.
+"""
 
 from propaq._rust_core import CompiledNoisePolicy as _CompiledNoisePolicy
 from propaq.policies import CompiledNoise as CompiledNoise

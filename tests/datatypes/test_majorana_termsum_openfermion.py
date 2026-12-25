@@ -1,5 +1,5 @@
 """
-Tests for MajoranaTermSum.from_openfermion
+Tests for `MajoranaTermSum.from_openfermion`.
 """
 
 import numpy as np
@@ -13,8 +13,11 @@ from propaq.datatypes import MajoranaTermSum  # noqa: E402
 
 
 def _openfermion_ground_truth(op, n_qubits: int) -> SparsePauliOp:
-    """Convert an OpenFermion FermionOperator to a Qiskit SparsePauliOp via
-    OpenFermion's own Jordan-Wigner transform, for use as ground truth."""
+    """
+    Convert a `FermionOperator` with the Jordan-Wigner transform of OpenFermion.
+
+    The resulting `SparsePauliOp` is the reference for the tests.
+    """
     qop = openfermion.transforms.jordan_wigner(op)
     pairs = []
     for term, coeff in qop.terms.items():

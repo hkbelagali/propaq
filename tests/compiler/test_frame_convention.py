@@ -1,4 +1,6 @@
-"""Deferred frames follow the basis's declared rotation convention."""
+"""
+Deferred frames follow the basis's declared rotation convention.
+"""
 
 import math
 

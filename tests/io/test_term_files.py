@@ -1,4 +1,6 @@
-"""Current term-file round trips, interoperability, and error handling."""
+"""
+Current term-file round trips, interoperability, and error handling.
+"""
 
 import gzip
 import struct
@@ -52,7 +54,9 @@ def native_majorana_sum(n_modes, terms):
 
 
 def pauli_expected(n, terms):
-    """Canonical (words, coeff) pairs of a Pauli set, sorted."""
+    """
+    Canonical (words, coeff) pairs of a Pauli set, sorted.
+    """
     return sorted((tuple(strip(pauli_words(x, z, n))), c) for x, z, c in terms)
 
 

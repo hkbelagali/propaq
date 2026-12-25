@@ -1,4 +1,6 @@
-"""Independent numerical checks for compiled noise and truncation models."""
+"""
+Independent numerical checks for compiled noise and truncation models.
+"""
 
 from __future__ import annotations
 

@@ -1,4 +1,6 @@
-"""Tests for SurrogatePauliCircuit.from_cirq / SurrogateMajoranaCircuit.from_cirq."""
+"""
+Tests for SurrogatePauliCircuit.from_cirq / SurrogateMajoranaCircuit.from_cirq.
+"""
 
 import numpy as np
 import pytest
@@ -124,7 +126,9 @@ def _x_and_swap_circuit() -> tuple["cirq.Circuit", "sympy.Symbol"]:
 
 
 def _random_arbitrary_gate_circuit(seed: int) -> tuple["cirq.Circuit", list["sympy.Symbol"]]:
-    """Small circuit mixing arbitrary (non-native) gates with free symbols."""
+    """
+    Small circuit mixing arbitrary (non-native) gates with free symbols.
+    """
     theta = sympy.Symbol("theta")
     phi = sympy.Symbol("phi")
     rng = np.random.default_rng(seed)

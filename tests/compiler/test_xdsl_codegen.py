@@ -1,4 +1,6 @@
-"""Structured lowering preserves nested SSA scopes and shared expansions."""
+"""
+Structured lowering preserves nested SSA scopes and shared expansions.
+"""
 
 import pytest
 

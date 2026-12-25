@@ -1,4 +1,6 @@
-"""Execution specializations keep the term-file identity of their algebra."""
+"""
+Execution specializations keep the term-file identity of their algebra.
+"""
 
 import pytest
 

@@ -1,4 +1,6 @@
-"""Prove conservative weight bounds from xDSL."""
+"""
+Prove conservative weight bounds from xDSL.
+"""
 
 from xdsl.dialects.builtin import ModuleOp
 from xdsl.ir import OpResult
@@ -15,7 +17,9 @@ from propaq.compiler.passes.analysis import _expand
 
 
 def weight_bounded_by_units(algebra: ModuleOp) -> bool:
-    """Prove that every weight result is in ``0..=n_units``."""
+    """
+    Return whether each weight is provably between 0 and `n_units`.
+    """
     definitions = {function_name(fn): fn for fn in functions(algebra)}
     function = definitions.get("weight")
     if function is None:

@@ -1,4 +1,6 @@
-"""Authoritative xDSL dialect for compiled Propaq basis algebras."""
+"""
+Authoritative xDSL dialect for compiled Propaq basis algebras.
+"""
 
 from xdsl.ir import Dialect
 

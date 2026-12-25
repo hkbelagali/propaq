@@ -1,8 +1,8 @@
 """
-Parser for JSONL log files produced by the Logger class.
+Parse the JSONL log files of the `Logger` class.
 
-Propagation uses the Heisenberg picture, so the engine walks the circuit
-from the last gate to the first. Gate indices follow this execution order.
+The engine applies the circuit in the Heisenberg picture, from the last gate to the
+first. Gate indices follow this execution order.
 """
 
 from __future__ import annotations
@@ -13,163 +13,282 @@ from dataclasses import dataclass, field
 
 @dataclass
 class GateEvent:
-    """Class representing a logged gate application event."""
+    """
+    A logged gate application.
+    """
 
     gate_idx: int
-    """Index of the gate in engine execution order, starting from 0. """
+    """
+    The index of the gate in engine execution order, starting from 0.
+    """
     layer_idx: int
-    """Index of the layer in engine execution order, starting from 0. """
+    """
+    The index of the layer in engine execution order, starting from 0.
+    """
     terms: int
-    """Live term count after this gate."""
+    """
+    The number of live terms after this gate.
+    """
     ms_per_gate: float
-    """Wall time (ms) to apply this gate."""
+    """
+    The wall time of this gate in milliseconds.
+    """
     qiskit_gate_idx: int | None
-    """Index of the originating Qiskit gate, or None for non-Qiskit circuits
-    or old log files. """
+    """
+    The index of the originating Qiskit gate, or None for other circuits or old log files.
+    """
     monomials: int | None
-    """Live monomial count (surrogate propagators only), or None for numerical propagators."""
+    """
+    The number of live monomials, or None for numerical propagators.
+    """
 
 
 @dataclass
 class TruncationEvent:
-    """Class representing a logged truncation event (numerical propagators only).
+    """
+    A logged truncation of a numerical propagator.
 
-    See `SurrogateMergeEvent` for the surrogate propagators' equivalent.
+    `SurrogateMergeEvent` is the equivalent event of a surrogate propagator.
     """
 
     gate_idx: int
-    """Index of the gate at which truncation was triggered, in engine execution order. """
+    """
+    The index of the gate in engine execution order, starting from 0.
+    """
     layer_idx: int
-    """Index of the layer at which truncation was triggered, in engine execution order. """
+    """
+    The index of the layer in engine execution order, starting from 0.
+    """
     trigger: str
-    """Always "emit". The numerical propagators apply the limits after each gate."""
+    """
+    The trigger of the event, which is always `"emit"`.
+
+    Numerical propagators apply the limits after each gate.
+    """
     terms_before: int
-    """Deduplicated term count before truncation."""
+    """
+    The number of distinct terms before truncation.
+    """
     terms_after: int
-    """Term count after truncation."""
+    """
+    The number of terms after truncation.
+    """
     terms_gained: int
-    """Increase of the number of terms by this gate, before the truncation."""
+    """
+    The increase of the number of terms by this gate, before the truncation.
+    """
     terms_discarded: int
-    """Terms that the truncation removed after this gate."""
+    """
+    The number of terms that the truncation removed after this gate.
+    """
     discarded_coeff_l1: float
-    """Sum of |coeff| discarded this gate"""
+    """
+    The sum of the discarded coefficient magnitudes at this gate.
+    """
     discarded_coeff_max: float
-    """Largest |coeff| discarded this gate."""
+    """
+    The largest discarded coefficient magnitude at this gate.
+    """
     weight_cutoff: int | None
-    """Weight cutoff used for truncation, if applicable."""
+    """
+    The weight cutoff, or None.
+    """
     coeff_cutoff: float
-    """Coefficient cutoff used for truncation, if applicable."""
+    """
+    The coefficient cutoff.
+    """
     elapsed_ms: float
-    """Wall time (ms) for the full gate application"""
+    """
+    The wall time of the complete gate application in milliseconds.
+    """
     qiskit_gate_idx: int | None
-    """Index of the originating Qiskit gate at time of truncation, or None
-    for non-Qiskit circuits. """
+    """
+    The index of the originating Qiskit gate, or None for other circuits.
+    """
 
 
 @dataclass
 class SurrogateMergeEvent:
     """
-    Class representing a logged surrogate merge/truncation event.
+    A logged truncation of a surrogate propagator.
     """
 
     gate_idx: int
-    """Index of the gate at which the merge was triggered, in engine execution order. """
+    """
+    The index of the gate in engine execution order, starting from 0.
+    """
     layer_idx: int
-    """Index of the layer at which the merge was triggered, in engine execution order. """
+    """
+    The index of the layer in engine execution order, starting from 0.
+    """
     trigger: str
-    """Always "emit". The surrogate build runs a truncation pass after every
-    gate rather than via a periodic threshold-triggered merge."""
+    """
+    The trigger of the event, which is always `"emit"`.
+
+    The surrogate build truncates after each gate.
+    """
     terms_before: int
-    """Deduplicated term count before truncation."""
+    """
+    The number of distinct terms before truncation.
+    """
     terms_after: int
-    """Term count after truncation."""
+    """
+    The number of terms after truncation.
+    """
     terms_discarded: int
-    """`terms_before - terms_after`. See the class docstring. Unlike
-    `TruncationEvent.terms_discarded`, this is a literal count difference,
-    not a declined-branch count."""
+    """
+    The difference between `terms_before` and `terms_after`.
+    """
     monomials_before: int
-    """Exact total monomial count across all live coefficients before truncation."""
+    """
+    The total number of monomials in all coefficients before truncation.
+    """
     monomials_after: int
-    """Exact total monomial count across all live coefficients after truncation."""
+    """
+    The total number of monomials in all coefficients after truncation.
+    """
     monomials_discarded: int
-    """Number of monomials discarded."""
+    """
+    The number of discarded monomials.
+    """
     frequency: int | None
-    """`FrequencyTruncator` cutoff used, if applicable."""
+    """
+    The `FrequencyTruncator` cutoff, or None.
+    """
     weight: int | None
-    """`WeightTruncator` cutoff used, if applicable."""
+    """
+    The `WeightTruncator` cutoff, or None.
+    """
     coefficient: float | None
-    """`CoefficientTruncator` cutoff used, if applicable."""
+    """
+    The `CoefficientTruncator` cutoff, or None.
+    """
     elapsed_ms: float
-    """Wall time (ms) for the truncation pass alone (gate application timing
-    is reported separately, on the corresponding `GateEvent.ms_per_gate`)."""
+    """
+    The wall time of the truncation in milliseconds.
+
+    `GateEvent.ms_per_gate` gives the time of the gate application.
+    """
     qiskit_gate_idx: int | None
-    """Index of the originating Qiskit gate at time of the merge, or None
-    for non-Qiskit circuits. """
+    """
+    The index of the originating Qiskit gate, or None for other circuits.
+    """
 
 
 @dataclass
 class EnginePhasesEvent:
     """
-    Class representing the closing per-run summary of the propagation engine.
+    The summary that the propagation engine logs at the end of each run.
 
     Surrogate builds do not record the fields that have a default value.
     """
 
     workers: int
-    """Number of worker threads."""
+    """
+    The number of worker threads.
+    """
     partitions: int
-    """Number of partitions of the operator at the end of the run."""
+    """
+    The number of partitions of the operator at the end of the run.
+    """
     terms: int
-    """Live terms at the end of the run."""
+    """
+    The number of live terms at the end of the run.
+    """
     visited: int
-    """Terms that each gate read, summed over all gates."""
+    """
+    The number of terms that the gates read, summed over all gates.
+    """
     scatter_s: float
-    """Wall seconds in which the threads apply a gate and emit new terms."""
+    """
+    The wall time of the scatter phase in seconds. The threads apply a gate and emit new terms.
+    """
     gather_s: float
-    """Wall seconds in which each partition merges the terms that it receives."""
+    """
+    The wall time of the gather phase in seconds. Each partition merges the terms that it receives.
+    """
     truncation_s: float
-    """Wall seconds of truncation that ran apart from the gather phase."""
+    """
+    The wall time in seconds of truncation that ran apart from the gather phase.
+    """
     noise_s: float
-    """Wall seconds spent on noise."""
+    """
+    The wall time of noise in seconds.
+    """
     resize_s: float
-    """Wall seconds spent to split or join partitions."""
+    """
+    The wall time in seconds that splits or joins partitions.
+    """
     frame_s: float
-    """Wall seconds spent to apply deferred Clifford gates to the terms."""
+    """
+    The wall time in seconds that applies deferred Clifford gates to the terms.
+    """
     scatter_occupancy: float
-    """Fraction of the thread time in the scatter phase that was busy, in [0, 1]."""
+    """
+    The busy fraction of the thread time in the scatter phase, in [0, 1].
+    """
     gather_occupancy: float
-    """Fraction of the thread time in the gather phase and separate truncation that was busy."""
+    """
+    The busy fraction of the thread time in the gather phase and separate truncation, in [0, 1].
+    """
     scatter_balance: float | None = None
-    """Mean busy time divided by the busy time of the busiest thread of each scatter phase."""
+    """
+    The mean busy time divided by the busy time of the busiest thread in each scatter phase.
+    """
     gather_balance: float | None = None
-    """The same ratio for the gather phase and separate truncation."""
+    """
+    The same ratio as `scatter_balance` for the gather phase and separate truncation.
+    """
     combined_s: float = 0.0
-    """Wall seconds of passes that gather one gate and scatter the next gate."""
+    """
+    The wall time in seconds of passes that gather one gate and scatter the next gate.
+    """
     combined_occupancy: float | None = None
-    """Fraction of the thread time in the combined passes that was busy."""
+    """
+    The busy fraction of the thread time in the combined passes, in [0, 1].
+    """
     combined_balance: float | None = None
-    """The same ratio as `scatter_balance` for the combined passes."""
+    """
+    The same ratio as `scatter_balance` for the combined passes.
+    """
     largest_partition: int | None = None
-    """Terms in the largest partition at the end of the run."""
+    """
+    The number of terms in the largest partition at the end of the run.
+    """
     peak_terms: int | None = None
-    """Largest number of live terms after a gate."""
+    """
+    The largest number of live terms after a gate.
+    """
     tasks_taken: int | None = None
-    """Partition tasks that a thread took from another thread."""
+    """
+    The number of partition tasks that a thread took from another thread.
+    """
     scatter_busy_s: list[float] = field(default_factory=list)
-    """Busy seconds of each thread in the scatter phase."""
+    """
+    The busy time of each thread in the scatter phase, in seconds.
+    """
     gather_busy_s: list[float] = field(default_factory=list)
-    """Busy seconds of each thread in the gather phase and separate truncation."""
+    """
+    The busy time of each thread in the gather phase and separate truncation, in seconds.
+    """
     combined_busy_s: list[float] = field(default_factory=list)
-    """Busy seconds of each thread in the combined passes."""
+    """
+    The busy time of each thread in the combined passes, in seconds.
+    """
 
 
 class LogParser:
     """
-    Parse a propaq JSONL log file into typed event lists.
+    A parser that converts a propaq JSONL log file to typed event lists.
     """
 
     def __init__(self, filename: str) -> None:
-        """Build a LogParser for the given log file, reading all events into memory."""
+        """
+        Read all events of a log file into memory.
+
+        Args:
+            filename: The path of the log file.
+        """
         self._filename = filename
         self._gate_events: list[GateEvent] = []
         self._truncation_events: list[TruncationEvent] = []
@@ -243,104 +362,142 @@ class LogParser:
                     )
 
     def reload(self) -> None:
-        """Re-read the log file, picking up any new events appended since construction."""
+        """
+        Read the log file again to include new events.
+        """
         self._load()
 
     @property
     def gate_events(self) -> list[GateEvent]:
-        """All gate events in file order."""
+        """
+        All gate events in file order.
+        """
         return self._gate_events
 
     @property
     def truncation_events(self) -> list[TruncationEvent]:
-        """All truncation events in file order (numerical propagators only)."""
+        """
+        All truncation events in file order for numerical propagators.
+        """
         return self._truncation_events
 
     @property
     def surrogate_merge_events(self) -> list[SurrogateMergeEvent]:
-        """All surrogate merge/truncation events in file order (surrogate propagators only)."""
+        """
+        All truncation events in file order for surrogate propagators.
+        """
         return self._surrogate_merge_events
 
     @property
     def engine_phases_events(self) -> list[EnginePhasesEvent]:
-        """The closing engine summary, one per run recorded in this file."""
+        """
+        The engine summaries, with one for each run in the file.
+        """
         return self._engine_phases_events
 
     @property
     def gate_indices(self) -> list[int]:
-        """Indices of gates at which events were logged."""
+        """
+        The index of each logged gate.
+        """
         return [e.gate_idx for e in self._gate_events]
 
     @property
     def terms(self) -> list[int]:
-        """Live term count sampled at each logged gate."""
+        """
+        The number of live terms at each logged gate.
+        """
         return [e.terms for e in self._gate_events]
 
     @property
     def monomials(self) -> list[int | None]:
-        """Live monomial count sampled at each logged gate.
+        """
+        The number of live monomials at each logged gate.
 
-        This applies only to surrogate propagators. Numerical propagators and old
-        log files have None for each entry.
+        Each entry is None for numerical propagators and old log files.
         """
         return [e.monomials for e in self._gate_events]
 
     @property
     def terms_before(self) -> list[int]:
-        """Deduplicated term count before each truncation (numerical propagators only)."""
+        """
+        The number of distinct terms before each truncation for numerical propagators.
+        """
         return [e.terms_before for e in self._truncation_events]
 
     @property
     def terms_after(self) -> list[int]:
-        """Term count after each truncation (numerical propagators only)."""
+        """
+        The number of terms after each truncation for numerical propagators.
+        """
         return [e.terms_after for e in self._truncation_events]
 
     @property
     def terms_gained(self) -> list[int]:
-        """New live-term keys created by branching at each gate (numerical propagators only)."""
+        """
+        The increase of the number of terms by each gate for numerical propagators.
+        """
         return [e.terms_gained for e in self._truncation_events]
 
     @property
     def terms_discarded(self) -> list[int]:
-        """Number of terms dropped at each truncation (numerical propagators only)."""
+        """
+        The number of terms that each truncation removed for numerical propagators.
+        """
         return [e.terms_discarded for e in self._truncation_events]
 
     @property
     def discarded_coeff_l1(self) -> list[float]:
-        """Sum of |coeff| discarded at each truncation (spectral weight lost)."""
+        """
+        The sum of the discarded coefficient magnitudes at each truncation.
+        """
         return [e.discarded_coeff_l1 for e in self._truncation_events]
 
     @property
     def discarded_coeff_max(self) -> list[float]:
-        """Largest |coeff| discarded at each truncation (worst-case information loss)."""
+        """
+        The largest discarded coefficient magnitude at each truncation.
+        """
         return [e.discarded_coeff_max for e in self._truncation_events]
 
     @property
     def qiskit_gate_indices(self) -> list[int | None]:
-        """Qiskit gate index at each logged gate event, or None for non-Qiskit circuits."""
+        """
+        The Qiskit gate index of each logged gate, or None for other circuits.
+        """
         return [e.qiskit_gate_idx for e in self._gate_events]
 
     @property
     def ms_per_gate(self) -> list[float]:
-        """Wall time (ms) to apply each logged gate."""
+        """
+        The wall time of each logged gate in milliseconds.
+        """
         return [e.ms_per_gate for e in self._gate_events]
 
     @property
     def elapsed_ms(self) -> list[float]:
-        """Wall time (ms) for each truncation step (numerical propagators only)."""
+        """
+        The wall time of each truncation event in milliseconds for numerical propagators.
+        """
         return [e.elapsed_ms for e in self._truncation_events]
 
     @property
     def monomials_before(self) -> list[int]:
-        """Exact total monomial count before each surrogate merge (surrogate propagators only)."""
+        """
+        The total number of monomials before each truncation for surrogate propagators.
+        """
         return [e.monomials_before for e in self._surrogate_merge_events]
 
     @property
     def monomials_after(self) -> list[int]:
-        """Exact total monomial count after each surrogate merge (surrogate propagators only)."""
+        """
+        The total number of monomials after each truncation for surrogate propagators.
+        """
         return [e.monomials_after for e in self._surrogate_merge_events]
 
     @property
     def monomials_discarded(self) -> list[int]:
-        """Number of monomials dropped at each surrogate merge (surrogate propagators only)."""
+        """
+        The number of discarded monomials at each truncation for surrogate propagators.
+        """
         return [e.monomials_discarded for e in self._surrogate_merge_events]

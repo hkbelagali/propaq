@@ -1,4 +1,6 @@
-"""Glue between raw words, the propaq Python API and the dense references."""
+"""
+Glue between raw words, the propaq Python API and the dense references.
+"""
 
 from __future__ import annotations
 
@@ -35,7 +37,9 @@ def from_monomial(m, n):
 
 
 def make_circuit(name, n, layers):
-    """Build a propaq circuit. `layers` is a list of layers of (words, theta)."""
+    """
+    Build a propaq circuit. `layers` is a list of layers of (words, theta).
+    """
     if name == "pauli":
         from propaq.circuits import PauliCircuit, PauliRotation
 
@@ -50,7 +54,9 @@ def make_circuit(name, n, layers):
 
 
 def make_termsum(name, n, terms):
-    """Build a term sum. `terms` is a dict that maps words to real coeff."""
+    """
+    Build a term sum. `terms` is a dict that maps words to real coeff.
+    """
     if name == "pauli":
         from propaq.datatypes import PauliTermSum
 
@@ -79,7 +85,9 @@ def make_propagator(name, **kw):
 
 
 def dense_run(name, n, terms, layers, diag=0, gamma=0.0):
-    """Return the dense reference as (evolved matrix, expectation value in basis state `diag`)."""
+    """
+    Return the dense reference as (evolved matrix, expectation value in basis state `diag`).
+    """
     basis = BASES[name]
     o = heisenberg(basis, n, assemble(basis, n, terms), layers, gamma)
     return o, expectation(basis, n, o, diag)
@@ -91,7 +99,9 @@ def dense_run(name, n, terms, layers, diag=0, gamma=0.0):
 
 
 def fixed(max_examples: int):
-    """Settings with a fixed example count, no deadline and no example database."""
+    """
+    Return settings with a fixed example count, no deadline, and no example database.
+    """
     return settings(
         max_examples=max_examples,
         deadline=None,
@@ -118,7 +128,11 @@ def terms_st(basis_name: str, n: int, max_terms: int = 4):
 
 @st.composite
 def layers_st(draw, basis_name: str, n: int, max_layers: int = 5, max_gates: int = 1):
-    """A list of layers. Gates inside one layer commute, so their order does not matter."""
+    """
+    Return a strategy for a list of layers.
+
+    The gates inside one layer commute, so their order does not matter.
+    """
     b = BASES[basis_name]
     layers = []
     for _ in range(draw(st.integers(1, max_layers))):

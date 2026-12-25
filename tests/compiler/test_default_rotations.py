@@ -1,4 +1,6 @@
-"""Default numerical rotations merge the terms of a gate and then apply the cutoff."""
+"""
+Default numerical rotations merge the terms of a gate and then apply the cutoff.
+"""
 
 import gzip
 import math

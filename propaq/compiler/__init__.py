@@ -1,4 +1,6 @@
-"""Typed compilation of operator algebras, basis actions and policy programs."""
+"""
+Typed compilation of operator algebras, basis actions and policy programs.
+"""
 
 from .frontend import BasisCompileError, compile_basis
 

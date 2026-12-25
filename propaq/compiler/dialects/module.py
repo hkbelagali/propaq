@@ -1,4 +1,6 @@
-"""Module and function construction plus stable identity helpers."""
+"""
+Module and function construction plus stable identity helpers.
+"""
 
 from __future__ import annotations
 
@@ -25,7 +27,9 @@ from xdsl.utils.exceptions import VerifyException
 
 
 def make_block(arg_types: Sequence[Attribute] = ()) -> Block:
-    """Create a block with the requested SSA argument types."""
+    """
+    Create a block with the requested SSA argument types.
+    """
     return Block(arg_types=arg_types)
 
 
@@ -37,7 +41,9 @@ def make_function(
     body_block: Block,
     mutated_arguments: Sequence[str] = (),
 ) -> FuncOp:
-    """Wrap a body block in a builtin func.func with one typed result."""
+    """
+    Wrap a body block in a builtin func.func with one typed result.
+    """
     if len(body_block.args) != len(arg_names) or len(arg_types) != len(arg_names):
         raise ValueError(
             "function argument names, types, and block arguments must have equal length"
@@ -58,7 +64,9 @@ def make_module(
     functions: Sequence[FuncOp],
     clifford_frame: bool = False,
 ) -> ModuleOp:
-    """Build a module with basis metadata and function definitions."""
+    """
+    Build a module with basis metadata and function definitions.
+    """
     module = ModuleOp(
         list(functions),
         attributes={
@@ -71,22 +79,30 @@ def make_module(
 
 
 def functions(module: ModuleOp) -> tuple[FuncOp, ...]:
-    """Return functions in module order."""
+    """
+    Return functions in module order.
+    """
     return tuple(op for op in module.body.block.ops if isinstance(op, FuncOp))
 
 
 def function_name(function: FuncOp) -> str:
-    """Return a function's symbol name."""
+    """
+    Return a function's symbol name.
+    """
     return cast(StringAttr, function.sym_name).data
 
 
 def function_args(function: FuncOp) -> tuple[BlockArgument, ...]:
-    """Return the entry block arguments."""
+    """
+    Return the entry block arguments.
+    """
     return tuple(function.body.block.args)
 
 
 def result_type(function: FuncOp) -> Attribute:
-    """Return the function's single result type."""
+    """
+    Return the function's single result type.
+    """
     function_type = cast(FunctionType, function.function_type)
     outputs = function_type.outputs.data
     if len(outputs) != 1:
@@ -95,22 +111,30 @@ def result_type(function: FuncOp) -> Attribute:
 
 
 def module_name(module: ModuleOp) -> str:
-    """Return the basis name stored on the module."""
+    """
+    Return the basis name stored on the module.
+    """
     return cast(StringAttr, module.attributes["propaq.name"]).data
 
 
 def bits_per_unit(module: ModuleOp) -> int:
-    """Return the basis bit width per unit."""
+    """
+    Return the basis bit width per unit.
+    """
     return cast(IntegerAttr, module.attributes["propaq.bits_per_unit"]).value.data
 
 
 def clifford_frame(module: ModuleOp) -> bool:
-    """Return whether the basis declares a Clifford frame."""
+    """
+    Return whether the basis declares a Clifford frame.
+    """
     return bool(cast(IntegerAttr, module.attributes["propaq.clifford_frame"]).value.data)
 
 
 def stable_print(module: ModuleOp) -> str:
-    """Return the canonical generic xDSL assembly used for caches."""
+    """
+    Return the canonical generic xDSL assembly used for caches.
+    """
     module = module.clone()
     names = []
     for operation in module.walk():
@@ -129,7 +153,9 @@ def stable_print(module: ModuleOp) -> str:
 
 
 def source_location(filename: str, line: int, column: int = 0) -> LocationAttr:
-    """Construct a stable file/line/column xDSL location for imported AST nodes."""
+    """
+    Construct a stable file/line/column xDSL location for imported AST nodes.
+    """
     return FileLineColLoc(
         StringAttr(filename),
         IntAttr(line),
@@ -138,12 +164,16 @@ def source_location(filename: str, line: int, column: int = 0) -> LocationAttr:
 
 
 def stable_digest(module: ModuleOp) -> str:
-    """Hash the canonical generic module assembly."""
+    """
+    Hash the canonical generic module assembly.
+    """
     return hashlib.sha256(stable_print(module).encode()).hexdigest()
 
 
 def verify_program(module: ModuleOp) -> None:
-    """Verify the module and structured SSA visibility for its single-block regions."""
+    """
+    Verify the module and structured SSA visibility for its single-block regions.
+    """
     module.verify()
 
     def verify_region(region: Region, inherited: set[SSAValue]) -> None:

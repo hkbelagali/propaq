@@ -1,4 +1,6 @@
-"""Closed-form commutation masks preserve binary linear predicates."""
+"""
+Closed-form commutation masks preserve binary linear predicates.
+"""
 
 import random
 

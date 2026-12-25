@@ -1,4 +1,6 @@
-"""Generic runtime policy updates preserve extrapolator behavior."""
+"""
+Generic runtime policy updates preserve extrapolator behavior.
+"""
 
 import math
 

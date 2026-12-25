@@ -1,4 +1,6 @@
-"""Check policy source import, dependency inference, and native lowering."""
+"""
+Check policy source import, dependency inference, and native lowering.
+"""
 
 from __future__ import annotations
 

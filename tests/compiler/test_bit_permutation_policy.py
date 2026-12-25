@@ -1,4 +1,6 @@
-"""Target-aware bit permutation policy and exact mask arithmetic."""
+"""
+Target-aware bit permutation policy and exact mask arithmetic.
+"""
 
 from __future__ import annotations
 
@@ -15,7 +17,9 @@ from propaq.compiler.codegen.llvm import _Emitter
 
 @pytest.mark.parametrize("cpu", ["znver1", "znver2", "znver3", "haswell"])
 def test_bit_permutations_select_target_path_and_preserve_bits(cpu: str) -> None:
-    """Validate packed masks against an independent bit-by-bit reference."""
+    """
+    Validate packed masks against an independent bit-by-bit reference.
+    """
     module = ir.Module(name="bit_permutation_policy")
     module.triple = binding.get_default_triple()
     with patch.object(binding, "get_host_cpu_name", return_value=cpu):

@@ -1,4 +1,6 @@
-"""Targeted unit tests for MajoranaPropagator beyond the Loschmidt and random-circuit checks."""
+"""
+Targeted unit tests for MajoranaPropagator beyond the Loschmidt and random-circuit checks.
+"""
 
 import math
 

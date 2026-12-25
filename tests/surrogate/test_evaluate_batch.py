@@ -1,5 +1,5 @@
 """
-Batch evaluation of compiled surrogate models
+Batch evaluation of compiled surrogate models.
 """
 
 import pytest

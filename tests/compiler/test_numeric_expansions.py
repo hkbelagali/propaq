@@ -1,4 +1,6 @@
-"""Numeric expansion values preserve intermediate compaction and failure guards."""
+"""
+Numeric expansion values preserve intermediate compaction and failure guards.
+"""
 
 from __future__ import annotations
 
@@ -13,7 +15,9 @@ from propaq.compiler.passes.pipeline import optimize
 
 
 class OrderedCancellation(Pauli):
-    """Require rounding before scaling an intermediate expansion."""
+    """
+    Require rounding before scaling an intermediate expansion.
+    """
 
     def conjugate(self, generator: Pauli, angle: float) -> Expansion:
         return angle * ((1e16 * self + self) - 1e16 * self) + self.with_bits(
@@ -22,7 +26,9 @@ class OrderedCancellation(Pauli):
 
 
 class InactiveProduct(Pauli):
-    """A zero input must not execute a failing basis product."""
+    """
+    A zero input must not execute a failing basis product.
+    """
 
     def product(self, other: Pauli) -> Expansion:
         return (1 / self.bits.to_int()) * self.with_bits(self.bits ^ other.bits)
@@ -32,7 +38,9 @@ class InactiveProduct(Pauli):
 
 
 class DynamicSum(Pauli):
-    """Grow an expansion by a key-dependent number of loop iterations."""
+    """
+    Grow an expansion by a key-dependent number of loop iterations.
+    """
 
     def conjugate(self, generator: Pauli, angle: float) -> Expansion:
         result = 0 * self
@@ -42,7 +50,9 @@ class DynamicSum(Pauli):
 
 
 class AliasedInputs(Pauli):
-    """Merge two compact inputs whose keys can alias at runtime."""
+    """
+    Merge two compact inputs whose keys can alias at runtime.
+    """
 
     def conjugate(self, generator: Pauli, angle: float) -> Expansion:
         left = angle * self + (1 - angle) * generator
@@ -51,7 +61,9 @@ class AliasedInputs(Pauli):
 
 
 class InvalidLateRow(Pauli):
-    """Produce an invalid factor after multiple batches of valid rows."""
+    """
+    Produce an invalid factor after multiple batches of valid rows.
+    """
 
     def conjugate(self, generator: Pauli, angle: float) -> Expansion:
         return (angle / (10000 - self.bits.to_int())) * self
@@ -107,7 +119,9 @@ def test_leaf_capacity_uses_ir_bounds() -> None:
 
 
 class ExistingNumericKernel(Pauli):
-    """Use the compiler's direct numeric action strategy."""
+    """
+    Use the compiler's direct numeric action strategy.
+    """
 
 
 def test_existing_numeric_kernel_keeps_its_lowering() -> None:

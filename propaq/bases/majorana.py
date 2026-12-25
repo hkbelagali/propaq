@@ -1,4 +1,6 @@
-"""Hermitian Majorana monomials in Jordan-Wigner mode order."""
+"""
+Hermitian Majorana monomials in Jordan-Wigner mode order.
+"""
 
 from __future__ import annotations
 
@@ -10,15 +12,34 @@ from .pauli import Pauli
 
 
 class Majorana(Basis):
-    """One site (two Majorana modes) per unit."""
+    """
+    A Majorana monomial with one site, or two Majorana modes, per unit.
+    """
 
     local_dim = 2
+    """
+    The dimension of the space of one site.
+    """
     coefficient_dtype = "float64"
+    """
+    The default coefficient storage type of the basis.
+    """
     clifford_frame = True
+    """
+    Whether the basis supports the Clifford frame.
+    """
     local_matrix = staticmethod(Pauli.local_matrix)
+    """
+    The function that returns the matrix of I, X, Z, or Y for a local label.
+    """
 
     def tensor_product(self) -> tuple[tuple[int, ...], complex]:
-        """Convert the monomial to local Pauli labels and a phase."""
+        """
+        Convert the monomial to local Pauli labels.
+
+        Returns:
+            The local matrix labels in site order and an overall phase.
+        """
         labels, _ = super().tensor_product()
         output = [0] * len(labels)
         phase = 1j ** ((self.bits.count() >> 1) & 1)
@@ -37,15 +58,27 @@ class Majorana(Basis):
 
     @property
     def n_bits(self) -> int:
-        """Logical width of the term key."""
+        """
+        The width of the term key in bits.
+        """
         return 2 * self.n_units
 
     def product(self, other: Majorana) -> Expansion:
-        """Multiply Hermitian monomials with fermionic reordering signs."""
+        """
+        Multiply two Hermitian monomials.
+
+        Args:
+            other: The right operand.
+
+        Returns:
+            The product, with its phase and fermionic reordering sign.
+        """
         return (1j ** (self._phase_exponent(other) % 4)) * self.with_bits(self.bits ^ other.bits)
 
     def _phase_exponent(self, other: Majorana) -> int:
-        """Exponent of i in the product phase."""
+        """
+        Return the exponent of i in the product phase.
+        """
         result = self.with_bits(self.bits ^ other.bits)
         crossings = (self.bits & other.bits.prefix_parity()).count()
         return (
@@ -56,15 +89,24 @@ class Majorana(Basis):
         )
 
     def commutes(self, other: Majorana) -> bool:
-        """Test fermionic commutation."""
+        """
+        Return whether this monomial commutes with another monomial.
+
+        Args:
+            other: The other monomial.
+        """
         return (self.bits.count() * other.bits.count() + (self.bits & other.bits).count()) % 2 == 0
 
     def adjoint(self) -> Majorana:
-        """Hermitian conjugate."""
+        """
+        Return the Hermitian conjugate, which is the monomial itself.
+        """
         return self
 
     def weight(self) -> int:
-        """Pauli weight of the Jordan-Wigner image."""
+        """
+        Return the Pauli weight of the Jordan-Wigner image.
+        """
         even = self.bits[0::2]
         odd = self.bits[1::2]
         single = even ^ odd
@@ -75,7 +117,12 @@ class Majorana(Basis):
         return (single | (occupied ^ string)).count()
 
     def overlap(self, state: BitMask) -> complex:
-        """Diagonal matrix element in a Fock state."""
+        """
+        Return the diagonal matrix element in a Fock state.
+
+        Args:
+            state: The packed occupation bits.
+        """
         even = self.bits[0::2]
         odd = self.bits[1::2]
         if (even ^ odd).any():
@@ -85,7 +132,16 @@ class Majorana(Basis):
         return (-1) ** ((paired.count() >> 1) + empty)  # type: ignore[no-any-return]  # typeshed types int ** int as Any
 
     def conjugate(self, generator: Majorana, angle: float) -> Majorana | Expansion:
-        """Apply exp(-i angle generator / 2) in the Heisenberg picture."""
+        """
+        Apply `exp(-i * angle * generator / 2)` in the Heisenberg picture.
+
+        Args:
+            generator: The generator of the rotation.
+            angle: The rotation angle in radians.
+
+        Returns:
+            The rotated term or expansion.
+        """
         if self.commutes(generator):
             return self
         sign = 1 - 2 * (((self._phase_exponent(generator) - 1) >> 1) & 1)

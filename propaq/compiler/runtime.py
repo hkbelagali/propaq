@@ -1,4 +1,6 @@
-"""Module-like adapter around the one reusable native runtime extension."""
+"""
+Module-like adapter around the one reusable native runtime extension.
+"""
 
 from __future__ import annotations
 
@@ -27,7 +29,8 @@ _MAX_BATCH_SIZE = 1024
 
 @cache
 def _check_runtime_abi() -> None:
-    """Check once that the native extension matches the compiler ABI.
+    """
+    Check once that the native extension matches the compiler ABI.
 
     A failed check raises and is not cached. The next call checks again.
 
@@ -48,7 +51,9 @@ def _check_runtime_abi() -> None:
 
 
 class _Backend:
-    """Own one native propagator without a per-instance class/closure cycle."""
+    """
+    Own one native propagator without a per-instance class/closure cycle.
+    """
 
     def __init__(
         self,
@@ -66,7 +71,9 @@ class _Backend:
         self._policy_bindings: dict[tuple[int, int], tuple[object, Any]] = {}
 
     def _policy(self, value: Any, n_units: int) -> Any:
-        """Bind source definitions once for each model and observable geometry."""
+        """
+        Bind source definitions once for each model and observable geometry.
+        """
         from propaq.policies import CompiledNoise, CompiledTruncator
 
         if isinstance(value, list | tuple):
@@ -85,7 +92,9 @@ class _Backend:
         return value
 
     def _bind(self, terms: Any) -> None:
-        """Attach the compiled program for the width of `terms` to the native propagator."""
+        """
+        Attach the compiled program for the width of `terms` to the native propagator.
+        """
         program = self.module.program(terms.n_units)
         self.native._set_compiled_basis(self.module.descriptor(terms.n_units))
         self.native.set_noise(self._policy(self._noise, terms.n_units))
@@ -104,7 +113,9 @@ class _Backend:
             )
 
     def propagate(self, terms: Any, circuit: Any, filename: str | None = None) -> Any:
-        """Propagate `terms` through `circuit` with the bound compiled program."""
+        """
+        Propagate `terms` through `circuit` with the bound compiled program.
+        """
         self._bind(terms)
         return self.native.propagate(terms, circuit, filename=filename)
 
@@ -115,14 +126,18 @@ class _Backend:
         initial_state: int | None = None,
         filename: str | None = None,
     ) -> Any:
-        """Return the expectation value of `terms` after `circuit`."""
+        """
+        Return the expectation value of `terms` after `circuit`.
+        """
         self._bind(terms)
         return self.native.expectation_value(
             terms, circuit, initial_state=initial_state, filename=filename
         )
 
     def build(self, terms: Any, n_units: int, circuit: Any, initial_state: int = 0) -> Any:
-        """Build a surrogate model, converting plain term pairs to a native term sum."""
+        """
+        Build a surrogate model, converting plain term pairs to a native term sum.
+        """
         if not isinstance(terms, _rust_core.RuntimeTermSum):
             terms = self.module._term_sum(
                 {self.module.Term(words, n_units): coefficient for words, coefficient in terms},
@@ -138,34 +153,46 @@ class _Backend:
         )
 
     def _set_batch_kernel(self, *args: Any, **kwargs: Any) -> Any:
-        """Forward a batch kernel registration to the native propagator."""
+        """
+        Forward a batch kernel registration to the native propagator.
+        """
         return self.native._set_batch_kernel(*args, **kwargs)
 
     @property
     def noise(self) -> Any:
-        """Return the active noise model of the native propagator."""
+        """
+        Return the active noise model of the native propagator.
+        """
         return self._noise
 
     @property
     def truncators(self) -> Any:
-        """Return the active truncators of the native propagator."""
+        """
+        Return the active truncators of the native propagator.
+        """
         from propaq.propagators._policies import public_truncators
 
         return public_truncators(self._truncation)
 
     def set_noise(self, noise: Any = None) -> Any:
-        """Replace the noise model of the native propagator."""
+        """
+        Replace the noise model of the native propagator.
+        """
         self.native.set_noise(_without_policy_definitions(noise))
         self._noise = noise
 
     def set_truncation(self, truncation: Any = None) -> Any:
-        """Replace the truncation policy of the native propagator."""
+        """
+        Replace the truncation policy of the native propagator.
+        """
         self.native.set_truncation(_without_policy_definitions(truncation))
         self._truncation = truncation
 
 
 def _without_policy_definitions(value: Any) -> Any:
-    """Keep native settings while deferring source policies until geometry is known."""
+    """
+    Keep native settings while deferring source policies until geometry is known.
+    """
     from propaq.policies import CompiledNoise, CompiledTruncator
 
     if isinstance(value, list | tuple):
@@ -174,7 +201,9 @@ def _without_policy_definitions(value: Any) -> Any:
 
 
 class CompiledModule:
-    """Compatibility module for a basis backed by cached LLVM programs."""
+    """
+    Compatibility module for a basis backed by cached LLVM programs.
+    """
 
     Term = _rust_core.Term
     Logger = _rust_core.Logger
@@ -201,7 +230,8 @@ class CompiledModule:
         algebra: ModuleOp | None = None,
         source_hash: str | None = None,
     ) -> None:
-        """Create the reusable module adapter for one basis class.
+        """
+        Create the reusable module adapter for one basis class.
 
         Args:
             basis: Basis class to adapt.
@@ -238,18 +268,27 @@ class CompiledModule:
 
     @cached_property
     def algebra(self) -> ModuleOp:
-        """Return the verified xDSL module for this basis."""
+        """
+        Return the verified xDSL module for this basis.
+        """
         from .frontend import compile_basis
 
         return compile_basis(self.basis)
 
     @property
     def file_identity(self) -> str:
-        """Return the identity string that term files of this module carry."""
+        """
+        Return the identity string that term files of this module carry.
+        """
         return f"{self.kind}:{self.bits_per_unit}:{self.source_hash[:16]}"
 
     def program(self, n_units: int) -> CompiledProgram:
-        """Return the cached LLVM artifact for this exact system width."""
+        """
+        Return the compiled program for one system size.
+
+        Args:
+            n_units: The number of basis units.
+        """
         if n_units not in self._programs:
             self._programs[n_units] = compile_program(
                 self.basis,
@@ -261,7 +300,12 @@ class CompiledModule:
         return self._programs[n_units]
 
     def descriptor(self, n_units: int) -> Any:
-        """Build and cache the native, owner-retaining run descriptor."""
+        """
+        Return the runtime descriptor for one system size.
+
+        Args:
+            n_units: The number of basis units.
+        """
         if n_units not in self._descriptors:
             program = self.program(n_units)
             self._descriptors[n_units] = _rust_core.CompiledBasis(
@@ -281,7 +325,9 @@ class CompiledModule:
         return self._descriptors[n_units]
 
     def local_table(self) -> tuple[int, list[float]]:
-        """Return flattened complex local matrices for generic hybrid contractions."""
+        """
+        Return flattened complex local matrices for generic hybrid contractions.
+        """
         local_dim = getattr(self.basis, "local_dim", 0)
         matrix = getattr(self.basis, "local_matrix", None)
         if not local_dim or not callable(matrix):
@@ -296,7 +342,12 @@ class CompiledModule:
         return local_dim, flat
 
     def export_terms(self, terms: Any) -> tuple[bytes, bytes, int]:
-        """Pack raw words and complex coefficients for generic hybrid contraction."""
+        """
+        Return a term sum as raw key bytes, coefficient bytes, and a key stride.
+
+        Args:
+            terms: The term sum of this module.
+        """
         stride = max(1, (terms.n_units * self.bits_per_unit + 63) // 64)
         word_data = bytearray()
         coefficient_data = bytearray()
@@ -312,7 +363,9 @@ class CompiledModule:
     def _term_sum(
         self, terms: Any = None, *, dtype: str | None = None, n_units: int | None = None
     ) -> Any:
-        """Create a native term sum that carries the identity of this module."""
+        """
+        Create a native term sum that carries the identity of this module.
+        """
         if n_units is None:
             if terms:
                 n_units = next(iter(terms)).n_units
@@ -328,7 +381,9 @@ class CompiledModule:
 
     @cached_property
     def TermSum(self) -> _TermSumFactory:
-        """Return the width-aware native term-sum constructor."""
+        """
+        Return the width-aware native term-sum constructor.
+        """
         return _TermSumFactory(self)
 
     def _propagator(
@@ -344,7 +399,8 @@ class CompiledModule:
         progress_bar: bool = False,
         progress_every: int = 1,
     ) -> _Backend:
-        """Create a native propagator bound to this module.
+        """
+        Create a native propagator bound to this module.
 
         Raises:
             ValueError: If `batch_size` is not an integer from 1 through 1024.
@@ -379,27 +435,36 @@ class CompiledModule:
 
     @cached_property
     def Propagator(self) -> _PropagatorFactory:
-        """Return the numeric backend factory expected by the frontend."""
+        """
+        Return the numeric backend factory expected by the frontend.
+        """
         return _PropagatorFactory(self)
 
     @cached_property
     def SurrogatePropagator(self) -> _PropagatorFactory:
-        """Return the symbolic backend factory expected by the frontend."""
+        """
+        Return the symbolic backend factory expected by the frontend.
+        """
         return _PropagatorFactory(self, symbolic=True)
 
     @cached_property
     def TermStreamer(self) -> _TermStreamerFactory:
-        """Return a reader for term files in this basis identity."""
+        """
+        Return a reader for term files in this basis identity.
+        """
         return _TermStreamerFactory(self)
 
     @property
     def SurrogateModel(self) -> Any:
-        """Return the shared native action surrogate class."""
+        """
+        Return the shared native action surrogate class.
+        """
         return _rust_core.SurrogateModel
 
 
 class _FileReaderFactory(ABC):
-    """Read term files through a native reader with the identity of one compiled module.
+    """
+    Read term files through a native reader with the identity of one compiled module.
 
     Subclasses select the native reader. The base class adds the basis identity that every
     reader must check against the file header.
@@ -410,10 +475,13 @@ class _FileReaderFactory(ABC):
 
     @abstractmethod
     def _reader(self) -> Any:
-        """Return the native class that provides the `from_file` constructor."""
+        """
+        Return the native class that provides the `from_file` constructor.
+        """
 
     def from_file(self, path: str | Path) -> Any:
-        """Open a term file and check it against the identity of the module.
+        """
+        Open a term file and check it against the identity of the module.
 
         Args:
             path: Location of the term file.
@@ -432,7 +500,9 @@ class _FileReaderFactory(ABC):
 
 
 class _TermSumFactory(_FileReaderFactory):
-    """Create runtime term sums with one compiled basis identity."""
+    """
+    Create runtime term sums with one compiled basis identity.
+    """
 
     def _reader(self) -> Any:
         return _rust_core.RuntimeTermSum
@@ -440,12 +510,16 @@ class _TermSumFactory(_FileReaderFactory):
     def __call__(
         self, terms: Any = None, *, dtype: str | None = None, n_units: int | None = None
     ) -> Any:
-        """Create a term sum from `terms`, or an empty one if `terms` is `None`."""
+        """
+        Create a term sum from `terms`, or an empty one if `terms` is `None`.
+        """
         return self._module._term_sum(terms, dtype=dtype, n_units=n_units)
 
 
 class _PropagatorFactory:
-    """Create numeric or symbolic backends for one compiled module."""
+    """
+    Create numeric or symbolic backends for one compiled module.
+    """
 
     def __init__(self, module: CompiledModule, *, symbolic: bool = False) -> None:
         self._module = module
@@ -463,7 +537,9 @@ class _PropagatorFactory:
         progress_bar: bool = False,
         progress_every: int = 1,
     ) -> _Backend:
-        """Create a native propagator for the module."""
+        """
+        Create a native propagator for the module.
+        """
         return self._module._propagator(
             symbolic=self._symbolic,
             batch_size=batch_size,
@@ -478,7 +554,9 @@ class _PropagatorFactory:
 
 
 class _TermStreamerFactory(_FileReaderFactory):
-    """Read term files with one compiled basis identity."""
+    """
+    Read term files with one compiled basis identity.
+    """
 
     def _reader(self) -> Any:
         return _rust_core.RuntimeTermStreamer

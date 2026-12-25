@@ -1,4 +1,6 @@
-"""Scalar functions accepted by compiled basis methods."""
+"""
+Scalar functions accepted by compiled basis methods.
+"""
 
 from math import cos, exp, sin, sqrt
 

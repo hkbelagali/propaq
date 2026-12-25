@@ -1,4 +1,6 @@
-"""Create random circuit and use a trivial expectation value to test that the propagator is correctly implemented."""
+"""
+Create random circuit and use a trivial expectation value to test that the propagator is correctly implemented.
+"""
 
 import numpy as np
 from qiskit import QuantumCircuit

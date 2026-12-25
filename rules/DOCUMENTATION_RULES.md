@@ -6,8 +6,8 @@ Instructions for coding agents writing and maintaining Rust and Python documenta
 
 - Follow the repository's established documentation tooling, markup, terminology, docstring convention, and public API policy. Inspect neighboring documentation and build configuration before editing.
 - Use PEP 257 for Python docstring fundamentals and the rustdoc Book and Rust API Guidelines for Rust documentation. Python's Developer Guide provides useful prose guidance for technical documentation but specifically governs CPython documentation.
-- For scientific Python packages without a defined structured-docstring format, default to NumPy/numpydoc style. This is a project recommendation, not a PEP requirement. Preserve Google-style, Sphinx-style, or other established formats when present.
-- Use Markdown for standalone Markdown files and Rust doc comments. Use the markup expected by the Python documentation builder (often reStructuredText for numpydoc/Sphinx). Do not assume all docstrings render Markdown.
+- Use Google style for all Python docstrings in this repository. Name the parameter section `Args:`. Section 6 gives the full format.
+- Use Markdown for standalone Markdown files and Rust doc comments. Use the markup expected by the Python documentation builder (Markdown for the MkDocs build in this repository). Do not assume all docstrings render Markdown.
 - Document the changed behavior in the same patch. Do not rewrite unrelated documentation or duplicate entire guides to satisfy a local change.
 
 ## 2. Technical prose and tone
@@ -101,26 +101,29 @@ The crate name and `EmptyInput` type above are illustrative. In actual documenta
 ## 5. Python docstring fundamentals from PEP 257
 
 - Use a string literal as the first statement of a documented module, class, function, or method. Use triple double quotes for consistency.
-- Write the first line as a concise description of the operation. For functions/methods, prefer imperative wording such as "Return the mean of the values." rather than a signature or a third-person restatement.
-- End summary sentences with punctuation. For a one-line docstring, keep opening and closing quotes on the same line. For a multiline docstring, place a blank line after the summary and put closing quotes on their own line.
+- Start the docstring text on the line after the opening quotes, and put the closing quotes on their own line. Apply this layout to every docstring, including one-line docstrings and attribute docstrings.
+- Write the first text line as a concise description of the operation. For functions/methods, prefer imperative wording such as "Return the mean of the values." rather than a signature or a third-person restatement.
+- End summary sentences with punctuation. When more text follows the summary, place a blank line after the summary.
 - Document public modules, classes, functions, methods, and constructors as required by the project. Include module purpose, important exports, and usage where helpful. Document class semantics and important attributes in the project's chosen location without duplicating constructor documentation.
 - Use exact parameter names. Describe the function's effect, inputs, output, side effects, exceptions, and usage restrictions where relevant. Do not include `self` or `cls` as ordinary user parameters.
 - Use raw triple-quoted strings when literal backslashes (e.g., math notation) need to be preserved and the chosen string content permits it.
 - Do not repeat type annotations verbatim in unstructured prose. Retain type declarations when the chosen docstring format or documentation tooling expects them. Keep documented and annotated types consistent.
 
-## 6. Structured NumPy-style docstrings
+## 6. Structured Google-style docstrings
 
-Use this format for scientific Python when there is no existing structured style. Follow the official numpydoc format and the repository's validator rather than inventing new sections.
+Use this format for every Python docstring, and for Rust doc comments on items exported to Python. PyO3 copies those comments into the Python docstrings. The `docstring_style` option in `mkdocs.yml` selects the same format.
 
-Typical section order (include only applicable sections). Summary, extended summary, `Parameters`, `Returns` or `Yields`, `Receives` if applicable, `Other Parameters`, `Raises`, `Warns`, `Warnings`, `See Also`, `Notes`, `References`, `Examples`. Class attributes and methods may use their relevant sections according to numpydoc's class rules.
+Use these section names in this order, and include only applicable sections. `Args:`, `Attributes:`, `Returns:` or `Yields:`, `Raises:`, `Warns:`, `Examples:`.
 
-- `Parameters`. List parameters in signature order. Use `name : type` followed by an indented semantic description. Include shape, dtype, allowed values, units, and default behavior when useful. Mark optional parameters and defaults consistently with the actual signature.
-- `Returns`. Describe the actual result and its type, including shape, ordering, units, ownership, and meaning of tuple components as appropriate. Do not include a section simply to document a routine `None` return if it adds no information.
+- Always write `Args:` for parameters. Do not write `Arguments:`, `Parameters:`, or `Params:`. Do not use numpydoc underlined sections or reStructuredText `:param` fields.
+- `Args`. List parameters in signature order. Write the exact name, a colon, and a semantic description. Indent continuation lines. Do not repeat the annotated type. Include shape, dtype, allowed values, units, and default behavior when useful.
+- `Attributes`. Describe public attributes that do not have their own attribute docstrings.
+- `Returns`. Describe the actual result without repeating the annotated type. Include shape, ordering, units, ownership, and meaning of tuple components as appropriate. Do not include a section simply to document a routine `None` return if it adds no information.
 - `Yields`. Describe generated values rather than treating a generator as if it returned a materialized sequence.
 - `Raises`. Name exception types and the conditions that cause them. Focus on relevant caller-facing failures rather than trying to list every conceivable internal exception.
-- `Warns` lists warning classes and conditions. `Warnings` describes important cautions. Use them only when applicable.
-- `See Also`. Link closely related functions or types with a brief reason when useful. `Notes`. Explain mathematical details, algorithms, assumptions, and complexity beyond the main contract. `References`. Cite actual supporting publications or documentation. `Examples`. Show practical behavior and realistic outputs.
-- Use reStructuredText section underlines and math/cross-reference syntax supported by the configured tools. Do not put Markdown fences inside a numpydoc docstring unless the actual parser supports them.
+- `Warns`. List warning classes and conditions.
+- `Examples`. Show practical behavior and realistic outputs.
+- Put mathematical details, algorithms, assumptions, and references in the paragraphs after the summary. Use Markdown and the math and cross-reference syntax that the MkDocs build supports.
 
 ### Example - Python numerical API
 
@@ -130,29 +133,23 @@ from numpy.typing import ArrayLike, NDArray
 
 
 def normalize(values: ArrayLike) -> NDArray[np.float64]:
-    """Return the input divided by its Euclidean norm.
+    """
+    Return the input divided by its Euclidean norm.
 
-    Parameters
-    ----------
-    values : array_like
-        One-dimensional, finite, real-valued input.
+    Args:
+        values: One-dimensional, finite, real-valued input.
 
-    Returns
-    -------
-    numpy.ndarray
+    Returns:
         A new float64 array of the same shape as `values`, with unit
         Euclidean norm up to floating-point rounding.
 
-    Raises
-    ------
-    ValueError
-        If the input is not one-dimensional, contains nonfinite values,
-        has a zero norm, or its computed norm is not finite.
+    Raises:
+        ValueError: If the input is not one-dimensional or contains nonfinite
+            values. Also if its norm is zero or not finite.
 
-    Examples
-    --------
-    >>> normalize([3.0, 4.0])
-    array([0.6, 0.8])
+    Examples:
+        >>> normalize([3.0, 4.0])
+        array([0.6, 0.8])
     """
     array = np.asarray(values, dtype=np.float64)
     if array.ndim != 1 or not np.all(np.isfinite(array)):
@@ -226,7 +223,7 @@ cargo doc --no-deps
 python -m sphinx -W -b html docs docs/_build/html
 ```
 
-- For numpydoc projects, use the configured docstring validation and Python doctest integration when present. Do not introduce a new documentation system solely to run these sample commands.
+- Use the configured docstring validation and Python doctest integration when present. Do not introduce a new documentation system solely to run these sample commands.
 - Before completion, review all changed prose for STE vocabulary, grammar, sentence length, consistent technical terms, and the additional project restrictions. Inspect docstrings and comments inside code fences or source files as prose, even when the surrounding code is exempt.
 - Scan changed documentation source for non-ASCII characters, the prohibited word, semicolons, colons, and em dashes. Separate prose violations from required syntax. Do not blindly replace punctuation inside code or markup. Check equations and the rendered document after corrections.
 - Report which documentation checks were executed and which could not be run. Do not claim a successful build, tested example, resolved link, or verified benchmark without evidence.
@@ -247,7 +244,7 @@ Primary language/project sources.
 
 Optional official ecosystem documentation.
 
-- [numpydoc style guide](https://numpydoc.readthedocs.io/en/latest/format.html). Scientific Python docstring format, not a universal Python requirement.
+- [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html#38-comments-and-docstrings). Source of the structured docstring format in section 6.
 - [Sphinx documentation](https://www.sphinx-doc.org/en/master/). Documentation tooling and markup for Sphinx projects.
 - [Python doctest](https://docs.python.org/3/library/doctest.html). Executing interactive-style examples.
 - [CommonMark specification](https://spec.commonmark.org/). Portable Markdown syntax. Repository renderers may add extensions.

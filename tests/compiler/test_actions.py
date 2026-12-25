@@ -1,4 +1,6 @@
-"""Independent dense checks of public algebra and compiled propagation."""
+"""
+Independent dense checks of public algebra and compiled propagation.
+"""
 
 import itertools
 import random

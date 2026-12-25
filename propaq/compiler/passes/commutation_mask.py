@@ -1,4 +1,6 @@
-"""Construct SSA commutation masks by transposing proven binary linear expressions."""
+"""
+Construct SSA commutation masks by transposing proven binary linear expressions.
+"""
 
 from xdsl.dialects.builtin import ModuleOp
 from xdsl.dialects.func import FuncOp
@@ -150,7 +152,9 @@ class _LinearMask:
 
 
 def linear_mask(algebra: ModuleOp, predicate: SSAValue) -> FuncOp | None:
-    """Return a typed mask function when every operation has a proven transpose."""
+    """
+    Return a typed mask function when every operation has a proven transpose.
+    """
     action = next(fn for fn in functions(algebra) if function_name(fn) == "conjugate")
     builder = _LinearMask(algebra, action)
     try:

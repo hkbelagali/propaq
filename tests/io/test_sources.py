@@ -1,4 +1,6 @@
-"""Runtime identities and crate dependency boundaries."""
+"""
+Runtime identities and crate dependency boundaries.
+"""
 
 import re
 from pathlib import Path

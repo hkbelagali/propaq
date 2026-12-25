@@ -1,4 +1,6 @@
-"""Framework gates lower directly to public basis rotations."""
+"""
+Convert framework gates directly to public basis rotations.
+"""
 
 from __future__ import annotations
 
@@ -13,19 +15,20 @@ from propaq.circuits.circuit import Circuit, Parameter, Rotation
 
 
 class GateAdapter(Protocol):
-    """Signature of the optional ``lower_<framework>_gate`` hook of a basis.
+    """
+    The signature of the optional `lower_<framework>_gate` hook of a basis.
 
-    A `Basis` subclass defines ``lower_qiskit_gate`` or ``lower_cirq_gate`` as a
-    class method or static method with this signature. The hook is optional by
-    design. `Pauli` and `Majorana` have built-in lowering. Another basis needs the
-    hook only for circuits of that framework. A missing hook raises
-    `NotImplementedError` when the framework circuit is lowered.
+    A `Basis` subclass defines `lower_qiskit_gate` or `lower_cirq_gate` as a class
+    method or static method with this signature. `Pauli` and `Majorana` have built-in
+    conversions. Another basis needs the hook only for circuits of that framework.
+    Without the hook, the conversion of a circuit raises `NotImplementedError`.
     """
 
     def __call__(
         self, instruction: Any, indices: Sequence[int], *, n_units: int
     ) -> Iterable[Iterable[Rotation | tuple[Basis, float]]]:
-        """Return the groups of rotations that implement one framework gate.
+        """
+        Return the groups of rotations that implement one framework gate.
 
         Args:
             instruction: The framework gate.
@@ -37,7 +40,9 @@ class GateAdapter(Protocol):
 
 @dataclass(frozen=True)
 class _Framework:
-    """How to read one circuit framework, with lazy optional imports."""
+    """
+    The functions that read one circuit framework, with lazy optional imports.
+    """
 
     #: Returns the unit count and, for each layer, the (gate, unit indices) pairs.
     read_layers: Callable[[Any], tuple[int, list[list[tuple[Any, list[int]]]]]]
@@ -107,11 +112,12 @@ def _builtin_terms(
     indices: Sequence[int],
     n_units: int,
 ) -> list[list[tuple[Basis, float]]]:
-    """Decompose one gate with the built-in lowering of `Pauli` or `Majorana`.
+    """
+    Decompose one gate with the built-in conversion of `Pauli` or `Majorana`.
 
     Raises:
         NotImplementedError: If `basis` is neither of them and defines no
-            ``lower_<framework>_gate`` hook.
+            `lower_<framework>_gate` hook.
     """
     from propaq.circuits.adapters.gates import MAJORANA, PAULI
 
@@ -141,24 +147,24 @@ def _builtin_terms(
 def lower_framework(
     source: Any, basis: type[Basis], framework: str, *, symbolic: bool = False
 ) -> Circuit:
-    """Lower a framework circuit to public basis rotations.
+    """
+    Convert a framework circuit to public basis rotations.
 
-    A basis hook ``lower_<framework>_gate`` (see `GateAdapter`) takes precedence over
-    the built-in lowering. The built-in decomposition and the affine binding helpers
-    are shared by every basis.
+    A `lower_<framework>_gate` hook of the basis takes precedence over the built-in
+    conversion. `GateAdapter` gives the signature of the hook.
 
     Args:
         source: A Qiskit or Cirq circuit.
         basis: The basis class of the generators.
-        framework: The name of the framework, ``"qiskit"`` or ``"cirq"``.
+        framework: The name of the framework, `"qiskit"` or `"cirq"`.
         symbolic: Whether to keep affine parameter expressions as symbolic angles.
 
     Returns:
-        The lowered `Circuit`. A symbolic lowering fills its parameter bindings.
+        The converted `Circuit`. A symbolic conversion fills its parameter bindings.
 
     Raises:
         ValueError: If `framework` is not supported.
-        NotImplementedError: If `basis` has no lowering for the framework.
+        NotImplementedError: If `basis` has no conversion for the framework.
     """
     try:
         spec = _FRAMEWORKS[framework]

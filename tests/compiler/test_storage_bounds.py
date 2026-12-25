@@ -1,4 +1,6 @@
-"""Weight bounds follow weight geometry rather than basis names."""
+"""
+Weight bounds follow weight geometry rather than basis names.
+"""
 
 from propaq import Majorana, Pauli
 from propaq.compiler.passes.storage import weight_bounded_by_units

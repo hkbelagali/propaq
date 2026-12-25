@@ -1,4 +1,6 @@
-"""Use a Loschmidt echo to test that the PauliPropagator is correctly implemented."""
+"""
+Use a Loschmidt echo to test that the PauliPropagator is correctly implemented.
+"""
 
 import numpy as np
 
@@ -13,7 +15,9 @@ N = 4  # n_qubits
 
 
 def test_loschmidt_echo():
-    """Test that applying a circuit and then its inverse returns the original observable."""
+    """
+    Test that applying a circuit and then its inverse returns the original observable.
+    """
 
     # Construct a random observable.
     obs = PauliTermSum()

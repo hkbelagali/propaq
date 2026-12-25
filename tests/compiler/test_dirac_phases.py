@@ -1,4 +1,6 @@
-"""Phased Dirac generators match independent matrix exponentials."""
+"""
+Phased Dirac generators match independent matrix exponentials.
+"""
 
 import numpy as np
 import pytest

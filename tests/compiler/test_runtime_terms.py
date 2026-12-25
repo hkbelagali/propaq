@@ -1,4 +1,6 @@
-"""Bulk runtime storage preserves incremental coefficient and key semantics."""
+"""
+Bulk runtime storage preserves incremental coefficient and key semantics.
+"""
 
 import pytest
 

@@ -1,4 +1,6 @@
-"""Unsupported piecewise coefficients fail before native compilation."""
+"""
+Unsupported piecewise coefficients fail before native compilation.
+"""
 
 import pytest
 

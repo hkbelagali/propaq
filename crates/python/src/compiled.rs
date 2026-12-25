@@ -9,25 +9,19 @@ use pyo3::prelude::*;
 use pyo3::pyclass::{PyTraverseError, PyVisit};
 use pyo3::types::PyDict;
 
-/// Version and callback count of the compiler/runtime vtable ABI.
+/// Return the version and callback count of the compiler interface.
 #[pyo3_stub_gen::derive::gen_stub_pyfunction(module = "propaq._rust_core")]
 #[pyfunction]
 pub fn compiled_runtime_abi() -> (u32, u32) {
     propaq_core::algebra::compiled::RUNTIME_ABI_VERSION
 }
 
-/// Immutable descriptor for one compiled basis at one system size.
+/// An immutable descriptor for one compiled basis at one system size.
 ///
-/// The `owner` object keeps the LLVM machine code alive for every Rust run
-/// that retains this descriptor. The constructor trusts the function
-/// addresses in `addresses`. Only the compiler front end may build instances.
-/// Other callers must not pass addresses that they did not get from a
-/// compiled module that `owner` keeps alive.
-///
-/// Raises:
-///     ValueError: The dimensions are inconsistent, the kind is unknown, an
-///         address is zero, or no action kernel is present.
-///     TypeError: An address is not an integer.
+/// The `owner` object keeps the machine code alive for each run that uses this
+/// descriptor. Only the compiler can create instances, because the constructor trusts
+/// the function addresses. All addresses must come from a compiled module that `owner`
+/// keeps alive.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(module = "propaq._rust_core", frozen)]
 pub struct CompiledBasis {
@@ -117,6 +111,26 @@ impl CompiledBasis {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl CompiledBasis {
+    /// Create a descriptor from compiler output.
+    ///
+    /// Args:
+    ///     basis_name: The name of the basis class.
+    ///     file_identity: The name of the basis in term files.
+    ///     source_hash: The hash of the basis source as 64 hexadecimal characters.
+    ///     kind: The basis kind, which is `Pauli`, `Majorana`, or `Custom`.
+    ///     n_units: The number of basis units.
+    ///     bits_per_unit: The number of key bits for each unit.
+    ///     state_bits_per_unit: The number of reference state bits for each unit.
+    ///     word_count: The number of 64-bit words in a key.
+    ///     flags: The capability flags of the compiled functions.
+    ///     addresses: The mapping from function names to addresses.
+    ///     owner: The object that keeps the machine code alive.
+    ///     max_fixed_branches: The largest number of branches of a fixed action.
+    ///
+    /// Raises:
+    ///     ValueError: If the dimensions do not agree, the kind is unknown, an address
+    ///         is zero, or no action function is present.
+    ///     TypeError: If an address is not an integer.
     #[new]
     #[pyo3(signature = (basis_name, file_identity, source_hash, kind, n_units, bits_per_unit, state_bits_per_unit, word_count, flags, addresses, owner, max_fixed_branches=0))]
     // The Python signature is public API and Python callers pass these
@@ -200,36 +214,43 @@ impl CompiledBasis {
         })
     }
 
+    /// The number of basis units.
     #[getter]
     fn n_units(&self) -> usize {
         self.inner.n_units()
     }
 
+    /// The number of key bits for each unit.
     #[getter]
     fn bits_per_unit(&self) -> usize {
         self.inner.bits_per_unit()
     }
 
+    /// The number of 64-bit words in a key.
     #[getter]
     fn word_count(&self) -> usize {
         self.inner.word_count()
     }
 
+    /// The number of reference state bits for each unit.
     #[getter]
     fn state_bits_per_unit(&self) -> usize {
         self.inner.state_bits_per_unit()
     }
 
+    /// The name of the basis class.
     #[getter]
     fn basis_name(&self) -> &str {
         self.inner.basis_name()
     }
 
+    /// The name of the basis in term files.
     #[getter]
     fn file_identity(&self) -> &str {
         self.inner.file_identity()
     }
 
+    /// The object that keeps the machine code alive.
     #[getter]
     fn owner(&self, py: Python<'_>) -> Py<PyAny> {
         self.owner.clone_ref(py)

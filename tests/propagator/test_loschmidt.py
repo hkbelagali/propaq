@@ -12,7 +12,9 @@ from propaq.truncation import TruncationPolicy
 
 
 def test_loschmidt_echo():
-    """Test that applying a circuit and then its inverse returns the original observable."""
+    """
+    Test that applying a circuit and then its inverse returns the original observable.
+    """
 
     # Construct a random observable.
     obs = MajoranaTermSum()

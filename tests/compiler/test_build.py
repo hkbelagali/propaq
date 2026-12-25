@@ -1,4 +1,6 @@
-"""Basis compilation uses LLVM without spawning a source toolchain."""
+"""
+Basis compilation uses LLVM without spawning a source toolchain.
+"""
 
 import subprocess
 

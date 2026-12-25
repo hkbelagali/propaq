@@ -1,4 +1,6 @@
-"""Loschmidt echo tests using random Cirq gate circuits (concrete propagators)."""
+"""
+Loschmidt echo tests using random Cirq gate circuits (concrete propagators).
+"""
 
 import numpy as np
 import pytest
@@ -82,8 +84,9 @@ def _propagator(rep_name):
 @pytest.mark.parametrize("rep_name", REPS)
 @pytest.mark.parametrize("seed", range(4))
 def test_loschmidt_propaq_inverse(rep_name, seed):
-    """Propagate forward through a random circuit, then backward through its propaq
-    .inverse()"""
+    """
+    Propagate through a random circuit and then through its propaq inverse.
+    """
     circuit = _random_circuit(seed)
     obs_op = _random_observable_op(seed + 1000)
 
@@ -103,7 +106,9 @@ def test_loschmidt_propaq_inverse(rep_name, seed):
 @pytest.mark.parametrize("rep_name", REPS)
 @pytest.mark.parametrize("seed", range(4))
 def test_loschmidt_cirq_inverse(rep_name, seed):
-    """Same as above."""
+    """
+    Same as above.
+    """
     circuit = _random_circuit(seed)
     obs_op = _random_observable_op(seed + 1000)
 
@@ -123,7 +128,9 @@ def test_loschmidt_cirq_inverse(rep_name, seed):
 @pytest.mark.parametrize("rep_name", REPS)
 @pytest.mark.parametrize("seed", range(4))
 def test_loschmidt_expectation_recovers(rep_name, seed):
-    r"""$\langle 0|(U^{-1} U)^\dagger O (U^{-1} U)|0\rangle$ must equal \langle 0|O|0\rangle$."""
+    r"""
+    $\langle 0|(U^{-1} U)^\dagger O (U^{-1} U)|0\rangle$ must equal \langle 0|O|0\rangle$.
+    """
     circuit = _random_circuit(seed)
     full = circuit + cirq.inverse(circuit)
     obs_op = _random_observable_op(seed + 2000)

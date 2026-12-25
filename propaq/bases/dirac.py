@@ -1,4 +1,6 @@
-"""Canonical Dirac strings (Adopted from arXiv:2611.32902)."""
+"""
+Canonical Dirac strings, adopted from arXiv:2611.32902.
+"""
 
 from __future__ import annotations
 
@@ -10,14 +12,29 @@ from propaq.math import cos, sin, sqrt
 
 
 class Dirac(Basis):
-    """Local bits 0, 1, 2, 3 mean I, creation, annihilation, density."""
+    """
+    A Dirac string with one fermionic mode per unit.
+
+    Local bits 0, 1, 2, and 3 mean identity, creation, annihilation, and density.
+    """
 
     local_dim = 2
+    """
+    The dimension of the space of one mode.
+    """
     tensor_bits_per_site = 4
+    """
+    The number of key bits that the local label of one mode uses.
+    """
 
     @staticmethod
     def local_matrix(label: int) -> tuple[tuple[int, int], tuple[int, int]]:
-        """Return a local Dirac matrix, including the parity operator."""
+        """
+        Return a local Dirac matrix.
+
+        Args:
+            label: The local label. Label 4 is the parity operator.
+        """
         matrices = (
             ((1, 0), (0, 1)),
             ((0, 0), (1, 0)),
@@ -28,7 +45,12 @@ class Dirac(Basis):
         return matrices[label] if label < len(matrices) else ((0, 0), (0, 0))
 
     def tensor_product(self) -> tuple[tuple[int, ...], complex]:
-        """Apply Jordan-Wigner parity strings to the local Dirac matrices."""
+        """
+        Apply Jordan-Wigner parity strings to the local Dirac matrices.
+
+        Returns:
+            The local matrix labels in site order and an overall sign.
+        """
         labels, _ = super().tensor_product()
         output = [0] * len(labels)
         parity = False
@@ -43,11 +65,21 @@ class Dirac(Basis):
 
     @property
     def n_bits(self) -> int:
-        """Logical width of the term key."""
+        """
+        The width of the term key in bits.
+        """
         return 2 * self.n_units
 
     def product(self, other: Dirac) -> Expansion | Literal[0]:
-        """Canonical multiplication, including contractions and zero products."""
+        """
+        Multiply two canonical strings.
+
+        Args:
+            other: The right operand.
+
+        Returns:
+            The expansion of the product with all contractions, or zero.
+        """
         ac = self.bits[0::2]
         aa = self.bits[1::2]
         bc = other.bits[0::2]
@@ -68,7 +100,11 @@ class Dirac(Basis):
         return result
 
     def adjoint(self) -> Expansion:
-        """Reverse odd local factors and exchange creation with annihilation."""
+        """
+        Return the Hermitian conjugate of this term.
+
+        The method exchanges creation with annihilation and applies the reordering sign.
+        """
         creation = self.bits[0::2]
         annihilation = self.bits[1::2]
         singles = (creation ^ annihilation).count()
@@ -76,11 +112,18 @@ class Dirac(Basis):
         return sign * self.with_bits(annihilation.interleave(creation))  # type: ignore[no-any-return]  # typeshed types int ** int as Any
 
     def weight(self) -> int:
-        """Count annihilation operators (Dirac weight)."""
+        """
+        Return the number of annihilation operators.
+        """
         return self.bits[1::2].count()
 
     def overlap(self, state: BitMask) -> complex:
-        """Diagonal matrix element in a Fock state."""
+        """
+        Return the diagonal matrix element in a Fock state.
+
+        Args:
+            state: The packed occupation bits.
+        """
         creation = self.bits[0::2]
         annihilation = self.bits[1::2]
         if (creation ^ annihilation).any():
@@ -92,7 +135,20 @@ class Dirac(Basis):
     def conjugate(
         self, generator: Dirac, angle: float, generator_phase: complex = 1
     ) -> Dirac | Expansion:
-        """Rotate by a phased Hermitian completion. Paired strings use Re(phase) eta."""
+        """
+        Rotate this term by the phased Hermitian completion of a generator.
+
+        A generator with only identity and density factors uses the real part of
+        `generator_phase`.
+
+        Args:
+            generator: The generator of the rotation.
+            angle: The rotation angle in radians.
+            generator_phase: The complex factor of the generator.
+
+        Returns:
+            The rotated term or expansion.
+        """
         identity = self.with_bits(BitMask(0, n_bits=self.n_bits))
         if (generator.bits[0::2] ^ generator.bits[1::2]).any():
             scale = sqrt(

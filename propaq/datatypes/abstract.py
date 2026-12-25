@@ -1,4 +1,6 @@
-"""Abstract base classes for propaq's operator-basis representation."""
+"""
+Abstract base classes for operator terms and term sums.
+"""
 
 from __future__ import annotations
 
@@ -21,70 +23,89 @@ DiagState: TypeAlias = "int | Sequence[int]"
 
 @dataclass(frozen=True, slots=True)
 class AbstractTerm(ABC):
-    """Abstract monomial datatype with PauliString and MajoranaMonomial examples.
+    """
+    An abstract monomial of an operator basis.
 
-    A subclass must implement the abstract members. Two hooks are optional by
-    design and have concrete defaults. `dagger` assumes a Hermitian term. `from_bytes`
-    is only needed for term file I/O, so it raises `NotImplementedError` until a
-    subclass overrides it.
+    `PauliString` and `MajoranaMonomial` are examples. A subclass must implement the
+    abstract members. Two hooks have defaults. The default `dagger` assumes a Hermitian
+    term. The default `from_bytes` raises `NotImplementedError`, because only term file
+    input needs it.
     """
 
     @property
     @abstractmethod
     def weight(self) -> int:
-        """Number of non-identity single-site operators in the term."""
+        """
+        The number of non-identity single-site operators in the term.
+        """
 
     @property
     @abstractmethod
     def n_units(self) -> int:
-        """Number of qubits, modes, qudits, or other single-site units this term is defined on."""
+        """
+        The number of units on which the term is defined, such as qubits or modes.
+        """
 
     @abstractmethod
     def commutes_with(self: _T, other: _T) -> bool:
-        """Return True if the term commutes with *other*, False otherwise."""
+        """
+        Return whether this term commutes with another term.
+
+        Args:
+            other: The other term.
+        """
 
     @abstractmethod
     def to_bytes(self) -> bytes:
-        """Serialize the term to bytes."""
+        """
+        Return the term as bytes.
+        """
 
     @abstractmethod
     def __matmul__(self: _T, other: _T) -> tuple[complex, _T]:
-        """Multiply two terms and return `(phase, product_term)`."""
+        """
+        Multiply two terms and return `(phase, product_term)`.
+        """
 
     @abstractmethod
     def __hash__(self) -> int:
-        """Hash consistent for terms that are equal modulo phase."""
+        """
+        Return a hash that is equal for terms that are equal up to a phase.
+        """
 
     @abstractmethod
     def __eq__(self, other: object) -> bool:
-        """Equality modulo phase."""
+        """
+        Return whether two terms are equal up to a phase.
+        """
 
     @abstractmethod
     def trace_with_diag_state(self, diag_state: DiagState) -> complex:
-        r"""Return the diagonal expectation \(\langle f | T | f \rangle\) in a basis state.
+        r"""
+        Return the diagonal expectation \(\langle f | T | f \rangle\) in a basis state.
 
-        Arguments:
-            diag_state: The reference state. Both `PauliString` and
-                `MajoranaMonomial` accept an integer bitmask.
+        Args:
+            diag_state: The reference state. `PauliString` and `MajoranaMonomial` accept
+                an integer bitmask.
         """
 
     def dagger(self: _T) -> tuple[complex, _T]:
-        """Return the Hermitian conjugate, as a (phase, term) pair.
+        """
+        Return the Hermitian conjugate as a phase and a term.
 
-        The default assumes a Hermitian term and returns ``(1, self)``. Override
-        this for a basis whose elements are not self-adjoint, for example a qudit
-        Weyl string.
+        The default assumes a Hermitian term and returns `(1, self)`. Override this method
+        if the basis elements are not self-adjoint, such as qudit Weyl strings.
         """
         return (1 + 0j, self)
 
     @property
     def words(self) -> list[int]:
-        """This term's key as little-endian 64-bit words.
+        """
+        The term key as little-endian 64-bit words.
 
-        A key-aware noise model (`damping_factor_term`) reads this value as
-        ``words``. The default packs `to_bytes` into 64-bit little-endian
-        words and zero-pads the final word. Override it if your basis has a
-        more natural word layout.
+        A noise model that defines `damping_factor_term` reads this value. The default packs
+        the output of `to_bytes` and pads the last word with zeros. Override this property if
+        the basis has a different word layout.
         """
         data = self.to_bytes()
         if not data:
@@ -94,19 +115,21 @@ class AbstractTerm(ABC):
 
     @classmethod
     def from_bytes(cls: type[_T], data: bytes, n_units: int) -> _T:
-        """Rebuild a term from `to_bytes` output. This is the inverse of `to_bytes`.
+        """
+        Rebuild a term from the output of `to_bytes`.
 
-        Only the ``filename=`` term I/O of `AbstractPropagator` needs this hook.
-        A subclass without file I/O can leave it out. The hook is therefore not
-        abstract.
+        Only term file input needs this hook. A subclass without file input can omit it, so
+        the hook is not abstract.
 
-        Arguments:
-            data: The bytes produced by `to_bytes`.
-            n_units: The number of units (qubits, modes, qudits, ...) the term
-                is defined on.
+        Args:
+            data: The bytes from `to_bytes`.
+            n_units: The number of units on which the term is defined.
+
+        Returns:
+            The rebuilt term.
 
         Raises:
-            NotImplementedError: Unless a subclass overrides it.
+            NotImplementedError: If the subclass does not override this method.
         """
         raise NotImplementedError(
             f"{cls.__name__} does not implement from_bytes, term I/O is unavailable for it"
@@ -118,30 +141,55 @@ TermT = TypeVar("TermT", bound=AbstractTerm)
 
 
 class AbstractTermSum(ABC, Generic[TermT]):
-    """Abstract container for a linear combination of monomials with complex coefficients.
+    """
+    An abstract linear combination of monomials with complex coefficients.
 
-    Concrete examples include MajoranaTermSum and PauliTermSum. The base class
-    declares no constructor. `AbstractPropagator` builds its result with
-    ``term_sum_type(term_map)``, so a custom term sum that serves as a result
-    type accepts a mapping from terms to coefficients as its first argument.
+    `PauliTermSum` and `MajoranaTermSum` are examples. The base class declares no
+    constructor. `AbstractPropagator` builds a result with `term_sum_type(term_map)`.
+    Thus, a custom result type must accept a mapping from terms to coefficients as its
+    first argument.
     """
 
     @abstractmethod
     def add(self, term: TermT, coeff: complex) -> None:
-        """Add *coeff* * *term* to the sum."""
+        """
+        Add a term with a coefficient to the sum.
+
+        Args:
+            term: The term to add.
+            coeff: The coefficient of the term.
+        """
 
     @abstractmethod
     def scale(self, factor: complex) -> None:
-        """Multiply every coefficient by *factor* in-place."""
+        """
+        Multiply every coefficient by a factor in place.
+
+        Args:
+            factor: The factor.
+        """
 
     @abstractmethod
     def merge(self, other: AbstractTermSum[TermT]) -> None:
-        """Add all terms from *other* into this sum."""
+        """
+        Add all terms of another sum to this sum in place.
+
+        Args:
+            other: The sum to add.
+        """
 
     @abstractmethod
     def truncate(self, policy: object | Sequence[object] | TruncationPolicy | None) -> None:
-        """Remove terms according to *policy*."""
+        """
+        Remove terms in place according to a truncation policy.
+
+        Args:
+            policy: A truncator, a sequence of truncators, a `TruncationPolicy`, or
+                None. `resolve_truncation` lists the accepted forms.
+        """
 
     @abstractmethod
     def items(self) -> list[tuple[TermT, complex]]:
-        """Return a list of (monomial, coefficient) pairs."""
+        """
+        Return a list of monomial and coefficient pairs.
+        """

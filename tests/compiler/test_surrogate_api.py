@@ -1,4 +1,6 @@
-"""Instance-based symbolic builds agree with numerical propagation."""
+"""
+Instance-based symbolic builds agree with numerical propagation.
+"""
 
 import math
 
