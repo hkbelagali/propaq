@@ -24,13 +24,10 @@ The runner saves logs and executed notebooks under `target/examples`.
 ## Compiled policy examples
 
 These examples define policy methods in Python. The compiler checks and lowers
-the methods through xDSL and LLVM. The batch notebook compares scalar and batch
-decisions for the same generated inputs. Its timing is local to the machine
-that runs it.
+the methods through xDSL and LLVM.
 
 - [Noise models](https://github.com/hkbelagali/propaq/blob/main/examples/policies/01_noise_models.py)
 - [Truncation models](https://github.com/hkbelagali/propaq/blob/main/examples/policies/02_truncation_models.py)
-- [Batch policy evaluation](policies/03_batch_policy_performance.ipynb)
 
 ## Running notebooks
 

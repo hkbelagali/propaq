@@ -75,6 +75,5 @@ thinning without reweighting is biased.
 ## Examples
 
 - [Compiled truncation models](https://github.com/hkbelagali/propaq/blob/main/examples/policies/02_truncation_models.py)
-- [Batch policy evaluation](../examples/policies/03_batch_policy_performance.ipynb)
 - [Truncation pipelines](../examples/usage/03_truncation_pipelines.ipynb)
 - [Zero cutoff extrapolation](../examples/usage/07_zero_cutoff_extrapolation.ipynb)

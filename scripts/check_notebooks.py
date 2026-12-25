@@ -19,7 +19,7 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 #: Directories whose ``*.ipynb`` files are published in the documentation.
-NOTEBOOK_DIRS = ("examples/usage", "examples/policies/notebooks")
+NOTEBOOK_DIRS = ("examples/usage",)
 
 #: True when running inside GitHub Actions, which understands ``::error`` lines.
 IN_GITHUB_ACTIONS = os.environ.get("GITHUB_ACTIONS") == "true"
