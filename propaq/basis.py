@@ -224,6 +224,28 @@ class Basis(ABC):
             raise ValueError("n_state_bits must be a uniform width no larger than n_bits")
         return width
 
+    @classmethod
+    def validate_initial_state(cls, state: int, n_units: int) -> None:
+        """
+        Check the width and type of a packed reference state.
+
+        Bases with unused local digits must also check those digits.
+
+        Args:
+            state: The packed reference-state integer.
+            n_units: The number of basis units.
+
+        Raises:
+            ValueError: If the state is not a nonnegative integer of the required width.
+        """
+        if (
+            not isinstance(state, int)
+            or isinstance(state, bool)
+            or state < 0
+            or state.bit_length() > n_units * cls.state_bits_per_unit()
+        ):
+            raise ValueError("initial_state must fit in the system's units")
+
     def with_bits(self, bits: int | BitMask) -> Self:
         """
         Construct another term with the same basis and system size.

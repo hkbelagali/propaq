@@ -14,27 +14,6 @@ from propaq.circuits.circuit import Circuit, Parameter
 check_basis_type = _require_basis_type
 
 
-def check_initial_state(initial_state: object, max_bits: int) -> int:
-    """
-    Return `initial_state` when it is a packed state of at most `max_bits` bits.
-
-    Args:
-        initial_state: The candidate computational basis state, as an integer mask.
-        max_bits: The width of the state register.
-
-    Raises:
-        ValueError: If `initial_state` is not a nonnegative integer that fits in
-            `max_bits` bits.
-    """
-    if (
-        not isinstance(initial_state, int)
-        or initial_state < 0
-        or initial_state.bit_length() > max_bits
-    ):
-        raise ValueError("initial_state must fit in the system's units")
-    return initial_state
-
-
 def require_n_units(expansion: Expansion) -> int:
     """
     Return the system size of `expansion`.

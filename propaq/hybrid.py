@@ -109,6 +109,9 @@ def _generic_expectation(terms: Any, basis: Any, mps_arrays: list[np.ndarray]) -
     Raises:
         ValueError: If the basis has no local matrices or does not match the state.
     """
+    bits = getattr(basis.basis, "tensor_bits_per_site", basis.bits_per_unit)
+    if not 1 <= bits <= 8:
+        raise ValueError("hybrid contraction requires from 1 through 8 bits per tensor label")
     local_dim, flat = basis.local_table()
     if local_dim == 0:
         raise ValueError(
@@ -158,8 +161,8 @@ def _expansion_expectation(observable: Basis | Expansion, mps_arrays: list[np.nd
     if not isinstance(dim, int) or dim < 1 or not callable(matrix):
         raise ValueError("hybrid contraction requires local_dim and local_matrix on the basis")
     bits = getattr(basis, "tensor_bits_per_site", basis.bits_per_unit())
-    if bits not in (1, 2, 4, 8):
-        raise ValueError("hybrid contraction requires 1, 2, 4, or 8 bits per tensor label")
+    if not 1 <= bits <= 8:
+        raise ValueError("hybrid contraction requires from 1 through 8 bits per tensor label")
     table = np.asarray([matrix(label) for label in range(1 << bits)], dtype=np.complex128)
     if table.shape != (1 << bits, dim, dim) or not np.array_equal(table[0], np.eye(dim)):
         raise ValueError("local matrices must match local_dim and label zero must be identity")
@@ -173,7 +176,9 @@ def _expansion_expectation(observable: Basis | Expansion, mps_arrays: list[np.nd
             if not isinstance(label, int) or not 0 <= label < len(table):
                 raise ValueError("tensor_product returned an invalid local matrix label")
             word, shift = divmod(site * bits, 64)
-            packed[row, word] |= np.uint64(label << shift)
+            packed[row, word] |= np.uint64((label << shift) & ((1 << 64) - 1))
+            if shift + bits > 64:
+                packed[row, word + 1] |= np.uint64(label >> (64 - shift))
         coefficients[row] = coeff * phase
     return hybrid_expectation_raw(packed, coefficients, bits, dim, table.ravel(), mps_arrays)
 

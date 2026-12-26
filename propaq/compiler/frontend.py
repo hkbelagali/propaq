@@ -675,7 +675,9 @@ def compile_basis(basis: type[Basis]) -> ModuleOp:
     Raises:
         BasisCompileError: If a required method is missing, a method uses unsupported
             syntax, or the Clifford frame declaration is inconsistent.
+        TypeError: If the basis layout requires configuration.
     """
+    width = basis.bits_per_unit()
     compiler = _Frontend(basis)
     for name, args in (
         ("product", [TERM, TERM]),
@@ -707,14 +709,14 @@ def compile_basis(basis: type[Basis]) -> ModuleOp:
         )
     module = make_module(
         basis.__name__,
-        basis.bits_per_unit(),
+        width,
         compiler.functions,
         clifford_frame=basis.clifford_frame,
     )
     if basis.clifford_frame:
         from propaq.compiler.passes.rotation import analyze_rotation
 
-        if basis.bits_per_unit() != 2 or analyze_rotation(module) is None:
+        if width != 2 or analyze_rotation(module) is None:
             raise BasisCompileError(
                 "clifford_frame requires a Hermitian binary XOR basis with a real two-branch rotation"
             )

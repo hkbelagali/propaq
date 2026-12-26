@@ -323,19 +323,22 @@ class CompiledTruncationPolicy:
 @typing.final
 class FrequencyTruncationPolicy:
     r"""
-    A combined policy with frequency, weight, and live-term limits.
+    A combined policy with scalar-factor grade and weight limits and a truncation activation threshold.
+
+    The grade follows `FrequencyTruncator`. It is not a physical Fourier frequency.
+    The activation threshold does not guarantee a minimum retained term count.
 
     New code can use a list of truncators instead.
     """
     @property
     def max_frequency(self) -> typing.Optional[builtins.int]:
         r"""
-        The largest retained number of trigonometric factors, or None for no limit.
+        The largest retained scalar-factor grade, or None for no limit.
         """
     @max_frequency.setter
     def max_frequency(self, value: typing.Optional[builtins.int]) -> None:
         r"""
-        The largest retained number of trigonometric factors, or None for no limit.
+        The largest retained scalar-factor grade, or None for no limit.
         """
     @property
     def weight_cutoff(self) -> typing.Optional[builtins.int]:
@@ -350,44 +353,47 @@ class FrequencyTruncationPolicy:
     @property
     def min_terms(self) -> typing.Optional[builtins.int]:
         r"""
-        The number of live terms below which no truncation applies, or None.
+        The activation threshold for lossy truncation, or None for no threshold.
         """
     @min_terms.setter
     def min_terms(self, value: typing.Optional[builtins.int]) -> None:
         r"""
-        The number of live terms below which no truncation applies, or None.
+        The activation threshold for lossy truncation, or None for no threshold.
         """
     def __new__(cls, max_frequency: typing.Optional[builtins.int] = None, weight_cutoff: typing.Optional[builtins.int] = None, min_terms: typing.Optional[builtins.int] = None) -> FrequencyTruncationPolicy:
         r"""
         Create the combined policy.
 
         Args:
-            max_frequency: The largest retained number of trigonometric factors.
+            max_frequency: The largest retained scalar-factor grade, or None for no limit.
             weight_cutoff: The largest retained term weight.
-            min_terms: The number of live terms below which no truncation applies.
+            min_terms: The activation threshold for lossy truncation, or None for no threshold.
         """
     def __repr__(self) -> builtins.str: ...
 
 class FrequencyTruncator:
     r"""
-    Limit the number of trigonometric factors in a symbolic monomial.
+    Limit the grade of parameter-dependent scalar contributions in a surrogate build.
+
+    Constants have grade zero. Parameter-dependent factors such as sine and cosine
+    have grade one. Multiplication adds grades. This is not a physical Fourier frequency.
     """
     @property
     def frequency(self) -> typing.Optional[builtins.int]:
         r"""
-        The largest retained frequency, or None for no limit.
+        The largest retained scalar-factor grade, or None for no limit.
         """
     @frequency.setter
     def frequency(self, value: typing.Optional[builtins.int]) -> None:
         r"""
-        The largest retained frequency, or None for no limit.
+        The largest retained scalar-factor grade, or None for no limit.
         """
     def __new__(cls, frequency: typing.Optional[builtins.int] = None) -> FrequencyTruncator:
         r"""
-        Create a symbolic frequency limit.
+        Create a scalar-factor grade limit for a surrogate build.
 
         Args:
-            frequency: The largest retained frequency, or None for no limit.
+            frequency: The largest retained scalar-factor grade, or None for no limit.
         """
     def __repr__(self) -> builtins.str: ...
 
@@ -1231,7 +1237,9 @@ class RuntimeTermSum:
 
 class Simplify:
     r"""
-    Combine equal symbolic monomials without loss.
+    Simplify scalar expressions without loss in a surrogate build.
+
+    Share equivalent scalar subexpressions and apply value-preserving rewrites.
     """
     @property
     def enabled(self) -> builtins.bool:
@@ -1395,30 +1403,35 @@ class Term:
 
 class TermBudget:
     r"""
-    Set the number of live terms below which no lossy truncation applies.
+    Set the live-term threshold that activates lossy truncation.
+
+    Below the threshold, lossy truncators are inactive. A truncation pass can
+    reduce the count below the threshold. Merging and cancellation can also reduce it.
     """
     @property
     def min_terms(self) -> typing.Optional[builtins.int]:
         r"""
-        The number of live terms below which no lossy truncation applies, or None.
+        The activation threshold for lossy truncation, or None for no threshold.
         """
     @min_terms.setter
     def min_terms(self, value: typing.Optional[builtins.int]) -> None:
         r"""
-        The number of live terms below which no lossy truncation applies, or None.
+        The activation threshold for lossy truncation, or None for no threshold.
         """
     def __new__(cls, min_terms: typing.Optional[builtins.int] = None) -> TermBudget:
         r"""
-        Create a minimum number of live terms.
+        Create an activation threshold for lossy truncation.
 
         Args:
-            min_terms: The number of live terms below which no truncation applies.
+            min_terms: The activation threshold for lossy truncation, or None for no threshold.
         """
     def __repr__(self) -> builtins.str: ...
 
 class TruncationPolicy:
     r"""
-    A combined policy with weight, coefficient, and live-term limits.
+    A combined policy with weight and coefficient limits and a truncation activation threshold.
+
+    The activation threshold does not guarantee a minimum retained term count.
 
     New code can use a list of truncators instead.
     """
@@ -1445,12 +1458,12 @@ class TruncationPolicy:
     @property
     def min_terms(self) -> typing.Optional[builtins.int]:
         r"""
-        The number of live terms below which no truncation applies, or None.
+        The activation threshold for lossy truncation, or None for no threshold.
         """
     @min_terms.setter
     def min_terms(self, value: typing.Optional[builtins.int]) -> None:
         r"""
-        The number of live terms below which no truncation applies, or None.
+        The activation threshold for lossy truncation, or None for no threshold.
         """
     def __new__(cls, weight_cutoff: typing.Optional[builtins.int] = None, coeff_cutoff: builtins.float = 0.0, min_terms: typing.Optional[builtins.int] = None) -> TruncationPolicy:
         r"""
@@ -1459,7 +1472,7 @@ class TruncationPolicy:
         Args:
             weight_cutoff: The largest retained weight, or None for no limit.
             coeff_cutoff: The smallest retained coefficient magnitude.
-            min_terms: The number of live terms below which no truncation applies.
+            min_terms: The activation threshold for lossy truncation, or None for no threshold.
         """
     def should_truncate(self, weight: builtins.int, abs_coeff: builtins.float) -> builtins.bool:
         r"""
@@ -1578,8 +1591,7 @@ def hybrid_expectation_raw(words: numpy.typing.NDArray[numpy.uint64], coeffs: nu
             Unit `u` owns the bits from `u * bits_per_unit` to
             `(u + 1) * bits_per_unit - 1`.
         coeffs: One complex coefficient for each term.
-        bits_per_unit: Bits of one unit label. The value divides 64 and is at
-            most 8.
+        bits_per_unit: Bits of one unit label, from 1 through 8.
         local_dim: Physical dimension of one unit.
         local_table: Flat complex array with `2 ** bits_per_unit * local_dim ** 2`
             entries. The matrix of a label is stored at index

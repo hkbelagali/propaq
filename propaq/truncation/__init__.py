@@ -29,10 +29,12 @@ class _RustBackedMeta(type):
 
 class FrequencyTruncator(_RustFrequencyTruncator, metaclass=_RustBackedMeta):
     """
-    Remove monomials with too many trigonometric factors.
+    Limit the grade of parameter-dependent scalar contributions.
 
-    The frequency of a monomial is its number of sine and cosine factors. This truncator
-    applies only to surrogate propagators.
+    Constants have grade zero. Parameter-dependent factors such as sine and cosine have
+    grade one. Multiplication adds grades. Contributions above `frequency` are removed.
+    This grade is not a physical Fourier frequency. This truncator applies only to
+    surrogate propagators. None disables the limit.
     """
 
     _rust_base = _RustFrequencyTruncator
@@ -59,11 +61,11 @@ class WeightTruncator(_RustWeightTruncator, metaclass=_RustBackedMeta):
 
 class TermBudget(_RustTermBudget, metaclass=_RustBackedMeta):
     """
-    Set a minimum number of live terms for truncation.
+    Set the live-term threshold that activates lossy truncation.
 
-    While the number of live terms is below `min_terms`, the other lossy truncators have
-    no effect. Thus, propagation stays exact until the operator grows. None disables the
-    minimum.
+    Below `min_terms`, lossy truncators are inactive. At or above the threshold, they can
+    remove terms. The retained count can fall below the threshold. Merging and cancellation
+    can also reduce the count. None disables this activation threshold.
     """
 
     _rust_base = _RustTermBudget
@@ -71,10 +73,10 @@ class TermBudget(_RustTermBudget, metaclass=_RustBackedMeta):
 
 class Simplify(_RustSimplify, metaclass=_RustBackedMeta):
     """
-    Combine equal monomials without loss in a surrogate build.
+    Simplify scalar expressions without loss in a surrogate build.
 
-    The engine combines monomials with the same trigonometric factors and adds their
-    scalars. This truncator applies only to surrogate propagators.
+    The engine shares equivalent scalar subexpressions and applies value-preserving
+    rewrites. This truncator applies only to surrogate propagators.
     """
 
     _rust_base = _RustSimplify
