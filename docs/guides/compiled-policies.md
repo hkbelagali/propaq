@@ -1,13 +1,8 @@
 # Compiled policies
 
-Define noise and truncation rules as Python classes. Propaq checks each rule,
-lowers it through xDSL, and compiles it to LLVM. The compiled rule runs in the
-propagation engine.
+propaq's compiler allows users to define noise and truncation policies in Python, which are then lowered through xDSL and compiled to LLVM. This allows for near-native performance while retaining the flexibility of Python for policy definition.
 
-Use `CompiledNoise` for a coefficient factor. Use `CompiledTruncator` for a
-keep decision. The policy method receives a read-only `PolicyTerm`. It can read
-the full key, its packed words, weight, basis, identity flag, and circuit layer.
-A truncator also receives the real coefficient magnitude.
+Use `CompiledNoise` for a custom noise model. Use `CompiledTruncator` for a custom truncation policy. The policy method receives a read-only `PolicyTerm`, which is a structured object containing the term's key, weight, basis, identity flag, and layer context. A truncator also receives the real coefficient magnitude and can use it to make keep or discard decisions.
 
 ## Define a policy
 
@@ -60,35 +55,14 @@ compilation. `DepolarizingNoise` uses this constraint for the Pauli basis.
 
 ## State and evaluation scope
 
-Use `PolicyCounter` when a rule needs an explicit counter.
-`next_u64()` returns the current value and then advances the counter.
-Counters belong to the bound policy and are shared by runs that share that
-binding. Use `reset_state()` to set a bound counter back to its initial value.
-
-Pure weight-based noise normally uses a factor table. Its factor method runs
-once for each weight when Propaq builds the table for a run. A stateful method
-that needs this behavior must set `evaluation_scope = "weight_table"`. If the
-rule reads a layer, Propaq builds a table for each layer. Otherwise, Propaq
-builds one table per run. The counter tracks table entries, not processed
-terms. Set `evaluation_scope = "term"` to request one call for each term. The
-default `"auto"` scope selects a table only when the compiler proves that the
-rule is pure and its inputs have a finite table domain.
-
-Call-order state depends on execution order. Batch rows use row order. Parallel
-workers can assign counter values to terms in different orders. Seeded key
-hashing does not use call order and gives the same decision for the same key
-and seed.
+propaq supports different evaluation scopes for policy methods. This allows for 
+optimizations wherever possible. For example, a pure weight-based noise model can precompute factors for each weight and reuse them across terms. By default, the evaluation scope is `"auto"`, which lets the compiler determine the most efficient strategy based on the policy's inputs and structure.
+This is recommended for most policies.
 
 ## Limits
 
-A custom truncator returns a boolean keep decision. It cannot change a
-coefficient's value. The seeded thinning example drops selected terms without
-inverse-probability reweighting. This thinning rule is deterministic for a
-fixed seed and key, but its retained sum is biased.
+Custom policies only work with numerical propagation. They cannot be used with symbolic models.
 
-`PolicyTerm.key` keeps the complete logical key width. `PolicyTerm.words`
-provides each packed 64-bit word. Use these fields when a rule must inspect
-units beyond the first machine word.
 
 See the [noise guide](noise.md), [truncation guide](truncation.md), and
-[policy examples](../examples/index.md).
+[policy examples](../tutorials/index.md).

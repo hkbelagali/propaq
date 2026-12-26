@@ -1,9 +1,8 @@
 # `propaq.extrapolators`
 
-Extrapolation to the zero-noise and zero-cutoff limits, by sweeping the
-controlling parameter and fitting a curve.
+Noise remains a limiting factor in quantum simulations on pre-fault tolerant quantum computers. One of the strategies to mitigate the effect of noise is zero-noise extrapolation, where the noise level is systematically varied through circuit folding, and the resulting expectation values are fitted to estimate the zero-noise limit. 
 
-See the [extrapolation guide](../guides/extrapolation.md).
+propaq generalizes this idea to its truncation/noise framework, which are treated similarly to noise in the sense that their controlling parameters can be systematically varied to perform extrapolation and estimate the zero-noise or zero-cutoff limits. propaq natively supports zero-noise and zero-cutoff extrapolation through the following classes. See the [extrapolation guide](../guides/extrapolation.md).
 
 ## Zero-noise extrapolation
 

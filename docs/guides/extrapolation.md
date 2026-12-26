@@ -1,161 +1,133 @@
 # Extrapolation
+Noise remains a limiting factor in quantum simulations on pre-fault tolerant quantum computers. One of the strategies to mitigate the effect of noise is zero-noise extrapolation, where the noise level is systematically varied through circuit folding, and the resulting expectation values are fitted to estimate the zero-noise limit. 
 
-propaq's noise and truncation models are naturally compatible with error
-mitigation techniques such as zero noise extrapolation. One can also sweep
-different cutoffs and extrapolate to zero cutoff. This is called zero-cutoff
-extrapolation.
-
+propaq generalizes this idea to its truncation/noise framework, which are treated similarly to noise in the sense that their controlling parameters can be systematically varied to perform extrapolation and estimate the zero-noise or zero-cutoff limits. propaq natively supports zero-noise and zero-cutoff extrapolation through the following classes.
 
 ## Zero-noise extrapolation
 
-[`ZeroNoiseExtrapolator`][propaq.extrapolators.ZeroNoiseExtrapolator] sweeps the
-damping rate of a [`NoiseModel`][propaq.noise.base.NoiseModel] and
-extrapolates to \(\gamma \to 0\).
+The default `ZeroNoiseExtrapolator` uses `UniformNoiseModel`. Its parameter
+sets basis-weight damping. It is not a universal physical channel rate.
+This example compares the fitted intercept with the analytical noiseless
+value for a single rotation.
 
 ```python
 import numpy as np
-
+from propaq import Circuit, Expansion, Pauli, Propagator, Rotation
 from propaq.extrapolators import ZeroNoiseExtrapolator
-from propaq.propagators import PauliPropagator
+from propaq.noise import UniformNoiseModel
 
 
-def linear(gamma, a, b):
-    return a + b * gamma
+def linear(value, intercept, slope):
+    """
+    Return a linear fit on the selected sweep axis.
+    """
+    return intercept + slope * value
 
 
-zne = ZeroNoiseExtrapolator(
-    fitting_fn=linear,
-    noise_values=[0.01, 0.02, 0.03, 0.04, 0.05],
-)
-
-result = zne.run(PauliPropagator(truncation=..., noise=...), observable, circuit, initial_state=0)
-
-print("zero-noise estimate:", result.zero_noise_value)
-print("sweep:", list(zip(result.noise_values, result.expectation_values)))
-print("fit params:", result.fit_params)
+observable = Expansion({Pauli(2, n_units=1): 1.0})
+circuit = Circuit([Rotation(Pauli(1, n_units=1), 0.4)])
+prop = Propagator(basis=Pauli, noise=UniformNoiseModel(0.01))
+original_noise = prop.noise
+zne = ZeroNoiseExtrapolator(linear, noise_values=[0.001, 0.002, 0.003, 0.004])
+result = zne.run(prop, observable, circuit)
+assert prop.noise is original_noise
+print("Intercept error", abs(result.zero_noise_value - np.cos(0.4)))
+print("Sweep", list(zip(result.noise_values, result.expectation_values)))
 ```
 
-`fitting_fn` is passed straight to `scipy.optimize.curve_fit`, so its first
-argument is the noise value and the rest are fit parameters. Extra keyword
-arguments to `run` (such as `p0=`) are forwarded to `curve_fit`.
+The fit function receives the sweep value first, followed by fit parameters.
+Keyword arguments such as `p0` passed to `run` go to `curve_fit`.
+The result contains the raw sweep, fitted parameters, and fit covariance.
+The propagator configuration is restored after the sweep, including failures.
 
-The propagator's existing noise model is replaced for the duration of the sweep
-and restored afterwards, including if the sweep raises.
+## Select a circuit noise model
 
-A user can also sweep a custom noise model by subclassing
-[`ZeroNoiseExtrapolator`][propaq.extrapolators.ZeroNoiseExtrapolator] and overriding
-[`build_noise`][propaq.extrapolators.ZeroNoiseExtrapolator.build_noise], which
-builds the model instance for a given sweep value. The default is
-`UniformNoiseModel(value)`.
+Override `build_noise` to sweep a different model. This example uses the
+Pauli depolarizing probability convention defined in the [noise guide](noise.md).
+Only one parameter is swept. Other channel settings must remain fixed.
 
 ```python
-import math
-
-from propaq.noise import GateNoiseModel
+from propaq.noise import DepolarizingNoise
 
 
-class DephasingNoise(GateNoiseModel):
+class DepolarizingExtrapolator(ZeroNoiseExtrapolator):
     """
-    Per-qubit dephasing noise.
+    Sweep the probability of the Pauli depolarizing channel.
     """
 
-    _X_MASK = 0x5555555555555555  # the low bit of every interleaved (x, z) pair
-
-    def __init__(self, gamma: float) -> None:
-        self.gamma = gamma
-
-    def damping_factor_term(self, basis_kind, words, n_units, weight):
-        x_count = sum(bin(w & self._X_MASK).count("1") for w in words)
-        return math.exp(-self.gamma * x_count)
-
-
-class DephasingExtrapolator(ZeroNoiseExtrapolator):
     def build_noise(self, value):
-        return DephasingNoise(gamma=value)
+        """
+        Return the channel definition for one probability.
+        """
+        return DepolarizingNoise(value)
 
 
-zne_dephasing = DephasingExtrapolator(
-    fitting_fn=linear,
-    noise_values=[0.01, 0.02, 0.03, 0.04, 0.05],
-)
-result = zne_dephasing.run(PauliPropagator(), observable, circuit, initial_state=0)
+physical_zne = DepolarizingExtrapolator(linear, noise_values=[0.01, 0.02, 0.03, 0.04])
+physical_result = physical_zne.run(prop, observable, circuit)
+np.testing.assert_allclose(physical_result.zero_noise_value, np.cos(0.4), atol=1e-9)
 ```
 
-Note that only one parameter can be swept at a time, so if the model depends on multiple parameters, the others must be fixed.
+## Zero coefficient cutoff
 
-The result is a [`ZNEResult`][propaq.extrapolators.ZNEResult], which carries the
-extrapolated value along with the raw sweep, the fitted parameters and their
-covariance.
-
-## Zero-cutoff extrapolation
-
-The truncation analogue sweeps a cutoff already present in the propagator's
-truncation pipeline, and extrapolates to zero cutoff. There are two concrete
-extrapolators, one per truncator kind.
-
-| Extrapolator | Sweeps |
-| --- | --- |
-| [`WeightCutoffExtrapolator`][propaq.extrapolators.WeightCutoffExtrapolator] | the `weight` of a [`WeightTruncator`][propaq.truncation.WeightTruncator] |
-| [`CoefficientCutoffExtrapolator`][propaq.extrapolators.CoefficientCutoffExtrapolator] | the `coefficient` of a [`CoefficientTruncator`][propaq.truncation.CoefficientTruncator] |
+`CoefficientCutoffExtrapolator` changes the coefficient cutoff already present
+in the pipeline. Other settings remain fixed. A zero coefficient cutoff does
+not remove weight truncation or other approximation sources.
 
 ```python
 from propaq.extrapolators import CoefficientCutoffExtrapolator
-from propaq.propagators import PauliPropagator
 from propaq.truncation import CoefficientTruncator, WeightTruncator
 
-prop = PauliPropagator(
-    truncation=[WeightTruncator(weight=12), CoefficientTruncator(coefficient=1e-4)]
-)
-
-zce = CoefficientCutoffExtrapolator(
-    fitting_fn=linear,
-    cutoff_values=[1e-3, 5e-4, 2e-4, 1e-4],
-)
-
-result = zce.run(prop, observable, circuit, initial_state=0)
-print("zero-cutoff estimate:", result.zero_cutoff_value)
+prop.set_truncation([WeightTruncator(1), CoefficientTruncator(0.0)])
+prop.set_noise(None)
+zce = CoefficientCutoffExtrapolator(linear, cutoff_values=[0.001, 0.002, 0.003, 0.004])
+cutoff_result = zce.run(prop, observable, circuit)
+assert prop.truncators[1].coefficient == 0.0
+print("Zero coefficient cutoff estimate", cutoff_result.zero_cutoff_value)
 ```
-A user can also define a custom truncator sweep by subclassing
-[`ZeroCutoffExtrapolator`][propaq.extrapolators.ZeroCutoffExtrapolator]. Implement
-the two abstract methods. [`truncator_cls`][propaq.extrapolators.ZeroCutoffExtrapolator.truncator_cls]
-identifies the truncator class in the propagator pipeline. The
-[`build_truncator`][propaq.extrapolators.ZeroCutoffExtrapolator.build_truncator]
-method constructs a fresh truncator for a given cutoff, like
-[`build_noise`][propaq.extrapolators.ZeroNoiseExtrapolator.build_noise] does for
-noise.
+
+A cutoff response can be discontinuous. A linear fit is not guaranteed to
+model it. Therefore, it is recommended to explore different extrapolation ranges and compare with direct calculations at smaller cutoffs.
+
+## Weight cutoffs and custom sweeps
+
+`WeightCutoffExtrapolator` sweeps raw integer weight limits and evaluates its
+fit at weight zero. 
+
+Subclass `ZeroCutoffExtrapolator` to define a different sweep axis. Implement
+`truncator_cls` to identify the pipeline entry and `build_truncator` to create
+its replacement. For example, inverse weight gives zero a meaningful limit.
 
 ```python
 from propaq.extrapolators import ZeroCutoffExtrapolator
-from propaq.truncation import WeightTruncator
 
 
-class LightConeWeightCutoffExtrapolator(ZeroCutoffExtrapolator):
+class InverseWeightExtrapolator(ZeroCutoffExtrapolator):
     """
-    Light-cone-like truncation that keeps terms with weight at most `2 * depth + 1`.
+    Map inverse weight zero to unrestricted operator weight.
     """
 
     def truncator_cls(self):
+        """
+        Return the pipeline entry selected by the sweep.
+        """
         return WeightTruncator
 
-    def build_truncator(self, depth):
-        return WeightTruncator(2 * int(depth) + 1 if depth is not None else None)
+    def build_truncator(self, cutoff):
+        """
+        Return the integer weight limit for a nonnegative inverse weight.
+        """
+        if cutoff is None or cutoff == 0:
+            return WeightTruncator(None)
+        if cutoff < 0:
+            raise ValueError("Inverse weight must be nonnegative")
+        return WeightTruncator(int(round(1.0 / cutoff)))
 
 
-extrapolator = LightConeWeightCutoffExtrapolator(
-    fitting_fn=linear,
-    cutoff_values=[1, 2, 3, 4],
-)
-result = extrapolator.run(
-    PauliPropagator(truncation=WeightTruncator(weight=16)), observable, circuit, initial_state=0
-)
+inverse_sweep = InverseWeightExtrapolator(linear, cutoff_values=[1 / 2, 1 / 3, 1 / 4, 1 / 5])
+assert inverse_sweep.build_truncator(0).weight is None
 ```
-Note the extra method [`truncator_cls`][propaq.extrapolators.ZeroCutoffExtrapolator.truncator_cls]. Since we have a composable truncation pipeline,
-we need to identify which truncator to sweep. This allows one to hold other truncators fixed while sweeping a single one.
-
-The result is a [`ZCEResult`][propaq.extrapolators.ZCEResult], with the same
-fields as `ZNEResult` but keyed on `cutoff_values` / `zero_cutoff_value`.
 
 ## Worked examples
 
-- [Notebook 07 - Zero cutoff extrapolation](../examples/usage/07_zero_cutoff_extrapolation.ipynb)
-- [Notebook 08 - Zero noise extrapolation](../examples/usage/08_zero_noise_extrapolation.ipynb)
+- [Zero cutoff](../examples/usage/07_zero_cutoff_extrapolation.ipynb)
+- [Zero noise](../examples/usage/08_zero_noise_extrapolation.ipynb)

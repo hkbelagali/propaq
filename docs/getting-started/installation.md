@@ -8,8 +8,9 @@ propaq requires **Python 3.11 or newer**.
 pip install propaq
 ```
 
-Pre-built wheels are published for Linux x86-64, macOS and Windows, for CPython
-3.11 and 3.12. A Rust toolchain is not required for this install.
+A compatible pre-built wheel does not require a Rust toolchain. If no wheel
+matches the platform and Python version, installation builds from source and
+requires the source-build tools below.
 
 ## Optional extras
 
@@ -22,7 +23,7 @@ The core install includes `xdsl`, `llvmlite`, `numpy`, `scipy`, `qiskit`, and
 | `ffsim` | `pip install "propaq[ffsim]"` | The `from_ffsim_*` circuit constructors and [`MajoranaTermSum.from_ffsim`][propaq.datatypes.MajoranaTermSum.from_ffsim] |
 | `openfermion` | `pip install "propaq[openfermion]"` | Converting OpenFermion fermionic operators into propaq observables |
 | `hybrid` | `pip install "propaq[hybrid]"` | [`propaq.hybrid`][propaq.hybrid] for hybrid Schrodinger-Heisenberg expectation values against a `quimb` MPS |
-| `examples` | `pip install "propaq[examples]"` | Everything needed to run the [example notebooks](../examples/index.md), including `cirq`, `ffsim`, `hybrid`, `matplotlib`, `qiskit-nature`, `jupyter`, and `ipywidgets` |
+| `examples` | `pip install "propaq[examples]"` | Everything needed to run the [example notebooks](../tutorials/index.md), including `cirq`, `ffsim`, `hybrid`, `matplotlib`, `cmcrameri`, `qiskit-nature`, `jupyter`, and `ipywidgets` |
 | `dev` | `pip install "propaq[dev]"` | `pytest`, `ruff`, `mypy`, `coverage`, `maturin` |
 | `docs` | `pip install "propaq[docs]"` | This documentation site |
 
@@ -61,13 +62,10 @@ To rebuild the Rust backend after changing Rust sources.
     pip install target/wheels/propaq-*.whl
     ```
 
-!!! warning "Performance-critical builds"
-
-    A debug build of the Rust core is roughly an order of magnitude slower than
-    a release build. Performance benchmarks and production runs should always use `--release`. 
-    Additionally, building from source will compile the Rust backend for your current CPU architecture.
-    In HPC environments, this necessitates building on the target machine directly, as the package 
-    will not run on a different CPU architecture than the one it was built for.
+Use a release build for performance measurements. Debug-build timings do not
+represent release performance. The Rust extension must match the target
+platform. Basis and policy kernels are compiled by LLVM for the running host.
+CPU-specific build flags can restrict portability between machines.
 
 ## Verifying the install
 

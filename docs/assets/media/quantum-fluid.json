@@ -1,0 +1,57 @@
+{
+  "engine": "Propaq",
+  "propaq_version": "0.1.9",
+  "grid": [
+    8,
+    8
+  ],
+  "spacing_yx": [
+    2.0,
+    3.5555555555555554
+  ],
+  "seed": 17,
+  "render_seed": 18,
+  "dt": 0.04,
+  "warmup_steps": 80,
+  "steps_per_frame": 3,
+  "frames": 288,
+  "playback": "forward_then_reverse",
+  "playback_frames": 526,
+  "playback_seconds": 21.916666666666668,
+  "fps": 24,
+  "resolution": [
+    960,
+    540
+  ],
+  "model": "Mean-field lattice GPE in a six-qubit position encoding",
+  "dtype": "float64",
+  "truncation": null,
+  "audio": false,
+  "maximum_relative_drift": {
+    "mass": 0.0,
+    "purity": 1.1501910535116622e-13,
+    "energy": 3.6402996230533446e-05
+  },
+  "verification": {
+    "reference_error_dt_004": 7.529423588087392e-09,
+    "reference_error_dt_002": 1.8822160184617243e-09,
+    "refinement_ratio": 4.000297263563271
+  },
+  "generator_sha256": "b0da86efd420b1befd21ecc3013fbae04f6430d7300c130a02a4037e54322c30",
+  "render_generator_sha256": "4cffd3037c047f76a5b2f98e00665ce9f87ae0da169830ed40c008deb0bf9405",
+  "palette_packages": {
+    "matplotlib": "3.10.9"
+  },
+  "videos": {
+    "magma": {
+      "file": "quantum-fluid.mp4",
+      "sha256": "582607855bf90df7cbf69f6f67a04aee5b2e4b9119508e81701fc60115afb7bd"
+    },
+    "indigo": {
+      "file": "quantum-fluid-light.mp4",
+      "sha256": "d97163647f591a19c7cd9b4ebc37e30bb6edc8110604d759e46f031f55c943dd"
+    }
+  },
+  "playback_start_frame": 24,
+  "playback_start_seconds": 1.0
+}

@@ -1,179 +1,153 @@
 # Quickstart
 
-This page walks through one complete propagation, involving a Qiskit circuit, a Pauli
-observable, a truncation pipeline, and an expectation value.
+We start with basic setup and a small propagation. We assume that you've installed propaq and NumPy 
+through `pip install propaq numpy`
 
 ## 1. Build a circuit
 
-propaq consumes Qiskit (and optionally Cirq) circuits. Convert one into the
-representation matching the basis you want to propagate in.
+We'll prepare the circuit with a single rotation around the X axis. 
+$$
+G = \exp(-i \theta X / 2)
+$$
 
-=== "Majorana"
+with \(\theta = 0.6\).
+```python
+import numpy as np
+from propaq import PauliCircuit, PauliString, PauliPropagator, PauliRotation
 
-    ```python
-    import numpy as np
-    from qiskit import QuantumCircuit
-    from qiskit.circuit.library import XXPlusYYGate, RZGate, SwapGate
+angle = 0.6
+x = PauliString(x=1, z=0, n_qubits=1)
+circuit = PauliCircuit([PauliRotation(x, angle)])
+```
+We specify the Pauli string by its x and z bitmasks, and define the circuit in terms of generators.
+## 2. Choose an observable and state
 
-    from propaq.circuits import MajoranaCircuit
+Here the observable is Y and the initial computational state is $|0\rangle$.
+The packed initial-state integer is zero. 
 
-    qc = QuantumCircuit(4)
-    qc.append(XXPlusYYGate(np.pi / 4, 0.0), [0, 1])
-    qc.append(RZGate(np.pi / 3), [2])
-    qc.append(SwapGate(), [2, 3])
+```python
+from propaq import PauliTermSum
 
-    circuit = MajoranaCircuit.from_qiskit(qc, n_modes=2 * qc.num_qubits)
-    ```
+observable = PauliTermSum({PauliString(x=1,z=1, n_qubits=1): 1.0})
+prop = PauliPropagator(n_threads=4, pin_threads=False)
+result = prop.expectation_value(observable, circuit, initial_state=0)
+np.testing.assert_allclose(
+    np.abs(result.expectation_value), 
+    np.sin(angle), 
+    atol=1e-12, 
+    rtol=0
+    )
+print(result.expectation_value)
+```
+
+`expectation_value` returns a `PropagationResult` with the value and diagnostics.
+Its `n_terms` field is a list of per-gate live-term counts.
+
+## 3. Inspect the propagated operator
+
+`propagate` returns an `Expansion` for the generic interface.
+For the Pauli (and Majorana) bases, this is wrapped into a `PauliTermSum`.
+
+```python
+evolved = prop.propagate(observable, circuit)
+print(type(evolved).__name__, len(evolved))
+for term, coefficient in evolved.items():
+    print(term, coefficient)
+```
+
+## 4. Add noise and truncation when needed
+
+The following Pauli calculation uses an explicit local depolarizing channel.
+Its probability applies once per circuit layer.
+Weight and coefficient limits control operator growth.
+Their effect must be checked against an untruncated reference.
+
+```python
+from propaq import CoefficientTruncator, DepolarizingNoise, WeightTruncator
+
+noisy = PauliPropagator(
+    noise=DepolarizingNoise(probability=0.01),
+    truncation=[WeightTruncator(2), CoefficientTruncator(1e-8)],
+    n_threads=1,
+    pin_threads=False,
+)
+noisy_result = noisy.expectation_value(observable, circuit)
+np.testing.assert_allclose(
+    np.abs(noisy_result.expectation_value), 
+    0.99 * np.sin(angle), 
+    atol=1e-12, 
+    rtol=0
+    )
+```
+
+`TermBudget` can disable lossy pruning below a live-term threshold.
+It does not guarantee a minimum term count after an active pruning pass.
+See [truncation](../guides/truncation.md) and [noise](../guides/noise.md).
+
+## 5. Convert a framework circuit
+
+Qiskit is a core dependency. Cirq conversion requires the `cirq` extra.
+
+```python
+from qiskit import QuantumCircuit
+
+qc = QuantumCircuit(1)
+qc.rx(angle, 0)
+converted = PauliCircuit.from_qiskit(qc)
+converted_result = prop.expectation_value(observable, converted)
+np.testing.assert_allclose(
+    np.abs(converted_result.expectation_value), 
+    np.sin(angle), 
+    atol=1e-12, 
+    rtol=0
+    )
+```
+
+The named interfaces adapt their inputs to the same compiled runtime.
+Choose either tab below. Both use `qc` and `angle` from the preceding cells.
 
 === "Pauli"
 
     ```python
-    import numpy as np
-    from qiskit import QuantumCircuit
+    from qiskit.quantum_info import SparsePauliOp
+    from propaq import PauliCircuit, PauliPropagator, PauliTermSum
 
-    from propaq.circuits import PauliCircuit
-
-    qc = QuantumCircuit(4)
-    qc.rx(np.pi / 4, 0)
-    qc.cx(0, 1)
-    qc.rz(np.pi / 3, 2)
-
-    circuit = PauliCircuit.from_qiskit(qc)
+    named_circuit = PauliCircuit.from_qiskit(qc)
+    named_observable = PauliTermSum.from_sparse_pauli_op(SparsePauliOp("Z"))
+    named_prop = PauliPropagator(n_threads=1, pin_threads=False)
+    named_result = named_prop.expectation_value(named_observable, named_circuit)
+    np.testing.assert_allclose(
+        named_result.expectation_value, 
+        np.cos(angle), 
+        atol=1e-12, 
+        rtol=0
+        )
     ```
-
-Gates outside propaq's native basis are transpiled automatically. If a gate you
-use often is being decomposed into many native rotations, register a fast path
-for it. See [Circuits and gates](../guides/circuits.md).
-
-## 2. Choose an observable
-
-An observable is a *term sum*. It is a weighted sum of Pauli strings or Majorana
-monomials. The easiest way in is from a Qiskit `SparsePauliOp`.
 
 === "Majorana"
+
     ```python
     from qiskit.quantum_info import SparsePauliOp
-    from propaq.datatypes import MajoranaTermSum
+    from propaq import MajoranaCircuit, MajoranaPropagator, MajoranaTermSum
 
-    observable = SparsePauliOp.from_list([
-        ("XIII", 1.0),
-        ("IXII", 1.0),
-        ("IIXI", 1.0),
-        ("IIIX", 1.0),
-    ])
-
-    mts = MajoranaTermSum.from_sparse_pauli_op(observable)
+    named_circuit = MajoranaCircuit.from_qiskit(qc, n_modes=2 * qc.num_qubits)
+    named_observable = MajoranaTermSum.from_sparse_pauli_op(SparsePauliOp("Z"))
+    named_prop = MajoranaPropagator(n_threads=1, pin_threads=False)
+    named_result = named_prop.expectation_value(named_observable, named_circuit)
+    np.testing.assert_allclose(
+        named_result.expectation_value, 
+        np.cos(angle), 
+        atol=1e-12, 
+        rtol=0
+        )
     ```
 
-=== "Pauli"
-    ```python
-    from qiskit.quantum_info import SparsePauliOp
-    from propaq.datatypes import PauliTermSum
-
-    observable = SparsePauliOp.from_list([
-        ("XIII", 1.0),
-        ("IXII", 1.0),
-        ("IIXI", 1.0),
-        ("IIIX", 1.0),
-    ])
-    pts = PauliTermSum.from_sparse_pauli_op(observable)
-    ```
-## 3. Pick a truncation pipeline
- A propagator takes a **list of truncators** that run together
- after each gate.
-
-```python
-from propaq.truncation import WeightTruncator, CoefficientTruncator, TermBudget
-
-truncation = [
-    WeightTruncator(weight=10),            # drop terms of Pauli weight > 10
-    CoefficientTruncator(coefficient=1e-5),  # drop |coeff| < 1e-5
-    TermBudget(min_terms=1_000_000),       # suppress the above below 1M live terms
-]
-```
-
-The [truncation guide](../guides/truncation.md) explains what each truncator
-costs and when it fires.
-
-## 4. Propagate
-
-=== "Majorana"
-    ```python
-    from propaq.noise import UniformNoiseModel
-    from propaq.propagators import MajoranaPropagator
-
-    prop = MajoranaPropagator(
-        noise=UniformNoiseModel(damping=0.001),
-        truncation=truncation,
-    )
-
-    result = prop.expectation_value(mts, circuit, initial_state=0)
-
-    print("expectation value:", result.expectation_value)
-    print("terms at each gate:", result.n_terms)      # per-gate trace, not a total
-    print("final term count: ", result.n_terms[-1])
-    print("below cutoff:     ", result.terms_below_cutoff)
-    ```
-
-=== "Pauli" 
-    ```python
-    from propaq.noise import UniformNoiseModel
-    from propaq.propagators import PauliPropagator
-
-    prop = PauliPropagator(
-        noise=UniformNoiseModel(damping=0.001),
-        truncation=truncation,
-    )
-
-    result = prop.expectation_value(pts, circuit, initial_state=0)
-
-    print("expectation value:", result.expectation_value)
-    print("terms at each gate:", result.n_terms)      # per-gate trace, not a total
-    print("final term count: ", result.n_terms[-1])
-    print("below cutoff:     ", result.terms_below_cutoff)
-    ```
-!!! note "`n_terms` is a list, not a number"
-
-    [`PropagationResult.n_terms`][propaq._rust_core.PropagationResult] is a
-    `list[int]`. It represents the live term count after each gate, so you can see where
-    branching took off. Use `n_terms[-1]` for the final count.
-
-[`expectation_value`][propaq.propagators.AbstractPropagator.expectation_value]
-back-propagates the observable through the circuit and contracts the result
-against the computational-basis state given by `initial_state`, represented as a bitstring. It returns a
-[`PropagationResult`][propaq._rust_core.PropagationResult].
-
-If you want the propagated operator itself rather than a number, use
-[`propagate`][propaq.propagators.AbstractPropagator.propagate], which returns
-the evolved [`MajoranaTermSum`][propaq.datatypes.MajoranaTermSum]/[`PauliTermSum`][propaq.datatypes.PauliTermSum].
-
-```python
-theta = prop.propagate(mts, circuit)
-print(theta.norm_squared())
-```
-
-Both methods accept `filename=`, which writes the final terms to a
-gzip-compressed binary file you can reload lazily later. See
-[Streaming and I/O](../guides/streaming.md).
+The named `propagate` methods return their named term sum types.
+Both named and generic methods accept `filename=` to save the final operator.
+The calculation still holds its working operator in memory.
 
 ## Where to go next
 
-<div class="grid cards" markdown>
-
--   __Understand the model__
-
-    [:octicons-arrow-right-24: Core concepts](concepts.md)
-
--   __Keep the term count bounded__
-
-    [:octicons-arrow-right-24: Truncation](../guides/truncation.md)
-
--   __Sweep circuit parameters cheaply__
-
-    [:octicons-arrow-right-24: Surrogate propagation](../guides/surrogate.md)
-
--   __See it all working end to end__
-
-    [:octicons-arrow-right-24: Example notebooks](../examples/index.md)
-
-</div>
+- [Core concepts](concepts.md) explains operator propagation and approximation.
+- [Architecture](architecture.md) follows the compiler and Rust runtime.
+- [Tutorials](../tutorials/index.md) lists all worked examples.
