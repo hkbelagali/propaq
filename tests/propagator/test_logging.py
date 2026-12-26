@@ -102,7 +102,7 @@ def test_discarded_coeff_stats_are_real_and_bounded():
         assert e.discarded_coeff_max == 0.0
 
 
-def test_truncation_terms_discarded_is_declined_branches_not_before_minus_after():
+def test_terms_discarded_counts_the_terms_that_the_truncation_removed():
     obs = PauliTermSum({ps(0, 0b1): 1.0})
     circuit = entangling_circuit()
     path = logpath()
@@ -111,10 +111,9 @@ def test_truncation_terms_discarded_is_declined_branches_not_before_minus_after(
     ).propagate(obs, circuit)
     log = LogParser(path)
 
-    naive_diff = [e.terms_before - e.terms_after for e in log.truncation_events]
-    assert log.terms_discarded != naive_diff
+    assert any(log.terms_discarded)
     for e in log.truncation_events:
-        assert e.terms_discarded >= 0
+        assert e.terms_after == e.terms_before + e.terms_gained - e.terms_discarded
 
 
 def test_terms_gained_matches_the_before_after_identity():
@@ -129,7 +128,6 @@ def test_terms_gained_matches_the_before_after_identity():
     assert any(e.terms_gained > 0 for e in log.truncation_events)
     for e in log.truncation_events:
         assert e.terms_gained >= 0
-        # Reclaim may also remove retained source coefficients below the cutoff.
         assert e.terms_after <= e.terms_before + e.terms_gained
         assert e.discarded_coeff_l1 > 0 or e.terms_after == e.terms_before + e.terms_gained
     assert log.terms_gained == [e.terms_gained for e in log.truncation_events]
@@ -264,6 +262,31 @@ def test_surrogate_merge_event_truncator_fields_reflect_configuration():
         assert e.frequency is None
         assert e.weight is None
         assert e.coefficient == pytest.approx(0.01)
+
+
+def test_surrogate_log_ends_with_the_load_of_the_threads():
+    path = logpath()
+    PauliSurrogatePropagator(logger=Logger(path), n_threads=2).build(
+        PauliTermSum({ps(0, 0b1): 1.0}), surrogate_entangling_circuit()
+    )
+    log = LogParser(path)
+    phases = log.engine_phases_events[-1]
+    assert phases.workers == 2
+    assert phases.terms == log.gate_events[-1].terms
+    assert len(phases.scatter_busy_s) == 2
+
+
+def test_surrogate_frequency_limit_removes_terms_without_monomials():
+    from propaq.truncation import FrequencyTruncator
+
+    path = logpath()
+    circuit = SurrogatePauliCircuit([[SurrogateRotation(ps(0b1, 0), param_index=0)]])
+    model = PauliSurrogatePropagator(truncation=FrequencyTruncator(0), logger=Logger(path)).build(
+        PauliTermSum({ps(0, 0b1): 1.0}), circuit
+    )
+    event = LogParser(path).surrogate_merge_events[-1]
+    assert (event.terms_before, event.terms_after, event.monomials_after) == (2, 0, 0)
+    assert model.evaluate([0.3]) == 0.0
 
 
 def test_surrogate_merge_event_elapsed_ms_is_real():

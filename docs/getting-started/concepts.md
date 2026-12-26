@@ -2,122 +2,93 @@
 
 ## The Heisenberg picture
 
-For a circuit \(C\), an observable \(
-    \mathcal{O}\) and an initial state \(|\Psi_0\rangle\),
-we often want to compute an expectation value.
+For a circuit unitary $C$, observable $O$, and initial density matrix $\rho_0$, the expectation is
 
-\[
-\mathbb{E}[\mathcal{O}] = \langle \Psi_0 | C^\dagger \mathcal{O}\, C | \Psi_0 \rangle = \mathrm{tr}(\mathcal{O} C\rho_0 C^\dagger)
-\]
+$$
+\langle O\rangle=\operatorname{Tr}(O C\rho_0 C^\dagger)
+=\operatorname{Tr}(C^\dagger O C\rho_0).
+$$
 
-A state-vector, or density matrix simulator evolves \( \rho_0 = |\Psi_0\rangle \langle \Psi_0 |\) forward. The cyclicity of trace permits us to rewrite this as 
+State propagation evolves $\rho_0$ forward.
+Heisenberg propagation evolves $O$ backward to $\Theta=C^\dagger O C$.
+Propaq then contracts the resulting operator with a reference state.
+The computational reference-state argument is a packed integer.
+An MPS can supply a more general state through [hybrid contraction](../guides/hybrid.md).
 
-\[
-\mathbb{E}[\mathcal{O}] = \mathrm{tr}(C^\dagger \mathcal{O} C\rho_0)
-\]
-
-In other words, we evolve the observable \(\mathcal{O}\) backward through the circuit
-and compute its overlap with the initial state. This state is usually a bitstring
-or a Fock state. This is the Heisenberg picture, which is the basis of propaq.
-
-Unlike the Schrodinger picture, which requires exponential space to materialize the state vector, the Heisenberg picture tracks only the observable. The observable is often sparse in the Pauli or Majorana basis. Both bases have compact bit representations because of their symplectic structure. Non-Clifford gates can make the observable branch into multiple terms during backpropagation. The term count can then grow exponentially, as in classical quantum circuit simulation. Propaq provides truncation and noise to manage this growth. See the [truncation guide](../guides/truncation.md) and the [noise guide](../guides/noise.md).
 ## Terms, term sums and branching
 
-\(\Theta := C^\dagger \mathcal{O} C\) is represented as a term sum.
+An operator is represented by basis terms $B_i$ and coefficients $c_i$.
 
-\[
-\Theta = \sum_i c_i B_i \qquad c_i \in \mathbb{R}
-\]
+$$
+\Theta=\sum_i c_i B_i,\qquad c_i\in\mathbb{C}.
+$$
 
-- The Pauli basis uses [`PauliString`][propaq.datatypes.PauliString] terms. [`PauliTermSum`][propaq.datatypes.PauliTermSum] collects these terms.
-- The Majorana basis uses [`MajoranaMonomial`][propaq.datatypes.MajoranaMonomial] terms. [`MajoranaTermSum`][propaq.datatypes.MajoranaTermSum] collects these terms.
+Hermitian Pauli and Majorana expansions can use real coefficients.
+Other bases and non-Hermitian observables can require complex coefficients.
+Use `Basis` terms with `Expansion` for the generic interface.
+`PauliString` and `PauliTermSum`, or `MajoranaMonomial` and `MajoranaTermSum`, provide named interfaces.
 
-!!! note "Other bases?"
+The built-in bases include Pauli, Majorana, Dirac, and qudit Weyl strings.
+Select the Weyl local dimension with `Weyl.for_dimension(d)`.
+A custom basis uses the same `Circuit`, `Rotation`, `Expansion`, and `Propagator` objects.
+It does not require a custom term-sum class.
 
-    Heisenberg propagation can be carried out in any basis with the right algebraic structure. For example, in a Weyl-Heisenberg qudit basis, the terms could be `WeylString`, collected into a `WeylTermSum`. 
-    See [this notebook](../examples/usage/11_custom_basis_qudit_weyl.ipynb) for an example of a custom basis.
-Applying a gate rewrites every term. A Clifford gate maps one basis operator to
-exactly one basis operator, so the term count is unchanged. A non-Clifford gate 
-will, in general, induce branching.
+For Pauli strings $P$ and $B$ with $P^2=I$, define $R_P(\theta)=\exp(-i\theta P/2)$.
+Commuting $P$ and $B$ leave $B$ unchanged.
+For anticommuting strings,
 
-\[
-\exp{(i \theta P)} : B_i \mapsto \cos(\theta) B_i + i \sin(\theta) T_i
-\]
+$$
+R_P(\theta)^\dagger B R_P(\theta)=\cos(\theta)B+i\sin(\theta)PB.
+$$
 
-and as a result, over a deep circuit the number of terms will inevitably grow out of control.
-Therefore, we need pruning mechanisms to keep the term count manageable.
+This action can split one term into two contributions.
+Other bases supply their own conjugation actions and can emit more terms.
+A Clifford action in a Pauli representation maps a basis term to one basis term.
+General circuits can produce exponential operator growth, although not every circuit does.
 
-**Merging** (lossless). Distinct branches frequently arrive at the same basis
-operator, and the propagator adds their coefficients.
-
-**Truncation** (lossy). Terms are discarded according to operator weight,
-coefficient magnitude, or a maximum term count. The effect on an expectation
-value depends on the observable, circuit, and initial state.
-See the [truncation guide](../guides/truncation.md).
+Merging adds coefficients for equal keys without approximation.
+Truncation discards terms by selected rules and changes the calculation.
+Its error depends on the circuit, observable, basis, and reference state.
+See [truncation](../guides/truncation.md).
 
 ## Pauli versus Majorana
 
-propaq propagates in either basis. They are related by the Jordan-Wigner
-transform, but they are *not* equally efficient for the same problem.
+Pauli and Hermitian Majorana strings are related by the Jordan-Wigner map.
+The representation and gate decomposition affect intermediate operator growth and runtime.
+Neither basis is universally more efficient.
 
-| | Pauli | Majorana |
+| Quantity | Pauli | Majorana |
 | --- | --- | --- |
-| Basis elements | Pauli strings over \(n\) qubits | products of Majorana operators over \(2n\) modes |
-| Natural for | qubit circuits, spin models, general ansatz types | fermionic circuits (chemistry, Hubbard, and UCJ ansatz types) |
-| Circuit type | [`PauliCircuit`][propaq.circuits.PauliCircuit] | [`MajoranaCircuit`][propaq.circuits.MajoranaCircuit] |
-| Propagator | [`PauliPropagator`][propaq.propagators.PauliPropagator] | [`MajoranaPropagator`][propaq.propagators.MajoranaPropagator] |
+| Generic unit | One qubit | One fermionic site with two Majorana modes |
+| Named circuit size | Qubits | `n_modes` counts Majorana modes |
+| Named propagator | `PauliPropagator` | `MajoranaPropagator` |
+| Typical operators | Spin strings | Fermionic monomials |
 
-[Notebook 02](../examples/usage/02_pauli_vs_majorana.ipynb) runs the same UCJ
-ansatz both ways and compares them directly.
+[Notebook 02](../examples/usage/02_pauli_vs_majorana.ipynb) compares the same fermionic ansatz in both representations.
+Dirac strings provide creation, annihilation, and density factors directly.
+Their weight convention differs from Pauli weight.
+Check the basis contract before selecting a cutoff.
 
 ## Noise
 
-A noise model damps terms as they propagate, which both models a noisy device
-*and* accelerates the simulation by shrinking coefficients below the truncation
-cutoff sooner. The built-in
-[`UniformNoiseModel`][propaq.noise.UniformNoiseModel] scales a term of weight
-`w` by `exp(-damping * w)`. Define a custom model with the compiled policy API.
-See the [noise guide](../guides/noise.md).
+Factor noise scales coefficients. `UniformNoiseModel` uses an exponential of the basis weight.
+`DepolarizingNoise` supplies an explicit local Pauli channel.
 
-## Surrogate (symbolic) propagation
+Noise can change operator growth as well as physical predictions.
+It is not a substitute for an accuracy-controlled truncation study.
+See [noise models](../guides/noise.md).
 
-If the circuit is *parameterized*, repeating the
-whole propagation for every parameter assignment is wasteful, because the
-branching structure does not depend on the parameter values, only the
-coefficients do.
+## Surrogate propagation
 
-The surrogate propagators exploit this. They back-propagate once, keeping
-each coefficient as a symbolic expression in the circuit parameters, and produce
-a compiled [`PauliSurrogateModel`][propaq.models.PauliSurrogateModel] or
-[`MajoranaSurrogateModel`][propaq.models.MajoranaSurrogateModel]. Evaluating that
-model for a given parameter vector is a cheap calculation, and the
-model can be saved to disk and reloaded. See the
-[surrogate guide](../guides/surrogate.md).
+A supported symbolic action keeps operator keys and branch structure independent of its angle values.
+It records scalar coefficients in a reusable tape.
+The native model evaluates that tape for different angle assignments without repeating circuit propagation.
 
-!!! warning "Surrogate propagation is expensive."
-
-    Surrogate propagation is more expensive than numerical propagation, since we 
-    need to maintain symbolic coefficients, whose merge semantics are more restrictive.
-    Additionally, this part of propaq is still under active development, and is subject to 
-    change.
+Build cost and evaluation cost depend on the workload.
+Use batch evaluation for multiple parameter vectors, and measure whether the build cost is recovered.
+Complex surrogate methods retain imaginary expectations for non-Hermitian observables.
+See [surrogate propagation](../guides/surrogate.md).
 
 ## The object model at a glance
 
-```mermaid
-flowchart LR
-    QC["Qiskit / Cirq<br/>QuantumCircuit"] --> C["PauliCircuit<br/>MajoranaCircuit"]
-    SPO["SparsePauliOp<br/>fermionic operator"] --> TS["PauliTermSum<br/>MajoranaTermSum"]
-
-    C --> P["Propagator"]
-    TS --> P
-    N["NoiseModel"] --> P
-    T["Truncator pipeline"] --> P
-
-    P --> R["PropagationResult<br/>(expectation_value)"]
-    P --> TH["propagated TermSum"]
-
-    QCP["parameterized circuit"] --> SC["SurrogatePauliCircuit<br/>SurrogateMajoranaCircuit"]
-    SC --> SP["SurrogatePropagator"]
-    TS --> SP
-    SP --> M["SurrogateModel<br/>evaluate(params)"]
-```
+See [Architecture and object model](architecture.md) for frontend objects, compilation, partitions, and outboxes.

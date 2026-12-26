@@ -1,4 +1,4 @@
-use propaq_core::algebra::basis::BasisKind;
+use propaq_core::algebra::kind::BasisKind;
 use propaq_core::io::terms::{BasisId, INTRINSIC_HASHES};
 
 #[test]

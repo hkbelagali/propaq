@@ -2,8 +2,8 @@
 Stable compiler/runtime ABI metadata shared by LLVM compilation and caching.
 """
 
-RUNTIME_ABI_VERSION = (2, 22)
-RUNTIME_ABI_TAG = "propaq-core-runtime/2.22"
+RUNTIME_ABI_VERSION = (3, 22)
+RUNTIME_ABI_TAG = "propaq-core-runtime/3.22"
 
 RUNTIME_API_FIELDS = (
     "scalar_constant",

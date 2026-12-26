@@ -1,6 +1,6 @@
 //! Inputs and interfaces for compiled noise and truncation kernels.
 
-use crate::algebra::basis::BasisKind;
+use crate::algebra::kind::BasisKind;
 use crate::error::{Error, Result};
 
 /// Inputs and effects that constrain how the engine evaluates a kernel.
@@ -205,9 +205,6 @@ impl<'a> BatchView<'a> {
         }
     }
 }
-
-/// Number of terms a batched call covers at once.
-pub const KERNEL_BATCH: usize = 1024;
 
 /// A custom noise factor for each term.
 pub trait NoiseKernel: Send + Sync {

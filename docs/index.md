@@ -5,28 +5,11 @@ hide:
   - toc
 ---
 
-<div class="pq-hero" markdown>
+## Start with an observable
 
-# propaq { .pq-hero-title }
-
-### Fast Heisenberg-picture propagation for quantum circuit simulation. { .pq-hero-tagline }
-
-[Get started :material-arrow-right:](getting-started/index.md){ .md-button .md-button--primary }
-[Browse examples](examples/index.md){ .md-button }
-[API reference](reference/index.md){ .md-button }
-
-<!-- Badges are set flat-square in a single neutral/violet range so the masthead
-     keeps one palette. Shields.io's defaults are green/yellow/blue per badge. -->
-<p class="pq-badges">
-<a href="https://github.com/hkbelagali/propaq/actions/workflows/workflow.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hkbelagali/propaq/workflow.yml?style=flat-square&label=CI&color=6d28d9"></a>
-<a href="https://pypi.org/project/propaq/"><img alt="PyPI" src="https://img.shields.io/pypi/v/propaq?style=flat-square&color=6d28d9"></a>
-<a href="https://pypi.org/project/propaq/"><img alt="Python versions" src="https://img.shields.io/pypi/pyversions/propaq?style=flat-square&color=52525b"></a>
-<a href="https://github.com/hkbelagali/propaq/blob/main/LICENSE"><img alt="License Apache 2.0" src="https://img.shields.io/badge/license-Apache_2.0-52525b?style=flat-square"></a>
-</p>
-
-</div>
-
----
+Compute expectation values by evolving an operator through a circuit.
+Choose Pauli, Majorana, or a custom operator basis, then set the noise and
+truncation rules for the calculation.
 
 ```python title="Back-propagate an observable through a fermionic circuit"
 import numpy as np
@@ -64,98 +47,50 @@ result = prop.expectation_value(
 print(result.expectation_value)
 ```
 
-## What propaq does
 
-<div class="grid cards" markdown>
+## What you can do
 
--   __Pauli and Majorana propagation__
+- Propagate observables in the Pauli, Majorana, Dirac, Weyl or custom operator bases!
+- Control approximations through in-built truncation strategies like weight/coefficient truncation,
+or define your own using propaq's DSL.
+- Conduct parameter sweeps for variational circuits and observables using the surrogate propagators
+in any basis.
+- Sweep truncation parameters to extrapolate ideal expectation values.
+- Stream saved observables for post-processing and combine term files from separate jobs.
+The propagation engine uses shared-memory workers on one machine.
 
-    ---
+Follow the [tutorials](tutorials/index.md) for explanations and runnable notebooks
+on each topic. Use the [API reference](reference/index.md) for signatures and contracts.
 
-    Back-propagate an observable through a circuit in the Heisenberg picture,
-    in either the Pauli or the Majorana basis. Implement custom bases by subclassing 
-    propaq's Python abstract classes.
-
--   __Composable truncation__
-
-    ---
-
-    Weight, coefficient and term-budget truncators can be composed 
-    for flexible control over accuracy and memory usage.
-
--   __Surrogate propagation__
-
-    ---
-
-    Compile a parameterized circuit into a symbolic model once, then
-    evaluate expectation values for any parameter assignment at significantly lower cost, designed for variational algorithms.
-
--   __Compiled policy definitions__
-
-    ---
-
-    Define custom noise and truncation methods in Python. Propaq checks them
-    through xDSL and compiles them to LLVM for the propagation engine.
-
--   __Extrapolation__
-
-    ---
-
-    Zero-noise and zero-cutoff extrapolators recover an estimate of the
-    noiseless, untruncated expectation value from a sweep of runs.
-
--   __I/O, Storage & Logging__
-
-    ---
-    Save and load propagated observables, lazy iteration of 
-    terms from disk, and logging of truncation statistics and 
-    key performance metrics.
-
-
-</div>
+To start off, consider exploring how the background for this website was generated! It models
+mean-field quantum fluid dynamics using propaq [here](tutorials/quantum-fluid.ipynb).
 
 ## Install
 
-<div class="pq-install" markdown>
+```bash
+pip install propaq
+```
 
-=== "pip"
+Python 3.11 or later is required. See [installation](getting-started/installation.md)
+for optional dependencies and source builds.
 
-    ```bash
-    pip install propaq
-    ```
-
-=== "with extras"
-
-    ```bash
-    pip install "propaq[cirq,openfermion,hybrid]"
-    ```
-
-=== "from source"
-
-    ```bash
-    git clone https://github.com/hkbelagali/propaq
-    cd propaq
-    pip install -e ".[dev]"
-    ```
-
-</div>
-
-Requires Python 3.11 or newer. Pre-built wheels are published for Linux x86-64,
-macOS and Windows. See [Installation](getting-started/installation.md) for more 
-information.
-
+## Citation
+If you use propaq in your research, please cite the following work:
+```bibtex
+@misc{Propaq,
+      title={Propaq: A Python package for Heisenberg Propagation},
+      author={Hrishikesh Belagali and Ryan LaRose},
+      year={2026},
+      eprint={2609.07730},
+      archivePrefix={arXiv},
+      primaryClass={quant-ph},
+      url={https://arxiv.org/abs/2609.07730},
+}
+```
 ## References
 
-propaq implements the algorithms described in the following papers.
-
-!!! quote "Pauli propagation"
-
-    M. S. Rudolph, T. Jones, Y. Teng, A. Angrisani, and Z. Holmes,
-    *"Pauli Propagation: A Computational Framework for Simulating Quantum Systems,"*
-    May 27, 2025. [arXiv:2505.21606](https://arxiv.org/abs/2505.21606)
-
-!!! quote "Majorana propagation"
-
-    A. Miller et al.,
-    *"Simulation of Fermionic circuits using Majorana Propagation,"*
-    Dec. 16, 2025. [arXiv:2503.18939](https://arxiv.org/abs/2503.18939)
+- M. S. Rudolph, T. Jones, Y. Teng, A. Angrisani, and Z. Holmes.
+  *Pauli Propagation. A Computational Framework for Simulating Quantum Systems.*
+  [arXiv 2505.21606](https://arxiv.org/abs/2505.21606).
+- A. Miller et al. *Simulation of Fermionic circuits using Majorana Propagation.*
+  [arXiv 2503.18939](https://arxiv.org/abs/2503.18939).

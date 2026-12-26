@@ -13,7 +13,6 @@ from typing import TYPE_CHECKING, Any
 from propaq.basis import Basis, Expansion
 from propaq.propagators._backend import (
     check_basis_type,
-    check_initial_state,
     lower_circuit,
     require_n_units,
     words,
@@ -162,7 +161,7 @@ class SurrogatePropagator:
 
         Raises:
             ValueError: If the observable does not match the basis, if a coefficient is
-                not finite, or if `initial_state` does not fit in the system.
+                not finite, or if `initial_state` is invalid for the basis or system size.
         """
         observable = Expansion(observable)
         if observable.basis is not self.basis:
@@ -170,7 +169,7 @@ class SurrogatePropagator:
         n_units = require_n_units(observable)
         if any(not isfinite(c.real) or not isfinite(c.imag) for c in observable.terms.values()):
             raise ValueError("observable coefficients must be finite")
-        check_initial_state(initial_state, n_units * self.basis.state_bits_per_unit())
+        self.basis.validate_initial_state(initial_state, n_units)
         gates = lower_circuit(circuit, self.basis, self.module, n_units, symbolic=True)
         terms = [(words(term), coefficient) for term, coefficient in observable.items()]
         return self.backend.build(terms, n_units, gates, initial_state=initial_state)

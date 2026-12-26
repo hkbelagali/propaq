@@ -1,4 +1,5 @@
 use super::*;
+use crate::codec::BasisCodec;
 
 fn mon(bits: u64, n_modes: usize) -> MajoranaMonomial {
     let modes = Bitset::from_le_bytes(&bits.to_le_bytes());
@@ -90,27 +91,17 @@ fn random_mon(rng: &mut Rng, n_modes: usize) -> MajoranaMonomial {
 }
 
 #[test]
-fn codec_planes_round_trip_and_sparse_weight() {
+fn codec_words_round_trip() {
     let mut rng = Rng(0xFEED_FACE_C0FF_EE00);
     for &n_qubits in &[3usize, 33, 64, 100] {
         let n_modes = 2 * n_qubits;
-        let stride = MajoranaCodec::stride_words(n_modes);
         for _ in 0..50 {
             let m = random_mon(&mut rng, n_modes);
-            let mut g0 = vec![0u64; stride];
-            let mut g1 = vec![0u64; stride];
-            MajoranaCodec::term_into_planes(&m, n_modes, [&mut g0, &mut g1]);
-            let back = MajoranaCodec::term_from_planes([&g0, &g1], n_modes);
+            let words = MajoranaCodec::to_words(&m);
+            assert!(words.len() <= MajoranaCodec::word_count(n_modes));
+            let back = MajoranaCodec::from_words(&words, n_modes);
             assert!(back == m);
-            assert_eq!(back.weight, m.weight);
-            assert_eq!(back.p, m.p);
-            let plane_span = stride * 64;
-            let mut row: Vec<Position> = Vec::new();
-            propaq_core::storage::sparse::encode_planes_into([&g0, &g1], plane_span, &mut row);
-            assert_eq!(
-                MajoranaCodec::weight_sparse(&row, plane_span, n_modes),
-                m.weight
-            );
+            assert_eq!((MajoranaCodec::weight(&back), &back.p), (m.weight, &m.p));
         }
     }
 }

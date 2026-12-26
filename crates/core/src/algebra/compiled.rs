@@ -5,13 +5,12 @@ use std::ffi::c_void;
 use num_complex::Complex64;
 use smallvec::{smallvec, SmallVec};
 
-use super::basis::{Basis, BasisKind, NoRotation};
-use super::fold::LinearFold;
+use super::kind::BasisKind;
 use super::scalar::Scalar;
-use super::strings::BasisString;
+use crate::engine::batch::BatchKernel;
 
 /// Runtime vtable schema version and callback count.
-pub const RUNTIME_ABI_VERSION: (u32, u32) = (2, 22);
+pub const RUNTIME_ABI_VERSION: (u32, u32) = (3, 22);
 
 /// Arena-local scalar handle. It is invalid after the arena is reset.
 pub type ScalarId = u64;
@@ -444,10 +443,13 @@ impl RuntimeArena {
         output.extend(self.emitted.drain(..).map(ArenaEmission::into_public));
     }
 
-    /// Exchange emission buffers after releasing the previous output.
-    pub(crate) fn drain_inline_emitted_into(&mut self, output: &mut Vec<ArenaEmission>) {
-        output.clear();
-        std::mem::swap(output, &mut self.emitted);
+    /// Emitted branches of the last call, without a copy.
+    ///
+    /// Each item is the source row, the key words and the factor.
+    pub fn emitted(&self) -> impl ExactSizeIterator<Item = (usize, &[u64], &RuntimeScalar)> {
+        self.emitted
+            .iter()
+            .map(|branch| (branch.row, branch.term.key.as_slice(), &branch.term.factor))
     }
 
     /// Returns true if a callback rejected an argument during the last call.
@@ -1218,8 +1220,9 @@ pub type OverlapQueryFn = unsafe extern "C" fn(
 /// Compiled query ABI writing canonical key words for each input row.
 pub type CanonicalQueryFn =
     unsafe extern "C" fn(*const u64, usize, usize, *const RuntimeApi, *mut c_void, *mut u64) -> i32;
-/// Compiled generator query that writes a linear selection mask.
-pub type FoldFn = unsafe extern "C" fn(*const u64, *const RuntimeApi, *mut c_void, *mut u64) -> i32;
+/// Compiled generator query that writes a commutation mask.
+pub type CommutationMaskFn =
+    unsafe extern "C" fn(*const u64, *const RuntimeApi, *mut c_void, *mut u64) -> i32;
 
 /// Return zero for an unchanged row. Otherwise return its sine sign.
 pub(crate) type RotationSignFn = unsafe extern "C" fn(*const u64, *const u64) -> i32;
@@ -1246,9 +1249,6 @@ pub struct CompiledBasisSpec {
     pub state_bits_per_unit: usize,
     /// Number of 64-bit words in one key.
     pub word_count: usize,
-    /// Upper bound on key positions for each unit of weight, if the compiler
-    /// proved one. The engine uses it to size inline storage rows.
-    pub max_positions_per_weight: Option<usize>,
     /// Capability bits such as `FLAG_HAS_ACTION`.
     pub flags: u64,
     /// Action that emits expansions through the runtime callbacks.
@@ -1270,8 +1270,8 @@ pub struct CompiledBasisSpec {
     pub keep: Option<usize>,
     /// Query for the noise key of a term.
     pub noise_key: Option<usize>,
-    /// Fold that gives the linear predicate of unchanged rows.
-    pub fold: Option<usize>,
+    /// Function that writes the commutation mask of a generator.
+    pub commutation_mask: Option<usize>,
     /// Query for the sine sign of a binary rotation.
     pub rotation_sign: Option<usize>,
 }
@@ -1336,7 +1336,7 @@ impl CompiledBasisSpec {
             ("canonical", self.canonical),
             ("keep", self.keep),
             ("noise_key", self.noise_key),
-            ("fold", self.fold),
+            ("commutation_mask", self.commutation_mask),
             ("rotation_sign", self.rotation_sign),
         ];
         if let Some((name, _)) = addresses.iter().find(|(_, address)| *address == Some(0)) {
@@ -1365,7 +1365,6 @@ pub struct CompiledBasis {
     pub(crate) bits_per_unit: usize,
     pub(crate) state_bits_per_unit: usize,
     pub(crate) word_count: usize,
-    pub(crate) max_positions_per_weight: Option<usize>,
     pub(crate) flags: u64,
     pub(crate) dynamic_action: Option<DynamicActionFn>,
     pub(crate) symbolic_action: Option<DynamicActionFn>,
@@ -1376,8 +1375,25 @@ pub struct CompiledBasis {
     pub(crate) canonical: Option<CanonicalQueryFn>,
     pub(crate) keep: Option<IntegerQueryFn>,
     pub(crate) noise_key: Option<IntegerQueryFn>,
-    pub(crate) fold: Option<FoldFn>,
+    pub(crate) commutation_mask: Option<CommutationMaskFn>,
     pub(crate) rotation_sign: Option<RotationSignFn>,
+}
+
+/// Optional query of a compiled basis.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Query {
+    /// Weight of a key.
+    Weight,
+    /// Overlap of a key with a computational state.
+    Overlap,
+    /// Canonical form of a key.
+    Canonical,
+    /// Keep predicate.
+    Keep,
+    /// Integer noise key.
+    NoiseKey,
+    /// Sine sign of a binary rotation.
+    RotationSign,
 }
 
 /// Inputs of one compiled action call over a batch of keys.
@@ -1441,7 +1457,6 @@ impl CompiledBasis {
                 bits_per_unit: spec.bits_per_unit,
                 state_bits_per_unit: spec.state_bits_per_unit,
                 word_count: spec.word_count,
-                max_positions_per_weight: spec.max_positions_per_weight,
                 flags: spec.flags,
                 dynamic_action: spec.dynamic_action.map(|p| std::mem::transmute(p)),
                 symbolic_action: spec.symbolic_action.map(|p| std::mem::transmute(p)),
@@ -1452,7 +1467,7 @@ impl CompiledBasis {
                 canonical: spec.canonical.map(|p| std::mem::transmute(p)),
                 keep: spec.keep.map(|p| std::mem::transmute(p)),
                 noise_key: spec.noise_key.map(|p| std::mem::transmute(p)),
-                fold: spec.fold.map(|p| std::mem::transmute(p)),
+                commutation_mask: spec.commutation_mask.map(|p| std::mem::transmute(p)),
                 rotation_sign: spec.rotation_sign.map(|p| std::mem::transmute(p)),
             }
         })
@@ -1471,11 +1486,6 @@ impl CompiledBasis {
     /// Returns the number of 64-bit words in one key.
     pub fn word_count(&self) -> usize {
         self.word_count
-    }
-
-    /// Returns the proven bound on key positions for each unit of weight, if any.
-    pub fn max_positions_per_weight(&self) -> Option<usize> {
-        self.max_positions_per_weight
     }
 
     /// Returns the number of state bits for each unit.
@@ -1598,49 +1608,104 @@ impl CompiledBasis {
         Ok(())
     }
 
-    /// Returns the linear fold of the rows that the rotation generated by
-    /// `generator` leaves unchanged.
+    /// Returns true if this basis defines `query`.
+    pub fn has_query(&self, query: Query) -> bool {
+        match query {
+            Query::Weight => self.weight.is_some(),
+            Query::Overlap => self.overlap.is_some(),
+            Query::Canonical => self.canonical.is_some(),
+            Query::Keep => self.keep.is_some(),
+            Query::NoiseKey => self.noise_key.is_some(),
+            Query::RotationSign => self.rotation_sign.is_some(),
+        }
+    }
+
+    /// Returns the fixed action as a kernel for batches of `batch_size` rows.
+    pub fn fixed_kernel(&self, batch_size: usize) -> Option<BatchKernel> {
+        self.fixed_action.map(|action| {
+            BatchKernel::from_compiled(
+                action,
+                self.word_count,
+                self.n_units,
+                self.max_fixed_branches,
+                batch_size,
+            )
+        })
+    }
+
+    /// Writes the mask whose odd overlap selects the keys that a gate changes.
     ///
-    /// The result is `None` if the basis has no fold or if the fold does not
-    /// apply to this generator.
+    /// Returns false if the basis or the generator has no such mask.
     ///
     /// # Errors
     ///
-    /// Returns an error if `W` is not the word count of the basis or if the
-    /// compiled fold or one of its helpers reports a failure.
-    pub fn action_fold<const W: usize>(
+    /// Returns an error for a width mismatch or a failure of the kernel.
+    pub fn commutation_mask(
         &self,
-        generator: &BasisString<W>,
-    ) -> Result<Option<LinearFold<W>>, &'static str> {
-        let Some(function) = self.fold else {
-            return Ok(None);
+        generator: &[u64],
+        mask: &mut [u64],
+    ) -> Result<bool, &'static str> {
+        let Some(function) = self.commutation_mask else {
+            return Ok(false);
         };
-        if self.word_count != W {
-            return Err("compiled fold width mismatch");
+        if generator.len() != self.word_count || mask.len() != self.word_count {
+            return Err("compiled commutation mask width mismatch");
         }
-        let mut mask = [0u64; W];
         let mut arena = RuntimeArena::empty(self.word_count, 0);
-        // SAFETY: `function` is a live function with the fold ABI, by the
-        // contract of `CompiledBasis::try_new`. `word_count == W` was checked above,
-        // so the generator and `mask` both hold the `W` words the fold reads and
-        // writes. The context pointer comes from the exclusive local `arena`,
-        // which is not used until the call ends.
+        // SAFETY: `function` is a live function with the mask ABI, by the
+        // contract of `CompiledBasis::try_new`. The check above gives both
+        // slices the `word_count` words that the function reads and writes. The
+        // context pointer comes from the exclusive local `arena`, which is not
+        // used until the call ends.
         let status = unsafe {
             function(
-                generator.words().as_ptr(),
+                generator.as_ptr(),
                 runtime_api(),
                 (&mut arena as *mut RuntimeArena).cast(),
                 mask.as_mut_ptr(),
             )
         };
         if arena.failed() {
-            return Err("compiled fold helper failed");
+            return Err("compiled commutation mask helper failed");
         }
         match status {
-            0 => Ok(Some(LinearFold::z2(BasisString::from_words(mask), false))),
-            1 => Ok(None),
-            _ => Err("compiled fold returned failure"),
+            0 => Ok(true),
+            1 => Ok(false),
+            _ => Err("compiled commutation mask returned failure"),
         }
+    }
+
+    /// Writes the sine sign of each row, or zero for an unchanged row.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for an absent query, a width mismatch or an invalid
+    /// sign.
+    pub fn rotation_signs(
+        &self,
+        generator: &[u64],
+        keys: &[u64],
+        signs: &mut [i8],
+    ) -> Result<(), &'static str> {
+        let function = self
+            .rotation_sign
+            .ok_or("compiled basis has no rotation sign query")?;
+        self.validate_query_keys(keys, signs.len())?;
+        if generator.len() != self.word_count {
+            return Err("compiled rotation sign width mismatch");
+        }
+        for (key, sign) in keys.chunks_exact(self.word_count).zip(signs) {
+            // SAFETY: `function` is a live function with the rotation sign ABI,
+            // by the contract of `CompiledBasis::try_new`. `key` and
+            // `generator` both hold the `word_count` words that it reads.
+            *sign = match unsafe { function(key.as_ptr(), generator.as_ptr()) } {
+                0 => 0,
+                1 => 1,
+                -1 => -1,
+                _ => return Err("compiled rotation sign is invalid"),
+            };
+        }
+        Ok(())
     }
 
     /// Query one basis weight for each row.
@@ -1802,79 +1867,6 @@ impl CompiledBasis {
     }
 }
 
-/// Static dispatch placeholder for a basis whose behavior comes from a
-/// per-run [`CompiledBasis`] descriptor.
-pub struct RuntimeBasis;
-
-impl<const W: usize> Basis<W> for RuntimeBasis {
-    const BITS_PER_UNIT: usize = 1;
-    const KIND: BasisKind = BasisKind::Custom;
-    const HAS_ACTION: bool = true;
-    const HAS_GENERATOR_PHASE: bool = true;
-    const HAS_SYMBOLIC_ACTION: bool = true;
-    const HAS_NOISE_ACTION: bool = true;
-    const HAS_NOISE_KEY: bool = true;
-    const HAS_KEEP: bool = true;
-
-    type GenContext = BasisString<W>;
-    type Rotation = NoRotation<BasisString<W>>;
-
-    fn prepare_action(
-        generator: &BasisString<W>,
-        _n_units: usize,
-        _theta: f64,
-        _n_terms: usize,
-    ) -> Self::GenContext {
-        *generator
-    }
-
-    fn prepare_phased_action(
-        generator: &BasisString<W>,
-        _n_units: usize,
-        _theta: f64,
-        _n_terms: usize,
-        _phase: Complex64,
-    ) -> Self::GenContext {
-        *generator
-    }
-
-    fn generator(ctx: &Self::GenContext) -> &BasisString<W> {
-        ctx
-    }
-
-    fn action(
-        _ctx: &Self::GenContext,
-        _term: &BasisString<W>,
-        _emit: impl FnMut(BasisString<W>, Complex64),
-    ) {
-        unreachable!("runtime actions are dispatched through CompiledBasis")
-    }
-
-    fn noise_action(
-        _ctx: &Self::GenContext,
-        _term: &BasisString<W>,
-        _emit: impl FnMut(BasisString<W>, Complex64),
-    ) {
-        unreachable!("runtime noise actions are dispatched through CompiledBasis")
-    }
-
-    fn weight(_term: &BasisString<W>, _n_units: usize) -> u32 {
-        unreachable!("runtime weight requires a CompiledBasis descriptor")
-    }
-
-    fn trace(_term: &BasisString<W>, _n_units: usize, _state: &[u64]) -> f64 {
-        unreachable!("runtime overlap requires a CompiledBasis descriptor")
-    }
-
-    fn keep(_term: &BasisString<W>, _n_units: usize) -> i64 {
-        unreachable!("runtime keep requires a CompiledBasis descriptor")
-    }
-
-    fn noise_key(_term: &BasisString<W>, _n_units: usize) -> i64 {
-        unreachable!("runtime noise_key requires a CompiledBasis descriptor")
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::{
@@ -1909,11 +1901,11 @@ mod tests {
             let public = arena.take_emitted();
             emit(&mut arena);
             let mut internal = Vec::new();
-            arena.drain_inline_emitted_into(&mut internal);
+            arena.drain_emitted_into(&mut internal);
             for _ in 0..3 {
                 arena.reset(width, 2, RuntimeScalar::Numeric(0.5.into()));
                 emit(&mut arena);
-                arena.drain_inline_emitted_into(&mut internal);
+                arena.drain_emitted_into(&mut internal);
                 assert!(arena.emitted.is_empty());
                 assert_eq!(internal.len(), 2);
             }
@@ -2224,7 +2216,6 @@ mod tests {
             bits_per_unit: 2,
             state_bits_per_unit: 1,
             word_count: 1,
-            max_positions_per_weight: None,
             flags: FLAG_HAS_ACTION,
             dynamic_action: None,
             symbolic_action: None,
@@ -2235,7 +2226,7 @@ mod tests {
             canonical: None,
             keep: None,
             noise_key: None,
-            fold: None,
+            commutation_mask: None,
             rotation_sign: None,
         }
     }

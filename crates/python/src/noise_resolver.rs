@@ -7,7 +7,7 @@ use pyo3::types::PyDict;
 
 use crate::compiled_policy::{CompiledNoisePolicy, EvaluationScope};
 use crate::noise::{KeyedNoiseModel, UniformNoiseModel};
-use propaq_core::algebra::basis::BasisKind;
+use propaq_core::algebra::kind::BasisKind;
 use propaq_core::policy::term_kernel::{Depends, LayerContext, NoiseKernel};
 
 /// The method a Python model defines to opt into per-term, key-aware damping.

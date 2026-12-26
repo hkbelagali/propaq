@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="5 8 50 48" width="64" height="64" role="img" aria-label="propaq">
+  <defs>
+    <linearGradient id="mark" gradientUnits="userSpaceOnUse" x1="5" y1="32" x2="55" y2="32">
+      <stop stop-color="#d6456c" />
+      <stop offset=".5" stop-color="#fa7d5e" />
+      <stop offset="1" stop-color="#fecf92" />
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#mark)" stroke-linecap="round" stroke-width="3.5">
+    <path d="M14 32h10" />
+    <path d="M24 32 44 16" opacity=".85" />
+    <path d="M24 32h20" opacity=".85" />
+    <path d="M24 32 44 48" opacity=".85" />
+  </g>
+  <g fill="url(#mark)">
+    <circle cx="14" cy="32" r="5.5" />
+    <circle cx="46" cy="16" r="4" opacity=".8" />
+    <circle cx="46" cy="32" r="4" opacity=".8" />
+    <circle cx="46" cy="48" r="4" opacity=".8" />
+  </g>
+</svg>

@@ -8,7 +8,7 @@ first. Gate indices follow this execution order.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass
@@ -63,7 +63,7 @@ class TruncationEvent:
     """
     The trigger of the event, which is always `"emit"`.
 
-    Numerical propagators truncate at each gate.
+    Numerical propagators apply the limits after each gate.
     """
     terms_before: int
     """
@@ -75,11 +75,11 @@ class TruncationEvent:
     """
     terms_gained: int
     """
-    The number of new terms from the branches of this gate.
+    The increase of the number of terms by this gate, before the truncation.
     """
     terms_discarded: int
     """
-    The number of branches that the cutoff rejected at this gate.
+    The number of terms that the truncation removed after this gate.
     """
     discarded_coeff_l1: float
     """
@@ -138,9 +138,6 @@ class SurrogateMergeEvent:
     terms_discarded: int
     """
     The difference between `terms_before` and `terms_after`.
-
-    `TruncationEvent.terms_discarded` has a different meaning, because it counts rejected
-    branches.
     """
     monomials_before: int
     """
@@ -182,79 +179,101 @@ class SurrogateMergeEvent:
 class EnginePhasesEvent:
     """
     The summary that the propagation engine logs at the end of each run.
+
+    Surrogate builds do not record the fields that have a default value.
     """
 
+    workers: int
+    """
+    The number of worker threads.
+    """
     partitions: int
     """
-    The number of hash partitions, which is also the number of workers.
-    """
-    scan_s: float
-    """
-    The wall time of the scan phase in seconds. This phase reads rows and emits branches.
-    """
-    absorb_s: float
-    """
-    The wall time of the absorb phase in seconds. This phase merges routed branches.
-    """
-    claims_s: float
-    """
-    The wall time of the rescue round of the pair rule in seconds.
-    """
-    scan_occupancy: float
-    """
-    The busy fraction of the thread pool in the scan phase, in [0, 1].
-    """
-    absorb_occupancy: float
-    """
-    The busy fraction of the thread pool in the absorb phase, in [0, 1].
-    """
-    claims_occupancy: float
-    """
-    The busy fraction of the thread pool in the rescue round, in [0, 1].
+    The number of partitions of the operator at the end of the run.
     """
     terms: int
     """
     The number of live terms at the end of the run.
     """
-    inline_positions: int
-    """
-    The number of key positions that each row stores inline.
-    """
-    overflow_rows: int
-    """
-    The number of rows whose keys exceed the inline capacity. Each read needs a lookup.
-    """
-    overflow_share: float
-    """
-    The fraction of `terms` in `overflow_rows`.
-    """
     visited: int
     """
-    The number of rows that the scan read.
+    The number of terms that the gates read, summed over all gates.
     """
-    emitted: int
+    scatter_s: float
     """
-    The number of branches that the scan emitted.
+    The wall time of the scatter phase in seconds. The threads apply a gate and emit new terms.
     """
-    declined: int
+    gather_s: float
     """
-    The number of branches that the cutoff rejected before their creation.
+    The wall time of the gather phase in seconds. Each partition merges the terms that it receives.
     """
-    emitted_share: float
+    truncation_s: float
     """
-    The ratio of `emitted` to `visited`.
+    The wall time in seconds of truncation that ran apart from the gather phase.
     """
-    declined_share: float
+    noise_s: float
     """
-    The ratio of `declined` to `visited`.
+    The wall time of noise in seconds.
     """
-    exchange_hits: int
+    resize_s: float
     """
-    The number of emitted branches whose key already existed at the destination.
+    The wall time in seconds that splits or joins partitions.
     """
-    exchange_hit_share: float
+    frame_s: float
     """
-    The ratio of `exchange_hits` to `emitted`.
+    The wall time in seconds that applies deferred Clifford gates to the terms.
+    """
+    scatter_occupancy: float
+    """
+    The busy fraction of the thread time in the scatter phase, in [0, 1].
+    """
+    gather_occupancy: float
+    """
+    The busy fraction of the thread time in the gather phase and separate truncation, in [0, 1].
+    """
+    scatter_balance: float | None = None
+    """
+    The mean busy time divided by the busy time of the busiest thread in each scatter phase.
+    """
+    gather_balance: float | None = None
+    """
+    The same ratio as `scatter_balance` for the gather phase and separate truncation.
+    """
+    combined_s: float = 0.0
+    """
+    The wall time in seconds of passes that gather one gate and scatter the next gate.
+    """
+    combined_occupancy: float | None = None
+    """
+    The busy fraction of the thread time in the combined passes, in [0, 1].
+    """
+    combined_balance: float | None = None
+    """
+    The same ratio as `scatter_balance` for the combined passes.
+    """
+    largest_partition: int | None = None
+    """
+    The number of terms in the largest partition at the end of the run.
+    """
+    peak_terms: int | None = None
+    """
+    The largest number of live terms after a gate.
+    """
+    tasks_taken: int | None = None
+    """
+    The number of partition tasks that a thread took from another thread.
+    """
+    scatter_busy_s: list[float] = field(default_factory=list)
+    """
+    The busy time of each thread in the scatter phase, in seconds.
+    """
+    gather_busy_s: list[float] = field(default_factory=list)
+    """
+    The busy time of each thread in the gather phase and separate truncation, in seconds.
+    """
+    combined_busy_s: list[float] = field(default_factory=list)
+    """
+    The busy time of each thread in the combined passes, in seconds.
     """
 
 
@@ -416,14 +435,14 @@ class LogParser:
     @property
     def terms_gained(self) -> list[int]:
         """
-        The number of new terms from the branches of each gate for numerical propagators.
+        The increase of the number of terms by each gate for numerical propagators.
         """
         return [e.terms_gained for e in self._truncation_events]
 
     @property
     def terms_discarded(self) -> list[int]:
         """
-        The number of rejected branches at each truncation for numerical propagators.
+        The number of terms that each truncation removed for numerical propagators.
         """
         return [e.terms_discarded for e in self._truncation_events]
 

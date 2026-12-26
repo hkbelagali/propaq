@@ -12,3 +12,5 @@ See the [surrogate guide](../guides/surrogate.md).
         - PauliSurrogateModel
         - MajoranaSurrogateModel
         - VariationalSurrogateModel
+
+The named model types refer to the same native scalar-tape implementation.

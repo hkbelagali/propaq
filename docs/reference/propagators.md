@@ -20,4 +20,6 @@ See the [quickstart](../getting-started/quickstart.md) and the
         - SweepablePropagator
         - CircuitLike
 
-Each run returns a [`PropagationResult`][propaq._rust_core.PropagationResult].
+`expectation_value` returns a [`PropagationResult`][propaq._rust_core.PropagationResult].
+Generic `propagate` returns an `Expansion`. Named propagators return their
+term-sum type. A surrogate `build` returns a reusable `SurrogateModel`.

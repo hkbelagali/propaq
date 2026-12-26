@@ -321,7 +321,6 @@ class CompiledModule:
                 addresses=program.addresses,
                 owner=program,
                 max_fixed_branches=program.max_fixed_branches,
-                max_positions_per_weight=program.max_positions_per_weight,
             )
         return self._descriptors[n_units]
 

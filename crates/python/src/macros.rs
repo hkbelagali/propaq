@@ -45,12 +45,12 @@ macro_rules! define_basis_classes {
 
         impl $S {
             /// Wrap owned f64 storage and build its decoded-term index.
-            pub fn from_store(inner: ::propaq_core::storage::terms::TermSum<f64>) -> Self {
+            pub fn from_store(inner: ::propaq_core::terms::TermSum<f64>) -> Self {
                 $S { core: $crate::terms::GenericTermSum::from_store(inner) }
             }
 
             /// Same as `from_store`, for an f32-backed `TermSum`.
-            pub fn from_store_f32(inner: ::propaq_core::storage::terms::TermSum<f32>) -> Self {
+            pub fn from_store_f32(inner: ::propaq_core::terms::TermSum<f32>) -> Self {
                 $S { core: $crate::terms::GenericTermSum::from_store_f32(inner) }
             }
 
@@ -60,7 +60,7 @@ macro_rules! define_basis_classes {
             }
 
             /// Coefficients widened to f64, regardless of storage precision.
-            pub fn as_f64(&self) -> ::propaq_core::storage::terms::TermSum<f64> {
+            pub fn as_f64(&self) -> ::propaq_core::terms::TermSum<f64> {
                 self.core.as_f64()
             }
         }

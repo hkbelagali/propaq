@@ -5,8 +5,8 @@ use std::ffi::c_void;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
-use propaq_core::algebra::basis::BasisKind;
-use propaq_core::engine::run::MAX_DISPATCH_BITS;
+use propaq_core::algebra::kind::BasisKind;
+use propaq_core::engine::gate::MAX_DISPATCH_BITS;
 use propaq_core::error::{Error, Result};
 use propaq_core::policy::term_kernel::{
     BatchView, Depends, LayerContext, NoiseKernel, TermView, TruncationKernel,

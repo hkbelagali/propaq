@@ -1,6 +1,6 @@
 //! Symbolic propagation and compiled expectation models.
 
-/// Symbolic propagation through the shared engine.
+/// Surrogate construction on the propagation engine.
 pub mod build;
 /// Compiled scalar tape evaluation and persistence.
 pub mod model;

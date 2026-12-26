@@ -1,8 +1,11 @@
-"""Qutrit Weyl strings with packed shift and clock exponents."""
+"""
+Qudit Weyl strings with packed shift and clock exponents.
+"""
 
 from __future__ import annotations
 
 import cmath
+from functools import cache
 from math import pi as PI
 from typing import Self
 
@@ -15,60 +18,145 @@ from propaq.math import cos, sin
 
 
 class Weyl(Basis):
-    r"""Use W(a,b) = tau**(a*b) X**a Z**b on each three-level site.
+    """
+    Define Weyl strings for an explicitly selected local dimension.
 
-    The local key is a | (b << 2), with a and b in {0, 1, 2}.
-    X shifts a state by one modulo three and Z has eigenvalues omega**m.
-    Here omega = exp(2*pi*i/3) and tau = exp(4*pi*i/3).
-    Site zero is the least significant four-bit operator digit.
-    Reference states use two bits per site and must have digits in {0, 1, 2}.
+    Use `Qudit = Weyl.for_dimension(d)` for an integer dimension `d` of at least two.
+    Pass `Qudit` to a propagator and use it to construct terms. There is no default
+    dimension. All sites in one basis class have the same dimension.
+
+    Each local operator is `W(a,b) = tau**(a*b) X**a Z**b`, where X shifts a state
+    by one modulo `d`. The clock Z has eigenvalues `omega**m`, with
+    `omega = exp(2*pi*i/d)` and `tau = exp(pi*i*(d+1)/d)`.
+    This phase convention gives `W(a,b)**d = I` for even and odd dimensions.
+
+    Each exponent uses `digit_bits = (d-1).bit_length()` bits. The local key is
+    `a | (b << digit_bits)`. Site zero is the least significant operator digit.
+    Reference states use `digit_bits` bits per site. Each exponent and reference
+    state digit must be smaller than `d`.
     """
 
-    dimension = 3
-    digit_bits = 2
-    local_dim = 3
-    tensor_bits_per_site = 4
-    tau = cmath.exp(4j * PI / 3)
-    omega = cmath.exp(2j * PI / 3)
+    dimension: int
+    digit_bits: int
+    local_dim: int
+    tensor_bits_per_site: int
+    tau: complex
+    omega: complex
+
+    @classmethod
+    def for_dimension(cls, dimension: int) -> type[Weyl]:
+        """
+        Return a reusable Weyl basis class for one local dimension.
+
+        Repeated calls on the same class and dimension return the same basis class.
+        The compiler specializes its algebra and bit layout for this dimension.
+
+        Args:
+            dimension: The number of levels per site. Must be an integer of at least two.
+
+        Returns:
+            A configured basis class for terms and propagators.
+
+        Raises:
+            ValueError: If the dimension is not an integer of at least two.
+        """
+        if not isinstance(dimension, int) or isinstance(dimension, bool) or dimension < 2:
+            raise ValueError("Weyl dimension must be an integer of at least two")
+        return _configured_weyl(cls, dimension)
+
+    @classmethod
+    def bits_per_unit(cls) -> int:
+        """
+        Return the configured operator width per site.
+
+        Raises:
+            TypeError: If no local dimension has been selected.
+        """
+        if not hasattr(cls, "dimension"):
+            raise TypeError("select a Weyl dimension with Weyl.for_dimension(d)")
+        return super().bits_per_unit()
 
     def __init__(self, bits: int | BitMask, *, n_units: int | None = None) -> None:
-        """Construct a string with valid local shift and clock exponents.
+        """
+        Construct a string with valid local shift and clock exponents.
 
         Args:
             bits: A packed integer key or a sized bitmask.
-            n_units: The number of qutrits. A sized mask can supply this value.
+            n_units: The number of qudits. A sized mask can supply this value.
 
         Raises:
-            ValueError: If any exponent is outside {0, 1, 2}.
+            TypeError: If no local dimension has been selected.
+            ValueError: If any exponent is outside the local space.
         """
         super().__init__(bits, n_units=n_units)
+        mask = (1 << self.digit_bits) - 1
         for site in range(self.n_units):
-            local = (self.bits.value >> (4 * site)) & 15
-            if (local & 3) >= self.dimension or (local >> 2) >= self.dimension:
+            local = self.bits.value >> (2 * self.digit_bits * site)
+            if (local & mask) >= self.dimension or (
+                (local >> self.digit_bits) & mask
+            ) >= self.dimension:
                 raise ValueError("Weyl exponents must be smaller than the local dimension")
+
+    @classmethod
+    def validate_initial_state(cls, state: int, n_units: int) -> None:
+        """
+        Reject reference states with unused local digits.
+
+        Args:
+            state: The packed reference-state integer.
+            n_units: The number of qudits.
+
+        Raises:
+            ValueError: If the state has the wrong width or an invalid local digit.
+        """
+        cls.bits_per_unit()
+        super().validate_initial_state(state, n_units)
+        mask = (1 << cls.digit_bits) - 1
+        for site in range(n_units):
+            if ((state >> (cls.digit_bits * site)) & mask) >= cls.dimension:
+                raise ValueError("reference-state digits must be smaller than the Weyl dimension")
 
     @property
     def n_bits(self) -> int:
-        """Return four operator bits per qutrit."""
+        """
+        Return the operator width for the selected local dimension.
+        """
         return 2 * self.digit_bits * self.n_units
 
     @property
     def n_state_bits(self) -> int:
-        """Return two reference-state bits per qutrit."""
+        """
+        Return the reference-state width for the selected local dimension.
+        """
         return self.digit_bits * self.n_units
 
     def x(self, site: int) -> int:
-        """Return the shift exponent at a zero-based site."""
+        """
+        Return the shift exponent at a zero-based site.
+
+        Args:
+            site: The site index.
+        """
         start = 2 * self.digit_bits * site
         return self.bits[start : start + self.digit_bits].to_int()
 
     def z(self, site: int) -> int:
-        """Return the clock exponent at a zero-based site."""
+        """
+        Return the clock exponent at a zero-based site.
+
+        Args:
+            site: The site index.
+        """
         start = self.digit_bits * (2 * site + 1)
         return self.bits[start : start + self.digit_bits].to_int()
 
     def product(self, other: Self) -> Expansion:
-        """Multiply Weyl strings with their symplectic scalar phase."""
+        """
+        Multiply Weyl strings with their scalar phase.
+
+        Args:
+            other: The right operand in the same basis and system size.
+        """
         key = BitMask(0, n_bits=self.n_bits)
         exponent = 0
         for site in range(self.n_units):
@@ -84,7 +172,9 @@ class Weyl(Basis):
         return (self.tau ** (exponent % (2 * self.dimension))) * self.with_bits(key)
 
     def adjoint(self) -> Expansion:
-        """Invert local exponents and retain the adjoint phase."""
+        """
+        Invert local exponents and retain the adjoint phase.
+        """
         key = BitMask(0, n_bits=self.n_bits)
         exponent = 0
         for site in range(self.n_units):
@@ -98,7 +188,9 @@ class Weyl(Basis):
         return (self.tau ** (exponent % (2 * self.dimension))) * self.with_bits(key)
 
     def weight(self) -> int:
-        """Count qutrits with nonidentity operators."""
+        """
+        Count sites with nonidentity operators.
+        """
         result = 0
         for site in range(self.n_units):
             if self.x(site) != 0 or self.z(site) != 0:
@@ -106,7 +198,12 @@ class Weyl(Basis):
         return result
 
     def overlap(self, state: BitMask) -> complex:
-        """Return a diagonal matrix element for valid packed qutrit digits."""
+        """
+        Return a diagonal matrix element for valid packed qudit digits.
+
+        Args:
+            state: A reference state with valid digits for this dimension.
+        """
         exponent = 0
         for site in range(self.n_units):
             if self.x(site) != 0:
@@ -117,7 +214,12 @@ class Weyl(Basis):
         return self.omega ** (exponent % self.dimension)
 
     def commutes(self, other: Self) -> bool:
-        """Test whether the symplectic character is zero modulo three."""
+        """
+        Test whether the symplectic character is zero modulo the local dimension.
+
+        Args:
+            other: A term in the same basis and system size.
+        """
         character = 0
         for site in range(self.n_units):
             character = character + self.z(site) * other.x(site) - self.x(site) * other.z(site)
@@ -126,7 +228,8 @@ class Weyl(Basis):
     def conjugate(
         self, generator: Self, angle: float, generator_phase: complex = 1
     ) -> Self | Expansion:
-        """Rotate with the Hermitian part of a phased Weyl string.
+        """
+        Rotate with the Hermitian part of a phased Weyl string.
 
         Args:
             generator: A Weyl string W in the same space.
@@ -160,13 +263,24 @@ class Weyl(Basis):
         return unitary.adjoint().product(self).product(unitary)
 
     def noise(self, strength: float) -> Expansion:
-        """Damp each nonidentity local factor by 1-strength."""
+        """
+        Damp each nonidentity local factor by 1-strength.
+
+        Args:
+            strength: The local damping parameter.
+        """
         return ((1 - strength) ** self.weight()) * self
 
     @classmethod
     def local_matrix(cls, label: int) -> NDArray[np.complex128]:
-        """Return a local Weyl matrix, or zero for an unused packed label."""
-        a, b = label & 3, label >> 2
+        """
+        Return a local Weyl matrix, or zero for an unused packed label.
+
+        Args:
+            label: The packed local operator label.
+        """
+        cls.bits_per_unit()
+        a, b = label & ((1 << cls.digit_bits) - 1), label >> cls.digit_bits
         if label < 0 or a >= cls.dimension or b >= cls.dimension:
             return np.zeros((cls.dimension, cls.dimension), dtype=np.complex128)
         shift = np.roll(np.eye(cls.dimension, dtype=np.complex128), 1, axis=0)
@@ -177,3 +291,21 @@ class Weyl(Basis):
             @ np.linalg.matrix_power(clock, b),
             dtype=np.complex128,
         )
+
+
+@cache
+def _configured_weyl(base: type[Weyl], dimension: int) -> type[Weyl]:
+    digit_bits = (dimension - 1).bit_length()
+    return type(
+        f"{base.__name__}D{dimension}",
+        (base,),
+        {
+            "__module__": __name__,
+            "dimension": dimension,
+            "local_dim": dimension,
+            "digit_bits": digit_bits,
+            "tensor_bits_per_site": 2 * digit_bits,
+            "tau": cmath.exp(1j * PI * (dimension + 1) / dimension),
+            "omega": cmath.exp(2j * PI / dimension),
+        },
+    )

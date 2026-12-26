@@ -15,18 +15,18 @@ _site/
 site/
 .cache/
 
-# Docs: notebooks staged into the docs tree by scripts/mkdocs_hooks.py
+# Generated notebook copies from local documentation builds
 docs/examples/usage/
 docs/examples/policies/
 
 # Artifacts written by running the example notebooks locally
-examples/usage/propagated_terms.gz
-examples/usage/propaq.log
-examples/usage/surrogate_model.pq
+examples/**/propagated_terms.gz
+examples/**/propaq.log
+examples/**/surrogate_model.pq
 
 # ASV benchmark working directories
 .asv/
-results/
+/results/
 
 # Playground files
 scratch.py

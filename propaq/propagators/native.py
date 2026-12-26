@@ -13,7 +13,7 @@ from propaq.basis import Basis, Expansion
 from propaq.bits import BitMask
 from propaq.circuits.circuit import Circuit, Parameter, Rotation
 from propaq.datatypes import MajoranaMonomial, MajoranaTermSum, PauliString, PauliTermSum
-from propaq.propagators._backend import check_initial_state, from_backend, require_n_units
+from propaq.propagators._backend import from_backend, require_n_units
 from propaq.propagators.generic import Propagator
 from propaq.propagators.surrogate import SurrogatePropagator
 
@@ -253,7 +253,7 @@ class _NamedPropagator(_NamedBasis, _PolicyDelegate):
                 not fit in the system.
         """
         expansion, terms, gates = self._inputs(observable, circuit)
-        check_initial_state(initial_state, require_n_units(expansion))
+        self.basis.validate_initial_state(initial_state, require_n_units(expansion))
         result: PropagationResult = self.backend.expectation_value(
             terms, gates, initial_state=initial_state, filename=filename
         )

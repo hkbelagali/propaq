@@ -1,11 +1,11 @@
 """
-Index-fold proofs and conservative fallback for arbitrary actions.
+Commutation mask proofs and conservative fallback for arbitrary actions.
 """
 
 import pytest
 
 from propaq import BitMask, Circuit, Dirac, Expansion, Majorana, Pauli, Propagator, Rotation
-from propaq.compiler.passes.analysis import unchanged_fold
+from propaq.compiler.passes.analysis import unchanged_predicate
 
 
 class NonlinearParity(Pauli):
@@ -31,12 +31,12 @@ class AffineParity(Pauli):
 
 @pytest.mark.parametrize("basis", [Pauli, Majorana, AffineParity])
 def test_affine_unchanged_predicates_are_proven(basis):
-    assert unchanged_fold(basis.ir()) is not None
+    assert unchanged_predicate(basis.ir()) is not None
 
 
 @pytest.mark.parametrize("basis", [Dirac, NonlinearParity, HigherModulus, VariableWidth])
 def test_unproven_actions_keep_the_general_scan(basis):
-    assert unchanged_fold(basis.ir()) is None
+    assert unchanged_predicate(basis.ir()) is None
 
 
 def test_affine_offset_falls_back_when_zero_is_changed():
@@ -73,9 +73,9 @@ def test_boolean_coefficients_compile_without_narrowing():
 
 @pytest.mark.parametrize("basis", [Pauli, Majorana])
 @pytest.mark.parametrize("n_units", [4, 36, 70])
-def test_lowered_programs_keep_the_proven_fold(basis, n_units):
-    # Lowering rewrites popcounts to strided counts. The fold must survive it.
+def test_lowered_programs_keep_the_proven_mask(basis, n_units):
+    # Lowering rewrites popcounts to strided counts. The mask must survive it.
     from propaq.compiler.runtime import CompiledModule
 
     program = CompiledModule(basis).program(n_units)
-    assert program.fold_address is not None
+    assert program.commutation_mask_address is not None

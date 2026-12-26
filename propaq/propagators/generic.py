@@ -14,7 +14,6 @@ from propaq.basis import Basis, Expansion
 from propaq.noise import BasisNoise
 from propaq.propagators._backend import (
     check_basis_type,
-    check_initial_state,
     from_backend,
     lower_circuit,
     require_n_units,
@@ -249,11 +248,11 @@ class Propagator:
 
         Raises:
             ValueError: If the inputs do not match the basis or size, or if
-                `initial_state` does not fit in the system.
+                `initial_state` is invalid for the basis or system size.
         """
         observable, terms, gates = self._inputs(observable, circuit)
         n_units = require_n_units(observable)
-        check_initial_state(initial_state, n_units * self.basis.state_bits_per_unit())
+        self.basis.validate_initial_state(initial_state, n_units)
         result: PropagationResult = self.backend.expectation_value(
             terms, gates, initial_state=initial_state, filename=filename
         )

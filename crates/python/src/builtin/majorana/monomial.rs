@@ -15,7 +15,6 @@ use crate::compiled::CompiledBasis;
 use crate::helpers::{bitset_to_pyint, pyint_to_bitset};
 use propaq_core::algebra::bitset::Bitset;
 use propaq_core::algebra::traits::AbstractTerm;
-use propaq_core::storage::terms::{split_planes, Position, TermBasis};
 
 use super::codec::term_from_words;
 
@@ -282,113 +281,9 @@ impl Hash for MajoranaMonomial {
     }
 }
 
-/// The storage codec of `MajoranaMonomial`. It maps a monomial to the word planes
-/// of a stored row (plane 0 = modes, plane 1 = the cached `p` plane) and back.
+/// The storage codec of `MajoranaMonomial`. It maps a monomial to key words
+/// and back.
 pub struct MajoranaCodec;
-
-impl TermBasis for MajoranaCodec {
-    type Term = MajoranaMonomial;
-
-    fn term_from_planes(term: [&[u64]; 2], n_units: usize) -> MajoranaMonomial {
-        let modes = Bitset::from_slice(term[0]);
-        let p = Bitset::from_slice(term[1]);
-        let n_qubits = n_units / 2;
-        let weight = if n_qubits == 0 {
-            0
-        } else {
-            let qubit_mask = Bitset::all_ones_upto(n_qubits);
-            let (single, occupied) = MajoranaMonomial::compress_single_occupied(&modes, n_qubits);
-            MajoranaMonomial::weight_from_parts(&single, &occupied, &p, &qubit_mask)
-        };
-        let is_np = (0..n_qubits).all(|k| modes.bit(2 * k) == modes.bit(2 * k + 1));
-        MajoranaMonomial {
-            modes,
-            n_modes: n_units,
-            is_number_preserving: is_np,
-            weight,
-            p,
-        }
-    }
-
-    fn term_into_planes(term: &MajoranaMonomial, _n_units: usize, out: [&mut [u64]; 2]) {
-        let mw = term.modes.as_words();
-        out[0].fill(0);
-        out[0][..mw.len()].copy_from_slice(mw);
-        let pw = term.p.as_words();
-        out[1].fill(0);
-        out[1][..pw.len()].copy_from_slice(pw);
-    }
-
-    /// The Jordan-Wigner qubit weight, as set algebra over the qubits the mode
-    /// positions and the `p` positions touch.
-    fn weight_sparse(row: &[Position], plane_span: usize, n_units: usize) -> u32 {
-        let n_qubits = n_units / 2;
-        if n_qubits == 0 {
-            return 0;
-        }
-        let parts = QubitSets::of(row, plane_span, n_qubits);
-        let (occ, single, p) = (parts.occupied as i64, parts.single as i64, parts.p as i64);
-        let (occ_p, single_p) = (parts.occupied_and_p as i64, parts.single_and_p as i64);
-
-        let weight = if parts.single.is_multiple_of(2) {
-            occ + p - 2 * occ_p + single_p
-        } else {
-            n_qubits as i64 + 2 * occ_p - occ - p + single - single_p
-        };
-        debug_assert!(weight >= 0 && weight <= n_qubits as i64);
-        weight as u32
-    }
-}
-
-struct QubitSets {
-    /// Qubits with at least one Majorana mode set.
-    occupied: u32,
-    /// Qubits with exactly one of their two modes set.
-    single: u32,
-    /// Qubits set in the `p` plane.
-    p: u32,
-    occupied_and_p: u32,
-    single_and_p: u32,
-}
-
-impl QubitSets {
-    fn of(row: &[Position], plane_span: usize, n_qubits: usize) -> Self {
-        let (modes, p_positions) = split_planes(row, plane_span);
-        let mode_limit = (2 * n_qubits) as Position;
-        let modes = &modes[..modes.partition_point(|&m| m < mode_limit)];
-        let p_limit = (plane_span + n_qubits) as Position;
-        let p_positions = &p_positions[..p_positions.partition_point(|&p| p < p_limit)];
-
-        let mut sets = QubitSets {
-            occupied: 0,
-            single: 0,
-            p: p_positions.len() as u32,
-            occupied_and_p: 0,
-            single_and_p: 0,
-        };
-        let (mut i, mut j) = (0usize, 0usize);
-        while i < modes.len() {
-            let k = (modes[i] >> 1) as usize;
-            let paired = i + 1 < modes.len() && (modes[i + 1] >> 1) as usize == k;
-            i += if paired { 2 } else { 1 };
-            sets.occupied += 1;
-            if !paired {
-                sets.single += 1;
-            }
-
-            while j < p_positions.len() && (p_positions[j] as usize - plane_span) < k {
-                j += 1;
-            }
-            if j < p_positions.len() && (p_positions[j] as usize - plane_span) == k {
-                sets.occupied_and_p += 1;
-                if !paired {
-                    sets.single_and_p += 1;
-                }
-            }
-        }
-        sets
-    }
-}
 
 fn compress_to_qubits(modes: &Bitset, n_qubits: usize, offset: usize) -> Bitset {
     #[cfg(target_arch = "x86_64")]

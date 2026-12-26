@@ -108,7 +108,7 @@ def build_module(basis: type[Basis], options: BuildOptions) -> CompiledModule:
     if options.clifford_frame:
         if analyze_rotation(algebra) is None:
             raise ValueError(
-                "this basis needs a real two-branch XOR rotation for tableau compilation"
+                "this basis needs a real two-branch XOR rotation for the Clifford frame"
             )
         if not supports_frame(algebra):
             raise ValueError("this basis does not declare the clifford_frame capability")
@@ -140,7 +140,7 @@ def build(
     Args:
         basis: Basis class to compile.
         surrogate: Compile the symbolic action used by surrogate models.
-        clifford_frame: Compile the tableau support of a Clifford frame.
+        clifford_frame: Compile the support for a Clifford frame.
 
     Returns:
         The cached module adapter for the basis and options.

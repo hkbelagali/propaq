@@ -18,8 +18,8 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-#: Directories whose ``*.ipynb`` files are published in the documentation.
-NOTEBOOK_DIRS = ("examples/usage", "examples/policies/notebooks")
+#: Roots whose notebooks are published in the documentation.
+NOTEBOOK_DIRS = ("examples",)
 
 #: True when running inside GitHub Actions, which understands ``::error`` lines.
 IN_GITHUB_ACTIONS = os.environ.get("GITHUB_ACTIONS") == "true"
@@ -353,7 +353,7 @@ def main() -> int:
     Check each published notebook and return the exit status.
     """
     notebooks = sorted(
-        path for directory in NOTEBOOK_DIRS for path in (REPO_ROOT / directory).glob("*.ipynb")
+        path for directory in NOTEBOOK_DIRS for path in (REPO_ROOT / directory).rglob("*.ipynb")
     )
 
     if not notebooks:

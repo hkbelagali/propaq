@@ -1,22 +1,26 @@
 use crate::term_io::BasisId;
 use num_complex::Complex64;
-use propaq_core::algebra::coeff::CoeffRepr;
 use propaq_core::algebra::traits::AbstractTerm;
-use propaq_core::storage::terms::TermBasis;
+use propaq_propagation::Coeff;
 use pyo3::prelude::*;
 use pyo3_stub_gen::{PyStubType, TypeInfo};
 
 /// Storage and file conversion for one Python term type.
-pub trait BasisCodec: TermBasis + Sized
-where
-    Self::Term: AbstractTerm,
-{
+pub trait BasisCodec: Sized + Send + Sync + 'static {
+    /// Python term type.
+    type Term: AbstractTerm;
+
     /// Bits per serialized basis unit.
     const BITS_PER_UNIT: usize = 2;
     /// What the engine calls a unit, given the term's own size.
     /// `None` means the term size has no serialized layout.
     fn engine_units(n_units: usize) -> Option<usize>;
 
+    /// Number of words in the key of a term with size `n_units`. It is at
+    /// least one.
+    fn word_count(n_units: usize) -> usize;
+    /// Number of units on which a term acts.
+    fn weight(term: &Self::Term) -> u32;
     /// Reads one term from a Python object.
     fn extract_term(obj: &Bound<'_, PyAny>) -> PyResult<Self::Term>;
     /// A term as raw words in the engine layout.
@@ -38,7 +42,7 @@ where
 // ------------------------------------------------------------ coefficients
 
 /// A coefficient type a `TermSum` can store, seen from the Python boundary.
-pub trait StoreCoeff: CoeffRepr {
+pub trait StoreCoeff: Coeff {
     /// True if the type holds a complex value.
     const IS_COMPLEX: bool;
     /// The value as a complex number.

@@ -4,36 +4,148 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.2.0] - Unreleased
 
-### Removed
-- This release removes the shared library plugin ABI for noise and truncation. It removes `NativeNoiseModel`, `NativeTruncator` and the `propaq.noise.native` module. Use the compiled policies `CompiledNoise` and `CompiledTruncator` in `propaq.policies` instead. There are no deprecation shims.
-- This release removes the C, Rust and Julia plugin examples in `examples/plugins/` and the plugin guide.
-- This release removes the modules `propaq.propagators.pauli`, `propaq.propagators.majorana`, `propaq.propagators.surrogate_pauli` and `propaq.propagators.surrogate_majorana`. Use `Propagator` and `SurrogatePropagator` instead. There are no shims.
-- This release removes the modules `propaq.datatypes.pauli.pauli` and `propaq.datatypes.majorana.majorana`. There are no shims.
-- This release removes the modules `propaq.circuits.pauli.rotation` and `propaq.circuits.majorana.rotation`. The rotations are now in `propaq.circuits.pauli.rotations` and `propaq.circuits.majorana.rotations`. There are no shims.
+### Added
+
+- Added a documentation website with a full-page simulation background,
+  light and dark color maps, gradient icons, and frosted panels.
+- Added architecture diagrams and a mean-field quantum fluid tutorial.
+- Added configurable qudit Weyl strings through `Weyl.for_dimension(d)`.
+  There is no default dimension. Even, odd, and composite dimensions are supported.
 
 ### Changed
-- One `Propagator` class and one `SurrogatePropagator` class replace the basis-specific propagators.
-- propaq now needs Python 3.11 or later. It also needs maturin 1.12.1 or later.
+
+- Replaced the previous propagation engine with a partitioned hash engine.
+  Numerical and surrogate propagation use the same partition and routing architecture.
+- Outboxes route emitted contributions to the partition that owns each key.
+  Partitions merge equal keys before applying coefficient cutoffs.
+  Terms use partition-local storage, and partitions share emitted-term buffers.
+- Integrated compiled basis actions and the Clifford frame with the replacement engine.
+  Named and generic propagators use the same backend.
+- Extended closing run records with visited-term counts, thread load, partition
+  statistics, and timings for scatter, gather, and combined gate passes.
+- Reorganized examples by topic and updated the tutorials, API reference,
+  and custom-basis guide for the current implementation.
+
+### Fixed
+
+- Apply numerical coefficient cutoffs after contributions merge, using the same rule
+  for existing terms and emitted terms.
+- Reject unused local digits in Weyl operator keys and reference states before evaluation.
+- Handle hybrid tensor labels that cross machine-word boundaries.
+  Weyl MPS contraction supports local dimensions from 2 through 16.
+- Corrected truncator descriptions. `TermBudget` sets an activation threshold rather
+  than a minimum retained count. `FrequencyTruncator` limits scalar-factor grade,
+  and `Simplify` rewrites scalar expressions without loss.
+
+### Removed
+
+- Removed the previous propagation and term-storage implementations.
+- Removed the experimental `SpinOne`, `FockDyad`, `LossPauli`, `LossMajorana`, and
+  `LossDirac` classes and their modules from the development API.
+
+## [0.1.9] - Not published
+
+This version records development before the partition-engine replacement.
+It was not published.
+
+### Added
+
+- Added `Basis`, `Expansion`, and `BitMask` for operator algebras defined in Python.
+  Basis methods compile through xDSL and LLVM for use by the Rust runtime.
+- Added `Propagator` and `SurrogatePropagator` for compiled operator bases.
+  `Circuit`, `Rotation`, and `Parameter` provide the common circuit interface.
+- Added Python-defined Pauli, Majorana, and Dirac bases through the compiled basis interface.
+- Added `CompiledNoise`, `CompiledTruncator`, and typed policy inputs in `propaq.policies`.
+  Policies support bound parameters, scalar tables, unsigned words, explicit counters,
+  and table or term evaluation scopes.
+- Added `DepolarizingNoise` for Pauli operators and `BasisNoise` for basis-defined actions.
+- Added an optional Clifford frame for compatible Hermitian binary algebras.
+- Added `EnginePhasesEvent` and closing run records with engine phase timings.
+- Added a simulation gallery to the README.
+
+### Changed
+
+- Named Pauli and Majorana propagators delegate to the compiled runtime.
+  The generic propagators accept user-defined bases without a Rust toolchain.
+- Surrogate propagation uses general scalar expression tapes for expansion-valued
+  actions, complex coefficients, and phased generators. Models provide real and
+  complex evaluation methods and support saved model files.
+- Framework adapters produce public circuit objects and preserve symbolic angle
+  factors, offsets, and supported generator phases.
+- Term files store compiled algebra identities and support complex coefficients.
+  Hybrid MPS contraction accepts custom bases with local matrix representations.
+- Python 3.11 or later and maturin 1.12.1 or later are required.
+  The compiler uses xDSL and llvmlite.
+
+### Removed
+
+- Removed `NativeNoiseModel`, `NativeTruncator`, `propaq.noise.native`, and the shared
+  library plugin ABI. Use `CompiledNoise` and `CompiledTruncator` instead.
+  Removed the C, Rust, and Julia plugin examples and their guide. There are no shims.
+- Removed `propaq.propagators.pauli`, `propaq.propagators.majorana`,
+  `propaq.propagators.surrogate_pauli`, and `propaq.propagators.surrogate_majorana`.
+  Import named propagators from `propaq` or `propaq.propagators`, or use the generic classes.
+- Removed `propaq.datatypes.pauli.pauli` and `propaq.datatypes.majorana.majorana`.
+  There are no shims.
+- Removed `propaq.circuits.pauli.rotation` and `propaq.circuits.majorana.rotation`.
+  Use `propaq.circuits.pauli.rotations` and `propaq.circuits.majorana.rotations`.
+- Removed obsolete benchmark suites and development-only tests.
+
+## [0.1.8] - 2026-10-02
+
+### Added
+
+- Added `NOTICE` and source notices for code translated or modified from monoprop.
+  The README identifies the adopted components and their upstream project.
+
+### Changed
+
+- Removed the duplicate MIT license text from the README.
+  The repository license file and Apache 2.0 badge provide the license information.
+
+### Fixed
+
+- Fixed the documentation build by selecting the generic x86-64 target and replacing
+  the Rust build cache key.
+- Corrected Rust documentation formatting and URL markup.
+
+## [0.1.7] - 2026-09-21
+
+### Fixed
+
+- Updated the Python package license classifier and README badge to Apache 2.0,
+  matching the license file shipped in 0.1.6.
+
+## [0.1.6] - 2026-09-18
+
+### Changed
+
+- Replaced the MIT license file with the Apache License 2.0 text.
 
 ## [0.1.5] - 2026-09-08
 
 ### Added
-- Change abstract propagator from boilerplate to a functional interface.
-- `DictTermSum`, a reusable dict-backed `AbstractTermSum` for a Python-defined
-  basis, with real coeff term I/O
-- `AbstractTerm` gained `n_units`, `trace_with_fock_state`,
-  and concrete `dagger`/`words`/`from_bytes` defaults.
-- `AbstractRotation` and a minimal `AbstractCircuit`, in `propaq.circuits`.
-  `PauliRotation`/`MajoranaRotation` are now `AbstractRotation` subclasses.
-- `resolve_truncation`/`ResolvedTruncation` in `propaq.truncation`, the
-  Python facing interpreter for truncators.
-- `PropagationResult` (Rust) can now be constructed directly from Python.
+
+- Added `AbstractTerm`, `AbstractTermSum`, and `DictTermSum` for bases defined in Python.
+  The interfaces include system sizes, diagonal overlaps, adjoints, packed words,
+  and term-file operations with real coefficients.
+- Added `AbstractRotation` and `AbstractCircuit` in `propaq.circuits`.
+  `PauliRotation` and `MajoranaRotation` implement the rotation interface.
+- Added `resolve_truncation` and `ResolvedTruncation` in `propaq.truncation`
+  for applying truncator settings in Python.
+- Added a Python constructor for `PropagationResult`.
+- Added the Propaq paper reference and citation details to the README.
 
 ### Changed
-- The qudit Weyl-Heisenberg custom-basis notebook now uses the new
-  abstract interface.
+
+- `AbstractPropagator` implements the propagation workflow for Python-defined terms and circuits.
+- Moved `TruncationPolicy` and `FrequencyTruncationPolicy` from `propaq.noise`
+  to `propaq.truncation`. Update imports to use the truncation module.
+- Renamed term diagonal-state methods to `trace_with_diag_state` and their state
+  argument to `diag_state`. The abstract interface uses the `DiagState` type alias.
+- Updated the custom qudit Weyl notebook to use the abstract interfaces.
 
 ## [0.1.4] - 2026-09-01
 
@@ -70,7 +182,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [0.1.3] - 2026-08-12
 
 ### Added 
-- Term-aware truncation and noise rules through compiled policies.
+- Added term-aware truncation and noise rules through the native plugin ABI.
 - A notebook demonstrating the use of `AbstractPropagator` with a custom basis, namely the Weyl-Heisenberg group for qudit systems.
 
 ### Fixed 

@@ -15,7 +15,6 @@ use crate::compiled::CompiledBasis;
 use crate::helpers::{bitset_to_pyint, pyint_to_bitset};
 use propaq_core::algebra::bitset::Bitset;
 use propaq_core::algebra::traits::AbstractTerm;
-use propaq_core::storage::terms::TermBasis;
 
 use super::codec::{term_from_words, words_of};
 
@@ -196,34 +195,8 @@ impl Hash for PauliString {
     }
 }
 
-/// The storage codec of `PauliString`. It maps a string to the word planes
-/// of a stored row (plane 0 = x, plane 1 = z) and back.
+/// The storage codec of `PauliString`. It maps a string to key words and back.
 pub struct PauliCodec;
-
-impl TermBasis for PauliCodec {
-    type Term = PauliString;
-
-    fn term_from_planes(term: [&[u64]; 2], n_units: usize) -> PauliString {
-        let x = Bitset::from_slice(term[0]);
-        let z = Bitset::from_slice(term[1]);
-        let weight = (&x | &z).count_ones();
-        PauliString {
-            x,
-            z,
-            n_qubits: n_units,
-            weight,
-        }
-    }
-
-    fn term_into_planes(term: &PauliString, _n_units: usize, out: [&mut [u64]; 2]) {
-        let xw = term.x.as_words();
-        let zw = term.z.as_words();
-        out[0].fill(0);
-        out[0][..xw.len()].copy_from_slice(xw);
-        out[1].fill(0);
-        out[1][..zw.len()].copy_from_slice(zw);
-    }
-}
 
 #[cfg(test)]
 #[path = "../../../tests/unit/pauli.rs"]

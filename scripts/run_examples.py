@@ -20,7 +20,8 @@ def notebook(path: Path, output: Path) -> None:
 
     Args:
         path: The path of the notebook.
-        output: The path of the executed notebook.
+        output: The path of the executed notebook. Relative file writes from cells
+            go to a sibling directory with the notebook stem as its name.
     """
     import nbformat
     from IPython.terminal.interactiveshell import TerminalInteractiveShell
@@ -35,7 +36,9 @@ def notebook(path: Path, output: Path) -> None:
     if any("matplotlib" in cell.source for cell in document.cells if cell.cell_type == "code"):
         shell.run_line_magic("matplotlib", "inline")
     shell.display_formatter.active_types = list(shell.display_formatter.formatters)
-    os.chdir(path.parent)
+    working_dir = output.with_suffix("")
+    working_dir.mkdir(parents=True, exist_ok=True)
+    os.chdir(working_dir)
     sys.path.insert(0, str(path.parent))
     count = 0
     for index, cell in enumerate(document.cells):
@@ -77,7 +80,7 @@ def main() -> int:
         notebook(path, output / path.relative_to(ROOT))
         return 0
     paths = args.paths or sorted(
-        [*ROOT.joinpath("examples").rglob("*.ipynb"), *ROOT.joinpath("examples/usage").glob("*.py")]
+        [*ROOT.joinpath("examples").rglob("*.ipynb"), *ROOT.joinpath("examples").rglob("*.py")]
     )
     if hasattr(os, "sched_getaffinity"):
         os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})
@@ -132,11 +135,13 @@ def main() -> int:
             ]
         log = output / relative.with_suffix(".log")
         log.parent.mkdir(parents=True, exist_ok=True)
+        working_dir = output / relative.with_suffix("")
+        working_dir.mkdir(parents=True, exist_ok=True)
         print(f"START {relative}", flush=True)
         with log.open("w") as stream:
             result = subprocess.run(
                 [sys.executable, str(ROOT / "scripts/memory_guard.py"), "--", *command],
-                cwd=path.parent,
+                cwd=working_dir,
                 env=env,
                 stdout=stream,
                 stderr=subprocess.STDOUT,

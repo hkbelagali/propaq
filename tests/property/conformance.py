@@ -122,7 +122,7 @@ def check_basis_conformance(
 
 def native_callables(name: str, n_units: int) -> dict:
     """
-    Return callables that wrap the native Pauli and Majorana objects of propaq v0.1.8.
+    Return callables that wrap the native Pauli and Majorana objects of propaq.
     """
     from propaq.datatypes import MajoranaMonomial, PauliString
 

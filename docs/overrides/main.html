@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block content %}
+  {% if page and page.file.src_uri == "index.md" %}
+    {% include "partials/actions.html" %}
+    {{ page.content }}
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}
+
+{% block tabs %}
+  {{ super() }}
+  {% if page and page.file.src_uri == "index.md" %}
+    <div class="pq-hero-media" aria-hidden="true">
+      <video autoplay muted loop playsinline preload="none" tabindex="-1"
+             data-pq-video
+             data-src-dark="{{ 'assets/media/quantum-fluid.mp4' | url }}"
+             data-src-light="{{ 'assets/media/quantum-fluid-light.mp4' | url }}"
+             data-poster-dark="{{ 'assets/media/quantum-fluid-poster.webp' | url }}"
+             data-poster-light="{{ 'assets/media/quantum-fluid-light-poster.webp' | url }}"></video>
+      <div class="pq-hero-scrim"></div>
+    </div>
+    <section class="pq-hero" aria-labelledby="pq-hero-title">
+      <div class="md-grid pq-hero-inner">
+        <div class="pq-hero-content">
+          <h1 id="pq-hero-title">propaq</h1>
+          <p class="pq-hero-description">A Python/Rust library for quantum many-body simulation in the Heisenberg picture.</p>
+          <nav class="pq-hero-links" aria-label="Start using propaq">
+            <a class="pq-hero-start" href="{{ 'getting-started/quickstart/' | url }}">Get started <span aria-hidden="true"></span>&rarr;</a>
+            <a href="{{ 'tutorials/' | url }}">Explore the tutorials <span aria-hidden="true">&rarr;</span></a>
+            <a href="{{ 'reference/' | url }}">API reference <span aria-hidden="true">&rarr;</span></a>
+          </nav>
+          <div class="pq-hero-install">
+            <div class="pq-terminal" role="group" aria-label="Install propaq with pip">
+              <div class="pq-terminal-command">
+                <span aria-hidden="true">$</span><code>pip install propaq</code>
+                <button type="button" class="pq-terminal-copy" data-clipboard-text="pip install propaq" aria-label="Copy install command" title="Copy install command"><span aria-hidden="true">{% include ".icons/material/content-copy.svg" %}</span></button>
+              </div>
+            </div>
+            <span>Python 3.11+</span>
+          </div>
+        </div>
+        <div class="pq-hero-caption">
+          <a href="{{ 'tutorials/quantum-fluid/' | url }}">Mean-field quantum fluid dynamics <span aria-hidden="true">&rarr;</span></a>
+          <span>Background generated with propaq</span>
+          <button type="button" class="pq-playback" data-pq-playback hidden>Play background</button>
+        </div>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

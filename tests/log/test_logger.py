@@ -89,10 +89,18 @@ def test_engine_phases_event_summarizes_the_run(tmp_path):
     parser = LogParser(str(log_file))
     assert len(parser.engine_phases_events) == 1
     ev = parser.engine_phases_events[0]
-    assert ev.partitions == 2
+    assert ev.workers == 2
+    assert ev.partitions >= 1
     assert ev.terms == len(prop.propagate(obs, circuit))
-    assert ev.visited >= ev.emitted >= ev.exchange_hits
-    assert 0.0 <= ev.scan_occupancy <= 1.0
-    assert 0.0 <= ev.absorb_occupancy <= 1.0
-    assert 0.0 <= ev.claims_occupancy <= 1.0
-    assert ev.overflow_rows == 0
+    assert ev.visited > 0
+    assert ev.scatter_s > 0.0 and ev.gather_s > 0.0
+    assert 0.0 <= ev.scatter_occupancy <= 1.0
+    assert 0.0 <= ev.gather_occupancy <= 1.0
+    assert 0.0 <= ev.scatter_balance <= 1.0
+    assert 0.0 <= ev.gather_balance <= 1.0
+    assert len(ev.scatter_busy_s) == len(ev.gather_busy_s) == 2
+    assert ev.combined_s > 0.0
+    assert 0.0 <= ev.combined_occupancy <= 1.0
+    assert 0.0 <= ev.combined_balance <= 1.0
+    assert len(ev.combined_busy_s) == 2
+    assert ev.largest_partition <= ev.terms <= ev.peak_terms

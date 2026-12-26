@@ -18,7 +18,7 @@ class BuildOptions:
 
     Attributes:
         surrogate: Compile the symbolic action used by surrogate models.
-        clifford_frame: Compile the tableau support of a Clifford frame.
+        clifford_frame: Compile the support for a Clifford frame.
 
     Raises:
         TypeError: If an option is not a `bool`.

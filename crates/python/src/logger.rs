@@ -1,7 +1,6 @@
 //! Structured gate logs and Python logger settings.
 
-use propaq_core::engine::distributed::PhaseStats;
-use propaq_core::engine::run::GateRecord;
+use propaq_core::engine::gate::GateRecord;
 use pyo3::prelude::*;
 use std::io::Write;
 use std::sync::Mutex;
@@ -43,25 +42,6 @@ impl Logger {
     }
 }
 
-pub(crate) struct GateRecordHook<'a> {
-    pub(crate) writer: Option<&'a GateLogWriter>,
-}
-
-impl<C: propaq_core::algebra::coeff::CoeffRepr> propaq_core::engine::run::GateHook<C>
-    for GateRecordHook<'_>
-{
-    const ACTIVE: bool = false;
-
-    fn on_gate_record(&self, record: &GateRecord) -> std::io::Result<bool> {
-        if let Some(writer) = self.writer {
-            writer.write_gate(record)?;
-            Ok(true)
-        } else {
-            Ok(false)
-        }
-    }
-}
-
 fn write_gate_record(
     log: &mut impl Write,
     gate: &GateRecord,
@@ -85,7 +65,7 @@ fn write_gate_record(
         gate.terms_before,
         gate.terms_after,
         gate.terms_gained,
-        gate.declined,
+        gate.discarded,
         gate.discarded_coeff_l1,
         gate.discarded_coeff_max,
         weight_cutoff,
@@ -144,14 +124,65 @@ impl GateLogWriter {
         log.flush()
     }
 
-    pub(crate) fn finish(&self, phases: &PhaseStats) -> PyResult<()> {
+    /// Writes the closing event of the run.
+    pub(crate) fn finish<C>(&self, output: &propaq_propagation::Output<C>) -> std::io::Result<()> {
         let mut log = self
             .writer
             .lock()
-            .map_err(|error| pyo3::exceptions::PyRuntimeError::new_err(error.to_string()))?;
-        propaq_core::engine::reporting::write_phase_event(&mut *log, phases)
-            .map_err(|e| pyo3::exceptions::PyIOError::new_err(e.to_string()))?;
+            .map_err(|error| std::io::Error::other(error.to_string()))?;
+        write_engine_phases(&mut *log, output)?;
         log.flush()
-            .map_err(|e| pyo3::exceptions::PyIOError::new_err(e.to_string()))
     }
+}
+
+/// Writes the closing event of a run to a log.
+pub(crate) fn write_engine_phases<C>(
+    log: &mut impl Write,
+    output: &propaq_propagation::Output<C>,
+) -> std::io::Result<()> {
+    let (times, load) = (&output.times, output.load.clone().unwrap_or_default());
+    // The gather phase and a separate truncation share one busy time.
+    let gather = times.gather + times.truncation;
+    let occupancy = |busy: &[f64], wall: f64| {
+        busy.iter().sum::<f64>() / (wall.max(1e-12) * output.workers.max(1) as f64)
+    };
+    let balance = |phase: &propaq_propagation::PhaseLoad| {
+        if phase.largest > 0.0 {
+            phase.mean / phase.largest
+        } else {
+            1.0
+        }
+    };
+    write!(
+        log,
+        r#"{{"event":"engine_phases","workers":{},"partitions":{},"terms":{},"visited":{},"scatter_s":{:.6e},"gather_s":{:.6e},"truncation_s":{:.6e},"noise_s":{:.6e},"resize_s":{:.6e},"frame_s":{:.6e},"scatter_occupancy":{:.4},"gather_occupancy":{:.4}"#,
+        output.workers,
+        load.last.partitions,
+        output.terms,
+        output.visited,
+        times.scatter,
+        times.gather,
+        times.truncation,
+        times.noise,
+        times.balance,
+        times.frame,
+        occupancy(&load.scatter.busy, times.scatter),
+        occupancy(&load.gather.busy, gather),
+    )?;
+    // The debug form of a list of finite numbers is valid JSON.
+    writeln!(
+        log,
+        r#","scatter_balance":{:.4},"gather_balance":{:.4},"combined_s":{:.6e},"combined_occupancy":{:.4},"combined_balance":{:.4},"largest_partition":{},"peak_terms":{},"tasks_taken":{},"scatter_busy_s":{:?},"gather_busy_s":{:?},"combined_busy_s":{:?}}}"#,
+        balance(&load.scatter),
+        balance(&load.gather),
+        times.combined,
+        occupancy(&load.combined.busy, times.combined),
+        balance(&load.combined),
+        load.last.largest,
+        load.peak.terms.max(output.terms),
+        load.taken,
+        load.scatter.busy,
+        load.gather.busy,
+        load.combined.busy,
+    )
 }

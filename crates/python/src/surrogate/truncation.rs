@@ -5,20 +5,23 @@ use pyo3::prelude::*;
 
 use crate::truncators::{FrequencyTruncator, TermBudget, Truncator, WeightTruncator};
 
-/// A combined policy with frequency, weight, and live-term limits.
+/// A combined policy with scalar-factor grade and weight limits and a truncation activation threshold.
+///
+/// The grade follows `FrequencyTruncator`. It is not a physical Fourier frequency.
+/// The activation threshold does not guarantee a minimum retained term count.
 ///
 /// New code can use a list of truncators instead.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(module = "propaq._rust_core")]
 #[derive(Clone)]
 pub struct FrequencyTruncationPolicy {
-    /// The largest retained number of trigonometric factors, or None for no limit.
+    /// The largest retained scalar-factor grade, or None for no limit.
     #[pyo3(get, set)]
     pub max_frequency: Option<usize>,
     /// The largest retained term weight, or None for no limit.
     #[pyo3(get, set)]
     pub weight_cutoff: Option<u32>,
-    /// The number of live terms below which no truncation applies, or None.
+    /// The activation threshold for lossy truncation, or None for no threshold.
     #[pyo3(get, set)]
     pub min_terms: Option<usize>,
 }
@@ -29,9 +32,9 @@ impl FrequencyTruncationPolicy {
     /// Create the combined policy.
     ///
     /// Args:
-    ///     max_frequency: The largest retained number of trigonometric factors.
+    ///     max_frequency: The largest retained scalar-factor grade, or None for no limit.
     ///     weight_cutoff: The largest retained term weight.
-    ///     min_terms: The number of live terms below which no truncation applies.
+    ///     min_terms: The activation threshold for lossy truncation, or None for no threshold.
     #[new]
     #[pyo3(signature = (max_frequency=None, weight_cutoff=None, min_terms=None))]
     pub fn new(

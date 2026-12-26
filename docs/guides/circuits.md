@@ -1,70 +1,75 @@
 # Circuits and gates
 
-propaq exposes tools to build circuits natively, either in terms of [Pauli][propaq.circuits.PauliCircuit] or [Majorana][propaq.circuits.MajoranaCircuit] generators.
-However, it's much easier to build them in Qiskit (or
-Cirq) and convert them into the representation that matches the basis you want
-to propagate in. For the case of Majorana circuits, where one generally does not want 
-a spin-qubit representation, we also provide functionality to build circuits from
-ffsim and openfermion. Both are optional extras. `pip install "propaq[ffsim]"` and
-`pip install "propaq[openfermion]"`.
+A generic `Circuit` contains layers of `Rotation` objects. Each rotation has
+a basis generator and an angle. Use `Expansion` for a sum of observable terms.
+Built-in and user-defined bases use these same interfaces.
 
-!!! note "Pennylane and Catalyst"
+```python
+import numpy as np
+from propaq import Circuit, Expansion, Pauli, Propagator, Rotation
 
-    We plan to support Pennylane and qchem in the future. 
+x = Pauli(1, n_units=1)
+z = Pauli(2, n_units=1)
+circuit = Circuit([Rotation(x, 0.4)])
+observable = Expansion({z: 1.0})
+value = Propagator(basis=Pauli).expectation_value(observable, circuit).expectation_value
+np.testing.assert_allclose(value, np.cos(0.4), atol=1e-12)
+```
 
-| Numerical | Surrogate (parameterized) |
-| --- | --- |
-| [`PauliCircuit`][propaq.circuits.PauliCircuit] | [`SurrogatePauliCircuit`][propaq.circuits.SurrogatePauliCircuit] |
-| [`MajoranaCircuit`][propaq.circuits.MajoranaCircuit] | [`SurrogateMajoranaCircuit`][propaq.circuits.SurrogateMajoranaCircuit] |
+A flat rotation list places each rotation in a separate layer. Nested lists
+specify layers explicitly. This distinction affects layer noise.
+An empty circuit has no noise applications. `Circuit([[]])` has one empty
+layer and applies its configured channel once.
+
+## Framework conversion
+
+Qiskit and optional Cirq adapters lower supported gates to rotations.
+The generic API selects a basis explicitly.
 
 ```python
 from qiskit import QuantumCircuit
-from propaq.circuits import MajoranaCircuit, PauliCircuit
+from propaq import Majorana, MajoranaCircuit, PauliCircuit
 
-qc = QuantumCircuit(4)
-...
-
+qc = QuantumCircuit(2)
+qc.ry(0.3, 0)
+qc.cx(0, 1)
+generic = Circuit.from_qiskit(qc, basis=Pauli)
 pc = PauliCircuit.from_qiskit(qc)
 mc = MajoranaCircuit.from_qiskit(qc, n_modes=2 * qc.num_qubits)
+majorana_generic = Circuit.from_qiskit(qc, basis=Majorana)
 ```
 
-A Majorana circuit is defined over **modes**, not qubits. Under Jordan-Wigner,
-\(n\) qubits carry \(2n\) Majorana modes, hence `n_modes=2 * qc.num_qubits`.
+The named Majorana frontend counts Majorana modes. There are two such modes
+per qubit. The generic Majorana API uses `n_units` for sites, with two
+Majorana generators per site.
+
+Install `propaq[cirq]` for Cirq conversion. Install `propaq[ffsim]` for the
+`MajoranaCircuit.from_ffsim_*` constructors. These include orbital rotations,
+diagonal Coulomb evolution, UCJ, and UCCSD inputs. OpenFermion integration
+converts fermionic observables with `MajoranaTermSum.from_openfermion`.
+It does not provide a circuit constructor.
 
 ## The native gate basis
 
-Internally a circuit is a sequence of **rotations** - a
-[`PauliRotation`][propaq.circuits.PauliRotation] or
-[`MajoranaRotation`][propaq.circuits.MajoranaRotation], each a generator and an
-angle. Gates that propaq recognises directly are converted into rotations with
-no intermediate step.
-
-=== "Qiskit"
-
-    `xx_plus_yy`, `p`, `rz`, `rx`, `ry`, `cp`, `x`, `swap`
-
-=== "Cirq"
-
-    The `*PowGate` family
+The Qiskit adapter directly handles `xx_plus_yy`, `p`, `rz`, `rx`, `ry`,
+`cp`, `x`, `swap`, `rxx`, `ryy`, `rzz`, and `rzx`.
+The Cirq adapter handles its supported power gates, including single-Pauli,
+Pauli-pair, controlled-phase, swap, and iSWAP families.
+A basis with its own `lower_qiskit_gate` or `lower_cirq_gate` hook can provide
+custom gate lowering.
 
 ## The transpile fallback
 
-Any gate outside that basis is decomposed automatically, via Qiskit's
-transpiler, or `cirq.decompose` into gates that are recognized by propaq. This always
-works, but it is not always cheap, as a gate that decomposes into many native
-rotations multiplies the branching at that point in the circuit. 
-
-When that happens propaq emits a
-[`GateDecompositionWarning`][propaq.circuits.GateDecompositionWarning]. This is 
-only exposed if you have the appropriate warnings filter set.
+For supported non-native gates, conversion uses Qiskit transpilation or Cirq
+decomposition. Unsupported instructions can raise an error. Extra rotations
+can increase propagation work. `GateDecompositionWarning` reports fallback
+conversion when the warning filter permits it.
 
 ## Registering a custom gate
 
-[`register_qiskit_gate`][propaq.circuits.register_qiskit_gate] and
-[`register_cirq_gate`][propaq.circuits.register_cirq_gate] install a
-generator-based decomposition for a gate, bypassing the transpile fallback.
-
-CNOT is a good worked example.
+`register_qiskit_gate` and `register_cirq_gate` install generator
+decompositions for non-native gates. This CNOT decomposition works with the
+Pauli and Majorana adapters.
 
 ```python
 import math
@@ -98,54 +103,42 @@ def cnot_terms(instr_or_op, q_indices, width, rep):
 register_qiskit_gate("cx", cnot_terms)
 ```
 
-The contract for `terms_fn`.
 
-- **Signature.** `terms_fn(instr, q_indices, width, rep)` for Qiskit,
-  `terms_fn(op, q_indices, width, rep)` for Cirq.
-- **Return shape.** A `list[list[tuple[generator, angle]]]`, the same shape
-  propaq's own built-in dispatch branches produce (see the `cp` case in
-  `propaq.circuits.adapters.gates.gate_terms`, or the `ZZPowGate` case in
-  `propaq.circuits.adapters.cirq.cirq_gate_terms`).
-- **Build generators with the helper.**
-  [`pauli_rotation_generator`][propaq.circuits.pauli_rotation_generator] turns an
-  \(n\)-qubit Pauli label such as `"XIZ"` into a `(generator, unit coefficient)`
-  pair, and works for both the Pauli and Majorana representations. Pass through
-  the same `rep` your `terms_fn` was handed.
-- **Mind the label ordering.** Pauli labels follow Qiskit's convention, so qubit
-  `i` is at string position `n_qubits - 1 - i`. Note also that `width` is the
-  representation's internal width, not the qubit count - use
-  `rep.qubits_in_width(width)` for the latter.
-- **Stay parametric.** The function must be correct for whatever `width` and
-  `q_indices` it is given, and must not hardcode absolute qubit positions.
-  Recursive decomposition of sub-instructions relies on that.
+The callback receives the instruction, site indices, representation width,
+and representation adapter. It returns a nested list of generator-angle pairs.
+Use `rep.qubits_in_width(width)` to obtain the qubit count. The Majorana
+representation width is a mode count. Qiskit labels place qubit zero at the
+rightmost character. Keep the callback valid for every supplied width and
+site index.
 
-Registration is validated by default (`validate=True`), which checks the
-decomposition you supplied against the gate's actual unitary, by comparing to propaq's native decomposition pathway. Keep it on unless
-you have a specific reason not to.
-
-!!! note "Cirq matching is exact"
-
-    `register_cirq_gate` matches on `type(op.gate)` exactly, not by
-    `isinstance`. Registering a base class does **not** also cover its
-    subclasses. Register each concrete type you care about.
-
-A malformed registration raises
-[`GateValidationError`][propaq.circuits.GateValidationError].
+The default `validate=True` checks the first use for each representation.
+The registry caches that validation. It does not prove a parameterized
+formula for all parameter values. Re-registering clears the corresponding
+validation cache. A failed check raises `GateValidationError`.
+Cirq registration matches the exact gate type, not its subclasses.
+Registrations belong to the current Python process.
 
 ## Parameterized circuits
 
-For a circuit carrying Qiskit `Parameter` objects, convert it to a surrogate
-circuit instead, and feed that to a surrogate propagator.
+Convert symbolic Qiskit angles to a generic surrogate circuit.
 
 ```python
-from propaq.circuits import SurrogatePauliCircuit
+from qiskit.circuit import Parameter
+from propaq import SurrogatePropagator
 
-sc = SurrogatePauliCircuit.from_qiskit(parameterized_qc)
+theta = Parameter("theta")
+parameterized_qc = QuantumCircuit(1)
+parameterized_qc.rx(2 * theta + 0.1, 0)
+sc = Circuit.from_qiskit(parameterized_qc, basis=Pauli, symbolic=True)
+model = SurrogatePropagator(basis=Pauli).build(observable, sc)
+values = sc.parameter_values({theta: 0.2})
+np.testing.assert_allclose(model.evaluate(values), np.cos(0.5), atol=1e-12)
 ```
 
-See the [surrogate guide](surrogate.md).
+The adapter maps source parameters to its angle slots. Use `parameter_values`
+or `bind` for this mapping. See the [surrogate guide](surrogate.md).
 
 ## Worked examples
 
-- [Notebook 01 - Getting started](../examples/usage/01_getting_started.ipynb)
-- [Notebook 09 - Custom gate registration](../examples/usage/09_custom_gate_registration.ipynb)
+- [First calculation](../examples/usage/01_getting_started.ipynb)
+- [Custom gate registration](../examples/usage/09_custom_gate_registration.ipynb)

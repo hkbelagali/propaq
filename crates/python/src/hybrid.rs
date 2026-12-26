@@ -12,9 +12,7 @@ use pyo3_stub_gen::derive::gen_stub_pyfunction;
 #[cfg(feature = "builtin")]
 use crate::builtin::pauli::PauliTermSum;
 
-#[cfg(feature = "builtin")]
-use propaq_hybrid::contract::hybrid_expectation_sum;
-use propaq_hybrid::contract::{check_dims, hybrid_expectation_sum_raw, LocalTable};
+use propaq_hybrid::contract::{check_dims, hybrid_expectation_sum, LocalTable};
 use propaq_hybrid::mps::{build_environments, norm_squared, Mps, MpsTensor};
 
 fn normalize_expectation(sum: Complex64, norm: Complex64) -> Result<Complex64, String> {
@@ -83,11 +81,19 @@ pub fn hybrid_expectation(
     }
     let table = LocalTable::pauli();
     check_dims(&mps, &table).map_err(PyValueError::new_err)?;
-    let terms = observable.as_f64();
+    let terms = observable.as_f64().map_coeffs(|c| Complex64::new(*c, 0.0));
     let result = py
         .detach(|| {
             let env = build_environments(&mps);
-            let sum = hybrid_expectation_sum(&mps, &env, &table, &terms);
+            let sum = hybrid_expectation_sum(
+                &mps,
+                &env,
+                &table,
+                terms.words(),
+                terms.width(),
+                2,
+                &terms.coeffs,
+            );
             normalize_expectation(sum, norm_squared(&env))
         })
         .map_err(PyValueError::new_err)?;
@@ -109,8 +115,7 @@ pub fn hybrid_expectation(
 ///         Unit `u` owns the bits from `u * bits_per_unit` to
 ///         `(u + 1) * bits_per_unit - 1`.
 ///     coeffs: One complex coefficient for each term.
-///     bits_per_unit: Bits of one unit label. The value divides 64 and is at
-///         most 8.
+///     bits_per_unit: Bits of one unit label, from 1 through 8.
 ///     local_dim: Physical dimension of one unit.
 ///     local_table: Flat complex array with `2 ** bits_per_unit * local_dim ** 2`
 ///         entries. The matrix of a label is stored at index
@@ -134,9 +139,9 @@ pub fn hybrid_expectation_raw(
     local_table: PyReadonlyArray1<'_, Complex64>,
     mps_arrays: Vec<PyReadonlyArray3<'_, Complex64>>,
 ) -> PyResult<Complex64> {
-    if bits_per_unit == 0 || bits_per_unit > 8 || !64usize.is_multiple_of(bits_per_unit) {
+    if bits_per_unit == 0 || bits_per_unit > 8 {
         return Err(PyValueError::new_err(
-            "bits_per_unit must divide 64 and be at most 8",
+            "bits_per_unit must be from 1 through 8",
         ));
     }
     let words = words.as_array();
@@ -182,7 +187,7 @@ pub fn hybrid_expectation_raw(
     let flat_coeffs: Vec<Complex64> = coeffs.iter().copied().collect();
     py.detach(|| {
         let env = build_environments(&mps);
-        let sum = hybrid_expectation_sum_raw(
+        let sum = hybrid_expectation_sum(
             &mps,
             &env,
             &table,

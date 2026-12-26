@@ -11,6 +11,7 @@ hybrid = ["dep:propaq-hybrid", "dep:numpy"]
 
 [dependencies]
 propaq-core = { path = "../core" }
+propaq-propagation = { path = "../propagation" }
 propaq-surrogate = { path = "../surrogate", optional = true }
 propaq-hybrid = { path = "../hybrid", optional = true }
 pyo3 = { version = "0.27", features = ["num-complex", "multiple-pymethods"] }
@@ -19,6 +20,9 @@ num-complex = "0.4"
 rustc-hash = "2"
 rayon = "1.10"
 numpy = { version = "0.27", optional = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
 
 [dev-dependencies]
 criterion = { version = "0.5", features = ["html_reports"] }

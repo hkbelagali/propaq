@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use propaq_core::algebra::basis::BasisKind;
 use propaq_core::algebra::compiled::{CompiledBasis as CoreCompiledBasis, CompiledBasisSpec};
+use propaq_core::algebra::kind::BasisKind;
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::pyclass::{PyTraverseError, PyVisit};
@@ -126,15 +126,13 @@ impl CompiledBasis {
     ///     addresses: The mapping from function names to addresses.
     ///     owner: The object that keeps the machine code alive.
     ///     max_fixed_branches: The largest number of branches of a fixed action.
-    ///     max_positions_per_weight: The largest number of set key bits for each unit
-    ///         of weight, or None.
     ///
     /// Raises:
     ///     ValueError: If the dimensions do not agree, the kind is unknown, an address
     ///         is zero, or no action function is present.
     ///     TypeError: If an address is not an integer.
     #[new]
-    #[pyo3(signature = (basis_name, file_identity, source_hash, kind, n_units, bits_per_unit, state_bits_per_unit, word_count, flags, addresses, owner, max_fixed_branches=0, max_positions_per_weight=None))]
+    #[pyo3(signature = (basis_name, file_identity, source_hash, kind, n_units, bits_per_unit, state_bits_per_unit, word_count, flags, addresses, owner, max_fixed_branches=0))]
     // The Python signature is public API and Python callers pass these
     // arguments by name. Inside Rust, the body gathers them in a
     // `CompiledBasisSpec`.
@@ -155,7 +153,6 @@ impl CompiledBasis {
         addresses: &Bound<'_, PyDict>,
         owner: Py<PyAny>,
         max_fixed_branches: usize,
-        max_positions_per_weight: Option<usize>,
     ) -> PyResult<Self> {
         let kind = match kind {
             "Pauli" => BasisKind::Pauli,
@@ -187,7 +184,6 @@ impl CompiledBasis {
             bits_per_unit,
             state_bits_per_unit,
             word_count,
-            max_positions_per_weight,
             flags,
             dynamic_action: address("action")?,
             symbolic_action: address("symbolic_action")?,
@@ -198,7 +194,7 @@ impl CompiledBasis {
             canonical: address("canonical")?,
             keep: address("keep")?,
             noise_key: address("noise_key")?,
-            fold: address("fold")?,
+            commutation_mask: address("commutation_mask")?,
             rotation_sign: address("rotation_sign")?,
         };
         // SAFETY: `try_new` rejects null addresses and inconsistent
