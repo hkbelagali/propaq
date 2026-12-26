@@ -21,33 +21,17 @@
   --md-code-font: "Source Code Pro";
 }
 
-/* --- Palette --------------------------------------------------------------
-
-   A restrained, paper-like scheme for a scientific-computing library. One hue
-   only - the violet of the logo mark - used for links, marks and focus. Every
-   other distinction is made with hairline rules and whitespace rather than
-   with fills, which is what keeps dense reference material legible.
-
-   Light                        Dark
-   Background  #FFFFFF          Background  #1E1E21
-   Surface     #FFFFFF          Surface     #26262A
-   Text        #1A1A1E          Text        #E6E6E9
-   Accent      #6D28D9          Accent      #A78BFA
-   Rule        #E4E4E8          Rule        #3A3A41
-
-   Light mode is white throughout - page, chrome, cards and code all share the
-   same ground, and borders do the separating. Dark mode is neutral gray, not
-   a tinted navy, so that plots and figures dropped into a page do not pick up
-   a colour cast from their surroundings.
-   -------------------------------------------------------------------------- */
+/* Indigo and blue supply the light accents. Magma supplies the dark accents.
+   The reading surfaces stay neutral. Links also use an underline. */
 
 [data-md-color-scheme="default"] {
   --pq-bg: #ffffff;
   --pq-surface: #ffffff;
   --pq-surface-alt: #ffffff;
   --pq-text: #1a1a1e;
-  --pq-accent: #6d28d9;
-  --pq-accent-strong: #5b21b6;
+  --pq-accent: #234f77;
+  --pq-accent-strong: #123b61;
+  --pq-logo-gradient: linear-gradient(90deg, #24134f, #2563eb 50%, #c9e6f4);
   --pq-border: #e4e4e8;
   --pq-rule: #c9c9d0;
 
@@ -73,10 +57,10 @@
   --md-primary-bg-color--light: var(--md-default-fg-color--light);
 
   --md-accent-fg-color: var(--pq-accent-strong);
-  --md-accent-fg-color--transparent: rgba(109, 40, 217, 0.08);
+  --md-accent-fg-color--transparent: rgba(35, 79, 119, 0.08);
 
   --md-typeset-a-color: var(--pq-accent);
-  --md-typeset-mark-color: rgba(109, 40, 217, 0.14);
+  --md-typeset-mark-color: rgba(35, 79, 119, 0.14);
   --md-typeset-table-color: var(--pq-rule);
 
   --md-code-bg-color: var(--pq-bg);
@@ -88,24 +72,21 @@
   --md-footer-fg-color--light: var(--md-default-fg-color--light);
   --md-footer-fg-color--lighter: var(--md-default-fg-color--lighter);
 
-  /* Syntax highlighting. Material's defaults run to saturated pink, green and
-     cyan; every page here carries at least one code block, so the range is
-     pulled back to violet (keywords, tying to the accent), one muted blue,
-     and desaturated earth tones for literals. */
-  --md-code-hl-keyword-color: #6d28d9;
-  --md-code-hl-special-color: #6d28d9;
-  --md-code-hl-function-color: #1f5fa9;
+  /* Syntax colors use blue, gray, and muted gold with dark text on white. */
+  --md-code-hl-keyword-color: #234f77;
+  --md-code-hl-special-color: #234f77;
+  --md-code-hl-function-color: #3b5971;
   --md-code-hl-name-color: var(--pq-text);
   --md-code-hl-variable-color: var(--pq-text);
-  --md-code-hl-string-color: #2f6f52;
-  --md-code-hl-number-color: #9a4a17;
-  --md-code-hl-constant-color: #9a4a17;
+  --md-code-hl-string-color: #6e5c25;
+  --md-code-hl-number-color: #4e5570;
+  --md-code-hl-constant-color: #4e5570;
   --md-code-hl-operator-color: #55555e;
   --md-code-hl-punctuation-color: #55555e;
   --md-code-hl-comment-color: #71717a;
   --md-code-hl-generic-color: var(--md-default-fg-color--light);
-  --md-code-hl-color: rgba(109, 40, 217, 0.1);
-  --md-code-hl-color--light: rgba(109, 40, 217, 0.05);
+  --md-code-hl-color: rgba(35, 79, 119, 0.1);
+  --md-code-hl-color--light: rgba(35, 79, 119, 0.05);
 }
 
 [data-md-color-scheme="slate"] {
@@ -113,8 +94,9 @@
   --pq-surface: #26262a;
   --pq-surface-alt: #26262a;
   --pq-text: #e6e6e9;
-  --pq-accent: #a78bfa;
-  --pq-accent-strong: #c4b5fd;
+  --pq-accent: #f6b48f;
+  --pq-accent-strong: #ffd5b5;
+  --pq-logo-gradient: linear-gradient(90deg, #d6456c, #fa7d5e 50%, #fecf92);
   --pq-border: #3a3a41;
   --pq-rule: #4d4d56;
 
@@ -137,10 +119,10 @@
   --md-primary-bg-color--light: var(--md-default-fg-color--light);
 
   --md-accent-fg-color: var(--pq-accent-strong);
-  --md-accent-fg-color--transparent: rgba(167, 139, 250, 0.12);
+  --md-accent-fg-color--transparent: rgba(246, 180, 143, 0.12);
 
   --md-typeset-a-color: var(--pq-accent);
-  --md-typeset-mark-color: rgba(167, 139, 250, 0.2);
+  --md-typeset-mark-color: rgba(246, 180, 143, 0.2);
   --md-typeset-table-color: var(--pq-rule);
 
   --md-code-bg-color: var(--pq-surface);
@@ -153,20 +135,20 @@
   --md-footer-fg-color--lighter: var(--md-default-fg-color--lighter);
 
   /* The same restrained range as the light scheme, lifted for a dark ground. */
-  --md-code-hl-keyword-color: #a78bfa;
-  --md-code-hl-special-color: #c4b5fd;
-  --md-code-hl-function-color: #8ab4d8;
+  --md-code-hl-keyword-color: #f6b48f;
+  --md-code-hl-special-color: #ffd5b5;
+  --md-code-hl-function-color: #d2afcf;
   --md-code-hl-name-color: var(--pq-text);
   --md-code-hl-variable-color: var(--pq-text);
-  --md-code-hl-string-color: #9cbf95;
-  --md-code-hl-number-color: #d8a06a;
-  --md-code-hl-constant-color: #d8a06a;
+  --md-code-hl-string-color: #eac59a;
+  --md-code-hl-number-color: #f6b48f;
+  --md-code-hl-constant-color: #f6b48f;
   --md-code-hl-operator-color: #a6a6b0;
   --md-code-hl-punctuation-color: #a6a6b0;
   --md-code-hl-comment-color: #8a8a94;
   --md-code-hl-generic-color: var(--md-default-fg-color--light);
-  --md-code-hl-color: rgba(167, 139, 250, 0.16);
-  --md-code-hl-color--light: rgba(167, 139, 250, 0.08);
+  --md-code-hl-color: rgba(246, 180, 143, 0.16);
+  --md-code-hl-color--light: rgba(246, 180, 143, 0.08);
 }
 
 /* --- Chrome ---------------------------------------------------------------
@@ -224,8 +206,14 @@
   border-radius: 0 0 0.2rem 0.2rem;
 }
 
-/* The logo is a violet chosen to read on both grounds (see assets/logo.svg),
-   so it needs no per-scheme treatment. */
+.pq-logo-mark {
+  display: block;
+  width: 1.25rem;
+  height: 1.2rem;
+  background: var(--pq-logo-gradient);
+  -webkit-mask: url("../assets/logo.svg") center / contain no-repeat;
+  mask: url("../assets/logo.svg") center / contain no-repeat;
+}
 
 /* --- Typography -----------------------------------------------------------
 
@@ -273,126 +261,291 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* --- Landing page hero ----------------------------------------------------
+/* The fixed backdrop covers the homepage through the footer. */
+body:has(.pq-hero-media) {
+  --pq-page-rgb: 255, 255, 255;
+  --pq-backdrop-edge-alpha: 0.56;
+  --pq-backdrop-center-alpha: 0.64;
+  --pq-hero-glass-alpha: 0.60;
+  --pq-content-glass-alpha: 0.72;
+  --pq-terminal-glass-alpha: 0.76;
+  --md-code-bg-color: rgba(var(--pq-page-rgb), 0.82);
+  isolation: isolate;
+}
 
-   A title, a one-line abstract and the entry points - the shape of a paper's
-   masthead. No gradient fill: the wordmark is the library's name, and it
-   should be the same colour as every other heading on the site. */
+body[data-md-color-scheme="slate"]:has(.pq-hero-media) {
+  --pq-page-rgb: 30, 30, 33;
+  --pq-backdrop-edge-alpha: 0.70;
+  --pq-backdrop-center-alpha: 0.78;
+  --pq-hero-glass-alpha: 0.58;
+  --pq-content-glass-alpha: 0.70;
+  --pq-terminal-glass-alpha: 0.72;
+  --md-default-fg-color--light: #c9c9d2;
+}
+
+body[data-md-color-scheme="default"]:has(.pq-hero-media) {
+  --md-default-fg-color--light: #2c2c36;
+}
+
+body[data-md-color-scheme="default"]:has(.pq-hero-media) .md-tabs__link {
+  opacity: 1;
+}
+
+body:has(.pq-hero-media) .md-header,
+body:has(.pq-hero-media) .md-tabs {
+  background: rgba(var(--pq-page-rgb), 0.92);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+body:has(.pq-hero-media) .md-header {
+  border-bottom: 0;
+}
+
+body:has(.pq-hero-media) .md-footer-meta {
+  background: transparent;
+}
+
+body:has(.pq-hero-media) .md-tabs {
+  border-bottom: 1px solid var(--pq-border);
+}
+
+body:has(.pq-hero-media) .md-footer {
+  background: rgba(var(--pq-page-rgb), var(--pq-content-glass-alpha));
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+body:has(.pq-hero-media) .md-copyright,
+body:has(.pq-hero-media) .md-copyright__highlight {
+  color: var(--pq-text);
+}
+
+body:has(.pq-hero-media) .highlight > .filename {
+  background: rgba(var(--pq-page-rgb), 0.82);
+}
 
 .pq-hero {
-  padding: 3rem 0 1.5rem;
-  text-align: center;
+  position: relative;
+  color: var(--pq-text);
 }
 
-.md-typeset .pq-hero-title {
-  margin: 0;
-  font-size: 3rem;
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-  color: var(--md-default-fg-color);
+.pq-hero-media {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: #24134f url("../assets/media/quantum-fluid-light-poster.webp") 68% center / cover no-repeat;
 }
 
-.md-typeset .pq-hero-title .headerlink {
-  display: none;
+[data-md-color-scheme="slate"] .pq-hero-media {
+  background-color: #100d17;
+  background-image: url("../assets/media/quantum-fluid-poster.webp");
 }
 
-.md-typeset .pq-hero-tagline {
-  max-width: 36rem;
-  margin: 0.9rem auto 1.8rem;
-  font-size: 0.85rem;
-  font-weight: 400;
-  line-height: 1.65;
+.md-typeset p a,
+.md-typeset li a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.pq-hero-media video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 68% center;
+}
+
+.pq-hero-media video:not([poster]) { visibility: hidden; }
+
+.pq-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(var(--pq-page-rgb), var(--pq-backdrop-edge-alpha)), rgba(var(--pq-page-rgb), var(--pq-backdrop-center-alpha)) 48%, rgba(var(--pq-page-rgb), var(--pq-backdrop-edge-alpha)));
+}
+
+.pq-hero-inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 29rem;
+  padding: 2.6rem 1.2rem 3.2rem;
+  gap: 2rem;
+}
+
+.pq-hero-content {
+  max-width: 32rem;
+  padding: 1.5rem 1.6rem;
+  border: 1px solid rgba(var(--pq-page-rgb), 0.42);
+  border-radius: 1rem;
+  background: rgba(var(--pq-page-rgb), var(--pq-hero-glass-alpha));
+  box-shadow: 0 0.6rem 2.4rem rgba(0, 0, 0, 0.06);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+body:has(.pq-hero-media) .md-content__inner {
+  padding: 1.2rem 1.4rem;
+  border: 1px solid rgba(var(--pq-page-rgb), 0.42);
+  border-radius: 0.8rem;
+  background: rgba(var(--pq-page-rgb), var(--pq-content-glass-alpha));
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+
+.pq-eyebrow {
+  margin: 0 0 1rem;
   color: var(--md-default-fg-color--light);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
-/* A rule under the hero, in the accent, is the one place colour is spent on
-   decoration - it stands in for the header band the chrome no longer has. */
-.pq-hero::after {
-  content: "";
-  display: block;
-  width: 3rem;
-  height: 2px;
-  margin: 2rem auto 0;
-  background: var(--pq-accent);
+.pq-hero h1 {
+  margin: 0;
+  color: var(--pq-text);
+  font-size: clamp(3rem, 7vw, 4.8rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.055em;
 }
 
-.pq-hero .md-button {
-  margin: 0.3rem 0.25rem;
+@media (forced-colors: active) {
+  .pq-logo-mark { background: CanvasText; }
+  .pq-hero h1 { background: none; color: CanvasText; }
 }
 
-.pq-badges {
-  margin-top: 1.8rem !important;
+.pq-hero-tagline {
+  margin: 1.1rem 0;
+  font-size: clamp(1.25rem, 2.8vw, 1.7rem);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
 }
 
-.pq-badges img {
-  height: 18px;
-  margin: 0 0.15rem;
-  vertical-align: middle;
+.pq-hero-description {
+  max-width: 25rem;
+  color: var(--md-default-fg-color--light);
+  font-size: 0.83rem;
+  line-height: 1.65;
 }
 
-@media screen and (max-width: 44.9375em) {
-  .md-typeset .pq-hero-title {
-    font-size: 2.25rem;
-  }
-  .pq-hero {
-    padding-top: 1.5rem;
-  }
+.pq-hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.4rem;
+  margin-top: 1.4rem;
+  font-size: 0.75rem;
 }
 
-/* --- Grid cards -----------------------------------------------------------
+.pq-hero a { color: var(--pq-text); }
+.pq-hero-links a { display: inline-flex; align-items: center; width: fit-content; }
+.pq-hero a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
+.pq-hero-start { font-weight: 600; text-decoration: underline; text-underline-offset: 0.25em; }
+.pq-hero a span { margin-left: 0.2rem; }
 
-   Flat, ruled panels. The hover lift and drop shadow are deliberately gone:
-   these are a table of contents, not controls, and nothing about them is
-   clickable as a whole. */
-
-.md-typeset .grid.cards > ul > li {
+.pq-hero-install {
   display: flex;
   flex-direction: column;
-  row-gap: 0.8em;
-  border: 1px solid var(--pq-border);
-  border-radius: 0.2rem;
-  background: var(--pq-surface);
-  box-shadow: none;
-  transition: border-color 150ms;
-}
-
-.md-typeset .grid.cards > ul > li:hover {
-  box-shadow: none;
-  border-color: var(--pq-rule);
-}
-
-/* Flex items do not collapse their margins the way blocks do, so the stacked
-   paragraph margins would add up instead of overlapping and the cards would
-   grow by roughly a line per gap. Zero them and let row-gap own the rhythm. */
-.md-typeset .grid.cards > ul > li > * {
-  margin-top: 0;
-  margin-bottom: 0;
-}
-
-.md-typeset .grid.cards > ul > li > hr {
-  background-color: var(--pq-border);
-}
-
-/* The grid already stretches every card in a row to the same height, but their
-   bodies are different lengths, so a trailing "go here" link lands at whatever
-   height the prose above it happens to end. Let that link absorb the slack and
-   the links line up along the bottom of the row, the way the titles do at the
-   top.
-
-   The :has() test is what keeps this off cards that end in prose - the grids on
-   the home, guides, examples and reference pages carry no trailing link, and
-   pushing their body text down would strand it under a gap. Browsers without
-   :has() just leave the links where they sit today. */
-.md-typeset .grid.cards > ul > li > p:last-child:has(> a > .twemoji) {
-  margin-top: auto;
-  padding-top: 0.2em;
-}
-
-/* Only the large standalone card icons take the muted treatment. An arrow icon
-   inside a link is part of the link and should read in the link's colour. */
-.md-typeset .grid.cards .lg.middle {
+  align-items: flex-start;
+  gap: 0.45rem;
+  margin: 1.4rem 0 0;
+  font-size: 0.62rem;
   color: var(--md-default-fg-color--light);
+}
+
+.pq-hero-install code {
+  background: transparent;
+  color: var(--pq-text);
+  font-family: var(--md-code-font-family), monospace;
+  font-size: 0.65rem;
+}
+
+.pq-terminal {
+  width: min(100%, 19rem);
+  overflow: hidden;
+  border: 1px solid var(--pq-border);
+  border-radius: 0.65rem;
+  background: rgba(var(--pq-page-rgb), var(--pq-terminal-glass-alpha));
+  box-shadow: 0 0.4rem 1.2rem rgba(0, 0, 0, 0.08), inset 0 1px rgba(255, 255, 255, 0.18);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+}
+
+.pq-terminal-command { display: flex; align-items: center; gap: 0.65rem; padding: 0.8rem; }
+.pq-terminal-command > span { color: var(--pq-text); user-select: none; }
+.pq-terminal-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  padding: 0.3rem;
+  border-radius: 0.25rem;
+  color: var(--pq-text);
+  cursor: pointer;
+}
+.pq-terminal-copy svg { display: block; width: 0.9rem; height: 0.9rem; fill: currentColor; }
+.pq-terminal-copy:hover { background: rgba(var(--pq-page-rgb), 0.5); }
+.pq-terminal-copy:focus-visible { outline: 2px solid var(--pq-text); outline-offset: 2px; }
+
+@media (forced-colors: active) {
+  .pq-hero-content,
+  .pq-terminal,
+  body:has(.pq-hero-media) .md-header,
+  body:has(.pq-hero-media) .md-tabs,
+  body:has(.pq-hero-media) .md-footer,
+  body:has(.pq-hero-media) .md-content__inner {
+    background: Canvas;
+    border-color: CanvasText;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.pq-hero-caption {
+  position: absolute;
+  right: 1.2rem;
+  bottom: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+  font-size: 0.62rem;
+}
+
+.pq-hero-caption > span { color: var(--md-default-fg-color--light); }
+.pq-playback {
+  padding: 0.3rem 0;
+  border: 0;
+  color: var(--pq-text);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.pq-playback[hidden] { display: none; }
+.pq-hero :focus-visible { outline: 2px solid var(--pq-accent); outline-offset: 5px; }
+.pq-background-credit { margin: 0.2rem 0; color: var(--md-default-fg-color--light); }
+
+@media (max-width: 76.1875em) {
+  .pq-hero-inner { padding-left: 1.6rem; padding-right: 1.6rem; }
+  .pq-hero-caption { right: 1.6rem; }
+}
+
+@media (max-width: 44.9375em) {
+  .pq-hero-inner {
+    min-height: 33rem;
+    padding: 2.5rem 1rem 7rem;
+    align-items: flex-start;
+  }
+  .pq-hero-content { max-width: 100%; padding: 1.1rem; }
+  body:has(.pq-hero-media) .md-content__inner { padding: 0.8rem; }
+  .pq-hero-description { max-width: 23rem; }
+  .pq-hero-links { flex-direction: column; gap: 0.8rem; }
+  .pq-hero-caption { left: 1rem; right: auto; bottom: 1rem; align-items: flex-start; }
 }
 
 /* --- Code blocks ----------------------------------------------------------
@@ -700,20 +853,20 @@ mjx-container[jax="CHTML"][display="true"] {
    restrained range used elsewhere: violet for keywords, muted blue for names,
    desaturated warm tones for literals. */
 [data-md-color-scheme="slate"] .jupyter-wrapper {
-  --jp-mirror-editor-keyword-color: #a78bfa;
-  --jp-mirror-editor-atom-color: #c4b5fd;
+  --jp-mirror-editor-keyword-color: #f6b48f;
+  --jp-mirror-editor-atom-color: #ffd5b5;
   --jp-mirror-editor-number-color: #d8b070;
-  --jp-mirror-editor-def-color: #8ab4d8;
+  --jp-mirror-editor-def-color: #d2afcf;
   --jp-mirror-editor-variable-color: var(--pq-text);
   --jp-mirror-editor-variable-2-color: #9dbdd6;
   --jp-mirror-editor-variable-3-color: #86bfb0;
   --jp-mirror-editor-punctuation-color: #9a9aa4;
   --jp-mirror-editor-property-color: #9dbdd6;
-  --jp-mirror-editor-operator-color: #a78bfa;
+  --jp-mirror-editor-operator-color: #f6b48f;
   --jp-mirror-editor-comment-color: #7a7a85;
   --jp-mirror-editor-string-color: #c9a86a;
   --jp-mirror-editor-string-2-color: #c9a86a;
-  --jp-mirror-editor-meta-color: #a78bfa;
+  --jp-mirror-editor-meta-color: #f6b48f;
   --jp-mirror-editor-builtin-color: #86bfb0;
   --jp-mirror-editor-bracket-color: #9a9aa4;
   --jp-rendermime-error-background: rgba(200, 100, 100, 0.1);
@@ -762,6 +915,17 @@ mjx-container[jax="CHTML"][display="true"] {
 [data-md-color-scheme="slate"] .jupyter-wrapper .jp-OutputArea-output img {
   background: #ffffff;
   padding: 0.35rem;
+}
+
+/* Keep architecture labels readable inside a scrollable figure. */
+.pq-architecture-diagram {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.pq-architecture-diagram .mermaid {
+  min-width: 680px;
 }
 
 /* --- Example gallery ------------------------------------------------------ */

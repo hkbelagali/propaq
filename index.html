@@ -20,7 +20,7 @@
         
       
       
-      <link rel="icon" href="assets/favicon.svg">
+      <link rel="icon" href="assets/favicon-indigo.svg">
       <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
@@ -74,7 +74,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#propaq" class="md-skip">
+        <a href="#start-with-an-observable" class="md-skip">
           Skip to content
         </a>
       
@@ -89,9 +89,7 @@
 <header class="md-header" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href="." title="propaq" class="md-header__button md-logo" aria-label="propaq" data-md-component="logo">
-      
-  <img src="assets/logo.svg" alt="logo">
-
+      <span class="pq-logo-mark" aria-hidden="true"></span>
     </a>
     <label class="md-header__button md-icon" for="__drawer">
       
@@ -222,6 +220,7 @@
     <div class="md-container" data-md-component="container">
       
       
+  
         
           
             
@@ -280,35 +279,13 @@
     
     
       <li class="md-tabs__item">
-        <a href="guides/" class="md-tabs__link">
+        <a href="tutorials/" class="md-tabs__link">
           
   
   
     
   
-  Guides
-
-        </a>
-      </li>
-    
-  
-
-      
-        
-  
-  
-  
-  
-    
-    
-      <li class="md-tabs__item">
-        <a href="examples/" class="md-tabs__link">
-          
-  
-  
-    
-  
-  Examples
+  Tutorials
 
         </a>
       </li>
@@ -363,6 +340,45 @@
           
         
       
+  
+    <div class="pq-hero-media" aria-hidden="true">
+      <video autoplay muted loop playsinline preload="none" tabindex="-1"
+             data-pq-video
+             data-src-dark="assets/media/quantum-fluid.mp4"
+             data-src-light="assets/media/quantum-fluid-light.mp4"
+             data-poster-dark="assets/media/quantum-fluid-poster.webp"
+             data-poster-light="assets/media/quantum-fluid-light-poster.webp"></video>
+      <div class="pq-hero-scrim"></div>
+    </div>
+    <section class="pq-hero" aria-labelledby="pq-hero-title">
+      <div class="md-grid pq-hero-inner">
+        <div class="pq-hero-content">
+          <h1 id="pq-hero-title">propaq</h1>
+          <p class="pq-hero-description">A Python/Rust library for quantum many-body simulation in the Heisenberg picture.</p>
+          <nav class="pq-hero-links" aria-label="Start using propaq">
+            <a class="pq-hero-start" href="getting-started/quickstart/">Get started <span aria-hidden="true"></span>&rarr;</a>
+            <a href="tutorials/">Explore the tutorials <span aria-hidden="true">&rarr;</span></a>
+            <a href="reference/">API reference <span aria-hidden="true">&rarr;</span></a>
+          </nav>
+          <div class="pq-hero-install">
+            <div class="pq-terminal" role="group" aria-label="Install propaq with pip">
+              <div class="pq-terminal-command">
+                <span aria-hidden="true">$</span><code>pip install propaq</code>
+                <button type="button" class="pq-terminal-copy" data-clipboard-text="pip install propaq" aria-label="Copy install command" title="Copy install command"><span aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 21H8V7h11m0-2H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2m-3-4H4a2 2 0 0 0-2 2v14h2V3h12z"/></svg></span></button>
+              </div>
+            </div>
+            <span>Python 3.11+</span>
+          </div>
+        </div>
+        <div class="pq-hero-caption">
+          <a href="tutorials/quantum-fluid/">Mean-field quantum fluid dynamics <span aria-hidden="true">&rarr;</span></a>
+          <span>Background generated with propaq</span>
+          <button type="button" class="pq-playback" data-pq-playback hidden>Play background</button>
+        </div>
+      </div>
+    </section>
+  
+
       <main class="md-main" data-md-component="main">
         <div class="md-main__inner md-grid">
           
@@ -382,9 +398,7 @@
 <nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
     <a href="." title="propaq" class="md-nav__button md-logo" aria-label="propaq" data-md-component="logo">
-      
-  <img src="assets/logo.svg" alt="logo">
-
+      <span class="pq-logo-mark" aria-hidden="true"></span>
     </a>
     propaq
   </label>
@@ -415,8 +429,6 @@
       
       <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
       
-      
-        
       
       
         <label class="md-nav__link md-nav__link--active" for="__toc">
@@ -462,8 +474,6 @@
   
   
   
-    
-  
   
     <label class="md-nav__title" for="__toc">
       <span class="md-nav__icon md-icon"></span>
@@ -472,10 +482,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#fast-heisenberg-picture-propagation-for-quantum-circuit-simulation" class="md-nav__link">
+  <a href="#start-with-an-observable" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Fast Heisenberg-picture propagation for quantum circuit simulation.
+        Start with an observable
       
     </span>
   </a>
@@ -483,10 +493,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#what-propaq-does" class="md-nav__link">
+  <a href="#what-you-can-do" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What propaq does
+        What you can do
       
     </span>
   </a>
@@ -498,6 +508,17 @@
     <span class="md-ellipsis">
       
         Install
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#citation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Citation
       
     </span>
   </a>
@@ -534,6 +555,8 @@
       
         
           
+        
+      
         
       
         
@@ -680,6 +703,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="getting-started/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -712,12 +763,6 @@
       
         
       
-        
-      
-        
-      
-        
-      
     
     
     
@@ -735,14 +780,14 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="guides/" class="md-nav__link ">
+            <a href="tutorials/" class="md-nav__link ">
               
   
   
   <span class="md-ellipsis">
     
   
-    Guides
+    Tutorials
   
 
     
@@ -764,13 +809,75 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Guides
+    Tutorials
   
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
               
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Propagation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Propagation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
             
               
                 
@@ -786,7 +893,7 @@
   <span class="md-ellipsis">
     
   
-    Circuits and gates
+    What are circuits and gates?
   
 
     
@@ -807,6 +914,160 @@
   
   
     <li class="md-nav__item">
+      <a href="examples/usage/01_getting_started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    First calculation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="examples/usage/02_pauli_vs_majorana/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pauli and Majorana
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="examples/usage/09_custom_gate_registration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom gates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Truncation and noise
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Truncation and noise
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="guides/truncation/" class="md-nav__link">
         
   
@@ -814,7 +1075,35 @@
   <span class="md-ellipsis">
     
   
-    Truncation
+    What is truncation?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="examples/usage/03_truncation_pipelines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Truncation in practice
   
 
     
@@ -863,154 +1152,14 @@
   
   
     <li class="md-nav__item">
-      <a href="guides/surrogate/" class="md-nav__link">
+      <a href="guides/compiled-policies/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Surrogate propagation
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="guides/extrapolation/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Extrapolation
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="guides/streaming/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Streaming and I/O
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="guides/hybrid/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Hybrid simulation
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="guides/logging/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Logging and profiling
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="guides/plugins/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Native plugins
+    Custom policies
   
 
     
@@ -1030,76 +1179,6 @@
     </li>
   
 
-    
-      
-      
-  
-  
-  
-  
-    
-    
-      
-        
-          
-        
-      
-        
-      
-        
-      
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
-        
-          
-          <div class="md-nav__link md-nav__container">
-            <a href="examples/" class="md-nav__link ">
-              
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Examples
-  
-
-    
-  </span>
-  
-  
-
-            </a>
-            
-              
-              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
-                <span class="md-nav__icon md-icon"></span>
-              </label>
-            
-          </div>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Examples
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
               
             
               
@@ -1110,22 +1189,6 @@
   
     
     
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
       
         
       
@@ -1146,17 +1209,17 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
         
           
-          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="0">
             
   
   
   <span class="md-ellipsis">
     
   
-    Usage
+    Parameterized circuits
   
 
     
@@ -1167,12 +1230,12 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_2">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_4">
             <span class="md-nav__icon md-icon"></span>
             
   
-    Usage
+    Parameterized circuits
   
 
           </label>
@@ -1185,70 +1248,14 @@
   
   
     <li class="md-nav__item">
-      <a href="examples/usage/01_getting_started/" class="md-nav__link">
+      <a href="guides/surrogate/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    01 getting started
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="examples/usage/02_pauli_vs_majorana/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    02 pauli vs majorana
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="examples/usage/03_truncation_pipelines/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    03 truncation pipelines
+    What is a surrogate model?
   
 
     
@@ -1276,7 +1283,7 @@
   <span class="md-ellipsis">
     
   
-    04 variational surrogate
+    Variational example
   
 
     
@@ -1304,7 +1311,7 @@
   <span class="md-ellipsis">
     
   
-    05 surrogate persistence
+    Saving a model
   
 
     
@@ -1318,6 +1325,74 @@
 
               
             
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extrapolation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Extrapolation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
               
                 
   
@@ -1325,14 +1400,14 @@
   
   
     <li class="md-nav__item">
-      <a href="examples/usage/06_term_streaming/" class="md-nav__link">
+      <a href="guides/extrapolation/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    06 term streaming
+    What is extrapolation?
   
 
     
@@ -1360,7 +1435,7 @@
   <span class="md-ellipsis">
     
   
-    07 zero cutoff extrapolation
+    Zero cutoff extrapolation
   
 
     
@@ -1388,7 +1463,103 @@
   <span class="md-ellipsis">
     
   
-    08 zero noise extrapolation
+    Zero noise extrapolation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_6" id="__nav_3_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Working with results
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Working with results
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guides/streaming/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What is term streaming?
   
 
     
@@ -1409,14 +1580,14 @@
   
   
     <li class="md-nav__item">
-      <a href="examples/usage/09_custom_gate_registration/" class="md-nav__link">
+      <a href="examples/usage/06_term_streaming/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    09 custom gate registration
+    Streaming example
   
 
     
@@ -1437,14 +1608,114 @@
   
   
     <li class="md-nav__item">
-      <a href="examples/usage/10_hybrid_schrodinger_heisenberg/" class="md-nav__link">
+      <a href="guides/logging/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    10 hybrid schrodinger heisenberg
+    How do I log and profile propaq?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_7" id="__nav_3_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Other bases and states
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Other bases and states
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="guides/custom-basis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How do I define a custom basis?
   
 
     
@@ -1472,105 +1743,7 @@
   <span class="md-ellipsis">
     
   
-    11 custom basis qudit weyl
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    
-    
-      
-        
-      
-        
-      
-        
-      
-        
-      
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" >
-        
-          
-          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Native plugins
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_3">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Native plugins
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="examples/plugins/01_c_plugins/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    01 c plugins
+    Qudit example
   
 
     
@@ -1591,14 +1764,14 @@
   
   
     <li class="md-nav__item">
-      <a href="examples/plugins/02_rust_plugins/" class="md-nav__link">
+      <a href="guides/hybrid/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    02 rust plugins
+    What is hybrid simulation?
   
 
     
@@ -1619,14 +1792,14 @@
   
   
     <li class="md-nav__item">
-      <a href="examples/plugins/03_julia_aot_plugins/" class="md-nav__link">
+      <a href="examples/usage/10_hybrid_schrodinger_heisenberg/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    03 julia aot plugins
+    Hybrid example
   
 
     
@@ -1647,14 +1820,14 @@
   
   
     <li class="md-nav__item">
-      <a href="examples/plugins/04_batch_abi_benchmark/" class="md-nav__link">
+      <a href="tutorials/quantum-fluid/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    04 batch abi benchmark
+    Reproducing the propaq background
   
 
     
@@ -1716,6 +1889,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -1729,7 +1908,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1751,14 +1930,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1768,6 +1947,34 @@
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="reference/bases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    propaq.bases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
               
             
               
@@ -1869,6 +2076,34 @@
     
   
     propaq.noise
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="reference/policies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    propaq.policies
   
 
     
@@ -2029,6 +2264,34 @@
   
   
     <li class="md-nav__item">
+      <a href="reference/compiler/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    propaq.compiler
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="reference/runtime/" class="md-nav__link">
         
   
@@ -2105,8 +2368,6 @@
   
   
   
-    
-  
   
     <label class="md-nav__title" for="__toc">
       <span class="md-nav__icon md-icon"></span>
@@ -2115,10 +2376,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#fast-heisenberg-picture-propagation-for-quantum-circuit-simulation" class="md-nav__link">
+  <a href="#start-with-an-observable" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Fast Heisenberg-picture propagation for quantum circuit simulation.
+        Start with an observable
       
     </span>
   </a>
@@ -2126,10 +2387,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#what-propaq-does" class="md-nav__link">
+  <a href="#what-you-can-do" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What propaq does
+        What you can do
       
     </span>
   </a>
@@ -2141,6 +2402,17 @@
     <span class="md-ellipsis">
       
         Install
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#citation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Citation
       
     </span>
   </a>
@@ -2171,11 +2443,8 @@
               
               <article class="md-content__inner md-typeset">
                 
-                  
   
-
-
-
+    
   
     <a href="https://github.com/hkbelagali/propaq/edit/main/docs/index.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
       
@@ -2184,23 +2453,10 @@
   
   
 
-
-<div class="pq-hero">
-<h1 class="pq-hero-title" id="propaq">propaq<a class="headerlink" href="#propaq" title="Permanent link">&para;</a></h1>
-<h3 class="pq-hero-tagline" id="fast-heisenberg-picture-propagation-for-quantum-circuit-simulation">Fast Heisenberg-picture propagation for quantum circuit simulation.<a class="headerlink" href="#fast-heisenberg-picture-propagation-for-quantum-circuit-simulation" title="Permanent link">&para;</a></h3>
-<p><a class="md-button md-button--primary" href="getting-started/">Get started <span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg></span></a>
-<a class="md-button" href="examples/">Browse examples</a>
-<a class="md-button" href="reference/">API reference</a></p>
-<!-- Badges are set flat-square in a single neutral/violet range so the masthead
-     keeps one palette; shields.io's defaults are green/yellow/blue per badge. -->
-<p class="pq-badges">
-<a href="https://github.com/hkbelagali/propaq/actions/workflows/workflow.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/hkbelagali/propaq/workflow.yml?style=flat-square&label=CI&color=6d28d9"></a>
-<a href="https://pypi.org/project/propaq/"><img alt="PyPI" src="https://img.shields.io/pypi/v/propaq?style=flat-square&color=6d28d9"></a>
-<a href="https://pypi.org/project/propaq/"><img alt="Python versions" src="https://img.shields.io/pypi/pyversions/propaq?style=flat-square&color=52525b"></a>
-<a href="https://github.com/hkbelagali/propaq/blob/main/LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-52525b?style=flat-square"></a>
-</p>
-</div>
-<hr />
+    <h2 id="start-with-an-observable">Start with an observable<a class="headerlink" href="#start-with-an-observable" title="Permanent link">&para;</a></h2>
+<p>Compute expectation values by evolving an operator through a circuit.
+Choose Pauli, Majorana, or a custom operator basis, then set the noise and
+truncation rules for the calculation.</p>
 <div class="language-python highlight"><span class="filename">Back-propagate an observable through a fermionic circuit</span><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">qiskit</span><span class="w"> </span><span class="kn">import</span> <span class="n">QuantumCircuit</span>
 </span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">qiskit.circuit.library</span><span class="w"> </span><span class="kn">import</span> <span class="n">XXPlusYYGate</span><span class="p">,</span> <span class="n">RZGate</span><span class="p">,</span> <span class="n">SwapGate</span>
@@ -2235,106 +2491,48 @@
 </span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a><span class="p">)</span>
 </span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a><span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">expectation_value</span><span class="p">)</span>
 </span></code></pre></div>
-<h2 id="what-propaq-does">What propaq does<a class="headerlink" href="#what-propaq-does" title="Permanent link">&para;</a></h2>
-<div class="grid cards">
+<h2 id="what-you-can-do">What you can do<a class="headerlink" href="#what-you-can-do" title="Permanent link">&para;</a></h2>
 <ul>
-<li>
-<p><strong>Pauli and Majorana propagation</strong></p>
-<hr />
-<p>Back-propagate an observable through a circuit in the Heisenberg picture,
-in either the Pauli or the Majorana basis. Implement custom bases by subclassing 
-propaq's Python abstract classes.</p>
-</li>
-<li>
-<p><strong>Composable truncation</strong></p>
-<hr />
-<p>Weight, coefficient and term-budget truncators can be composed 
-for flexible control over accuracy and memory usage.</p>
-</li>
-<li>
-<p><strong>Surrogate propagation</strong></p>
-<hr />
-<p>Compile a parameterized circuit into a symbolic model once, then
-evaluate expectation values for any parameter assignment at significantly lower cost, designed for variational algorithms.</p>
-</li>
-<li>
-<p><strong>Native plugin ABI</strong></p>
-<hr />
-<p>Write custom noise models and truncation policies in C, Rust or
-AOT-compiled Julia and load them as shared libraries, allowing for 
-low-overhead customization of the propagation engine.</p>
-</li>
-<li>
-<p><strong>Extrapolation</strong></p>
-<hr />
-<p>Zero-noise and zero-cutoff extrapolators recover an estimate of the
-noiseless, untruncated expectation value from a sweep of runs.</p>
-</li>
-<li>
-<p><strong>I/O, Storage &amp; Logging</strong></p>
-<hr />
-<p>Save and load propagated observables, lazy iteration of 
-terms from disk, and logging of truncation statistics and 
-key performance metrics.</p>
-</li>
+<li>Propagate observables in the Pauli, Majorana, Dirac, Weyl or custom operator bases!</li>
+<li>Control approximations through in-built truncation strategies like weight/coefficient truncation,
+or define your own using propaq's DSL.</li>
+<li>Conduct parameter sweeps for variational circuits and observables using the surrogate propagators
+in any basis.</li>
+<li>Sweep truncation parameters to extrapolate ideal expectation values.</li>
+<li>Stream saved observables for post-processing and combine term files from separate jobs.
+The propagation engine uses shared-memory workers on one machine.</li>
 </ul>
-</div>
+<p>Follow the <a href="tutorials/">tutorials</a> for explanations and runnable notebooks
+on each topic. Use the <a href="reference/">API reference</a> for signatures and contracts.</p>
+<p>To start off, consider exploring how the background for this website was generated! It models
+mean-field quantum fluid dynamics using propaq <a href="tutorials/quantum-fluid/">here</a>.</p>
 <h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
-<div class="pq-install">
-<div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked="checked" id="pip" name="__tabbed_1" type="radio" /><input id="with-extras" name="__tabbed_1" type="radio" /><input id="from-source" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="pip">pip</label><label for="with-extras">with extras</label><label for="from-source">from source</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>pip<span class="w"> </span>install<span class="w"> </span>propaq
 </span></code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"propaq[cirq,openfermion,hybrid]"</span>
-</span></code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/hkbelagali/propaq
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nb">cd</span><span class="w"> </span>propaq
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[dev]"</span>
-</span></code></pre></div>
-</div>
-</div>
-</div>
-</div>
-<p>Requires Python 3.10 or newer. Pre-built wheels are published for Linux x86-64,
-macOS and Windows. See <a href="getting-started/installation/">Installation</a> for more 
-information.</p>
+<p>Python 3.11 or later is required. See <a href="getting-started/installation/">installation</a>
+for optional dependencies and source builds.</p>
+<h2 id="citation">Citation<a class="headerlink" href="#citation" title="Permanent link">&para;</a></h2>
+<p>If you use propaq in your research, please cite the following work:
+<div class="language-bibtex highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nc">@misc</span><span class="p">{</span><span class="nl">Propaq</span><span class="p">,</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">      </span><span class="na">title</span><span class="p">=</span><span class="s">{Propaq: A Python package for Heisenberg Propagation}</span><span class="p">,</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">      </span><span class="na">author</span><span class="p">=</span><span class="s">{Hrishikesh Belagali and Ryan LaRose}</span><span class="p">,</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">      </span><span class="na">year</span><span class="p">=</span><span class="s">{2026}</span><span class="p">,</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">      </span><span class="na">eprint</span><span class="p">=</span><span class="s">{2609.07730}</span><span class="p">,</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">      </span><span class="na">archivePrefix</span><span class="p">=</span><span class="s">{arXiv}</span><span class="p">,</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">      </span><span class="na">primaryClass</span><span class="p">=</span><span class="s">{quant-ph}</span><span class="p">,</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">      </span><span class="na">url</span><span class="p">=</span><span class="s">{https://arxiv.org/abs/2609.07730}</span><span class="p">,</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="p">}</span>
+</span></code></pre></div></p>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
-<p>propaq implements the algorithms described in:</p>
-<div class="admonition quote">
-<p class="admonition-title">Pauli propagation</p>
-<p>M. S. Rudolph, T. Jones, Y. Teng, A. Angrisani, and Z. Holmes,
-<em>"Pauli Propagation: A Computational Framework for Simulating Quantum Systems,"</em>
-May 27, 2025. <a href="https://arxiv.org/abs/2505.21606">arXiv:2505.21606</a></p>
-</div>
-<div class="admonition quote">
-<p class="admonition-title">Majorana propagation</p>
-<p>A. Miller et al.,
-<em>"Simulation of Fermionic circuits using Majorana Propagation,"</em>
-Dec. 16, 2025. <a href="https://arxiv.org/abs/2503.18939">arXiv:2503.18939</a></p>
-</div>
-
-
-
-
-
-
-
-  
+<ul>
+<li>M. S. Rudolph, T. Jones, Y. Teng, A. Angrisani, and Z. Holmes.
+  <em>Pauli Propagation. A Computational Framework for Simulating Quantum Systems.</em>
+  <a href="https://arxiv.org/abs/2505.21606">arXiv 2505.21606</a>.</li>
+<li>A. Miller et al. <em>Simulation of Fermionic circuits using Majorana Propagation.</em>
+  <a href="https://arxiv.org/abs/2503.18939">arXiv 2503.18939</a>.</li>
+</ul>
   
 
-
-
-
-  
-
-
-
-                
               </article>
             </div>
           
@@ -2384,15 +2582,14 @@ Dec. 16, 2025. <a href="https://arxiv.org/abs/2503.18939">arXiv:2503.18939</a></
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
   
-    <div class="md-copyright__highlight">
-      Copyright &copy; 2026 Hrishikesh Belagali &mdash; MIT License
-    </div>
+    <div class="md-copyright__highlight">Copyright &copy; 2026 Hrishikesh Belagali - Apache 2.0 License</div>
   
+  <div class="pq-background-credit">
+    Background simulation run with Propaq.
+    <a href="tutorials/quantum-fluid/"> See how to reproduce it <u>here!</u></a>
+  </div>
   
-    Made with
-    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
-      Material for MkDocs
-    </a>
+    Made with <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">Material for MkDocs</a>
   
 </div>
       
@@ -2436,6 +2633,10 @@ Dec. 16, 2025. <a href="https://arxiv.org/abs/2503.18939">arXiv:2503.18939</a></
     
     
       <script src="assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="javascripts/favicon.js"></script>
+      
+        <script src="javascripts/hero.js"></script>
       
         <script src="javascripts/mathjax.js"></script>
       

@@ -10,24 +10,24 @@
       
       
       
-        <link rel="canonical" href="https://hkbelagali.github.io/propaq/guides/plugins/">
+        <link rel="canonical" href="https://hkbelagali.github.io/propaq/guides/compiled-policies/">
       
       
-        <link rel="prev" href="../logging/">
+        <link rel="prev" href="../noise/">
       
       
-        <link rel="next" href="../../examples/">
+        <link rel="next" href="../surrogate/">
       
       
         
       
       
-      <link rel="icon" href="../../assets/favicon.svg">
+      <link rel="icon" href="../../assets/favicon-indigo.svg">
       <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
-        <title>Native plugins - propaq</title>
+        <title>Custom policies - propaq</title>
       
     
     
@@ -76,7 +76,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#native-plugins" class="md-skip">
+        <a href="#compiled-policies" class="md-skip">
           Skip to content
         </a>
       
@@ -91,9 +91,7 @@
 <header class="md-header" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href="../.." title="propaq" class="md-header__button md-logo" aria-label="propaq" data-md-component="logo">
-      
-  <img src="../../assets/logo.svg" alt="logo">
-
+      <span class="pq-logo-mark" aria-hidden="true"></span>
     </a>
     <label class="md-header__button md-icon" for="__drawer">
       
@@ -109,7 +107,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Native plugins
+              Custom policies
             
           </span>
         </div>
@@ -224,6 +222,7 @@
     <div class="md-container" data-md-component="container">
       
       
+  
         
           
             
@@ -282,35 +281,13 @@
     
     
       <li class="md-tabs__item md-tabs__item--active">
-        <a href="../" class="md-tabs__link">
+        <a href="../../tutorials/" class="md-tabs__link">
           
   
   
     
   
-  Guides
-
-        </a>
-      </li>
-    
-  
-
-      
-        
-  
-  
-  
-  
-    
-    
-      <li class="md-tabs__item">
-        <a href="../../examples/" class="md-tabs__link">
-          
-  
-  
-    
-  
-  Examples
+  Tutorials
 
         </a>
       </li>
@@ -365,6 +342,8 @@
           
         
       
+  
+
       <main class="md-main" data-md-component="main">
         <div class="md-main__inner md-grid">
           
@@ -382,9 +361,7 @@
 <nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
     <a href="../.." title="propaq" class="md-nav__button md-logo" aria-label="propaq" data-md-component="logo">
-      
-  <img src="../../assets/logo.svg" alt="logo">
-
+      <span class="pq-logo-mark" aria-hidden="true"></span>
     </a>
     propaq
   </label>
@@ -441,6 +418,8 @@
       
         
           
+        
+      
         
       
         
@@ -587,6 +566,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -621,12 +628,6 @@
       
         
       
-        
-      
-        
-      
-        
-      
     
     
     
@@ -647,14 +648,14 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../" class="md-nav__link ">
+            <a href="../../tutorials/" class="md-nav__link ">
               
   
   
   <span class="md-ellipsis">
     
   
-    Guides
+    Tutorials
   
 
     
@@ -676,13 +677,78 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Guides
+    Tutorials
   
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
               
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Propagation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Propagation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
             
               
                 
@@ -698,7 +764,7 @@
   <span class="md-ellipsis">
     
   
-    Circuits and gates
+    What are circuits and gates?
   
 
     
@@ -719,6 +785,165 @@
   
   
     <li class="md-nav__item">
+      <a href="../../examples/usage/01_getting_started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    First calculation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/usage/02_pauli_vs_majorana/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pauli and Majorana
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/usage/09_custom_gate_registration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom gates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Truncation and noise
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Truncation and noise
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../truncation/" class="md-nav__link">
         
   
@@ -726,7 +951,35 @@
   <span class="md-ellipsis">
     
   
-    Truncation
+    What is truncation?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/usage/03_truncation_pipelines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Truncation in practice
   
 
     
@@ -772,146 +1025,6 @@
                 
   
   
-  
-  
-    <li class="md-nav__item">
-      <a href="../surrogate/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Surrogate propagation
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../extrapolation/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Extrapolation
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../streaming/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Streaming and I/O
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../hybrid/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Hybrid simulation
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../logging/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Logging and profiling
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
     
   
   
@@ -931,7 +1044,7 @@
   <span class="md-ellipsis">
     
   
-    Native plugins
+    Custom policies
   
 
     
@@ -949,7 +1062,7 @@
   <span class="md-ellipsis">
     
   
-    Native plugins
+    Custom policies
   
 
     
@@ -977,10 +1090,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#loading-a-plugin" class="md-nav__link">
+  <a href="#define-a-policy" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Loading a plugin
+        Define a policy
       
     </span>
   </a>
@@ -988,10 +1101,32 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#example-implementations" class="md-nav__link">
+  <a href="#supported-policy-code" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Example implementations
+        Supported policy code
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#state-and-evaluation-scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        State and evaluation scope
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limits
       
     </span>
   </a>
@@ -1013,76 +1148,6 @@
     </li>
   
 
-    
-      
-      
-  
-  
-  
-  
-    
-    
-      
-        
-          
-        
-      
-        
-      
-        
-      
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
-        
-          
-          <div class="md-nav__link md-nav__container">
-            <a href="../../examples/" class="md-nav__link ">
-              
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Examples
-  
-
-    
-  </span>
-  
-  
-
-            </a>
-            
-              
-              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
-                <span class="md-nav__icon md-icon"></span>
-              </label>
-            
-          </div>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Examples
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
               
             
               
@@ -1100,46 +1165,33 @@
       
         
       
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
     
     
     
       
       
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
         
           
-          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="">
             
   
   
   <span class="md-ellipsis">
     
   
-    Usage
+    Parameterized circuits
   
 
     
@@ -1150,12 +1202,12 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_2">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_4">
             <span class="md-nav__icon md-icon"></span>
             
   
-    Usage
+    Parameterized circuits
   
 
           </label>
@@ -1168,70 +1220,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../examples/usage/01_getting_started/" class="md-nav__link">
+      <a href="../surrogate/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    01 getting started
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../examples/usage/02_pauli_vs_majorana/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    02 pauli vs majorana
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../examples/usage/03_truncation_pipelines/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    03 truncation pipelines
+    What is a surrogate model?
   
 
     
@@ -1259,7 +1255,7 @@
   <span class="md-ellipsis">
     
   
-    04 variational surrogate
+    Variational example
   
 
     
@@ -1287,7 +1283,7 @@
   <span class="md-ellipsis">
     
   
-    05 surrogate persistence
+    Saving a model
   
 
     
@@ -1301,6 +1297,77 @@
 
               
             
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extrapolation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Extrapolation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
               
                 
   
@@ -1308,14 +1375,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../examples/usage/06_term_streaming/" class="md-nav__link">
+      <a href="../extrapolation/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    06 term streaming
+    What is extrapolation?
   
 
     
@@ -1343,7 +1410,7 @@
   <span class="md-ellipsis">
     
   
-    07 zero cutoff extrapolation
+    Zero cutoff extrapolation
   
 
     
@@ -1371,7 +1438,106 @@
   <span class="md-ellipsis">
     
   
-    08 zero noise extrapolation
+    Zero noise extrapolation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_6" id="__nav_3_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Working with results
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Working with results
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../streaming/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What is term streaming?
   
 
     
@@ -1392,14 +1558,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../examples/usage/09_custom_gate_registration/" class="md-nav__link">
+      <a href="../../examples/usage/06_term_streaming/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    09 custom gate registration
+    Streaming example
   
 
     
@@ -1420,14 +1586,117 @@
   
   
     <li class="md-nav__item">
-      <a href="../../examples/usage/10_hybrid_schrodinger_heisenberg/" class="md-nav__link">
+      <a href="../logging/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    10 hybrid schrodinger heisenberg
+    How do I log and profile propaq?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_7" id="__nav_3_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Other bases and states
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Other bases and states
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../custom-basis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How do I define a custom basis?
   
 
     
@@ -1455,105 +1724,7 @@
   <span class="md-ellipsis">
     
   
-    11 custom basis qudit weyl
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    
-    
-      
-        
-      
-        
-      
-        
-      
-        
-      
-    
-    
-    
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" >
-        
-          
-          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Native plugins
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_3">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Native plugins
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../examples/plugins/01_c_plugins/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    01 c plugins
+    Qudit example
   
 
     
@@ -1574,14 +1745,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../examples/plugins/02_rust_plugins/" class="md-nav__link">
+      <a href="../hybrid/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    02 rust plugins
+    What is hybrid simulation?
   
 
     
@@ -1602,14 +1773,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../examples/plugins/03_julia_aot_plugins/" class="md-nav__link">
+      <a href="../../examples/usage/10_hybrid_schrodinger_heisenberg/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    03 julia aot plugins
+    Hybrid example
   
 
     
@@ -1630,14 +1801,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../examples/plugins/04_batch_abi_benchmark/" class="md-nav__link">
+      <a href="../../tutorials/quantum-fluid/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    04 batch abi benchmark
+    Reproducing the propaq background
   
 
     
@@ -1699,6 +1870,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -1712,7 +1889,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1734,14 +1911,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1751,6 +1928,34 @@
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/bases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    propaq.bases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
               
             
               
@@ -1852,6 +2057,34 @@
     
   
     propaq.noise
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/policies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    propaq.policies
   
 
     
@@ -2012,6 +2245,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../reference/compiler/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    propaq.compiler
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../reference/runtime/" class="md-nav__link">
         
   
@@ -2096,10 +2357,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#loading-a-plugin" class="md-nav__link">
+  <a href="#define-a-policy" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Loading a plugin
+        Define a policy
       
     </span>
   </a>
@@ -2107,10 +2368,32 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#example-implementations" class="md-nav__link">
+  <a href="#supported-policy-code" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Example implementations
+        Supported policy code
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#state-and-evaluation-scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        State and evaluation scope
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limits
       
     </span>
   </a>
@@ -2130,11 +2413,13 @@
               
               <article class="md-content__inner md-typeset">
                 
+  
+    
                   
 
 
   
-    <a href="https://github.com/hkbelagali/propaq/edit/main/docs/guides/plugins.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+    <a href="https://github.com/hkbelagali/propaq/edit/main/docs/guides/compiled-policies.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
       
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
     </a>
@@ -2142,337 +2427,55 @@
   
 
 
-<h1 id="native-plugins">Native plugins<a class="headerlink" href="#native-plugins" title="Permanent link">&para;</a></h1>
-<p>Noise models and truncation policies sit in the propagator's innermost loop. A
-Python implementation is fine for prototyping, but every call pays GIL
-acquisition and interpreter dispatch, which will dominate the runtime of any
-large propagation.</p>
-<p>The plugin ABI lets you write the same model in <strong>C, Rust, or AOT-compiled
-Julia</strong>, ship it as a shared library, and have propaq call it with no interpreter
-involvement.</p>
-<h2 id="loading-a-plugin">Loading a plugin<a class="headerlink" href="#loading-a-plugin" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">propaq.noise</span><span class="w"> </span><span class="kn">import</span> <span class="n">NativeNoiseModel</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">propaq.propagators</span><span class="w"> </span><span class="kn">import</span> <span class="n">PauliPropagator</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">propaq.truncation</span><span class="w"> </span><span class="kn">import</span> <span class="n">NativeTruncator</span>
+<h1 id="compiled-policies">Compiled policies<a class="headerlink" href="#compiled-policies" title="Permanent link">&para;</a></h1>
+<p>propaq's compiler allows users to define noise and truncation policies in Python, which are then lowered through xDSL and compiled to LLVM. This allows for near-native performance while retaining the flexibility of Python for policy definition.</p>
+<p>Use <code>CompiledNoise</code> for a custom noise model. Use <code>CompiledTruncator</code> for a custom truncation policy. The policy method receives a read-only <code>PolicyTerm</code>, which is a structured object containing the term's key, weight, basis, identity flag, and layer context. A truncator also receives the real coefficient magnitude and can use it to make keep or discard decisions.</p>
+<h2 id="define-a-policy">Define a policy<a class="headerlink" href="#define-a-policy" title="Permanent link">&para;</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">propaq.policies</span><span class="w"> </span><span class="kn">import</span> <span class="n">CompiledNoise</span><span class="p">,</span> <span class="n">PolicyTerm</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">propaq.math</span><span class="w"> </span><span class="kn">import</span> <span class="n">exp</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
 </span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">prop</span> <span class="o">=</span> <span class="n">PauliPropagator</span><span class="p">(</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">noise</span><span class="o">=</span><span class="n">NativeNoiseModel</span><span class="p">(</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>        <span class="n">path</span><span class="o">=</span><span class="s2">"./thermal_decay_noise.so"</span><span class="p">,</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>        <span class="n">config</span><span class="o">=</span><span class="s1">'{"gamma": 0.02, "beta": 0.8}'</span><span class="p">,</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="p">),</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">truncation</span><span class="o">=</span><span class="n">NativeTruncator</span><span class="p">(</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>        <span class="n">path</span><span class="o">=</span><span class="s2">"./pareto_truncator.so"</span><span class="p">,</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>        <span class="n">config</span><span class="o">=</span><span class="s1">'{"threshold": 1e-6, "alpha": 0.5}'</span><span class="p">,</span>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="p">),</span>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="p">)</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="k">class</span><span class="w"> </span><span class="nc">ThermalNoise</span><span class="p">(</span><span class="n">CompiledNoise</span><span class="p">):</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">rate</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">power</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">rate</span> <span class="o">=</span> <span class="n">rate</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">power</span> <span class="o">=</span> <span class="n">power</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">factor</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">term</span><span class="p">:</span> <span class="n">PolicyTerm</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>        <span class="k">return</span> <span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">rate</span> <span class="o">*</span> <span class="n">term</span><span class="o">.</span><span class="n">weight</span><span class="p">)</span> <span class="o">**</span> <span class="bp">self</span><span class="o">.</span><span class="n">power</span><span class="p">))</span>
 </span></code></pre></div>
-<p><code>config</code> is an optional JSON string handed once to the plugin's
-<code>propaq_*_create</code> entry point, if it exports one.</p>
-<div class="admonition danger">
-<p class="admonition-title">Plugins run unsandboxed</p>
-<p>Loading a plugin executes native code in-process with no isolation. Only
-load libraries you trust, exactly as you would any other compiled dependency
-you link against. Plugin code must never panic, unwind, or <code>longjmp</code> across
-the call boundary.</p>
-</div>
-<h2 id="example-implementations">Example implementations<a class="headerlink" href="#example-implementations" title="Permanent link">&para;</a></h2>
-<p>The repository ships working plugins in all three languages under
-<a href="https://github.com/hkbelagali/propaq/tree/main/examples/plugins"><code>examples/plugins/</code></a>,
-including re-implementations of the built-in <code>UniformNoiseModel</code> and
-<code>WeightTruncator</code> that you can use to check your toolchain end to end.</p>
-<p>The four plugin notebooks build and run them:</p>
-<ul>
-<li><a href="../../examples/plugins/01_c_plugins/">C plugins</a></li>
-<li><a href="../../examples/plugins/02_rust_plugins/">Rust plugins</a></li>
-<li><a href="../../examples/plugins/03_julia_aot_plugins/">Julia AOT plugins</a></li>
-<li><a href="../../examples/plugins/04_batch_abi_benchmark/">Batch ABI benchmark</a></li>
-</ul>
-<h1 id="propaq-plugin-abi">propaq Plugin ABI<a class="headerlink" href="#propaq-plugin-abi" title="Permanent link">&para;</a></h1>
-<p>propaq can load custom noise models and truncation policies from
-dynamically loaded C, Rust, or AOT-compiled Julia shared libraries.
-Functionality exists for Python implementations as well. However, this is not recommended, since both noise and truncation are hot in the propagator's inner loop and incur GIL overhead.
-See <code>examples/plugins</code> for example implementations in C, Rust, and Julia.</p>
-<p>Each language directory is split into <code>noise/</code> and <code>truncation/</code>
-subdirectories. Rust plugins are each a standalone cdylib crate under
-<code>rust/{noise,truncation}/&lt;name&gt;/</code> (own <code>Cargo.toml</code>); Julia plugins are
-AOT-compiled via <code>PackageCompiler.jl</code>, and the resulting shared object is
-treated as a C ABI library by propaq.</p>
-<h2 id="dependencies">Dependencies<a class="headerlink" href="#dependencies" title="Permanent link">&para;</a></h2>
-<p>A plugin specifies what information it reads from the engine using dependencies.
-By default, a plugin is able to read only the term's weight and coefficient magnitude. If it needs to read the term's entire bitmask, or the layer index, it must declare those 
-keys in its <code>depends</code> bitmask. This is meant to allow the engine to optimize the plugin's execution path and avoid unnecessary overhead.</p>
-<div class="language-c highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="cp">#define PROPAQ_DEPENDS_KEY    (1u &lt;&lt; 0)   </span><span class="cm">/* reads `words`                    */</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="cp">#define PROPAQ_DEPENDS_LAYER  (1u &lt;&lt; 1)   </span><span class="cm">/* reads `layer_index` / `n_layers` */</span>
+<p>Pass a policy definition to a propagator with <code>noise=</code> or <code>truncation=</code>.
+Propaq compiles it for the first basis and system size used by the backend.
+Call <code>model.compile(basis, n_units)</code> when you need to inspect the IR or LLVM
+text before propagation.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">propaq</span><span class="w"> </span><span class="kn">import</span> <span class="n">Circuit</span><span class="p">,</span> <span class="n">Pauli</span><span class="p">,</span> <span class="n">Propagator</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">noise</span> <span class="o">=</span> <span class="n">ThermalNoise</span><span class="p">(</span><span class="n">rate</span><span class="o">=</span><span class="mf">0.02</span><span class="p">,</span> <span class="n">power</span><span class="o">=</span><span class="mf">1.2</span><span class="p">)</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">propagator</span> <span class="o">=</span> <span class="n">Propagator</span><span class="p">(</span><span class="n">basis</span><span class="o">=</span><span class="n">Pauli</span><span class="p">,</span> <span class="n">noise</span><span class="o">=</span><span class="n">noise</span><span class="p">)</span>
 </span></code></pre></div>
-<p>Export <code>propaq_noise_depends</code> / <code>propaq_truncator_depends</code> returning the OR of
-the bits you need. <strong>Omitting the symbol means <code>0</code></strong>, a function of term weight.</p>
-<h3 id="dependency-permissions-and-costs">Dependency permissions and costs<a class="headerlink" href="#dependency-permissions-and-costs" title="Permanent link">&para;</a></h3>
-<p><strong>Noise:</strong></p>
-<table>
-<thead>
-<tr>
-<th><code>depends</code></th>
-<th>Strategy</th>
-<th><code>words</code></th>
-<th>Clifford deferral</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>0</code></td>
-<td>tabulated once at setup (<code>n_units + 1</code> calls, total)</td>
-<td><code>NULL</code></td>
-<td>kept</td>
-</tr>
-<tr>
-<td><code>LAYER</code></td>
-<td>tabulated, rebuilt at each layer boundary</td>
-<td><code>NULL</code></td>
-<td>kept</td>
-</tr>
-<tr>
-<td><code>KEY</code></td>
-<td>called per term, every layer</td>
-<td>real</td>
-<td><strong>off</strong></td>
-</tr>
-<tr>
-<td><code>KEY \| LAYER</code></td>
-<td>called per term, with the layer index</td>
-<td>real</td>
-<td><strong>off</strong></td>
-</tr>
-</tbody>
-</table>
-<p>Truncation is never tabulated, so we only toggle deferral to provide key access.</p>
-<table>
-<thead>
-<tr>
-<th><code>depends</code></th>
-<th><code>words</code></th>
-<th>Clifford deferral</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>0</code></td>
-<td><code>NULL</code></td>
-<td>kept</td>
-</tr>
-<tr>
-<td><code>LAYER</code></td>
-<td><code>NULL</code></td>
-<td>kept</td>
-</tr>
-<tr>
-<td><code>KEY</code> (w or w/o <code>LAYER</code>)</td>
-<td>real</td>
-<td><strong>off</strong></td>
-</tr>
-</tbody>
-</table>
-<p>Note that without declaring the appropriate permissions, <code>words</code> is <code>NULL</code> and the plugin
-will crash immediately.</p>
-<h2 id="example-plugins">Example plugins<a class="headerlink" href="#example-plugins" title="Permanent link">&para;</a></h2>
-<p><code>uniform_noise</code> and <code>weight_truncator</code> are just re-implementations of the built-in
-<code>UniformNoiseModel</code> and <code>WeightTruncator</code> policies, respectively, so they can be
-used to verify that the ABI is working correctly.</p>
-<table>
-<thead>
-<tr>
-<th>Kind</th>
-<th>Built-in equivalent</th>
-<th>C</th>
-<th>Rust</th>
-<th>Julia</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Noise</td>
-<td><code>UniformNoiseModel</code></td>
-<td><code>c/noise/uniform_noise.c</code></td>
-<td><code>rust/noise/uniform_noise/</code></td>
-<td><code>julia/noise/uniform_noise.jl</code></td>
-</tr>
-<tr>
-<td>Truncator</td>
-<td><code>WeightTruncator</code></td>
-<td><code>c/truncation/weight_truncator.c</code></td>
-<td><code>rust/truncation/weight_truncator/</code></td>
-<td><code>julia/truncation/weight_truncator.jl</code></td>
-</tr>
-</tbody>
-</table>
-<p>We also provide custom policies without built-in equivalents to demonstrate plugin
-syntax and semantics.</p>
-<table>
-<thead>
-<tr>
-<th>Kind</th>
-<th>Policy</th>
-<th><code>depends</code></th>
-<th>Formula</th>
-<th>Config keys</th>
-<th>C</th>
-<th>Rust</th>
-<th>Julia</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Noise</td>
-<td><code>thermal_decay_noise</code></td>
-<td><code>0</code></td>
-<td><code>exp(-(gamma * weight)^beta)</code> (stretched exponential; <code>beta=1</code> = plain exponential)</td>
-<td><code>gamma</code>, <code>beta</code></td>
-<td><code>c/noise/thermal_decay_noise.c</code></td>
-<td><code>rust/noise/thermal_decay_noise/</code></td>
-<td><code>julia/noise/thermal_decay_noise.jl</code></td>
-</tr>
-<tr>
-<td>Noise</td>
-<td><code>drifting_noise</code></td>
-<td><code>0</code></td>
-<td><code>exp(-damping * weight * (1 + drift_rate * call_index))</code></td>
-<td><code>damping</code>, <code>drift_rate</code></td>
-<td><code>c/noise/drifting_noise.c</code></td>
-<td><code>rust/noise/drifting_noise/</code></td>
-<td><code>julia/noise/drifting_noise.jl</code></td>
-</tr>
-<tr>
-<td>Noise</td>
-<td><code>depth_dependent_noise</code></td>
-<td><code>LAYER</code></td>
-<td><code>exp(-damping * weight * (1 + rate * layer_index / n_layers))</code></td>
-<td><code>damping</code>, <code>rate</code></td>
-<td><code>c/noise/depth_dependent_noise.c</code></td>
-<td><code>rust/noise/depth_dependent_noise/</code></td>
-<td><code>julia/noise/depth_dependent_noise.jl</code></td>
-</tr>
-<tr>
-<td>Noise</td>
-<td><code>qubit_local_noise</code></td>
-<td><code>KEY</code></td>
-<td><code>exp(-damping * \|support(term) &amp; mask\|)</code> (only the masked units are noisy)</td>
-<td><code>damping</code>, <code>mask</code></td>
-<td><code>c/noise/qubit_local_noise.c</code></td>
-<td><code>rust/noise/qubit_local_noise/</code></td>
-<td>-</td>
-</tr>
-<tr>
-<td>Truncator</td>
-<td><code>pareto_truncator</code></td>
-<td><code>0</code></td>
-<td>keep iff <code>coeff_magnitude * exp(-alpha * weight) &gt; threshold</code> (joint score)</td>
-<td><code>threshold</code>, <code>alpha</code></td>
-<td><code>c/truncation/pareto_truncator.c</code></td>
-<td><code>rust/truncation/pareto_truncator/</code></td>
-<td><code>julia/truncation/pareto_truncator.jl</code></td>
-</tr>
-<tr>
-<td>Truncator</td>
-<td><code>stochastic_truncator</code></td>
-<td><code>KEY</code></td>
-<td>keep with probability <code>min(1, coeff_magnitude / threshold)</code> (importance sampling)</td>
-<td><code>threshold</code>, <code>seed</code></td>
-<td><code>c/truncation/stochastic_truncator.c</code></td>
-<td><code>rust/truncation/stochastic_truncator/</code></td>
-<td><code>julia/truncation/stochastic_truncator.jl</code></td>
-</tr>
-<tr>
-<td>Truncator</td>
-<td><code>support_truncator</code></td>
-<td><code>KEY</code></td>
-<td>keep iff <code>coeff_magnitude * exp(-alpha * \|support(term) \\ mask\|) &gt; threshold</code></td>
-<td><code>threshold</code>, <code>alpha</code>, <code>mask</code></td>
-<td><code>c/truncation/support_truncator.c</code></td>
-<td><code>rust/truncation/support_truncator/</code></td>
-<td>-</td>
-</tr>
-</tbody>
-</table>
-<p><code>mask</code> is an unsigned integer over unit indices, bit <code>q</code> selecting
-qubit/site <code>q</code>, and addresses the first 64 units.</p>
-<h2 id="noise-abi">Noise ABI<a class="headerlink" href="#noise-abi" title="Permanent link">&para;</a></h2>
-<p>Fixed <code>extern "C"</code> symbol names <strong>(C-stable types only, u32/f64/pointers/usize)</strong>:</p>
-<div class="language-c highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kt">uint32_t</span><span class="w"> </span><span class="nf">propaq_noise_abi_version</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span><span class="w">                 </span><span class="c1">// required, must equal 1</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kt">uint32_t</span><span class="w"> </span><span class="nf">propaq_noise_depends</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span><span class="w">                     </span><span class="c1">// optional; absent =&gt; 0</span>
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="kt">void</span><span class="o">*</span><span class="w">    </span><span class="nf">propaq_noise_create</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="o">*</span><span class="w"> </span><span class="n">config_json</span><span class="p">);</span><span class="w">   </span><span class="c1">// optional</span>
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="kt">void</span><span class="w">     </span><span class="nf">propaq_noise_destroy</span><span class="p">(</span><span class="kt">void</span><span class="o">*</span><span class="w"> </span><span class="n">ctx</span><span class="p">);</span><span class="w">                </span><span class="c1">// required iff create is present</span>
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="kt">double</span><span class="w">   </span><span class="nf">propaq_noise_factor</span><span class="p">(</span><span class="kt">void</span><span class="o">*</span><span class="w"> </span><span class="n">ctx</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">basis_kind</span><span class="p">,</span>
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">                             </span><span class="k">const</span><span class="w"> </span><span class="kt">uint64_t</span><span class="o">*</span><span class="w"> </span><span class="n">words</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n_words</span><span class="p">,</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">                             </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">n_units</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">weight</span><span class="p">,</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">                             </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">layer_index</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">n_layers</span><span class="p">);</span><span class="w">   </span><span class="c1">// required</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="kt">int32_t</span><span class="w">  </span><span class="nf">propaq_noise_factor_batch</span><span class="p">(</span><span class="kt">void</span><span class="o">*</span><span class="w"> </span><span class="n">ctx</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">basis_kind</span><span class="p">,</span>
-</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">                                   </span><span class="k">const</span><span class="w"> </span><span class="kt">uint64_t</span><span class="o">*</span><span class="w"> </span><span class="n">words</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n_words_per_term</span><span class="p">,</span>
-</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">                                   </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">n_units</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">uint32_t</span><span class="o">*</span><span class="w"> </span><span class="n">weights</span><span class="p">,</span>
-</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">                                   </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">layer_index</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">n_layers</span><span class="p">,</span>
-</span><span id="__span-2-15"><a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a><span class="w">                                   </span><span class="kt">double</span><span class="o">*</span><span class="w"> </span><span class="n">out</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n_terms</span><span class="p">);</span><span class="w">         </span><span class="c1">// optional, faster</span>
-</span></code></pre></div>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">propaq.noise</span><span class="w"> </span><span class="kn">import</span> <span class="n">NativeNoiseModel</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">model</span> <span class="o">=</span> <span class="n">NativeNoiseModel</span><span class="p">(</span><span class="s2">"examples/plugins/c/noise/uniform_noise.so"</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="s1">'{"damping": 0.001}'</span><span class="p">)</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">propagator</span><span class="o">.</span><span class="n">set_noise</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
-</span></code></pre></div>
-<h2 id="truncator-abi">Truncator ABI<a class="headerlink" href="#truncator-abi" title="Permanent link">&para;</a></h2>
-<div class="language-c highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kt">uint32_t</span><span class="w"> </span><span class="nf">propaq_truncator_abi_version</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span><span class="w">                 </span><span class="c1">// required, must equal 1</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kt">uint32_t</span><span class="w"> </span><span class="nf">propaq_truncator_depends</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span><span class="w">                     </span><span class="c1">// optional; absent =&gt; 0</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="kt">void</span><span class="o">*</span><span class="w">    </span><span class="nf">propaq_truncator_create</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="o">*</span><span class="w"> </span><span class="n">config_json</span><span class="p">);</span><span class="w">   </span><span class="c1">// optional</span>
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="kt">void</span><span class="w">     </span><span class="nf">propaq_truncator_destroy</span><span class="p">(</span><span class="kt">void</span><span class="o">*</span><span class="w"> </span><span class="n">ctx</span><span class="p">);</span><span class="w">                </span><span class="c1">// required iff create is present</span>
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>
-</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="kt">int32_t</span><span class="w">  </span><span class="nf">propaq_truncator_keep</span><span class="p">(</span><span class="kt">void</span><span class="o">*</span><span class="w"> </span><span class="n">ctx</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">basis_kind</span><span class="p">,</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">                               </span><span class="k">const</span><span class="w"> </span><span class="kt">uint64_t</span><span class="o">*</span><span class="w"> </span><span class="n">words</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n_words</span><span class="p">,</span>
-</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">                               </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">n_units</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">weight</span><span class="p">,</span>
-</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">                               </span><span class="kt">double</span><span class="w"> </span><span class="n">coeff_magnitude</span><span class="p">,</span>
-</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">                               </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">layer_index</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">n_layers</span><span class="p">);</span>
-</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">                                                             </span><span class="c1">// required; nonzero = keep</span>
-</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>
-</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="kt">int32_t</span><span class="w">  </span><span class="nf">propaq_truncator_keep_batch</span><span class="p">(</span><span class="kt">void</span><span class="o">*</span><span class="w"> </span><span class="n">ctx</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">basis_kind</span><span class="p">,</span>
-</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="w">                                     </span><span class="k">const</span><span class="w"> </span><span class="kt">uint64_t</span><span class="o">*</span><span class="w"> </span><span class="n">words</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n_words_per_term</span><span class="p">,</span>
-</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="w">                                     </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">n_units</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">uint32_t</span><span class="o">*</span><span class="w"> </span><span class="n">weights</span><span class="p">,</span>
-</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="w">                                     </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="o">*</span><span class="w"> </span><span class="n">coeff_magnitudes</span><span class="p">,</span>
-</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="w">                                     </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">layer_index</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">n_layers</span><span class="p">,</span>
-</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a><span class="w">                                     </span><span class="kt">uint8_t</span><span class="o">*</span><span class="w"> </span><span class="n">out_keep</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n_terms</span><span class="p">);</span><span class="w">  </span><span class="c1">// optional, faster</span>
-</span></code></pre></div>
-<p><code>coeff_magnitude</code> is the term's real coefficient magnitude
-(<code>f64::abs</code>). A native truncator fully replaces the built-in
-weight/coefficient cutoff comparison for the run rather than composing
-with it.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">propaq.truncation</span><span class="w"> </span><span class="kn">import</span> <span class="n">NativeTruncator</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">trunc</span> <span class="o">=</span> <span class="n">NativeTruncator</span><span class="p">(</span><span class="s2">"examples/plugins/c/truncation/weight_truncator.so"</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="s1">'{"max_weight": 4}'</span><span class="p">)</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">propagator</span><span class="o">.</span><span class="n">set_truncation</span><span class="p">(</span><span class="n">trunc</span><span class="p">)</span>
-</span></code></pre></div>
-<h2 id="what-a-plugin-receives">What a plugin receives<a class="headerlink" href="#what-a-plugin-receives" title="Permanent link">&para;</a></h2>
-<p><code>basis_kind</code> is <code>0</code> for Pauli and <code>1</code> for Majorana. <code>words</code> is the term's
-key as raw storage words, two bits per unit, interleaved:</p>
-<ul>
-<li>Pauli: bit <code>2q</code> is qubit <code>q</code>'s X component, bit <code>2q + 1</code> its Z component.</li>
-<li>Majorana: bit <code>2k</code> is mode <code>gamma_{2k}</code>, bit <code>2k + 1</code> is <code>gamma_{2k + 1}</code>.</li>
-</ul>
-<p><code>n_units</code> is the register size in qubits (Pauli) or fermionic <em>sites</em>
-(Majorana, so half the mode count). <code>weight</code> is the term's weight, passed
-because the engine has computed it already. In the batch forms the terms
-are contiguous, <code>n_words_per_term</code> words each.</p>
-<p><code>layer_index</code> is the zero-based circuit layer and <code>n_layers</code> the circuit's
-layer count, so a model can normalize depth to <code>layer_index / n_layers</code>
-without being told the circuit size separately.</p>
-<h2 id="the-batch-entry-points">The batch entry points<a class="headerlink" href="#the-batch-entry-points" title="Permanent link">&para;</a></h2>
-<p><code>propaq_noise_factor_batch</code> / <code>propaq_truncator_keep_batch</code> are an optional
-performance path. These apply the plugin to a contiguous array of terms in one
-call in an effort to amortize the overhead of FFI boundary crossing.</p>
-<p><code>propaq_truncator_keep_batch</code> is reachable only from the reclaim sweep
-that follows a noise layer, which visits whole rows. An emit-time decision
-is taken inside the branching loop one child at a time, so there is
-nothing to batch there and <code>propaq_truncator_keep</code> carries it.</p>
-<h2 id="safety">Safety<a class="headerlink" href="#safety" title="Permanent link">&para;</a></h2>
-<p>Loading a plugin runs unsandboxed native code in-process. Only load
-libraries you trust, the same way you'd trust any other compiled
-dependency you link against. Plugin code must never panic, unwind, or
-<code>longjmp</code> across the call boundary.</p>
+<p>An explicit bound policy can be shared by propagators that use the same basis
+and size. A bound policy owns its parameter values and state. Each call to
+<code>compile</code> creates a new binding with fresh state. A backend keeps its bound
+policy for reuse.</p>
+<h2 id="supported-policy-code">Supported policy code<a class="headerlink" href="#supported-policy-code" title="Permanent link">&para;</a></h2>
+<p>The policy body supports scalar arithmetic, comparisons, boolean expressions,
+local assignments, <code>if</code> statements, <code>range</code> loops, calls to helper methods,
+and supported real math functions. Use <code>exp</code>, <code>sin</code>, <code>cos</code>, or <code>sqrt</code> from
+<code>propaq.math</code> or <code>math</code>. Use <code>u64</code> for unsigned 64-bit values and
+<code>splitmix64</code> for deterministic key hashing.</p>
+<p>Policy fields must be supported scalar values, bit masks, or homogeneous
+numeric tables. Propaq checks their values and dimensions when it binds the
+policy. A policy with unsupported Python code fails during compilation.</p>
+<p>A noise definition can set <code>required_basis</code> to one basis class when its
+physical meaning depends on that algebra. Binding rejects other bases before
+compilation. <code>DepolarizingNoise</code> uses this constraint for the Pauli basis.</p>
+<h2 id="state-and-evaluation-scope">State and evaluation scope<a class="headerlink" href="#state-and-evaluation-scope" title="Permanent link">&para;</a></h2>
+<p>propaq supports different evaluation scopes for policy methods. This allows for 
+optimizations wherever possible. For example, a pure weight-based noise model can precompute factors for each weight and reuse them across terms. By default, the evaluation scope is <code>"auto"</code>, which lets the compiler determine the most efficient strategy based on the policy's inputs and structure.
+This is recommended for most policies.</p>
+<h2 id="limits">Limits<a class="headerlink" href="#limits" title="Permanent link">&para;</a></h2>
+<p>Custom policies only work with numerical propagation. They cannot be used with symbolic models.</p>
+<p>See the <a href="../noise/">noise guide</a>, <a href="../truncation/">truncation guide</a>, and
+<a href="../../tutorials/">policy examples</a>.</p>
 
 
 
@@ -2486,6 +2489,8 @@ dependency you link against. Plugin code must never panic, unwind, or
 
 
                 
+  
+
               </article>
             </div>
           
@@ -2510,7 +2515,7 @@ dependency you link against. Plugin code must never panic, unwind, or
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../logging/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Logging and profiling">
+          <a href="../noise/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Noise models">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -2520,20 +2525,20 @@ dependency you link against. Plugin code must never panic, unwind, or
                 Previous
               </span>
               <div class="md-ellipsis">
-                Logging and profiling
+                Noise models
               </div>
             </div>
           </a>
         
         
           
-          <a href="../../examples/" class="md-footer__link md-footer__link--next" aria-label="Next: Examples">
+          <a href="../surrogate/" class="md-footer__link md-footer__link--next" aria-label="Next: What is a surrogate model?">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Examples
+                What is a surrogate model?
               </div>
             </div>
             <div class="md-footer__button md-icon">
@@ -2549,15 +2554,14 @@ dependency you link against. Plugin code must never panic, unwind, or
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
   
-    <div class="md-copyright__highlight">
-      Copyright &copy; 2026 Hrishikesh Belagali &mdash; MIT License
-    </div>
+    <div class="md-copyright__highlight">Copyright &copy; 2026 Hrishikesh Belagali - Apache 2.0 License</div>
   
+  <div class="pq-background-credit">
+    Background simulation run with Propaq.
+    <a href="../../tutorials/quantum-fluid/"> See how to reproduce it <u>here!</u></a>
+  </div>
   
-    Made with
-    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
-      Material for MkDocs
-    </a>
+    Made with <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">Material for MkDocs</a>
   
 </div>
       
@@ -2601,6 +2605,10 @@ dependency you link against. Plugin code must never panic, unwind, or
     
     
       <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../javascripts/favicon.js"></script>
+      
+        <script src="../../javascripts/hero.js"></script>
       
         <script src="../../javascripts/mathjax.js"></script>
       

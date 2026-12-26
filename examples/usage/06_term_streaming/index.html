@@ -13,21 +13,21 @@
         <link rel="canonical" href="https://hkbelagali.github.io/propaq/examples/usage/06_term_streaming/">
       
       
-        <link rel="prev" href="../05_surrogate_persistence/">
+        <link rel="prev" href="../../../guides/streaming/">
       
       
-        <link rel="next" href="../07_zero_cutoff_extrapolation/">
+        <link rel="next" href="../../../guides/logging/">
       
       
         
       
       
-      <link rel="icon" href="../../../assets/favicon.svg">
+      <link rel="icon" href="../../../assets/favicon-indigo.svg">
       <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
-        <title>06 term streaming - propaq</title>
+        <title>Streaming example - propaq</title>
       
     
     
@@ -91,9 +91,7 @@
 <header class="md-header" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href="../../.." title="propaq" class="md-header__button md-logo" aria-label="propaq" data-md-component="logo">
-      
-  <img src="../../../assets/logo.svg" alt="logo">
-
+      <span class="pq-logo-mark" aria-hidden="true"></span>
     </a>
     <label class="md-header__button md-icon" for="__drawer">
       
@@ -109,7 +107,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              06 term streaming
+              Streaming example
             
           </span>
         </div>
@@ -224,6 +222,7 @@
     <div class="md-container" data-md-component="container">
       
       
+  
         
           
             
@@ -276,41 +275,19 @@
   
   
   
-  
-    
-    
-      <li class="md-tabs__item">
-        <a href="../../../guides/" class="md-tabs__link">
-          
-  
-  
-    
-  
-  Guides
-
-        </a>
-      </li>
-    
-  
-
-      
-        
-  
-  
-  
     
   
   
     
     
       <li class="md-tabs__item md-tabs__item--active">
-        <a href="../../" class="md-tabs__link">
+        <a href="../../../tutorials/" class="md-tabs__link">
           
   
   
     
   
-  Examples
+  Tutorials
 
         </a>
       </li>
@@ -365,6 +342,8 @@
           
         
       
+  
+
       <main class="md-main" data-md-component="main">
         <div class="md-main__inner md-grid">
           
@@ -382,9 +361,7 @@
 <nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
     <a href="../../.." title="propaq" class="md-nav__button md-logo" aria-label="propaq" data-md-component="logo">
-      
-  <img src="../../../assets/logo.svg" alt="logo">
-
+      <span class="pq-logo-mark" aria-hidden="true"></span>
     </a>
     propaq
   </label>
@@ -441,6 +418,8 @@
       
         
           
+        
+      
         
       
         
@@ -587,6 +566,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../getting-started/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -598,6 +605,8 @@
       
   
   
+    
+  
   
   
     
@@ -619,37 +628,34 @@
       
         
       
-        
-      
-        
-      
-        
-      
     
     
     
+      
+        
+        
       
       
         
       
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../guides/" class="md-nav__link ">
+            <a href="../../../tutorials/" class="md-nav__link ">
               
   
   
   <span class="md-ellipsis">
     
   
-    Guides
+    Tutorials
   
 
     
@@ -660,24 +666,89 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
           <label class="md-nav__title" for="__nav_3">
             <span class="md-nav__icon md-icon"></span>
             
   
-    Guides
+    Tutorials
   
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
               
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Propagation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Propagation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
             
               
                 
@@ -693,7 +764,7 @@
   <span class="md-ellipsis">
     
   
-    Circuits and gates
+    What are circuits and gates?
   
 
     
@@ -714,6 +785,163 @@
   
   
     <li class="md-nav__item">
+      <a href="../01_getting_started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    First calculation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02_pauli_vs_majorana/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pauli and Majorana
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../09_custom_gate_registration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom gates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Truncation and noise
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Truncation and noise
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../guides/truncation/" class="md-nav__link">
         
   
@@ -721,7 +949,35 @@
   <span class="md-ellipsis">
     
   
-    Truncation
+    What is truncation?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03_truncation_pipelines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Truncation in practice
   
 
     
@@ -770,154 +1026,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/surrogate/" class="md-nav__link">
+      <a href="../../../guides/compiled-policies/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Surrogate propagation
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../guides/extrapolation/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Extrapolation
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../guides/streaming/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Streaming and I/O
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../guides/hybrid/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Hybrid simulation
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../guides/logging/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Logging and profiling
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../guides/plugins/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Native plugins
+    Custom policies
   
 
     
@@ -937,109 +1053,16 @@
     </li>
   
 
-    
-      
-      
-  
-  
-    
-  
-  
-  
-    
-    
-      
-        
-          
-        
-      
-        
-      
-        
-      
-    
-    
-    
-      
-        
-        
-      
-      
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
-        
-          
-          <div class="md-nav__link md-nav__container">
-            <a href="../../" class="md-nav__link ">
-              
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Examples
-  
-
-    
-  </span>
-  
-  
-
-            </a>
-            
-              
-              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
-                <span class="md-nav__icon md-icon"></span>
-              </label>
-            
-          </div>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_4">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Examples
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
               
             
               
                 
   
   
-    
-  
   
   
     
     
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
-      
-        
       
         
       
@@ -1059,21 +1082,21 @@
       
     
     
-    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
         
           
-          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="">
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="">
             
   
   
   <span class="md-ellipsis">
     
   
-    Usage
+    Parameterized circuits
   
 
     
@@ -1084,12 +1107,12 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_4_2">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_4">
             <span class="md-nav__icon md-icon"></span>
             
   
-    Usage
+    Parameterized circuits
   
 
           </label>
@@ -1102,70 +1125,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../01_getting_started/" class="md-nav__link">
+      <a href="../../../guides/surrogate/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    01 getting started
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../02_pauli_vs_majorana/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    02 pauli vs majorana
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../03_truncation_pipelines/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    03 truncation pipelines
+    What is a surrogate model?
   
 
     
@@ -1193,7 +1160,7 @@
   <span class="md-ellipsis">
     
   
-    04 variational surrogate
+    Variational example
   
 
     
@@ -1221,7 +1188,263 @@
   <span class="md-ellipsis">
     
   
-    05 surrogate persistence
+    Saving a model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extrapolation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Extrapolation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/extrapolation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What is extrapolation?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../07_zero_cutoff_extrapolation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Zero cutoff extrapolation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../08_zero_noise_extrapolation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Zero noise extrapolation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3_6" id="__nav_3_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Working with results
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Working with results
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/streaming/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What is term streaming?
   
 
     
@@ -1258,7 +1481,7 @@
   <span class="md-ellipsis">
     
   
-    06 term streaming
+    Streaming example
   
 
     
@@ -1276,7 +1499,7 @@
   <span class="md-ellipsis">
     
   
-    06 term streaming
+    Streaming example
   
 
     
@@ -1363,14 +1586,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../07_zero_cutoff_extrapolation/" class="md-nav__link">
+      <a href="../../../guides/logging/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    07 zero cutoff extrapolation
+    How do I log and profile propaq?
   
 
     
@@ -1384,29 +1607,9 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../08_zero_noise_extrapolation/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    08 zero noise extrapolation
-  
-
-    
-  </span>
-  
-  
-
-      </a>
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -1418,15 +1621,46 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../09_custom_gate_registration/" class="md-nav__link">
+    
+    
+      
         
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_7" id="__nav_3_7_label" tabindex="">
+            
   
   
   <span class="md-ellipsis">
     
   
-    09 custom gate registration
+    Other bases and states
   
 
     
@@ -1434,11 +1668,19 @@
   
   
 
-      </a>
-    </li>
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Other bases and states
   
 
-              
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
             
               
                 
@@ -1447,14 +1689,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../10_hybrid_schrodinger_heisenberg/" class="md-nav__link">
+      <a href="../../../guides/custom-basis/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    10 hybrid schrodinger heisenberg
+    How do I define a custom basis?
   
 
     
@@ -1482,108 +1724,7 @@
   <span class="md-ellipsis">
     
   
-    11 custom basis qudit weyl
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    
-    
-      
-        
-      
-        
-      
-        
-      
-        
-      
-    
-    
-    
-      
-      
-        
-          
-          
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" >
-        
-          
-          <label class="md-nav__link" for="__nav_4_3" id="__nav_4_3_label" tabindex="">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Native plugins
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_3">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Native plugins
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../plugins/01_c_plugins/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    01 c plugins
+    Qudit example
   
 
     
@@ -1604,14 +1745,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../plugins/02_rust_plugins/" class="md-nav__link">
+      <a href="../../../guides/hybrid/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    02 rust plugins
+    What is hybrid simulation?
   
 
     
@@ -1632,14 +1773,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../plugins/03_julia_aot_plugins/" class="md-nav__link">
+      <a href="../10_hybrid_schrodinger_heisenberg/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    03 julia aot plugins
+    Hybrid example
   
 
     
@@ -1660,14 +1801,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../plugins/04_batch_abi_benchmark/" class="md-nav__link">
+      <a href="../../../tutorials/quantum-fluid/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    04 batch abi benchmark
+    Reproducing the propaq background
   
 
     
@@ -1707,6 +1848,12 @@
       
         
           
+        
+      
+        
+      
+        
+      
         
       
         
@@ -1742,7 +1889,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1764,14 +1911,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1781,6 +1928,34 @@
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/bases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    propaq.bases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
               
             
               
@@ -1882,6 +2057,34 @@
     
   
     propaq.noise
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../reference/policies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    propaq.policies
   
 
     
@@ -2042,6 +2245,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../reference/compiler/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    propaq.compiler
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../reference/runtime/" class="md-nav__link">
         
   
@@ -2182,6 +2413,8 @@
               
               <article class="md-content__inner md-typeset">
                 
+  
+    
                   
 
 
@@ -2420,7 +2653,7 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h1 id="term-streaming">Term streaming<a class="anchor-link" href="#term-streaming">¶</a></h1><p>For large systems, the number of terms in the symbolic history can grow very large. It might become impractical to store all of them in memory at once for post-processing and analysis. In this case, we can stream the terms from disk, which greatly reduces the memory footprint at any given point in time.</p>
+<h1 id="term-streaming">Term streaming<a class="anchor-link" href="#term-streaming">¶</a></h1><p>For large systems, the number of terms in the numerical operator coefficients can grow very large. It might become impractical to store all of them in memory at once for post-processing and analysis. In this case, we can stream the terms from disk, which greatly reduces the memory footprint at any given point in time.</p>
 </div>
 </div>
 </div>
@@ -2453,7 +2686,7 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [1]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [11]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-1">
@@ -2469,68 +2702,68 @@ span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 
 <div class="highlight-ipynb hl-python nb-cell"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">qiskit</span><span class="w"> </span><span class="kn">import</span> <span class="n">QuantumCircuit</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">qiskit.circuit.library</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">XXPlusYYGate</span><span class="p">,</span>
+    <span class="n">CPhaseGate</span><span class="p">,</span>
     <span class="n">PhaseGate</span><span class="p">,</span>
     <span class="n">RZGate</span><span class="p">,</span>
-    <span class="n">CPhaseGate</span><span class="p">,</span>
     <span class="n">SwapGate</span><span class="p">,</span>
     <span class="n">XGate</span><span class="p">,</span>
+    <span class="n">XXPlusYYGate</span><span class="p">,</span>
 <span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">qiskit.quantum_info</span><span class="w"> </span><span class="kn">import</span> <span class="n">SparsePauliOp</span>
 
 <span class="n">GATES</span> <span class="o">=</span> <span class="p">[</span>
-    <span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">XXPlusYYGate</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)),</span> <span class="mi">2</span><span class="p">),</span>
-    <span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">PhaseGate</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)),</span> <span class="mi">1</span><span class="p">),</span>
-    <span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">RZGate</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)),</span> <span class="mi">1</span><span class="p">),</span>
-    <span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">CPhaseGate</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)),</span> <span class="mi">2</span><span class="p">),</span>
+    <span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">XXPlusYYGate</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">),</span> <span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)),</span> <span class="mi">2</span><span class="p">),</span>
+    <span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">PhaseGate</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)),</span> <span class="mi">1</span><span class="p">),</span>
+    <span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">RZGate</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)),</span> <span class="mi">1</span><span class="p">),</span>
+    <span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">CPhaseGate</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span><span class="p">)),</span> <span class="mi">2</span><span class="p">),</span>
     <span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">SwapGate</span><span class="p">(),</span> <span class="mi">2</span><span class="p">),</span>
     <span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">XGate</span><span class="p">(),</span> <span class="mi">1</span><span class="p">),</span>
 <span class="p">]</span>
 
-<span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
 <span class="n">n_qubits</span> <span class="o">=</span> <span class="mi">8</span>
 <span class="n">qc</span> <span class="o">=</span> <span class="n">QuantumCircuit</span><span class="p">(</span><span class="n">n_qubits</span><span class="p">)</span>
 
 <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">120</span><span class="p">):</span>
-    <span class="n">factory</span><span class="p">,</span> <span class="n">nq</span> <span class="o">=</span> <span class="n">GATES</span><span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">GATES</span><span class="p">))]</span>
+    <span class="n">factory</span><span class="p">,</span> <span class="n">nq</span> <span class="o">=</span> <span class="n">GATES</span><span class="p">[</span><span class="n">rng</span><span class="o">.</span><span class="n">integers</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">GATES</span><span class="p">))]</span>
     <span class="n">gate</span> <span class="o">=</span> <span class="n">factory</span><span class="p">()</span>
-    <span class="n">qubits</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="n">n_qubits</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">nq</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+    <span class="n">qubits</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="n">n_qubits</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">nq</span><span class="p">,</span> <span class="n">replace</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
     <span class="n">qc</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">gate</span><span class="p">,</span> <span class="n">qubits</span><span class="p">)</span>
 
-<span class="kn">from</span><span class="w"> </span><span class="nn">qiskit.quantum_info</span><span class="w"> </span><span class="kn">import</span> <span class="n">SparsePauliOp</span>
 
 <span class="n">observable</span> <span class="o">=</span> <span class="n">SparsePauliOp</span><span class="o">.</span><span class="n">from_list</span><span class="p">([(</span><span class="s2">"X"</span> <span class="o">+</span> <span class="s2">"I"</span> <span class="o">*</span> <span class="p">(</span><span class="n">n_qubits</span> <span class="o">-</span> <span class="mi">1</span><span class="p">),</span> <span class="mf">1.0</span><span class="p">)])</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-1">import numpy as np
 from qiskit import QuantumCircuit
 from qiskit.circuit.library import (
-    XXPlusYYGate,
+    CPhaseGate,
     PhaseGate,
     RZGate,
-    CPhaseGate,
     SwapGate,
     XGate,
+    XXPlusYYGate,
 )
+from qiskit.quantum_info import SparsePauliOp
 
 GATES = [
-    (lambda: XXPlusYYGate(np.random.uniform(0, 2 * np.pi), np.random.uniform(0, 2 * np.pi)), 2),
-    (lambda: PhaseGate(np.random.uniform(0, 2 * np.pi)), 1),
-    (lambda: RZGate(np.random.uniform(0, 2 * np.pi)), 1),
-    (lambda: CPhaseGate(np.random.uniform(0, 2 * np.pi)), 2),
+    (lambda: XXPlusYYGate(rng.uniform(0, 2 * np.pi), rng.uniform(0, 2 * np.pi)), 2),
+    (lambda: PhaseGate(rng.uniform(0, 2 * np.pi)), 1),
+    (lambda: RZGate(rng.uniform(0, 2 * np.pi)), 1),
+    (lambda: CPhaseGate(rng.uniform(0, 2 * np.pi)), 2),
     (lambda: SwapGate(), 2),
     (lambda: XGate(), 1),
 ]
 
-np.random.seed(0)
+rng = np.random.default_rng(0)
 n_qubits = 8
 qc = QuantumCircuit(n_qubits)
 
 for _ in range(120):
-    factory, nq = GATES[np.random.randint(len(GATES))]
+    factory, nq = GATES[rng.integers(len(GATES))]
     gate = factory()
-    qubits = np.random.choice(n_qubits, size=nq, replace=False).tolist()
+    qubits = rng.choice(n_qubits, size=nq, replace=False).tolist()
     qc.append(gate, qubits)
 
-from qiskit.quantum_info import SparsePauliOp
 
 observable = SparsePauliOp.from_list([("X" + "I" * (n_qubits - 1), 1.0)])</div>
 </div>
@@ -2556,7 +2789,7 @@ observable = SparsePauliOp.from_list([("X" + "I" * (n_qubits - 1), 1.0)])</div>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [2]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [12]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-2">
@@ -2605,14 +2838,14 @@ print("norm_squared:   ", propagated.norm_squared())</div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output nb-cell" data-mime-type="text/plain" tabindex="0">
-<pre>Propagating:   0%|          | 0/281 [00:00&lt;?, ?gate/s]</pre>
+<pre>Propagating:   0%|          | 0/291 [00:00&lt;?, ?gate/s]</pre>
 </div>
 </div>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output nb-cell" data-mime-type="text/plain" tabindex="0">
-<pre>Number of terms: 32752
-norm_squared:    0.9999999999999999
+<pre>Number of terms: 32768
+norm_squared:    1.0000000000000016
 </pre>
 </div>
 </div>
@@ -2649,7 +2882,7 @@ call.</p>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [3]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [13]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-3">
@@ -2667,12 +2900,14 @@ call.</p>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"Number of terms:"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">reloaded</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"norm_squared:   "</span><span class="p">,</span> <span class="n">reloaded</span><span class="o">.</span><span class="n">norm_squared</span><span class="p">())</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"Exactly matches the original:"</span><span class="p">,</span> <span class="nb">dict</span><span class="p">(</span><span class="n">reloaded</span><span class="o">.</span><span class="n">items</span><span class="p">())</span> <span class="o">==</span> <span class="nb">dict</span><span class="p">(</span><span class="n">propagated</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
+<span class="k">assert</span> <span class="nb">dict</span><span class="p">(</span><span class="n">reloaded</span><span class="o">.</span><span class="n">items</span><span class="p">())</span> <span class="o">==</span> <span class="nb">dict</span><span class="p">(</span><span class="n">propagated</span><span class="o">.</span><span class="n">items</span><span class="p">())</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-3">reloaded = PauliTermSum.from_file("propagated_terms.gz")
 
 print("Number of terms:", len(reloaded.items()))
 print("norm_squared:   ", reloaded.norm_squared())
-print("Exactly matches the original:", dict(reloaded.items()) == dict(propagated.items()))</div>
+print("Exactly matches the original:", dict(reloaded.items()) == dict(propagated.items()))
+assert dict(reloaded.items()) == dict(propagated.items())</div>
 </div>
 </div>
 </div>
@@ -2684,8 +2919,8 @@ print("Exactly matches the original:", dict(reloaded.items()) == dict(propagated
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output nb-cell" data-mime-type="text/plain" tabindex="0">
-<pre>Number of terms: 32752
-norm_squared:    1.000000000000007
+<pre>Number of terms: 32768
+norm_squared:    1.0000000000000016
 Exactly matches the original: True
 </pre>
 </div>
@@ -2723,7 +2958,7 @@ pair at a time as you iterate.</p>
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [4]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [14]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-4">
@@ -2765,11 +3000,11 @@ for i, (term, coeff) in enumerate(streamer):
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output nb-cell" data-mime-type="text/plain" tabindex="0">
 <pre>First 5 terms in the file:
-  weight=8  coeff=2.3699622512925507e-05
-  weight=6  coeff=0.0007565433568017365
-  weight=7  coeff=-0.0007067802853712357
-  weight=4  coeff=-0.0002886329864650659
-  weight=5  coeff=7.070547645060666e-05
+  weight=3  coeff=-0.0002119504040107676
+  weight=4  coeff=-0.00012896260041332988
+  weight=3  coeff=-9.535539936088362e-07
+  weight=4  coeff=-3.859267733689585e-05
+  weight=5  coeff=3.715669651959595e-05
 </pre>
 </div>
 </div>
@@ -2783,7 +3018,7 @@ for i, (term, coeff) in enumerate(streamer):
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p>You can also merge a streamed file directly into an existing <code>PauliTermSum</code> with <code>merge_from_file</code>, which will lazily merge the two term sums.</p>
+<p>You can also merge a streamed file directly into an existing <code>PauliTermSum</code> with <code>merge_from_file</code>, which will read and merge the two term sums.</p>
 </div>
 </div>
 </div>
@@ -2794,7 +3029,7 @@ for i, (term, coeff) in enumerate(streamer):
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [5]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [15]:</div><div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="CodeMirror cm-s-jupyter">
 <div class="zeroclipboard-container">
 <clipboard-copy ,="" aria-label="Copy to Clipboard" for="cell-5">
@@ -2812,14 +3047,20 @@ for i, (term, coeff) in enumerate(streamer):
 
 <span class="nb">print</span><span class="p">(</span><span class="s2">"Number of terms:"</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">streamed_accumulator</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"norm_squared:   "</span><span class="p">,</span> <span class="n">streamed_accumulator</span><span class="o">.</span><span class="n">norm_squared</span><span class="p">())</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">"Exactly matches the original:"</span><span class="p">,</span> <span class="nb">dict</span><span class="p">(</span><span class="n">streamed_accumulator</span><span class="o">.</span><span class="n">items</span><span class="p">())</span> <span class="o">==</span> <span class="nb">dict</span><span class="p">(</span><span class="n">propagated</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
+<span class="nb">print</span><span class="p">(</span>
+    <span class="s2">"Exactly matches the original:"</span><span class="p">,</span> <span class="nb">dict</span><span class="p">(</span><span class="n">streamed_accumulator</span><span class="o">.</span><span class="n">items</span><span class="p">())</span> <span class="o">==</span> <span class="nb">dict</span><span class="p">(</span><span class="n">propagated</span><span class="o">.</span><span class="n">items</span><span class="p">())</span>
+<span class="p">)</span>
+<span class="k">assert</span> <span class="nb">dict</span><span class="p">(</span><span class="n">streamed_accumulator</span><span class="o">.</span><span class="n">items</span><span class="p">())</span> <span class="o">==</span> <span class="nb">dict</span><span class="p">(</span><span class="n">propagated</span><span class="o">.</span><span class="n">items</span><span class="p">())</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-5">streamed_accumulator = PauliTermSum()
 streamed_accumulator.merge_from_file(PauliTermStreamer.from_file("propagated_terms.gz"))
 
 print("Number of terms:", len(streamed_accumulator.items()))
 print("norm_squared:   ", streamed_accumulator.norm_squared())
-print("Exactly matches the original:", dict(streamed_accumulator.items()) == dict(propagated.items()))</div>
+print(
+    "Exactly matches the original:", dict(streamed_accumulator.items()) == dict(propagated.items())
+)
+assert dict(streamed_accumulator.items()) == dict(propagated.items())</div>
 </div>
 </div>
 </div>
@@ -2831,8 +3072,8 @@ print("Exactly matches the original:", dict(streamed_accumulator.items()) == dic
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output nb-cell" data-mime-type="text/plain" tabindex="0">
-<pre>Number of terms: 32752
-norm_squared:    1.000000000000007
+<pre>Number of terms: 32768
+norm_squared:    1.0000000000000016
 Exactly matches the original: True
 </pre>
 </div>
@@ -2861,6 +3102,8 @@ Exactly matches the original: True
 
 
                 
+  
+
               </article>
             </div>
           
@@ -2885,7 +3128,7 @@ Exactly matches the original: True
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../05_surrogate_persistence/" class="md-footer__link md-footer__link--prev" aria-label="Previous: 05 surrogate persistence">
+          <a href="../../../guides/streaming/" class="md-footer__link md-footer__link--prev" aria-label="Previous: What is term streaming?">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -2895,20 +3138,20 @@ Exactly matches the original: True
                 Previous
               </span>
               <div class="md-ellipsis">
-                05 surrogate persistence
+                What is term streaming?
               </div>
             </div>
           </a>
         
         
           
-          <a href="../07_zero_cutoff_extrapolation/" class="md-footer__link md-footer__link--next" aria-label="Next: 07 zero cutoff extrapolation">
+          <a href="../../../guides/logging/" class="md-footer__link md-footer__link--next" aria-label="Next: How do I log and profile propaq?">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                07 zero cutoff extrapolation
+                How do I log and profile propaq?
               </div>
             </div>
             <div class="md-footer__button md-icon">
@@ -2924,15 +3167,14 @@ Exactly matches the original: True
     <div class="md-footer-meta__inner md-grid">
       <div class="md-copyright">
   
-    <div class="md-copyright__highlight">
-      Copyright &copy; 2026 Hrishikesh Belagali &mdash; MIT License
-    </div>
+    <div class="md-copyright__highlight">Copyright &copy; 2026 Hrishikesh Belagali - Apache 2.0 License</div>
   
+  <div class="pq-background-credit">
+    Background simulation run with Propaq.
+    <a href="../../../tutorials/quantum-fluid/"> See how to reproduce it <u>here!</u></a>
+  </div>
   
-    Made with
-    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
-      Material for MkDocs
-    </a>
+    Made with <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">Material for MkDocs</a>
   
 </div>
       
@@ -2976,6 +3218,10 @@ Exactly matches the original: True
     
     
       <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../../javascripts/favicon.js"></script>
+      
+        <script src="../../../javascripts/hero.js"></script>
       
         <script src="../../../javascripts/mathjax.js"></script>
       
