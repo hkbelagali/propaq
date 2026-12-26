@@ -53,15 +53,8 @@ jobs:
       - name: Check example notebooks against the current API
         run: python scripts/check_notebooks.py
 
-      - name: Execute example notebooks
-        run: |
-          set -e
-          for nb in examples/usage/*.ipynb; do
-            echo "::group::$nb"
-            jupyter nbconvert --to notebook --execute --stdout \
-              --ExecutePreprocessor.timeout=600 "$nb" > /dev/null
-            echo "::endgroup::"
-          done
+      - name: Execute examples
+        run: python scripts/run_examples.py
 
       - name: Build site
         run: mkdocs build --strict --site-dir _site

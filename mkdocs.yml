@@ -14,8 +14,9 @@ watch:
 
 theme:
   name: material
+  custom_dir: docs/overrides
   logo: assets/logo.svg
-  favicon: assets/favicon.svg
+  favicon: assets/favicon-indigo.svg
   icon:
     repo: fontawesome/brands/github
 
@@ -63,6 +64,8 @@ extra_css:
   - stylesheets/extra.css
 
 extra_javascript:
+  - javascripts/favicon.js
+  - javascripts/hero.js
   - javascripts/mathjax.js
   - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
 
@@ -124,8 +127,8 @@ plugins:
       show_input: true
       no_input: false
       remove_tag_config:
-        remove_input: [hide_input]
-        remove_all_outputs: [hide_output]
+        remove_input_tags: [hide_input]
+        remove_all_outputs_tags: [hide_output]
       highlight_extra_classes: nb-cell
 
 markdown_extensions:
@@ -182,35 +185,40 @@ nav:
       - Installation: getting-started/installation.md
       - Quickstart: getting-started/quickstart.md
       - Core concepts: getting-started/concepts.md
-  - Guides:
-      - guides/index.md
-      - Circuits and gates: guides/circuits.md
-      - Truncation: guides/truncation.md
-      - Noise models: guides/noise.md
-      - Surrogate propagation: guides/surrogate.md
-      - Extrapolation: guides/extrapolation.md
-      - Streaming and I/O: guides/streaming.md
-      - Hybrid simulation: guides/hybrid.md
-      - Logging and profiling: guides/logging.md
-      - Compiled policies: guides/compiled-policies.md
-      - Define a basis: guides/custom-basis.md
-  - Examples:
-      - examples/index.md
-      - Usage:
-          - examples/usage/01_getting_started.ipynb
-          - examples/usage/02_pauli_vs_majorana.ipynb
-          - examples/usage/03_truncation_pipelines.ipynb
-          - examples/usage/04_variational_surrogate.ipynb
-          - examples/usage/05_surrogate_persistence.ipynb
-          - examples/usage/06_term_streaming.ipynb
-          - examples/usage/07_zero_cutoff_extrapolation.ipynb
-          - examples/usage/08_zero_noise_extrapolation.ipynb
-          - examples/usage/09_custom_gate_registration.ipynb
-          - examples/usage/10_hybrid_schrodinger_heisenberg.ipynb
-          - examples/usage/11_custom_basis_qudit_weyl.ipynb
+      - Architecture: getting-started/architecture.md
+  - Tutorials:
+      - tutorials/index.md
+      - Propagation:
+          - What are circuits and gates?: guides/circuits.md
+          - First calculation: examples/usage/01_getting_started.ipynb
+          - Pauli and Majorana: examples/usage/02_pauli_vs_majorana.ipynb
+          - Custom gates: examples/usage/09_custom_gate_registration.ipynb
+      - Truncation and noise:
+          - What is truncation?: guides/truncation.md
+          - Truncation in practice: examples/usage/03_truncation_pipelines.ipynb
+          - Noise models: guides/noise.md
+          - Custom policies: guides/compiled-policies.md
+      - Parameterized circuits:
+          -  What is a surrogate model?: guides/surrogate.md
+          - Variational example: examples/usage/04_variational_surrogate.ipynb
+          - Saving a model: examples/usage/05_surrogate_persistence.ipynb
+      - Extrapolation:
+          - What is extrapolation?: guides/extrapolation.md
+          - Zero cutoff extrapolation: examples/usage/07_zero_cutoff_extrapolation.ipynb
+          - Zero noise extrapolation: examples/usage/08_zero_noise_extrapolation.ipynb
+      - Working with results:
+          - What is term streaming?: guides/streaming.md
+          - Streaming example: examples/usage/06_term_streaming.ipynb
+          - How do I log and profile propaq?: guides/logging.md
+      - Other bases and states:
+          - How do I define a custom basis?: guides/custom-basis.md
+          - Qudit example: examples/usage/11_custom_basis_qudit_weyl.ipynb
+          - What is hybrid simulation?: guides/hybrid.md
+          - Hybrid example: examples/usage/10_hybrid_schrodinger_heisenberg.ipynb
+          - Reproducing the propaq background: tutorials/quantum-fluid.ipynb
   - API reference:
       - reference/index.md
-      - Bases: reference/bases.md
+      - propaq.bases: reference/bases.md
       - propaq.datatypes: reference/datatypes.md
       - propaq.circuits: reference/circuits.md
       - propaq.propagators: reference/propagators.md
