@@ -72,8 +72,12 @@ impl Noise<'_> {
                 self.scale(exchange, |words, factors| {
                     let mut weights = vec![0; factors.len()];
                     self.algebra.weights(words, &mut weights)?;
-                    for ((key, weight), factor) in
-                        words.chunks_exact(W).zip(weights).zip(factors.iter_mut())
+                    for ((key, weight), factor) in words
+                        .as_chunks::<W>()
+                        .0
+                        .iter()
+                        .zip(weights)
+                        .zip(factors.iter_mut())
                     {
                         *factor = callback(key, weight)?;
                     }

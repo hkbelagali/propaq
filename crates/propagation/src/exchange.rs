@@ -361,7 +361,7 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
     /// partitions split.
     pub(crate) fn new(team: &Team, words: &[u64], coeffs: Vec<C>, rows: usize) -> Result<Self> {
         let mut first = Partition::default();
-        for (words, coeff) in words.chunks_exact(W).zip(coeffs) {
+        for (words, coeff) in words.as_chunks::<W>().0.iter().zip(coeffs) {
             let mut key = [0; W];
             key.copy_from_slice(words);
             first.add(&key, coeff)?;
