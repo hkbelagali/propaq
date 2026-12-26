@@ -9,7 +9,7 @@ Fast Heisenberg-picture propagation for quantum many-body simulation.
 
 ## Gallery
 
-Propaq supports Heisenberg propagation in user-defined bases, including Pauli, Majorana, Dirac, Weyl, and Fock-dyad bases.  Additionally, users can define suitable bases for Lindbladian evolution.
+Propaq supports Heisenberg propagation in user-defined bases, including Pauli, Majorana, Dirac, Weyl, and Fock-dyad bases.
 
 <table>
   <tr>
@@ -36,37 +36,6 @@ Propaq supports Heisenberg propagation in user-defined bases, including Pauli, M
       <sub>Coupled qutrits - Weyl basis</sub>
     </td>
   </tr>
-  <tr>
-    <td align="center" width="50%">
-      <a href="docs/assets/gallery/spin_one_dynamics.svg"><img src="docs/assets/gallery/spin_one_dynamics.png" alt="Spin-one population dynamics" width="100%"></a>
-      <br>
-      <sub>Spin-1 dynamics - matrix-unit basis</sub>
-    </td>
-    <td align="center" width="50%">
-      <a href="docs/assets/gallery/fock_kerr_revivals.svg"><img src="docs/assets/gallery/fock_kerr_revivals.png" alt="Four-level Kerr oscillator revivals" width="100%"></a>
-      <br>
-      <sub>Four-level Kerr oscillator - Fock-dyad basis</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <a href="docs/assets/gallery/lindblad_pauli.svg"><img src="docs/assets/gallery/lindblad_pauli.png" alt="Driven qubit with Lindblad amplitude damping" width="100%"></a>
-      <br>
-      <sub>Decaying driven qubit - Pauli basis</sub>
-    </td>
-    <td align="center" width="50%">
-      <a href="docs/assets/gallery/lindblad_majorana.svg"><img src="docs/assets/gallery/lindblad_majorana.png" alt="Lindbladian fermion transport with particle loss" width="100%"></a>
-      <br>
-      <sub>Lossy fermion dimer - Majorana basis</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" colspan="2">
-      <a href="docs/assets/gallery/lindblad_dirac.svg"><img src="docs/assets/gallery/lindblad_dirac.png" alt="Interacting fermion pair with Lindblad particle loss" width="50%"></a>
-      <br>
-      <sub>Lossy interacting pair - Dirac basis</sub>
-    </td>
-  </tr>
 </table>
 
 
@@ -74,7 +43,7 @@ Propaq supports Heisenberg propagation in user-defined bases, including Pauli, M
 
 Propaq has one compiled engine for all operator bases. A basis defines its bit layout, product, adjoint, weight, overlap, and gate action in Python. Propaq lowers these methods through xDSL to LLVM and runs them on a parallel Rust backend. You do not need a Rust toolchain to add a basis.
 
-- Custom operator bases: `Propagator` accepts every subclass of `Basis`. The package includes the `Pauli`, `Majorana`, and `Dirac` bases. You can add other bases, such as a qudit Weyl basis.
+- `Propagator` accepts every subclass of `Basis`. The package includes `Pauli`, `Majorana`, `Dirac`, and configurable qudit `Weyl` bases. 
 - Conversions:  `Circuit` and `Rotation` describe gates in any basis. Currently, support for parsing `Qiskit` and `Cirq` circuits is available. Further conversions can be added by subclassing `Circuit`.
 - Built-in models include uniform damping for any basis and local qubit depolarization for the Pauli basis. Through the compiled basis interface, custom noise can be added.
 - Truncation models are also supported for any basis and can be combined with noise. Truncation models can be composed with each other.
@@ -156,7 +125,7 @@ For a more detailed introduction, see the [documentation](https://hkbelagali.git
 
 - [Getting started](https://hkbelagali.github.io/propaq/getting-started/) - installation, quickstart, core concepts
 - [Guides](https://hkbelagali.github.io/propaq/guides/) - truncation, noise, surrogate propagation, extrapolation, streaming
-- [Examples](https://hkbelagali.github.io/propaq/examples/) - the notebooks under [`examples/`](examples)
+- [Examples](https://hkbelagali.github.io/propaq/tutorials/) - the notebooks under [`examples/`](examples)
 - [API reference](https://hkbelagali.github.io/propaq/reference/)
 
 ### Building the docs locally
