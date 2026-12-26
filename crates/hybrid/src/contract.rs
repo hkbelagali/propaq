@@ -118,18 +118,38 @@ impl LocalTable {
 
 /// Decodes the nonzero units of a raw-word key.
 ///
-/// Unit `u` owns the bits `u * bits .. (u + 1) * bits`. `bits` must divide 64,
-/// so no unit crosses a word.
+/// Unit `u` owns the bits `u * bits .. (u + 1) * bits`. Labels can cross word boundaries.
 ///
 /// # Panics
 ///
 /// Panics if `bits` is zero.
 pub fn decode_word_sites(words: &[u64], bits: usize, n_units: usize) -> Vec<Site> {
+    assert!(bits != 0, "bits must be nonzero");
     let mask: u64 = if bits >= 64 {
         u64::MAX
     } else {
         (1u64 << bits) - 1
     };
+    if !64usize.is_multiple_of(bits) {
+        let mut sites = Vec::new();
+        for unit in 0..n_units {
+            let (word_index, shift) = (unit * bits / 64, unit * bits % 64);
+            let Some(word) = words.get(word_index) else {
+                break;
+            };
+            let mut label = word >> shift;
+            if shift + bits > 64 {
+                if let Some(next) = words.get(word_index + 1) {
+                    label |= next << (64 - shift);
+                }
+            }
+            let label = label & mask;
+            if label != 0 {
+                sites.push((unit, label as u32));
+            }
+        }
+        return sites;
+    }
     let per_word = 64 / bits;
     let mut sites = Vec::new();
     for (wi, &word) in words.iter().enumerate() {

@@ -115,8 +115,7 @@ pub fn hybrid_expectation(
 ///         Unit `u` owns the bits from `u * bits_per_unit` to
 ///         `(u + 1) * bits_per_unit - 1`.
 ///     coeffs: One complex coefficient for each term.
-///     bits_per_unit: Bits of one unit label. The value divides 64 and is at
-///         most 8.
+///     bits_per_unit: Bits of one unit label, from 1 through 8.
 ///     local_dim: Physical dimension of one unit.
 ///     local_table: Flat complex array with `2 ** bits_per_unit * local_dim ** 2`
 ///         entries. The matrix of a label is stored at index
@@ -140,9 +139,9 @@ pub fn hybrid_expectation_raw(
     local_table: PyReadonlyArray1<'_, Complex64>,
     mps_arrays: Vec<PyReadonlyArray3<'_, Complex64>>,
 ) -> PyResult<Complex64> {
-    if bits_per_unit == 0 || bits_per_unit > 8 || !64usize.is_multiple_of(bits_per_unit) {
+    if bits_per_unit == 0 || bits_per_unit > 8 {
         return Err(PyValueError::new_err(
-            "bits_per_unit must divide 64 and be at most 8",
+            "bits_per_unit must be from 1 through 8",
         ));
     }
     let words = words.as_array();

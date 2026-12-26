@@ -7,12 +7,15 @@ use pyo3::prelude::*;
 
 use crate::compiled_policy::CompiledTruncationPolicy;
 
-/// Limit the number of trigonometric factors in a symbolic monomial.
+/// Limit the grade of parameter-dependent scalar contributions in a surrogate build.
+///
+/// Constants have grade zero. Parameter-dependent factors such as sine and cosine
+/// have grade one. Multiplication adds grades. This is not a physical Fourier frequency.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(subclass, module = "propaq._rust_core")]
 #[derive(Clone)]
 pub struct FrequencyTruncator {
-    /// The largest retained frequency, or None for no limit.
+    /// The largest retained scalar-factor grade, or None for no limit.
     #[pyo3(get, set)]
     pub frequency: Option<usize>,
 }
@@ -20,10 +23,10 @@ pub struct FrequencyTruncator {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl FrequencyTruncator {
-    /// Create a symbolic frequency limit.
+    /// Create a scalar-factor grade limit for a surrogate build.
     ///
     /// Args:
-    ///     frequency: The largest retained frequency, or None for no limit.
+    ///     frequency: The largest retained scalar-factor grade, or None for no limit.
     #[new]
     #[pyo3(signature = (frequency=None))]
     pub fn new(frequency: Option<usize>) -> Self {
@@ -105,12 +108,15 @@ impl WeightTruncator {
     }
 }
 
-/// Set the number of live terms below which no lossy truncation applies.
+/// Set the live-term threshold that activates lossy truncation.
+///
+/// Below the threshold, lossy truncators are inactive. A truncation pass can
+/// reduce the count below the threshold. Merging and cancellation can also reduce it.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(subclass, module = "propaq._rust_core")]
 #[derive(Clone)]
 pub struct TermBudget {
-    /// The number of live terms below which no lossy truncation applies, or None.
+    /// The activation threshold for lossy truncation, or None for no threshold.
     #[pyo3(get, set)]
     pub min_terms: Option<usize>,
 }
@@ -118,10 +124,10 @@ pub struct TermBudget {
 #[pyo3_stub_gen::derive::gen_stub_pymethods]
 #[pymethods]
 impl TermBudget {
-    /// Create a minimum number of live terms.
+    /// Create an activation threshold for lossy truncation.
     ///
     /// Args:
-    ///     min_terms: The number of live terms below which no truncation applies.
+    ///     min_terms: The activation threshold for lossy truncation, or None for no threshold.
     #[new]
     #[pyo3(signature = (min_terms=None))]
     pub fn new(min_terms: Option<usize>) -> Self {
@@ -133,7 +139,9 @@ impl TermBudget {
     }
 }
 
-/// Combine equal symbolic monomials without loss.
+/// Simplify scalar expressions without loss in a surrogate build.
+///
+/// Share equivalent scalar subexpressions and apply value-preserving rewrites.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
 #[pyclass(subclass, module = "propaq._rust_core")]
 #[derive(Clone)]
@@ -163,13 +171,13 @@ impl Simplify {
 /// One operation in a resolved truncation pipeline.
 #[derive(Clone, FromPyObject)]
 pub enum Truncator {
-    /// A symbolic frequency limit.
+    /// A scalar-factor grade limit.
     Frequency(FrequencyTruncator),
     /// A coefficient magnitude limit.
     Coefficient(CoefficientTruncator),
     /// A basis-weight limit.
     Weight(WeightTruncator),
-    /// A live-term floor for lossy operations.
+    /// An activation threshold for lossy truncation.
     TermBudget(TermBudget),
     /// Lossless symbolic simplification.
     Simplify(Simplify),
@@ -249,7 +257,9 @@ pub fn resolve_config(truncators: &[Truncator]) -> ResolvedConfig {
     r
 }
 
-/// A combined policy with weight, coefficient, and live-term limits.
+/// A combined policy with weight and coefficient limits and a truncation activation threshold.
+///
+/// The activation threshold does not guarantee a minimum retained term count.
 ///
 /// New code can use a list of truncators instead.
 #[pyo3_stub_gen::derive::gen_stub_pyclass]
@@ -262,7 +272,7 @@ pub struct TruncationPolicy {
     /// The smallest retained coefficient magnitude.
     #[pyo3(get, set)]
     pub coeff_cutoff: f64,
-    /// The number of live terms below which no truncation applies, or None.
+    /// The activation threshold for lossy truncation, or None for no threshold.
     #[pyo3(get, set)]
     pub min_terms: Option<usize>,
 }
@@ -275,7 +285,7 @@ impl TruncationPolicy {
     /// Args:
     ///     weight_cutoff: The largest retained weight, or None for no limit.
     ///     coeff_cutoff: The smallest retained coefficient magnitude.
-    ///     min_terms: The number of live terms below which no truncation applies.
+    ///     min_terms: The activation threshold for lossy truncation, or None for no threshold.
     #[new]
     #[pyo3(signature = (weight_cutoff=None, coeff_cutoff=0.0, min_terms=None))]
     fn new(weight_cutoff: Option<u32>, coeff_cutoff: f64, min_terms: Option<usize>) -> Self {
