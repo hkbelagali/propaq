@@ -698,6 +698,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Parallelized Rust backend">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#commutation-flags" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commutation flags
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2434,6 +2451,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Parallelized Rust backend">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#commutation-flags" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commutation flags
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2597,6 +2631,14 @@ the basis will automatically be compiled during its first use.</p>
    Local truncation limits can run after the merge in the same destination task.
    Limits that need a global term count use an additional coordinated pass.</li>
 </ol>
+<h3 id="commutation-flags">Commutation flags<a class="headerlink" href="#commutation-flags" title="Permanent link">&para;</a></h3>
+<p>A rotation changes only the terms that do not commute with its generator. The engine divides the circuit into blocks of 16 gates. For each term, it stores one bit for each gate of the current block. This bit is a commutation flag, and it shows if the gate changes the term. A gate reads the flags of all terms, and then reads the keys of only the terms that it changes. This decreases the memory traffic of large operators.</p>
+<p>The engine reads all keys in these conditions:</p>
+<ul>
+<li>The gates of the previous block changed more than one quarter of the terms that they read.</li>
+<li>A gate in the block is not a rotation with a commutation mask.</li>
+<li>The run uses the Clifford frame.</li>
+</ul>
 <h2 id="numerical-and-symbolic-execution">Numerical and symbolic execution<a class="headerlink" href="#numerical-and-symbolic-execution" title="Permanent link">&para;</a></h2>
 <p>Numerical propagation evaluates basis actions with numerical gate angles.
 The Rust engine traverses circuit layers backward, emits branches, merges equal terms, and applies the selected policies.
