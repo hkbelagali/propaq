@@ -20,6 +20,8 @@ pub struct Pauli {
     pub keep_even: bool,
     /// Permit the Clifford frame.
     pub frame: bool,
+    /// Permit generators with a phase.
+    pub phases: bool,
 }
 
 impl Pauli {
@@ -30,6 +32,7 @@ impl Pauli {
             binary: true,
             keep_even: false,
             frame: false,
+            phases: false,
         }
     }
 
@@ -65,7 +68,7 @@ impl KeyAlgebra for Pauli {
     fn caps(&self) -> Caps {
         Caps {
             binary_rotation: self.binary,
-            generator_phase: false,
+            generator_phase: self.phases,
             noise_action: true,
             keep: self.keep_even,
             noise_key: true,
@@ -97,7 +100,9 @@ impl KeyAlgebra for Pauli {
         for (row, key) in keys.chunks_exact(self.words).enumerate() {
             match action {
                 Action::Gate {
-                    generator, angle, ..
+                    generator,
+                    phase,
+                    angle,
                 } => {
                     let sign = f64::from(Self::sign(generator, key));
                     let Angle::Number(angle) = angle else {
@@ -115,7 +120,7 @@ impl KeyAlgebra for Pauli {
                     } else {
                         angle.sin()
                     };
-                    emit(row, &other, number(sign * sin, 0.0));
+                    emit(row, &other, Factor::Number(phase * sign * sin));
                 }
                 // An artificial map with three outputs and complex factors.
                 Action::Noise { strength, .. } => {

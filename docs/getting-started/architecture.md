@@ -144,6 +144,15 @@ flowchart LR
    Local truncation limits can run after the merge in the same destination task.
    Limits that need a global term count use an additional coordinated pass.
 
+### Commutation flags
+
+A rotation changes only the terms that do not commute with its generator. The engine divides the circuit into blocks of 16 gates. For each term, it stores one bit for each gate of the current block. This bit is a commutation flag, and it shows if the gate changes the term. A gate reads the flags of all terms, and then reads the keys of only the terms that it changes. This decreases the memory traffic of large operators.
+
+The engine reads all keys in these conditions:
+
+- The gates of the previous block changed more than one quarter of the terms that they read.
+- A gate in the block is not a rotation with a commutation mask.
+- The run uses the Clifford frame.
 
 ## Numerical and symbolic execution
 

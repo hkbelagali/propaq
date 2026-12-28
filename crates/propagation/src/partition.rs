@@ -3,7 +3,8 @@
 use propaq_core::error::{Error, Result};
 
 use crate::coeff::Coeff;
-use crate::exchange::{Parcel, RowSet};
+use crate::exchange::{Arrival, Parcel, RowSet};
+use crate::flags::{Block, Flags};
 use crate::hash::hash;
 use crate::prefetch::prefetch;
 use crate::table::Table;
@@ -26,6 +27,10 @@ pub(crate) struct Partition<C, const W: usize> {
     keys: Vec<[u64; W]>,
     coeffs: Vec<C>,
     table: Table,
+    /// Commutation flags of each row. The list is empty without a block.
+    flags: Vec<Flags>,
+    /// Index of the block of the flags.
+    block: Option<usize>,
 }
 
 impl<C, const W: usize> Default for Partition<C, W> {
@@ -34,6 +39,8 @@ impl<C, const W: usize> Default for Partition<C, W> {
             keys: Vec::new(),
             coeffs: Vec::new(),
             table: Table::default(),
+            flags: Vec::new(),
+            block: None,
         }
     }
 }
@@ -70,6 +77,34 @@ impl<C: Coeff, const W: usize> Partition<C, W> {
         (&self.keys, &mut self.coeffs)
     }
 
+    /// Returns the keys, the coefficients, and the flags.
+    pub(crate) fn flagged_columns_mut(&mut self) -> (&[[u64; W]], &mut [C], &[Flags]) {
+        (&self.keys, &mut self.coeffs, &self.flags)
+    }
+
+    /// Returns the index of the block of the flags.
+    pub(crate) fn block(&self) -> Option<usize> {
+        self.block
+    }
+
+    /// Computes the flags for `block` if the partition does not have them. The
+    /// function removes the flags if there is no block.
+    ///
+    /// The function compares only the indices of the blocks.
+    pub(crate) fn follow(&mut self, block: Option<&Block<W>>) {
+        let index = block.map(Block::index);
+        if self.block == index {
+            return;
+        }
+        self.flags.clear();
+        if let Some(block) = block {
+            reserve(&mut self.flags, self.keys.len());
+            self.flags
+                .extend(self.keys.iter().map(|key| block.flags(key)));
+        }
+        self.block = index;
+    }
+
     /// Bytes of the key column and of the table.
     pub(crate) fn key_bytes(&self) -> usize {
         self.keys.capacity() * size_of::<[u64; W]>() + self.table.bytes()
@@ -104,6 +139,9 @@ impl<C: Coeff, const W: usize> Partition<C, W> {
         }
         reserve(&mut self.keys, additional);
         reserve(&mut self.coeffs, additional);
+        if self.block.is_some() {
+            reserve(&mut self.flags, additional);
+        }
         Ok(())
     }
 
@@ -125,13 +163,14 @@ impl<C: Coeff, const W: usize> Partition<C, W> {
         }
     }
 
-    /// Adds `coeff` to a key.
+    /// Adds `coeff` to a key. A new key removes the flags of the partition.
     pub(crate) fn add(&mut self, key: &[u64; W], coeff: C) -> Result<()> {
         let key_hash = hash(key);
         if let Some(row) = self.find(key_hash, key) {
             self.coeffs[row].add_assign(coeff);
             return Ok(());
         }
+        self.follow(None);
         self.reserve(1)?;
         self.table.insert(key_hash, self.keys.len() as u32);
         self.keys.push(*key);
@@ -146,11 +185,11 @@ impl<C: Coeff, const W: usize> Partition<C, W> {
     /// a row for each new key.
     pub(crate) fn merge<'p>(
         &mut self,
-        parcels: impl Iterator<Item = &'p Parcel<C, W>>,
+        parcels: impl Iterator<Item = (&'p Parcel<C, W>, &'p Flags)>,
         changed: &mut RowSet,
-        mut arrivals: Option<&mut Vec<Parcel<C, W>>>,
+        mut arrivals: Option<&mut Vec<Arrival<C, W>>>,
     ) -> Result<()> {
-        let mut parcels = parcels.inspect(|parcel| prefetch(std::slice::from_ref(*parcel), 0));
+        let mut parcels = parcels.inspect(|(parcel, _)| prefetch(std::slice::from_ref(*parcel), 0));
         let mut hashes = [0; GROUP];
         let mut candidates = [None; GROUP];
         while let Some(first) = parcels.next() {
@@ -161,7 +200,7 @@ impl<C: Coeff, const W: usize> Partition<C, W> {
                 count += 1;
             }
             let group = &group[..count];
-            for (parcel, hash_of) in group.iter().zip(&mut hashes) {
+            for ((parcel, _), hash_of) in group.iter().zip(&mut hashes) {
                 *hash_of = hash(&parcel.key);
                 self.table.prefetch(*hash_of);
             }
@@ -173,7 +212,9 @@ impl<C: Coeff, const W: usize> Partition<C, W> {
                 }
             }
             let mut inserted = false;
-            for ((parcel, &hash_of), &candidate) in group.iter().zip(&hashes).zip(&candidates) {
+            for ((&(parcel, flags), &hash_of), &candidate) in
+                group.iter().zip(&hashes).zip(&candidates)
+            {
                 let row = match candidate {
                     Some(row) if self.keys[row] == parcel.key => Some(row),
                     None if !inserted => None,
@@ -185,7 +226,11 @@ impl<C: Coeff, const W: usize> Partition<C, W> {
                     changed.insert(row);
                 } else if let Some(arrivals) = &mut arrivals {
                     if !parcel.coeff.is_zero() {
-                        arrivals.push((*parcel).clone());
+                        arrivals.push(Arrival {
+                            key: parcel.key,
+                            coeff: parcel.coeff.clone(),
+                            flags: *flags,
+                        });
                     }
                 } else {
                     changed.insert(self.keys.len());
@@ -200,6 +245,7 @@ impl<C: Coeff, const W: usize> Partition<C, W> {
     /// Removes all terms and keeps the allocated space.
     pub(crate) fn clear(&mut self) {
         self.keys.clear();
+        self.follow(None);
         self.coeffs.clear();
         self.table.reset(0);
     }
@@ -209,7 +255,11 @@ impl<C: Coeff, const W: usize> Partition<C, W> {
     ///
     /// New terms use the rows of removed terms first. The new row order
     /// depends only on the old order and on the arguments.
-    pub(crate) fn replace(&mut self, dead: &[u32], arrivals: &mut Vec<Parcel<C, W>>) -> Result<()> {
+    pub(crate) fn replace(
+        &mut self,
+        dead: &[u32],
+        arrivals: &mut Vec<Arrival<C, W>>,
+    ) -> Result<()> {
         if dead.len() * REBUILD_FRACTION > self.len() {
             self.compact(dead);
             self.reserve_columns(arrivals.len())?;
@@ -232,6 +282,9 @@ impl<C: Coeff, const W: usize> Partition<C, W> {
                 self.table.remove(old, row);
                 self.table.insert(new, row);
                 self.keys[row as usize] = arrival.key;
+                if self.block.is_some() {
+                    self.flags[row as usize] = arrival.flags;
+                }
                 self.coeffs[row as usize] = arrival.coeff;
             }
         }
@@ -242,8 +295,11 @@ impl<C: Coeff, const W: usize> Partition<C, W> {
         Ok(())
     }
 
-    fn extend(&mut self, terms: impl Iterator<Item = Parcel<C, W>>) {
+    fn extend(&mut self, terms: impl Iterator<Item = Arrival<C, W>>) {
         for term in terms {
+            if self.block.is_some() {
+                self.flags.push(term.flags);
+            }
             self.keys.push(term.key);
             self.coeffs.push(term.coeff);
         }
@@ -258,6 +314,9 @@ impl<C: Coeff, const W: usize> Partition<C, W> {
                 let moved = hash(&self.keys[last as usize]);
                 self.table.renumber(moved, last, row);
             }
+            if self.block.is_some() {
+                self.flags.swap_remove(row as usize);
+            }
             self.keys.swap_remove(row as usize);
             self.coeffs.swap_remove(row as usize);
         }
@@ -269,6 +328,11 @@ impl<C: Coeff, const W: usize> Partition<C, W> {
             dead.next_if(|&&d| d as usize == row).is_none()
         };
         let (mut row, mut next) = (0, dead.iter().peekable());
+        self.flags.retain(|_| {
+            row += 1;
+            is_live(&mut next, row - 1)
+        });
+        (row, next) = (0, dead.iter().peekable());
         self.keys.retain(|_| {
             row += 1;
             is_live(&mut next, row - 1)
@@ -295,8 +359,9 @@ impl<C: Coeff, const W: usize> Partition<C, W> {
         Ok(halves)
     }
 
-    /// Adds all terms of a partition with other keys.
+    /// Adds all terms of a partition with other keys and removes the flags.
     pub(crate) fn append(&mut self, mut other: Self) -> Result<()> {
+        self.follow(None);
         self.reserve(other.len())?;
         let first = self.keys.len();
         self.keys.append(&mut other.keys);
@@ -319,6 +384,18 @@ mod tests {
         Parcel { key: key(i), coeff }
     }
 
+    fn block() -> Block<2> {
+        Block::new(3, &[key(1), key(2), key(77), key(1000)])
+    }
+
+    fn arrival(i: u64, coeff: f64) -> Arrival<f64, 2> {
+        Arrival {
+            key: key(i),
+            coeff,
+            flags: block().flags(&key(i)),
+        }
+    }
+
     fn filled(count: u64) -> Partition<f64, 2> {
         let mut part = Partition::default();
         for i in 0..count {
@@ -335,24 +412,33 @@ mod tests {
             assert_eq!(part.find(hash(key), key), Some(row));
             assert_eq!(part.coeffs[row], expected[&key[0]]);
         }
+        let flags = part.keys.iter().map(|key| block().flags(key));
+        match part.block() {
+            Some(_) => assert!(part.flags.iter().copied().eq(flags)),
+            None => assert!(part.flags.is_empty()),
+        }
     }
 
     #[test]
     fn replacement_keeps_the_table_and_the_columns_consistent() {
         // The cases have more removals, more arrivals, a rebuild and no change.
-        for (step, count) in [(7, 20), (50, 900), (2, 100), (2000, 0), (1, 0)] {
-            let mut part = filled(1000);
-            let dead: Vec<u32> = (0..1000).step_by(step).collect();
-            let dead = if step == 2000 { &[][..] } else { &dead };
-            let mut arrivals = (2000..2000 + count).map(|i| parcel(i, 0.5)).collect();
-            part.replace(dead, &mut arrivals).unwrap();
-            assert!(arrivals.is_empty());
-            let expected = (0..1000u64)
-                .filter(|&i| !dead.contains(&(i as u32)))
-                .map(|i| (i, i as f64))
-                .chain((2000..2000 + count).map(|i| (i, 0.5)))
-                .collect();
-            check(&part, &expected);
+        for flagged in [false, true] {
+            for (step, count) in [(7, 20), (50, 900), (2, 100), (2000, 0), (1, 0)] {
+                let mut part = filled(1000);
+                part.follow(flagged.then(block).as_ref());
+                let dead: Vec<u32> = (0..1000).step_by(step).collect();
+                let dead = if step == 2000 { &[][..] } else { &dead };
+                let mut arrivals = (2000..2000 + count).map(|i| arrival(i, 0.5)).collect();
+                part.replace(dead, &mut arrivals).unwrap();
+                assert!(arrivals.is_empty());
+                let expected = (0..1000u64)
+                    .filter(|&i| !dead.contains(&(i as u32)))
+                    .map(|i| (i, i as f64))
+                    .chain((2000..2000 + count).map(|i| (i, 0.5)))
+                    .collect();
+                check(&part, &expected);
+                assert_eq!(part.block().is_some(), flagged);
+            }
         }
     }
 
@@ -362,7 +448,7 @@ mod tests {
         for round in 0..200u64 {
             let dead: Vec<u32> = (0..100).map(|i| i * 10).collect();
             let first = 1000 + round * 100;
-            let mut arrivals = (first..first + 100).map(|i| parcel(i, 1.0)).collect();
+            let mut arrivals = (first..first + 100).map(|i| arrival(i, 1.0)).collect();
             part.replace(&dead, &mut arrivals).unwrap();
         }
         assert_eq!((part.len(), part.table.len()), (1000, 1000));
@@ -370,6 +456,19 @@ mod tests {
         for (row, key) in part.keys.iter().enumerate() {
             assert_eq!(part.find(hash(key), key), Some(row));
         }
+    }
+
+    #[test]
+    fn a_partition_has_the_flags_of_the_last_block() {
+        let mut part = filled(100);
+        part.follow(Some(&Block::new(2, &[key(5)])));
+        part.follow(Some(&block()));
+        let expected = (0..100u64).map(|i| (i, i as f64)).collect();
+        check(&part, &expected);
+        assert_eq!(part.block(), Some(3));
+        // An added row has no flags.
+        part.add(&key(200), 1.0).unwrap();
+        assert_eq!((part.block(), part.flags.len()), (None, 0));
     }
 
     #[test]
@@ -387,14 +486,20 @@ mod tests {
         let mut part = filled(3);
         let (mut changed, mut arrivals) = (RowSet::default(), Vec::new());
         let parcels = [parcel(1, 0.5), parcel(9, 2.0), parcel(8, 0.0)];
-        part.merge(parcels.iter(), &mut changed, Some(&mut arrivals))
-            .unwrap();
+        part.merge(
+            parcels.iter().zip(&[1, 2, 3]),
+            &mut changed,
+            Some(&mut arrivals),
+        )
+        .unwrap();
         assert_eq!(part.coeffs, [0.0, 1.5, 2.0]);
         assert_eq!((arrivals.len(), arrivals[0].key), (1, key(9)));
+        assert_eq!(arrivals[0].flags, 2);
 
         // The repeated new keys are in one group.
         let parcels = [parcel(9, 2.0), parcel(1, 1.0), parcel(9, 0.5)];
-        part.merge(parcels.iter(), &mut changed, None).unwrap();
+        part.merge(parcels.iter().zip(&[1, 2, 3]), &mut changed, None)
+            .unwrap();
         assert_eq!(part.coeffs, [0.0, 2.5, 2.0, 2.5]);
         assert_eq!(changed.iter().collect::<Vec<_>>(), [1, 3]);
     }
