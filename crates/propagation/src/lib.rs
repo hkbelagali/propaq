@@ -27,6 +27,7 @@ mod algebra;
 mod coeff;
 mod engine;
 mod exchange;
+mod flags;
 mod frame;
 mod hash;
 mod hook;

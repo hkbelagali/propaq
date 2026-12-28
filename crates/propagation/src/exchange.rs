@@ -7,6 +7,7 @@ use propaq_core::error::{Error, Result};
 
 use crate::algebra::{Action, Angle, Factor, KeyAlgebra, Scratch};
 use crate::coeff::Coeff;
+use crate::flags::{self, Block, FlaggedGate, Flags};
 use crate::frame::Frame;
 use crate::hash::{hash, owner};
 use crate::load::PartitionSizes;
@@ -19,25 +20,43 @@ use crate::truncation::Buffers;
 pub(crate) const BATCH: usize = 1024;
 
 /// Largest mean number of terms in a partition if all gates are binary
-/// rotations. A table of 16384 slots holds this number.
+/// rotations and there are fewer than [`MANY_PARTITIONS`]. A table of 16384
+/// slots holds this number.
 pub(crate) const LIGHT_ROWS: usize = 12_288;
 
-/// Largest mean number of terms in a partition for general actions. The cost
-/// of a row is much larger, so small operators need more tasks.
+/// Largest mean number of terms in a partition for general actions, if there
+/// are fewer than [`MANY_PARTITIONS`]. The cost of a row is much larger, so
+/// small operators need more tasks.
 pub(crate) const HEAVY_ROWS: usize = 768;
 
-/// Partitions join if the mean size is less than this part of the largest
-/// mean size.
+/// Partitions join if the mean size is less than this part of the largest mean
+/// size below [`MANY_PARTITIONS`].
 const JOIN_FRACTION: usize = 6;
 
+/// Number of partitions from which [`LARGE_ROWS`] is the largest mean size.
+const MANY_PARTITIONS: usize = 256;
+
+/// Largest mean number of terms in a partition from [`MANY_PARTITIONS`]. The
+/// cost of more outboxes is then larger than the cost of the cache misses in
+/// larger partitions.
+const LARGE_ROWS: usize = 65_536;
+
 /// Largest number of partitions. The number of outboxes is its square.
-const MAX_PARTITIONS: usize = 256;
+const MAX_PARTITIONS: usize = 1024;
 
 /// A contribution on its way to the partition that owns its key.
 #[derive(Clone)]
 pub(crate) struct Parcel<C, const W: usize> {
     pub(crate) key: [u64; W],
     pub(crate) coeff: C,
+}
+
+/// A contribution with a key that is not in the partition yet.
+pub(crate) struct Arrival<C, const W: usize> {
+    pub(crate) key: [u64; W],
+    pub(crate) coeff: C,
+    /// Flags of the key, if the partition has flags.
+    pub(crate) flags: Flags,
 }
 
 /// A row that sends a contribution.
@@ -52,6 +71,10 @@ struct Mark {
 struct Outbox<C, const W: usize> {
     /// The list never becomes shorter. `starts` gives the part in use.
     parcels: Vec<Parcel<C, W>>,
+    /// Flags of each parcel for `block`. They have no meaning without a block.
+    flags: Vec<Flags>,
+    /// Index of the block of the flags.
+    block: Option<usize>,
     /// First parcel of each destination, then the number of parcels.
     starts: Vec<usize>,
     /// Next free position of each destination.
@@ -65,6 +88,8 @@ impl<C: Coeff, const W: usize> Outbox<C, W> {
     fn new(partitions: usize) -> Self {
         Self {
             parcels: Vec::new(),
+            flags: Vec::new(),
+            block: None,
             starts: vec![0; partitions + 1],
             next: Vec::with_capacity(partitions + 1),
             staged: Vec::new(),
@@ -75,6 +100,7 @@ impl<C: Coeff, const W: usize> Outbox<C, W> {
     /// Removes all contributions.
     fn reset(&mut self) {
         self.starts.fill(0);
+        self.block = None;
         self.staged.clear();
         self.owners.clear();
     }
@@ -88,6 +114,8 @@ impl<C: Coeff, const W: usize> Outbox<C, W> {
     }
 
     /// Makes space for one parcel for each of `owners` and sets `next`.
+    // The comment before `mark` gives the reason for the separate function.
+    #[inline(never)]
     fn allocate(&mut self, owners: impl Iterator<Item = u16>) {
         for owner in owners {
             self.starts[usize::from(owner) + 1] += 1;
@@ -99,6 +127,7 @@ impl<C: Coeff, const W: usize> Outbox<C, W> {
         if total > self.parcels.capacity() {
             // The old parcels are not in use. Do not copy them.
             self.parcels = Vec::with_capacity(total + total / 8);
+            self.flags = Vec::with_capacity(total + total / 8);
         }
         if total > self.parcels.len() {
             let filler = Parcel {
@@ -106,15 +135,19 @@ impl<C: Coeff, const W: usize> Outbox<C, W> {
                 coeff: C::zero(),
             };
             self.parcels.resize(total, filler);
+            self.flags.resize(total, 0);
         }
         self.next.clone_from(&self.starts);
     }
 
-    /// Puts a parcel at the next position of its destination.
-    fn put(&mut self, owner: u16, parcel: Parcel<C, W>) {
-        let position = &mut self.next[usize::from(owner)];
-        self.parcels[*position] = parcel;
-        *position += 1;
+    /// Puts a parcel at the next position of its destination and returns the
+    /// position.
+    fn put(&mut self, owner: u16, parcel: Parcel<C, W>) -> usize {
+        let next = &mut self.next[usize::from(owner)];
+        let position = *next;
+        self.parcels[position] = parcel;
+        *next += 1;
+        position
     }
 
     /// Puts the staged contributions in order.
@@ -128,8 +161,9 @@ impl<C: Coeff, const W: usize> Outbox<C, W> {
         (self.owners, self.staged) = (owners, staged);
     }
 
-    fn for_owner(&self, owner: usize) -> &[Parcel<C, W>] {
-        &self.parcels[self.starts[owner]..self.starts[owner + 1]]
+    fn for_owner(&self, owner: usize) -> impl Iterator<Item = (&Parcel<C, W>, &Flags)> {
+        let range = self.starts[owner]..self.starts[owner + 1];
+        self.parcels[range.clone()].iter().zip(&self.flags[range])
     }
 }
 
@@ -164,9 +198,19 @@ pub(crate) struct Changes<C, const W: usize> {
     /// Rows with a new coefficient.
     pub(crate) rows: RowSet,
     /// New keys with final coefficients that are not in the partition yet.
-    pub(crate) arrivals: Vec<Parcel<C, W>>,
+    pub(crate) arrivals: Vec<Arrival<C, W>>,
     /// True if the last operation can have added rows.
     pub(crate) grown: bool,
+    /// Rows that the rotations read and changed since
+    /// [`Exchange::take_activity`].
+    activity: Activity,
+}
+
+/// Number of rows that rotations read, and that they changed.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Activity {
+    pub(crate) read: usize,
+    pub(crate) changed: usize,
 }
 
 impl<C, const W: usize> Default for Changes<C, W> {
@@ -175,6 +219,7 @@ impl<C, const W: usize> Default for Changes<C, W> {
             rows: RowSet::default(),
             arrivals: Vec::new(),
             grown: false,
+            activity: Activity::default(),
         }
     }
 }
@@ -191,7 +236,7 @@ pub(crate) struct Workspace<C, const W: usize> {
     marks: Vec<Mark>,
     kept: Vec<Kept<C>>,
     /// Empty list with the space of the last [`Changes::arrivals`].
-    arrivals: Vec<Parcel<C, W>>,
+    arrivals: Vec<Arrival<C, W>>,
     pub(crate) limits: Buffers,
 }
 
@@ -239,6 +284,8 @@ pub(crate) struct Rotation<'a, C: Coeff, const W: usize> {
     generator: [u64; W],
     /// Commutation mask, if the basis has one.
     mask: Option<[u64; W]>,
+    /// The gate in its block, if it uses commutation flags.
+    flagged: Option<FlaggedGate<W>>,
     cos: C::Multiplier,
     /// The sine, or `None` if it is zero.
     sin: Option<C::Multiplier>,
@@ -249,6 +296,7 @@ impl<'a, C: Coeff, const W: usize> Rotation<'a, C, W> {
         algebra: &'a dyn KeyAlgebra,
         generator: [u64; W],
         angle: &Angle,
+        flagged: Option<FlaggedGate<W>>,
     ) -> Result<Self> {
         let (cos, sin) = angle.cos_sin();
         let is_zero = matches!(sin, Factor::Number(value) if value == Complex64::ZERO);
@@ -258,6 +306,7 @@ impl<'a, C: Coeff, const W: usize> Rotation<'a, C, W> {
             algebra,
             generator,
             mask: has_mask.then_some(mask),
+            flagged,
             cos: C::multiplier(&cos)?,
             sin: (!is_zero).then(|| C::multiplier(&sin)).transpose()?,
         })
@@ -268,14 +317,17 @@ impl<'a, C: Coeff, const W: usize> Rotation<'a, C, W> {
         &self,
         part: &mut Partition<C, W>,
         outbox: &mut Outbox<C, W>,
-        changed: &mut RowSet,
+        changes: &mut Changes<C, W>,
         workspace: &mut Workspace<C, W>,
     ) -> Result<()> {
         let generator = &self.generator;
         let count = outbox.starts.len() - 1;
         outbox.reset();
+        let changed = &mut changes.rows;
         changed.reset(part.len());
-        let (keys, coeffs) = part.columns_mut();
+        let block = self.flagged.as_ref().map(|gate| &*gate.block);
+        part.follow(block);
+        let (keys, coeffs, flags) = part.flagged_columns_mut();
         let Workspace {
             selected,
             gathered,
@@ -288,7 +340,11 @@ impl<'a, C: Coeff, const W: usize> Rotation<'a, C, W> {
         for (keys, first) in keys.chunks(BATCH).zip((0u32..).step_by(BATCH)) {
             selected.clear();
             gathered.clear();
-            if let Some(mask) = &self.mask {
+            if let Some(gate) = &self.flagged {
+                let flags = &flags[first as usize..][..keys.len()];
+                flags::select(flags, gate.position, keys, selected);
+                gathered.extend(selected.iter().map(|&row| keys[row as usize]));
+            } else if let Some(mask) = &self.mask {
                 select(keys, mask, selected);
                 gathered.extend(selected.iter().map(|&row| keys[row as usize]));
             } else {
@@ -301,29 +357,28 @@ impl<'a, C: Coeff, const W: usize> Rotation<'a, C, W> {
             let signs = &mut signs[..gathered.len()];
             self.algebra
                 .rotation_signs(generator, flat(gathered), signs)?;
-            for ((&row, key), &sign) in selected.iter().zip(gathered.iter()).zip(signs.iter()) {
-                if sign != 0 {
-                    let owner = owner(hash(&product(key, generator)), count);
-                    marks.push(Mark {
-                        row: first + row,
-                        // There are at most `MAX_PARTITIONS` owners.
-                        owner: owner as u16,
-                        negative: sign < 0,
-                    });
-                }
-            }
+            mark(first, selected, gathered, signs, generator, count, marks);
         }
+        changes.activity.read += keys.len();
+        changes.activity.changed += marks.len();
+        outbox.block = block.map(Block::index);
         if let Some(sin) = &self.sin {
             outbox.allocate(marks.iter().map(|mark| mark.owner));
-            for mark in marks.iter() {
-                let row = mark.row as usize;
-                let parcel = Parcel {
-                    key: product(&keys[row], generator),
-                    coeff: coeffs[row].times(sin, mark.negative),
-                };
-                outbox.put(mark.owner, parcel);
-                coeffs[row] = coeffs[row].times(&self.cos, false);
-                changed.insert(row);
+            let sender = Sender {
+                marks,
+                generator,
+                sin,
+                cos: &self.cos,
+            };
+            match block {
+                Some(block) => {
+                    // The flags of a product are the exclusive or of the flags.
+                    let step = block.flags(generator);
+                    sender.run(keys, coeffs, outbox, changed, |outbox, row, position| {
+                        outbox.flags[position] = flags[row] ^ step;
+                    });
+                }
+                None => sender.run(keys, coeffs, outbox, changed, |_, _, _| ()),
             }
         } else {
             for mark in marks.iter() {
@@ -344,8 +399,7 @@ pub(crate) struct Exchange<C, const W: usize> {
     /// fill the second set, and then exchange the two.
     outboxes: [Vec<Outbox<C, W>>; 2],
     pub(crate) workers: Workers<C, W>,
-    /// Largest mean number of terms in a partition below the largest number of
-    /// partitions.
+    /// Largest mean number of terms in a partition below [`MANY_PARTITIONS`].
     rows: usize,
 }
 
@@ -358,7 +412,7 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
     /// Builds the operator from canonical keys. Equal keys are merged.
     ///
     /// `rows` is the mean number of terms in a partition above which all
-    /// partitions split.
+    /// partitions split. From [`MANY_PARTITIONS`], [`LARGE_ROWS`] replaces it.
     pub(crate) fn new(team: &Team, words: &[u64], coeffs: Vec<C>, rows: usize) -> Result<Self> {
         let mut first = Partition::default();
         for (words, coeff) in words.as_chunks::<W>().0.iter().zip(coeffs) {
@@ -403,7 +457,13 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
     }
 
     fn is_too_small(&self, terms: usize) -> bool {
-        self.parts.len() < MAX_PARTITIONS && terms > self.rows * self.parts.len()
+        let count = self.parts.len();
+        let rows = if count < MANY_PARTITIONS {
+            self.rows
+        } else {
+            LARGE_ROWS
+        };
+        count < MAX_PARTITIONS && terms > rows * count
     }
 
     fn is_too_large(&self, terms: usize) -> bool {
@@ -445,6 +505,19 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
         Ok(())
     }
 
+    /// Returns the rows that the rotations read and changed since the last call.
+    ///
+    /// The numbers are the same for all thread counts.
+    pub(crate) fn take_activity(&mut self) -> Activity {
+        let mut total = Activity::default();
+        for changes in &mut self.changes {
+            let part = std::mem::take(&mut changes.activity);
+            total.read += part.read;
+            total.changed += part.changed;
+        }
+        total
+    }
+
     /// Applies a rotation to the rows and fills the outboxes.
     pub(crate) fn scatter_rotation(
         &mut self,
@@ -458,7 +531,7 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
             .zip(&mut self.outboxes[0])
             .zip(&mut self.changes);
         team.each(sources, |_, ((part, outbox), changes)| {
-            rotation.scatter(part, outbox, &mut changes.rows, &mut workers.lock())
+            rotation.scatter(part, outbox, changes, &mut workers.lock())
         })?;
         Ok(())
     }
@@ -605,6 +678,11 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
             changes.grown = !unique;
             let parcels = sources.iter().flat_map(|source| source.for_owner(owner));
             let arrivals = unique.then_some(&mut changes.arrivals);
+            // All sources have the same block. A partition with another block
+            // cannot use the flags of the arrivals.
+            if sources.first().and_then(|source| source.block) != part.block() {
+                part.follow(None);
+            }
             part.merge(parcels, &mut changes.rows, arrivals)?;
             let result = finish(part, changes, workspace)?;
             if changes.arrivals.is_empty() {
@@ -612,7 +690,7 @@ impl<C: Coeff, const W: usize> Exchange<C, W> {
                 workspace.arrivals = std::mem::take(&mut changes.arrivals);
             }
             if let Some(next) = next {
-                next.scatter(part, outbox, &mut changes.rows, workspace)?;
+                next.scatter(part, outbox, changes, workspace)?;
             }
             Ok(result)
         })?;
@@ -670,6 +748,71 @@ fn product<const W: usize>(key: &[u64; W], generator: &[u64; W]) -> [u64; W] {
     product
 }
 
+// The loops of `Rotation::scatter` are separate functions. In one function they
+// need more registers than the processor has.
+
+/// Adds a mark for each row that sends. `keys` and `signs` belong to `rows`,
+/// and `first` is the row at the start of the batch.
+#[inline(never)]
+fn mark<const W: usize>(
+    first: u32,
+    rows: &[u32],
+    keys: &[[u64; W]],
+    signs: &[i8],
+    generator: &[u64; W],
+    count: usize,
+    marks: &mut Vec<Mark>,
+) {
+    let generator = *generator;
+    for ((&row, key), &sign) in rows.iter().zip(keys).zip(signs) {
+        if sign != 0 {
+            let owner = owner(hash(&product(key, &generator)), count);
+            marks.push(Mark {
+                row: first + row,
+                // There are at most `MAX_PARTITIONS` owners.
+                owner: owner as u16,
+                negative: sign < 0,
+            });
+        }
+    }
+}
+
+/// The rows that a rotation changes, and the values that it needs for them.
+struct Sender<'a, C: Coeff, const W: usize> {
+    marks: &'a [Mark],
+    generator: &'a [u64; W],
+    sin: &'a C::Multiplier,
+    cos: &'a C::Multiplier,
+}
+
+impl<C: Coeff, const W: usize> Sender<'_, C, W> {
+    /// Changes the rows and puts their contributions in the outbox.
+    ///
+    /// `sent` gets the row and the position in the outbox of each contribution.
+    #[inline(never)]
+    fn run(
+        &self,
+        keys: &[[u64; W]],
+        coeffs: &mut [C],
+        outbox: &mut Outbox<C, W>,
+        changed: &mut RowSet,
+        sent: impl Fn(&mut Outbox<C, W>, usize, usize),
+    ) {
+        let generator = *self.generator;
+        for mark in self.marks {
+            let row = mark.row as usize;
+            let parcel = Parcel {
+                key: product(&keys[row], &generator),
+                coeff: coeffs[row].times(self.sin, mark.negative),
+            };
+            let position = outbox.put(mark.owner, parcel);
+            sent(outbox, row, position);
+            coeffs[row] = coeffs[row].times(self.cos, false);
+            changed.insert(row);
+        }
+    }
+}
+
 /// Adds the rows for which `popcount(key & mask)` is odd.
 fn select<const W: usize>(keys: &[[u64; W]], mask: &[u64; W], rows: &mut Vec<u32>) {
     // A batch has at most 1024 rows.
@@ -713,6 +856,26 @@ mod tests {
             }
             exchange.balance(team).unwrap();
             assert_eq!((exchange.parts.len(), exchange.len()), (1, 80));
+        });
+    }
+
+    #[test]
+    fn many_partitions_split_at_a_larger_mean_size() {
+        Team::run(false, |team| {
+            let mut exchange = Exchange::<f64, 1>::new(team, &[1], vec![1.0], LIGHT_ROWS).unwrap();
+            for (count, largest) in [
+                (128, 128 * LIGHT_ROWS),
+                (256, 256 * LARGE_ROWS),
+                (512, 512 * LARGE_ROWS),
+                (1024, usize::MAX),
+            ] {
+                exchange.parts.resize_with(count, Partition::default);
+                assert!(!exchange.is_too_small(largest));
+                assert_eq!(
+                    exchange.is_too_small(largest.saturating_add(1)),
+                    count < 1024
+                );
+            }
         });
     }
 }

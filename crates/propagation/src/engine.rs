@@ -1,5 +1,6 @@
 //! Run loop.
 
+use std::sync::Arc;
 use std::time::Instant;
 
 use num_complex::Complex64;
@@ -13,6 +14,7 @@ use propaq_core::policy::truncation::ResolvedConfig;
 use crate::algebra::{Action, Angle, KeyAlgebra};
 use crate::coeff::Coeff;
 use crate::exchange::{flat, Exchange, Rotation, HEAVY_ROWS, LIGHT_ROWS};
+use crate::flags::{Block, FlaggedGate, BLOCK_GATES};
 use crate::frame::{quarter_turns, Frame};
 use crate::hook::{
     GateRecord, Hidden, Hook, Operator, Retain, Trigger, TruncationRecord, Update, Visit,
@@ -25,6 +27,11 @@ use crate::truncation::{Limits, Scope};
 /// Largest imaginary part of an expectation value, relative to the larger of
 /// 1 and the magnitude of the real part.
 const REAL_TOLERANCE: f64 = 1e-9;
+
+/// A block uses commutation flags if the previous block changed at most one
+/// term in this number. If more terms change, the gates read many of the
+/// keys, and the flags remove only a small part of the memory traffic.
+const FLAGGED_FRACTION: usize = 4;
 
 /// One gate of the circuit.
 #[derive(Clone)]
@@ -295,10 +302,35 @@ enum Pass {
     Gather { unique: bool },
 }
 
+/// How the gates of the current block of [`BLOCK_GATES`] gates find the terms
+/// that they change.
+enum BlockPlan<const W: usize> {
+    /// The run has no current block.
+    NotStarted,
+    /// The gates of the block with this index read all keys.
+    ReadKeys(usize),
+    /// The gates read the commutation flags of the block.
+    ReadFlags(Arc<Block<W>>),
+}
+
+impl<const W: usize> BlockPlan<W> {
+    /// Returns the index of the block, or `None` without a block.
+    fn index(&self) -> Option<usize> {
+        match self {
+            Self::NotStarted => None,
+            Self::ReadKeys(index) => Some(*index),
+            Self::ReadFlags(block) => Some(block.index()),
+        }
+    }
+}
+
 /// State of a run.
 struct Run<'a, C, H, const W: usize> {
     team: &'a Team,
     exchange: Exchange<C, W>,
+    /// Gates of all layers in order.
+    gates: Vec<&'a Gate>,
+    plan: BlockPlan<W>,
     limits: Limits<'a>,
     /// Deferred rotations, if the run can use them.
     frame: Option<Frame<W>>,
@@ -425,13 +457,54 @@ impl<C: Coeff, H: Hook<C>, const W: usize> Run<'_, C, H, W> {
         Ok(())
     }
 
-    /// Returns the rotation of a gate, or `None` if the gate needs the general
-    /// action or belongs to the frame.
+    /// Returns gate `index` with the flags of its block, or `None` if the gate
+    /// does not use commutation flags.
+    ///
+    /// The first call for a block decides if its gates use the flags. All gates
+    /// of the block must have a commutation mask.
+    fn flagged_gate(&mut self, algebra: &dyn KeyAlgebra, index: usize) -> Option<FlaggedGate<W>> {
+        // The frame changes the generators, so the later masks are not known.
+        if self.frame.is_some() {
+            return None;
+        }
+        let (number, position) = (index / BLOCK_GATES, index % BLOCK_GATES);
+        if self.plan.index() != Some(number) {
+            let activity = self.exchange.take_activity();
+            let gates = self.gates.chunks(BLOCK_GATES).nth(number)?;
+            let mask = |gate: &&Gate| {
+                let mut mask = [0; W];
+                // `Rotation::new` reports the error when the gate runs.
+                let has_mask = gate.phase == Complex64::ONE
+                    && algebra
+                        .commutation_mask(&gate.generator, &mut mask)
+                        .unwrap_or(false);
+                has_mask.then_some(mask)
+            };
+            let masks = (activity.changed * FLAGGED_FRACTION <= activity.read)
+                .then(|| gates.iter().map(mask).collect::<Option<Vec<_>>>())
+                .flatten();
+            self.plan = match masks {
+                Some(masks) => BlockPlan::ReadFlags(Arc::new(Block::new(number, &masks))),
+                None => BlockPlan::ReadKeys(number),
+            };
+        }
+        match &self.plan {
+            BlockPlan::ReadFlags(block) => Some(FlaggedGate {
+                block: Arc::clone(block),
+                position,
+            }),
+            BlockPlan::NotStarted | BlockPlan::ReadKeys(_) => None,
+        }
+    }
+
+    /// Returns the rotation of gate `index`, or `None` if the gate needs the
+    /// general action or belongs to the frame.
     fn rotation<'g>(
-        &self,
+        &mut self,
         algebra: &'g dyn KeyAlgebra,
-        gate: &Gate,
+        index: usize,
     ) -> Result<Option<Rotation<'g, C, W>>> {
+        let gate = self.gates[index];
         if !algebra.caps().binary_rotation || gate.phase != Complex64::ONE {
             return Ok(None);
         }
@@ -444,12 +517,14 @@ impl<C: Coeff, H: Hook<C>, const W: usize> Run<'_, C, H, W> {
             }
             (generator, negative) = frame.pull(algebra, generator)?;
         }
-        Rotation::new(algebra, generator, &gate.angle.signed(negative)).map(Some)
+        let flagged = self.flagged_gate(algebra, index);
+        Rotation::new(algebra, generator, &gate.angle.signed(negative), flagged).map(Some)
     }
 
-    /// Applies one gate and leaves the contributions to other rows in the
+    /// Applies gate `index` and leaves the contributions to other rows in the
     /// outboxes. Returns the next pass, or `None` if no term changed.
-    fn apply_gate(&mut self, algebra: &dyn KeyAlgebra, gate: &Gate) -> Result<Option<Pass>> {
+    fn apply_gate(&mut self, algebra: &dyn KeyAlgebra, index: usize) -> Result<Option<Pass>> {
+        let gate = self.gates[index];
         if std::mem::take(&mut self.started) {
             return Ok(Some(Pass::Gather { unique: true }));
         }
@@ -465,7 +540,7 @@ impl<C: Coeff, H: Hook<C>, const W: usize> Run<'_, C, H, W> {
                 return Ok(None);
             }
         }
-        let rotation = self.rotation(algebra, gate)?;
+        let rotation = self.rotation(algebra, index)?;
         self.visited += self.exchange.len();
         let Self {
             team,
@@ -545,6 +620,8 @@ fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
     let mut run = Run::<C, H, W> {
         team,
         exchange: Exchange::new(team, &keys, coeffs, rows)?,
+        gates: layers.iter().flatten().collect(),
+        plan: BlockPlan::NotStarted,
         limits,
         frame: framed.then(Frame::new),
         hook,
@@ -557,7 +634,7 @@ fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
 
     // The number of layers fits in a `u32` after the validation.
     let total = layers.len() as u32;
-    let gates: usize = layers.iter().map(Vec::len).sum();
+    let gates = run.gates.len();
     let mut n_terms = Vec::new();
     let mut gate_idx = 0;
     let mut reported = 0;
@@ -595,7 +672,7 @@ fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
         let joined = noise.is_none() && !run.limits.reads_layer();
         for (position, gate) in gates_of_layer.iter().enumerate() {
             let start = Instant::now();
-            if let Some(pass) = run.apply_gate(algebra, gate)? {
+            if let Some(pass) = run.apply_gate(algebra, gate_idx)? {
                 let later = joined.then(|| layers[index as usize + 1..].iter().flatten());
                 let next = gates_of_layer[position + 1..]
                     .iter()
@@ -604,7 +681,7 @@ fn propagate<C: Coeff, H: Hook<C>, const W: usize>(
                     .filter(|_| !run.hook.reads_operator());
                 // An error in the next gate must not hide this gate from the
                 // hook. The next gate finds the error again.
-                let next = next.and_then(|gate| run.rotation(algebra, gate).ok().flatten());
+                let next = next.and_then(|_| run.rotation(algebra, gate_idx + 1).ok().flatten());
                 let gate = (gate_idx, gate.source_idx);
                 terms = run.truncate(pass, Trigger::Gate, layer, gate, terms, next.as_ref())?;
             }
