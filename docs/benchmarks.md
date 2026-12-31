@@ -72,7 +72,7 @@ All benchmarks run on the same CPU model with 64 threads.
 | Julia | 1.11.3 |
 
 All propaq versions use the same compiler and flags. The [benchmark folder](https://github.com/hkbelagali/propaq/tree/main/benchmarks) contains the
-scripts, the raw records, and the full measurement method.
+scripts that run the benchmarks.
 
 ## Comparison with other packages
 
@@ -92,8 +92,7 @@ pauli-prop uses only one thread, so we do not run it for the large cases. pyraul
 coefficients, and all other packages use 64-bit coefficients.
 
 We build the circuit and the observable in the format of each package before the clock starts. The
-time then covers the propagation and the expectation value, including all memory that the package
-allocates. 
+time then covers the propagation and the expectation value.
 
 **We do not consider optional performance modules in these benchmarks. If a package has such a
 module, enabling it is likely to improve the performance.**

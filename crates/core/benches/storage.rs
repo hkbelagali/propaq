@@ -42,7 +42,7 @@ fn bitset(c: &mut Criterion) {
 
 fn write(path: &str, header: &TermFileHeader, words: &[u64]) {
     let mut writer = TermFileWriter::create(path, header).unwrap();
-    for (index, key) in words.chunks_exact(2).enumerate() {
+    for (index, key) in words.as_chunks::<2>().0.iter().enumerate() {
         writer
             .write_term(key, FileCoeff::Real(1.0 / (index + 1) as f64))
             .unwrap();
