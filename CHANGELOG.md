@@ -13,6 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added architecture diagrams and a mean-field quantum fluid tutorial.
 - Added configurable qudit Weyl strings through `Weyl.for_dimension(d)`.
   There is no default dimension. Even, odd, and composite dimensions are supported.
+- Added a benchmark suite and a documentation page with its results. The suite times
+  propaq from version 0.1.2, the Rust crates, and other propagation packages.
 
 ### Changed
 
@@ -46,6 +48,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Removed
 
+- Removed the asv configuration and the `benchmarks` extra. The benchmark suite does not use them.
 - Removed the previous propagation and term-storage implementations.
 - Removed the experimental `SpinOne`, `FockDyad`, `LossPauli`, `LossMajorana`, and
   `LossDirac` classes and their modules from the development API.

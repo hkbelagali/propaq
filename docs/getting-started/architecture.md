@@ -146,7 +146,7 @@ flowchart LR
 
 ### Commutation flags
 
-A rotation changes only the terms that do not commute with its generator. The engine divides the circuit into blocks of 16 gates. For each term, it stores one bit for each gate of the current block. This bit is a commutation flag, and it shows if the gate changes the term. A gate reads the flags of all terms, and then reads the keys of only the terms that it changes. This decreases the memory traffic of large operators.
+Since rotations only change terms that anticommute with their generator, the engine batch-processes commutation flags for 16 gates at a time. This reduces the amount of work that needs to be done for each gate at the cost of slightly increased memory usage.
 
 The engine reads all keys in these conditions:
 

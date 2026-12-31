@@ -1,0 +1,7 @@
+*.sbatch
+*.sh
+*.jsonl
+*.json
+*.md
+# The benchmark page of the documentation includes this file.
+!results/tables.md

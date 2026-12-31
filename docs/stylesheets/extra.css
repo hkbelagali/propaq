@@ -947,3 +947,40 @@ mjx-container[jax="CHTML"][display="true"] {
   letter-spacing: 0.01em;
   color: var(--md-default-fg-color--light);
 }
+
+/* --- Benchmark plots -------------------------------------------------------
+
+   Each plot has a light and a dark file. The dark files have a black ground, so
+   a rounded border separates them from the gray page. */
+
+.md-typeset img.pq-plot {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 1.2em 0;
+  border: 1px solid var(--pq-border);
+  border-radius: 0.4rem;
+}
+
+[data-md-color-scheme="default"] .md-typeset img.pq-plot[src$="#only-dark"],
+[data-md-color-scheme="slate"] .md-typeset img.pq-plot[src$="#only-light"] {
+  display: none;
+}
+
+/* The result tables have one column for each version, so their cells are small. */
+.md-typeset .pq-results table:not([class]) {
+  font-size: 0.6rem;
+}
+
+.md-typeset .pq-results table:not([class]) :is(th, td) {
+  min-width: 0;
+  padding: 0.6em 0.7em;
+}
+
+.md-typeset .pq-results table:not([class]) :is(th, td):not(:first-child) {
+  white-space: nowrap;
+}
+
+.md-typeset .pq-results code {
+  white-space: nowrap;
+}

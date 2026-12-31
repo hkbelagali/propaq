@@ -24,9 +24,5 @@ examples/**/propagated_terms.gz
 examples/**/propaq.log
 examples/**/surrogate_model.pq
 
-# ASV benchmark working directories
-.asv/
-/results/
-
 # Playground files
 scratch.py
