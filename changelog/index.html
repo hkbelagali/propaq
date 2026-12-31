@@ -296,6 +296,25 @@
   
   
   
+    <li class="md-tabs__item">
+      <a href="../benchmarks/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Benchmarks
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
     
     
       <li class="md-tabs__item">
@@ -1723,6 +1742,33 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="../benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmarks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
     
     
       
@@ -1769,7 +1815,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1791,14 +1837,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -3425,6 +3471,8 @@
 <li>Added architecture diagrams and a mean-field quantum fluid tutorial.</li>
 <li>Added configurable qudit Weyl strings through <code>Weyl.for_dimension(d)</code>.
   There is no default dimension. Even, odd, and composite dimensions are supported.</li>
+<li>Added a benchmark suite and a documentation page with its results. The suite times
+  propaq from version 0.1.2, the Rust crates, and other propagation packages.</li>
 </ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
@@ -3458,6 +3506,7 @@
 </ul>
 <h3 id="removed">Removed<a class="headerlink" href="#removed" title="Permanent link">&para;</a></h3>
 <ul>
+<li>Removed the asv configuration and the <code>benchmarks</code> extra. The benchmark suite does not use them.</li>
 <li>Removed the previous propagation and term-storage implementations.</li>
 <li>Removed the experimental <code>SpinOne</code>, <code>FockDyad</code>, <code>LossPauli</code>, <code>LossMajorana</code>, and
   <code>LossDirac</code> classes and their modules from the development API.</li>

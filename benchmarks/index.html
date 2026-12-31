@@ -1,0 +1,5074 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Fast Heisenberg-picture propagation for quantum circuit simulation, with a parallel Rust backend.">
+      
+      
+      
+        <link rel="canonical" href="https://hkbelagali.github.io/propaq/benchmarks/">
+      
+      
+        <link rel="prev" href="../tutorials/quantum-fluid/">
+      
+      
+        <link rel="next" href="../reference/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon-indigo.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Benchmarks - propaq</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#benchmarks" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="propaq" class="md-header__button md-logo" aria-label="propaq" data-md-component="logo">
+      <span class="pq-logo-mark" aria-hidden="true"></span>
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            propaq
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Benchmarks
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/hkbelagali/propaq" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    hkbelagali/propaq
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+  
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../getting-started/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Getting started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../tutorials/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Tutorials
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="./" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Benchmarks
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../reference/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../changelog/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Changelog
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+  
+
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="propaq" class="md-nav__button md-logo" aria-label="propaq" data-md-component="logo">
+      <span class="pq-logo-mark" aria-hidden="true"></span>
+    </a>
+    propaq
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/hkbelagali/propaq" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    hkbelagali/propaq
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../getting-started/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/concepts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core concepts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../tutorials/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Propagation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Propagation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/circuits/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What are circuits and gates?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/usage/01_getting_started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    First calculation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/usage/02_pauli_vs_majorana/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pauli and Majorana
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/usage/09_custom_gate_registration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom gates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Truncation and noise
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Truncation and noise
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/truncation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What is truncation?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/usage/03_truncation_pipelines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Truncation in practice
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/noise/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Noise models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/compiled-policies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom policies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Parameterized circuits
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Parameterized circuits
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/surrogate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What is a surrogate model?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/usage/04_variational_surrogate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variational example
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/usage/05_surrogate_persistence/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Saving a model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extrapolation
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Extrapolation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/extrapolation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What is extrapolation?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/usage/07_zero_cutoff_extrapolation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Zero cutoff extrapolation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/usage/08_zero_noise_extrapolation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Zero noise extrapolation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_6" id="__nav_3_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Working with results
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Working with results
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/streaming/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What is term streaming?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/usage/06_term_streaming/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Streaming example
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How do I log and profile propaq?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_7" id="__nav_3_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Other bases and states
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Other bases and states
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/custom-basis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How do I define a custom basis?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/usage/11_custom_basis_qudit_weyl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qudit example
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/hybrid/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What is hybrid simulation?
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../examples/usage/10_hybrid_schrodinger_heisenberg/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hybrid example
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/quantum-fluid/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reproducing the propaq background
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmarks
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmarks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#problems" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problems
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Problems">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#weight-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Weight limit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#coefficient-cutoff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Coefficient cutoff
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hardware-and-software" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hardware and software
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#comparison-with-other-packages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparison with other packages
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Comparison with other packages">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#time-against-circuit-depth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Time against circuit depth
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#large-cases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Large cases
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#largest-case" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Largest case
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#accuracy-of-kicked-ising" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Accuracy of kicked Ising
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#performance-over-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Performance over versions
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Performance over versions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#propagation-with-a-weight-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Propagation with a weight limit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#propagation-with-a-coefficient-cutoff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Propagation with a coefficient cutoff
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#threads" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Threads
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Memory
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#surrogates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Surrogates
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#first-call" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        First call
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rust-benchmarks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rust benchmarks
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Rust benchmarks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#engine-over-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Engine over versions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#components-of-version-020" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Components of version 0.2.0
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../reference/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/bases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    propaq.bases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/datatypes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    propaq.datatypes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/circuits/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    propaq.circuits
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/propagators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    propaq.propagators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/noise/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    propaq.noise
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/policies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    propaq.policies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/truncation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    propaq.truncation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    propaq.models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/extrapolators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    propaq.extrapolators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/hybrid/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    propaq.hybrid
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/log_parser/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    propaq.log_parser
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/compiler/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    propaq.compiler
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Results and logging
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+  
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#problems" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Problems
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Problems">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#weight-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Weight limit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#coefficient-cutoff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Coefficient cutoff
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hardware-and-software" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hardware and software
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#comparison-with-other-packages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Comparison with other packages
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Comparison with other packages">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#time-against-circuit-depth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Time against circuit depth
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#large-cases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Large cases
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#largest-case" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Largest case
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#accuracy-of-kicked-ising" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Accuracy of kicked Ising
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#performance-over-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Performance over versions
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Performance over versions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#propagation-with-a-weight-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Propagation with a weight limit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#propagation-with-a-coefficient-cutoff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Propagation with a coefficient cutoff
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#threads" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Threads
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Memory
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#surrogates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Surrogates
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#first-call" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        First call
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rust-benchmarks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rust benchmarks
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Rust benchmarks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#engine-over-versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Engine over versions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#components-of-version-020" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Components of version 0.2.0
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+  
+    
+                  
+
+
+  
+    <a href="https://github.com/hkbelagali/propaq/edit/main/docs/benchmarks.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="benchmarks">Benchmarks<a class="headerlink" href="#benchmarks" title="Permanent link">&para;</a></h1>
+<p>In this section, we benchmark propaq 0.2.0 against other propagation packages and its previous versions. We first define the problems and the hardware, and then
+show the results.</p>
+<h2 id="problems">Problems<a class="headerlink" href="#problems" title="Permanent link">&para;</a></h2>
+<p>Each benchmark propagates an observable backward through a circuit and contracts the result with
+a reference state. We use two spin models, a lattice model of fermions, and a chemistry ansatz.
+This allows us to test both the Pauli and the Majorana basis.</p>
+<table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Circuit</th>
+<th>Observable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ising</td>
+<td>Trotter steps with <span class="arithmatex">\(dt = 0.1\)</span> of <span class="arithmatex">\(H = -\sum_{\langle i,j \rangle} Z_i Z_j - 0.5 \sum_i X_i\)</span> on an open grid of 6 by 6 or 10 by 10 qubits</td>
+<td><span class="arithmatex">\(Z\)</span> on a central qubit</td>
+</tr>
+<tr>
+<td>Kicked Ising</td>
+<td>127 qubits on a heavy-hexagonal lattice, with <span class="arithmatex">\(X\)</span> rotations by 0.6 and <span class="arithmatex">\(ZZ\)</span> rotations by <span class="arithmatex">\(-\pi/2\)</span></td>
+<td><span class="arithmatex">\(Z\)</span> on qubit 62</td>
+</tr>
+<tr>
+<td>Hubbard</td>
+<td>Trotter steps with <span class="arithmatex">\(dt = 0.1\)</span> on an open grid of 3 by 3 or 6 by 6 sites, with <span class="arithmatex">\(t = 1\)</span> and <span class="arithmatex">\(U = 2\)</span>, in the Majorana basis</td>
+<td><span class="arithmatex">\(1 - 2n\)</span> on the last site</td>
+</tr>
+<tr>
+<td>Cluster Jastrow</td>
+<td>One layer of orbital rotations and density interactions on 8 spatial orbitals, with random angles, in the Majorana basis</td>
+<td>Density correlation of the two frontier orbitals</td>
+</tr>
+</tbody>
+</table>
+<p>The first three problems have small cases and large cases. The large cases have 72 to 127 qubits or orbitals
+and between 26-126 million terms.</p>
+<h3 id="weight-limit">Weight limit<a class="headerlink" href="#weight-limit" title="Permanent link">&para;</a></h3>
+<p>To compare the versions of propaq, we want each version to do the same work. For this purpose, we
+use a weight limit without a coefficient cutoff. By using truncation, the different versions 
+have (roughly) the same number of terms, so differences in runtime primarily come from implementation details.</p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th style="text-align: right;">Steps</th>
+<th style="text-align: right;">Weight limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ising, 100 qubits</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr>
+<td>Hubbard, 72 orbitals</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr>
+<td>Kicked Ising, 127 qubits</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">7</td>
+</tr>
+<tr>
+<td>Ising, 36 qubits</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr>
+<td>Hubbard, 18 orbitals</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr>
+<td>Kicked Ising, 127 qubits, with and without noise</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr>
+<td>Cluster Jastrow</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">8</td>
+</tr>
+<tr>
+<td>Hybrid contraction, Ising</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">4</td>
+</tr>
+</tbody>
+</table>
+<p>The kicked Ising cases in this table use <span class="arithmatex">\(ZZ\)</span> rotations by <span class="arithmatex">\(-1.2\)</span>. This is necessary because
+version 0.1.2 applies the weight limit at different points for Clifford angles. The noise is
+uniform damping with a rate of 0.01 after each layer of equal gates. The hybrid case contracts
+the propagated terms with a random matrix product state of bond dimension 16.</p>
+<h3 id="coefficient-cutoff">Coefficient cutoff<a class="headerlink" href="#coefficient-cutoff" title="Permanent link">&para;</a></h3>
+<p>In practice, a coefficient cutoff is the more common choice. It removes the terms with a
+coefficient below the selected magnitude. The table shows the large cases.</p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th style="text-align: right;">Steps</th>
+<th style="text-align: right;">Coefficient cutoff</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ising, 100 qubits</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;"><span class="arithmatex">\(10^{-6}\)</span></td>
+</tr>
+<tr>
+<td>Ising, 100 qubits</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;"><span class="arithmatex">\(10^{-5}\)</span></td>
+</tr>
+<tr>
+<td>Hubbard, 72 orbitals</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;"><span class="arithmatex">\(10^{-6}\)</span></td>
+</tr>
+<tr>
+<td>Hubbard, 72 orbitals</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;"><span class="arithmatex">\(10^{-5}\)</span></td>
+</tr>
+<tr>
+<td>Kicked Ising, 127 qubits</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;"><span class="arithmatex">\(10^{-5}\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>The largest case is the kicked Ising circuit with 20 steps and a cutoff of <span class="arithmatex">\(10^{-6}\)</span>. The small
+cases use a cutoff of <span class="arithmatex">\(10^{-6}\)</span> for the Ising and Hubbard models, and <span class="arithmatex">\(10^{-4}\)</span> for the kicked
+Ising model.</p>
+<h2 id="hardware-and-software">Hardware and software<a class="headerlink" href="#hardware-and-software" title="Permanent link">&para;</a></h2>
+<p>All benchmarks run on the same CPU model with 64 threads.</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU</td>
+<td>AMD EPYC 9654, two sockets with 96 cores each</td>
+</tr>
+<tr>
+<td>Node use</td>
+<td>Exclusive, with the threads on cores 0 to 63 of the first socket</td>
+</tr>
+<tr>
+<td>Rust</td>
+<td>1.100.0, release profile with fat link-time optimization, <code>target-cpu=znver4</code></td>
+</tr>
+<tr>
+<td>C++</td>
+<td>GCC 14.3.0 for monoprop and GCC 13.3.0 for pyrauli, <code>-O3 -march=znver4</code></td>
+</tr>
+<tr>
+<td>Python</td>
+<td>3.12.3</td>
+</tr>
+<tr>
+<td>Julia</td>
+<td>1.11.3</td>
+</tr>
+</tbody>
+</table>
+<p>All propaq versions use the same compiler and flags. The <a href="https://github.com/hkbelagali/propaq/tree/main/benchmarks">benchmark folder</a> contains the
+scripts that run the benchmarks.</p>
+<h2 id="comparison-with-other-packages">Comparison with other packages<a class="headerlink" href="#comparison-with-other-packages" title="Permanent link">&para;</a></h2>
+<p>We compare propaq with five packages for Pauli and Majorana propagation. Not all packages support
+both bases, so each package runs the problems that it supports.</p>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Version</th>
+<th style="text-align: right;">Threads</th>
+<th>Problems</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>propaq</td>
+<td>0.2.0</td>
+<td style="text-align: right;">64</td>
+<td>All</td>
+</tr>
+<tr>
+<td><a href="https://github.com/SparqleSim/PauliPropagation.jl">PauliPropagation.jl</a></td>
+<td>0.10.0</td>
+<td style="text-align: right;">64</td>
+<td>Ising, kicked Ising</td>
+</tr>
+<tr>
+<td><a href="https://github.com/SparqleSim/MajoranaPropagation.jl">MajoranaPropagation.jl</a></td>
+<td>0.4.1</td>
+<td style="text-align: right;">64</td>
+<td>Hubbard</td>
+</tr>
+<tr>
+<td><a href="https://pypi.org/project/monoprop/">monoprop</a></td>
+<td>0.10.0</td>
+<td style="text-align: right;">64</td>
+<td>All</td>
+</tr>
+<tr>
+<td><a href="https://pypi.org/project/pyrauli/">pyrauli</a></td>
+<td>0.9.1</td>
+<td style="text-align: right;">64</td>
+<td>Ising, kicked Ising</td>
+</tr>
+<tr>
+<td><a href="https://pypi.org/project/pauli-prop/">pauli-prop</a></td>
+<td>0.2.1</td>
+<td style="text-align: right;">1</td>
+<td>Ising, kicked Ising</td>
+</tr>
+</tbody>
+</table>
+<p>pauli-prop uses only one thread, so we do not run it for the large cases. pyrauli uses 32-bit
+coefficients, and all other packages use 64-bit coefficients.</p>
+<p>We build the circuit and the observable in the format of each package before the clock starts. The
+time then covers the propagation and the expectation value.</p>
+<p><strong>We do not consider optional performance modules in these benchmarks. If a package has such a
+module, enabling it is likely to improve the performance.</strong></p>
+<p>We run the packages as follows:</p>
+<ul>
+<li><strong>propaq</strong> uses <code>expectation_value</code> with one gate in each layer.</li>
+<li><strong>PauliPropagation.jl</strong> uses a <code>MultiPauliSum</code> and <code>propagate!</code>, without the optional
+  <code>Performance</code> module.</li>
+<li><strong>MajoranaPropagation.jl</strong> uses a <code>VectorMajoranaSum</code>. </li>
+<li><strong>monoprop</strong> uses <code>propagate</code>, which does not store the evolution graph.</li>
+<li><strong>pyrauli</strong> uses its parallel runtime and native Pauli rotations.</li>
+<li><strong>pauli-prop</strong> uses <code>propagate_through_rotation_gates</code>.</li>
+</ul>
+<h3 id="time-against-circuit-depth">Time against circuit depth<a class="headerlink" href="#time-against-circuit-depth" title="Permanent link">&para;</a></h3>
+<p>As the circuit becomes deeper, non-Clifford rotations split the terms and the operator grows. To
+see how each package handles this growth, we increase the number of steps at a fixed cutoff.
+These are the small cases, with 36 qubits for the Ising model, 127 qubits for the kicked Ising
+model, and 18 orbitals for the Hubbard model. For the kicked Ising model, we use <span class="arithmatex">\(X\)</span> rotations by
+<span class="arithmatex">\(3\pi/16\)</span>, because <a href="https://arxiv.org/abs/2612.39638">exact values</a> are known for this angle.</p>
+<p><img alt="Time of each package against the number of steps" class="pq-plot" src="../assets/benchmarks/packages-time-light.svg#only-light" />
+<img alt="Time of each package against the number of steps" class="pq-plot" src="../assets/benchmarks/packages-time-dark.svg#only-dark" /></p>
+<p>Note that different packages store largely different numbers of terms for the same problem (see below). For the kicked Ising
+model, we therefore also report the absolute error in an inset.
+The tables show the time and the number of final terms.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input checked="checked" id="ising" name="__tabbed_1" type="radio" /><input id="kicked-ising" name="__tabbed_1" type="radio" /><input id="hubbard" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="ising">Ising</label><label for="kicked-ising">Kicked Ising</label><label for="hubbard">Hubbard</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="pq-results" markdown>
+<table>
+<thead>
+<tr>
+<th>Steps</th>
+<th style="text-align: right;">propaq</th>
+<th style="text-align: right;">PauliPropagation.jl</th>
+<th style="text-align: right;">monoprop</th>
+<th style="text-align: right;">pyrauli</th>
+<th style="text-align: right;">pauli-prop, 1 thread</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3</td>
+<td style="text-align: right;">8.10 ms<br>626</td>
+<td style="text-align: right;">6.68 ms<br>626</td>
+<td style="text-align: right;">14.0 ms<br>627</td>
+<td style="text-align: right;">12.3 ms<br>626</td>
+<td style="text-align: right;">1.81 ms<br>621</td>
+</tr>
+<tr>
+<td>6</td>
+<td style="text-align: right;">20.5 ms<br>9,420</td>
+<td style="text-align: right;">20.0 ms<br>9,420</td>
+<td style="text-align: right;">25.6 ms<br>9,891</td>
+<td style="text-align: right;">31.0 ms<br>9,420</td>
+<td style="text-align: right;">34.4 ms<br>10,057</td>
+</tr>
+<tr>
+<td>9</td>
+<td style="text-align: right;">56.8 ms<br>93,732</td>
+<td style="text-align: right;">30.8 ms<br>93,732</td>
+<td style="text-align: right;">44.9 ms<br>99,273</td>
+<td style="text-align: right;">117 ms<br>93,732</td>
+<td style="text-align: right;">414 ms<br>102,172</td>
+</tr>
+<tr>
+<td>12</td>
+<td style="text-align: right;">103 ms<br>703,711</td>
+<td style="text-align: right;">51.8 ms<br>703,711</td>
+<td style="text-align: right;">102 ms<br>776,934</td>
+<td style="text-align: right;">859 ms<br>703,708</td>
+<td style="text-align: right;">4.05 s<br>834,142</td>
+</tr>
+<tr>
+<td>15</td>
+<td style="text-align: right;">238 ms<br>3,774,245</td>
+<td style="text-align: right;">163 ms<br>3,774,245</td>
+<td style="text-align: right;">343 ms<br>4,398,464</td>
+<td style="text-align: right;">5.54 s<br>3,774,243</td>
+<td style="text-align: right;">29.6 s<br>4,808,397</td>
+</tr>
+<tr>
+<td>18</td>
+<td style="text-align: right;">974 ms<br>18,037,480</td>
+<td style="text-align: right;">1.12 s<br>18,037,480</td>
+<td style="text-align: right;">2.03 s<br>20,971,031</td>
+<td style="text-align: right;">35.7 s<br>18,037,681</td>
+<td style="text-align: right;">178 s<br>24,553,032</td>
+</tr>
+<tr>
+<td>21</td>
+<td style="text-align: right;">4.30 s<br>60,591,662</td>
+<td style="text-align: right;">6.48 s<br>60,591,662</td>
+<td style="text-align: right;">8.45 s<br>72,777,181</td>
+<td style="text-align: right;">146 s<br>60,591,774</td>
+<td style="text-align: right;">—<br>—</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="tabbed-block">
+<div class="pq-results" markdown>
+<table>
+<thead>
+<tr>
+<th>Steps</th>
+<th style="text-align: right;">propaq</th>
+<th style="text-align: right;">PauliPropagation.jl</th>
+<th style="text-align: right;">monoprop</th>
+<th style="text-align: right;">pyrauli</th>
+<th style="text-align: right;">pauli-prop, 1 thread</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5</td>
+<td style="text-align: right;">69.4 ms<br>53,114</td>
+<td style="text-align: right;">45.7 ms<br>53,114</td>
+<td style="text-align: right;">57.1 ms<br>87,201</td>
+<td style="text-align: right;">79.4 ms<br>53,114</td>
+<td style="text-align: right;">112 ms<br>52,354</td>
+</tr>
+<tr>
+<td>6</td>
+<td style="text-align: right;">99.6 ms<br>112,365</td>
+<td style="text-align: right;">35.9 ms<br>112,365</td>
+<td style="text-align: right;">78.7 ms<br>519,499</td>
+<td style="text-align: right;">200 ms<br>112,365</td>
+<td style="text-align: right;">627 ms<br>109,581</td>
+</tr>
+<tr>
+<td>7</td>
+<td style="text-align: right;">132 ms<br>199,300</td>
+<td style="text-align: right;">45.9 ms<br>199,300</td>
+<td style="text-align: right;">109 ms<br>1,189,557</td>
+<td style="text-align: right;">405 ms<br>199,303</td>
+<td style="text-align: right;">1.66 s<br>190,507</td>
+</tr>
+<tr>
+<td>8</td>
+<td style="text-align: right;">161 ms<br>282,341</td>
+<td style="text-align: right;">72.1 ms<br>282,341</td>
+<td style="text-align: right;">149 ms<br>2,193,419</td>
+<td style="text-align: right;">818 ms<br>282,341</td>
+<td style="text-align: right;">3.34 s<br>268,207</td>
+</tr>
+<tr>
+<td>9</td>
+<td style="text-align: right;">203 ms<br>325,391</td>
+<td style="text-align: right;">81.1 ms<br>325,391</td>
+<td style="text-align: right;">205 ms<br>3,299,827</td>
+<td style="text-align: right;">1.32 s<br>325,391</td>
+<td style="text-align: right;">5.53 s<br>299,241</td>
+</tr>
+<tr>
+<td>10</td>
+<td style="text-align: right;">234 ms<br>320,431</td>
+<td style="text-align: right;">98.7 ms<br>320,431</td>
+<td style="text-align: right;">259 ms<br>4,270,526</td>
+<td style="text-align: right;">1.89 s<br>320,431</td>
+<td style="text-align: right;">7.89 s<br>282,354</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="tabbed-block">
+<div class="pq-results" markdown>
+<table>
+<thead>
+<tr>
+<th>Steps</th>
+<th style="text-align: right;">propaq</th>
+<th style="text-align: right;">MajoranaPropagation.jl</th>
+<th style="text-align: right;">monoprop</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2</td>
+<td style="text-align: right;">4.87 ms<br>4,049</td>
+<td style="text-align: right;">4.38 ms<br>4,049</td>
+<td style="text-align: right;">9.60 ms<br>4,775</td>
+</tr>
+<tr>
+<td>4</td>
+<td style="text-align: right;">31.6 ms<br>51,189</td>
+<td style="text-align: right;">105 ms<br>51,189</td>
+<td style="text-align: right;">19.2 ms<br>60,183</td>
+</tr>
+<tr>
+<td>6</td>
+<td style="text-align: right;">62.5 ms<br>343,057</td>
+<td style="text-align: right;">475 ms<br>343,057</td>
+<td style="text-align: right;">43.8 ms<br>411,002</td>
+</tr>
+<tr>
+<td>8</td>
+<td style="text-align: right;">119 ms<br>1,742,514</td>
+<td style="text-align: right;">1.53 s<br>1,742,514</td>
+<td style="text-align: right;">118 ms<br>2,141,900</td>
+</tr>
+<tr>
+<td>10</td>
+<td style="text-align: right;">341 ms<br>7,018,429</td>
+<td style="text-align: right;">5.29 s<br>7,018,429</td>
+<td style="text-align: right;">410 ms<br>8,931,060</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+<h3 id="large-cases">Large cases<a class="headerlink" href="#large-cases" title="Permanent link">&para;</a></h3>
+<p>Next, we compare the packages on the large cases with a coefficient cutoff. The table shows the
+time and the number of final terms.</p>
+<div class="pq-results">
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th style="text-align: right;">propaq</th>
+<th style="text-align: right;">PauliPropagation.jl</th>
+<th style="text-align: right;">MajoranaPropagation.jl</th>
+<th style="text-align: right;">monoprop</th>
+<th style="text-align: right;">pyrauli</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ising, 20 steps</td>
+<td style="text-align: right;">5.69 s<br>58,167,549</td>
+<td style="text-align: right;">13.2 s<br>58,167,549</td>
+<td style="text-align: right;">—<br>—</td>
+<td style="text-align: right;">7.46 s<br>69,394,558</td>
+<td style="text-align: right;">286 s<br>58,167,873</td>
+</tr>
+<tr>
+<td>Hubbard, 20 steps</td>
+<td style="text-align: right;">26.3 s<br>83,472,894</td>
+<td style="text-align: right;">—<br>—</td>
+<td style="text-align: right;">496 s<br>83,472,894</td>
+<td style="text-align: right;">15.6 s<br>125,623,169</td>
+<td style="text-align: right;">—<br>—</td>
+</tr>
+<tr>
+<td>Kicked Ising, 20 steps</td>
+<td style="text-align: right;">16.8 s<br>47,222,756</td>
+<td style="text-align: right;">44.6 s<br>47,222,756</td>
+<td style="text-align: right;">—<br>—</td>
+<td style="text-align: right;">109 s<br>868,705,239</td>
+<td style="text-align: right;">639 s<br>47,222,090</td>
+</tr>
+<tr>
+<td>Ising, 30 steps</td>
+<td style="text-align: right;">5.65 s<br>25,500,383</td>
+<td style="text-align: right;">12.5 s<br>25,500,383</td>
+<td style="text-align: right;">—<br>—</td>
+<td style="text-align: right;">4.92 s<br>30,720,163</td>
+<td style="text-align: right;">277 s<br>25,496,942</td>
+</tr>
+<tr>
+<td>Hubbard, 10 steps</td>
+<td style="text-align: right;">2.93 s<br>32,367,811</td>
+<td style="text-align: right;">—<br>—</td>
+<td style="text-align: right;">73.2 s<br>32,367,811</td>
+<td style="text-align: right;">2.06 s<br>39,929,399</td>
+<td style="text-align: right;">—<br>—</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The numbers of terms differ because the packages apply the cutoff at different points.</p>
+<h3 id="largest-case">Largest case<a class="headerlink" href="#largest-case" title="Permanent link">&para;</a></h3>
+<p>To test the limits of a single node, we run the kicked Ising circuit with 20 steps and a cutoff
+of <span class="arithmatex">\(10^{-6}\)</span>. The propagated operator has 2,883,864,905 terms. propaq takes 27.2 minutes and
+uses 286 GiB of memory.</p>
+<h3 id="accuracy-of-kicked-ising">Accuracy of kicked Ising<a class="headerlink" href="#accuracy-of-kicked-ising" title="Permanent link">&para;</a></h3>
+<p>We use the
+<a href="https://arxiv.org/abs/2612.39638">exact values</a> again to see how the error of propaq changes with
+the cutoff. They are known up to 10 steps, for <span class="arithmatex">\(X\)</span> rotations by <span class="arithmatex">\(3\pi/16\)</span>.</p>
+<div class="pq-results">
+<table>
+<thead>
+<tr>
+<th>Steps</th>
+<th style="text-align: right;">Exact value</th>
+<th style="text-align: right;">Cutoff <span class="arithmatex">\(10^{-4}\)</span></th>
+<th style="text-align: right;">Cutoff <span class="arithmatex">\(10^{-5}\)</span></th>
+<th style="text-align: right;">Cutoff <span class="arithmatex">\(10^{-6}\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5</td>
+<td style="text-align: right;">0.77268</td>
+<td style="text-align: right;"><span class="arithmatex">\(1.1 \times 10^{-3}\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\(1.1 \times 10^{-4}\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\(2.9 \times 10^{-6}\)</span></td>
+</tr>
+<tr>
+<td>6</td>
+<td style="text-align: right;">0.78083</td>
+<td style="text-align: right;"><span class="arithmatex">\(2.6 \times 10^{-4}\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\(6.8 \times 10^{-6}\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\(6.1 \times 10^{-5}\)</span></td>
+</tr>
+<tr>
+<td>7</td>
+<td style="text-align: right;">0.75990</td>
+<td style="text-align: right;"><span class="arithmatex">\(3.8 \times 10^{-4}\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\(1.3 \times 10^{-3}\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\(1.9 \times 10^{-5}\)</span></td>
+</tr>
+<tr>
+<td>8</td>
+<td style="text-align: right;">0.76518</td>
+<td style="text-align: right;"><span class="arithmatex">\(8.2 \times 10^{-3}\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\(1.2 \times 10^{-3}\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\(8.1 \times 10^{-5}\)</span></td>
+</tr>
+<tr>
+<td>9</td>
+<td style="text-align: right;">0.74423</td>
+<td style="text-align: right;"><span class="arithmatex">\(1.3 \times 10^{-2}\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\(4.9 \times 10^{-3}\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\(1.3 \times 10^{-3}\)</span></td>
+</tr>
+<tr>
+<td>10</td>
+<td style="text-align: right;">0.67529</td>
+<td style="text-align: right;"><span class="arithmatex">\(9.0 \times 10^{-3}\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\(1.4 \times 10^{-2}\)</span></td>
+<td style="text-align: right;"><span class="arithmatex">\(2.7 \times 10^{-3}\)</span></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The error generally decreases with the cutoff, but it does not decrease in every step. At 20
+steps, the circuit has not converged. The value is 0.602 at a cutoff of <span class="arithmatex">\(10^{-5}\)</span> and 0.722 at
+<span class="arithmatex">\(10^{-6}\)</span>. </p>
+<h2 id="performance-over-versions">Performance over versions<a class="headerlink" href="#performance-over-versions" title="Permanent link">&para;</a></h2>
+<p>In this section, we run the same problems with each version of propaq from 0.1.2 to 0.2.0.</p>
+<h3 id="propagation-with-a-weight-limit">Propagation with a weight limit<a class="headerlink" href="#propagation-with-a-weight-limit" title="Permanent link">&para;</a></h3>
+<p>With a weight limit, all versions give the same value. They also keep the same
+number of terms.</p>
+<p><img alt="Time of three large cases with a weight limit for each propaq version" class="pq-plot" src="../assets/benchmarks/versions-time-light.svg#only-light" />
+<img alt="Time of three large cases with a weight limit for each propaq version" class="pq-plot" src="../assets/benchmarks/versions-time-dark.svg#only-dark" /></p>
+<div class="pq-results">
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th style="text-align: right;">0.1.2</th>
+<th style="text-align: right;">0.1.3</th>
+<th style="text-align: right;">0.1.4</th>
+<th style="text-align: right;">0.1.5</th>
+<th style="text-align: right;">0.1.6</th>
+<th style="text-align: right;">0.1.7</th>
+<th style="text-align: right;">0.1.8</th>
+<th style="text-align: right;">0.2.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ising, 100 qubits</td>
+<td style="text-align: right;">765 s</td>
+<td style="text-align: right;">12.4 s</td>
+<td style="text-align: right;">12.4 s</td>
+<td style="text-align: right;">12.3 s</td>
+<td style="text-align: right;">13.9 s</td>
+<td style="text-align: right;">12.3 s</td>
+<td style="text-align: right;">13.9 s</td>
+<td style="text-align: right;">12.4 s</td>
+</tr>
+<tr>
+<td>Hubbard, 72 orbitals</td>
+<td style="text-align: right;">1687 s</td>
+<td style="text-align: right;">25.6 s</td>
+<td style="text-align: right;">25.2 s</td>
+<td style="text-align: right;">25.1 s</td>
+<td style="text-align: right;">25.6 s</td>
+<td style="text-align: right;">25.1 s</td>
+<td style="text-align: right;">25.2 s</td>
+<td style="text-align: right;">19.9 s</td>
+</tr>
+<tr>
+<td>Kicked Ising, 127 qubits</td>
+<td style="text-align: right;">22.6 s</td>
+<td style="text-align: right;">1.15 s</td>
+<td style="text-align: right;">1.14 s</td>
+<td style="text-align: right;">1.13 s</td>
+<td style="text-align: right;">1.13 s</td>
+<td style="text-align: right;">1.12 s</td>
+<td style="text-align: right;">1.10 s</td>
+<td style="text-align: right;">592 ms</td>
+</tr>
+</tbody>
+</table>
+</div>
+<details class="note">
+<summary>Final terms of each case</summary>
+<div class="pq-results" markdown>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th style="text-align: right;">0.1.2</th>
+<th style="text-align: right;">0.1.3</th>
+<th style="text-align: right;">0.1.4</th>
+<th style="text-align: right;">0.1.5</th>
+<th style="text-align: right;">0.1.6</th>
+<th style="text-align: right;">0.1.7</th>
+<th style="text-align: right;">0.1.8</th>
+<th style="text-align: right;">0.2.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ising, 100 qubits</td>
+<td style="text-align: right;">259,197,247</td>
+<td style="text-align: right;">259,197,247</td>
+<td style="text-align: right;">259,197,247</td>
+<td style="text-align: right;">259,197,247</td>
+<td style="text-align: right;">259,197,247</td>
+<td style="text-align: right;">259,197,247</td>
+<td style="text-align: right;">259,197,247</td>
+<td style="text-align: right;">259,197,247</td>
+</tr>
+<tr>
+<td>Hubbard, 72 orbitals</td>
+<td style="text-align: right;">252,902,936</td>
+<td style="text-align: right;">252,902,936</td>
+<td style="text-align: right;">252,902,936</td>
+<td style="text-align: right;">252,902,936</td>
+<td style="text-align: right;">252,902,936</td>
+<td style="text-align: right;">252,902,936</td>
+<td style="text-align: right;">252,902,936</td>
+<td style="text-align: right;">252,525,944</td>
+</tr>
+<tr>
+<td>Kicked Ising, 127 qubits</td>
+<td style="text-align: right;">27,671,254</td>
+<td style="text-align: right;">27,671,254</td>
+<td style="text-align: right;">27,671,254</td>
+<td style="text-align: right;">27,671,254</td>
+<td style="text-align: right;">27,671,254</td>
+<td style="text-align: right;">27,671,254</td>
+<td style="text-align: right;">27,671,254</td>
+<td style="text-align: right;">27,671,254</td>
+</tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="note">
+<summary>Small cases</summary>
+<p><img alt="Time of six small cases with a weight limit for each propaq version" class="pq-plot" src="../assets/benchmarks/versions-small-light.svg#only-light" />
+<img alt="Time of six small cases with a weight limit for each propaq version" class="pq-plot" src="../assets/benchmarks/versions-small-dark.svg#only-dark" /></p>
+<div class="pq-results" markdown>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th style="text-align: right;">0.1.2</th>
+<th style="text-align: right;">0.1.3</th>
+<th style="text-align: right;">0.1.4</th>
+<th style="text-align: right;">0.1.5</th>
+<th style="text-align: right;">0.1.6</th>
+<th style="text-align: right;">0.1.7</th>
+<th style="text-align: right;">0.1.8</th>
+<th style="text-align: right;">0.2.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ising</td>
+<td style="text-align: right;">13.9 s</td>
+<td style="text-align: right;">288 ms</td>
+<td style="text-align: right;">242 ms</td>
+<td style="text-align: right;">281 ms</td>
+<td style="text-align: right;">241 ms</td>
+<td style="text-align: right;">246 ms</td>
+<td style="text-align: right;">285 ms</td>
+<td style="text-align: right;">225 ms</td>
+</tr>
+<tr>
+<td>Hubbard</td>
+<td style="text-align: right;">3.25 s</td>
+<td style="text-align: right;">78.4 ms</td>
+<td style="text-align: right;">101 ms</td>
+<td style="text-align: right;">77.2 ms</td>
+<td style="text-align: right;">77.1 ms</td>
+<td style="text-align: right;">78.7 ms</td>
+<td style="text-align: right;">78.7 ms</td>
+<td style="text-align: right;">77.8 ms</td>
+</tr>
+<tr>
+<td>Kicked Ising</td>
+<td style="text-align: right;">942 ms</td>
+<td style="text-align: right;">122 ms</td>
+<td style="text-align: right;">125 ms</td>
+<td style="text-align: right;">123 ms</td>
+<td style="text-align: right;">124 ms</td>
+<td style="text-align: right;">122 ms</td>
+<td style="text-align: right;">120 ms</td>
+<td style="text-align: right;">104 ms</td>
+</tr>
+<tr>
+<td>Kicked Ising with noise</td>
+<td style="text-align: right;">967 ms</td>
+<td style="text-align: right;">126 ms</td>
+<td style="text-align: right;">122 ms</td>
+<td style="text-align: right;">121 ms</td>
+<td style="text-align: right;">121 ms</td>
+<td style="text-align: right;">125 ms</td>
+<td style="text-align: right;">123 ms</td>
+<td style="text-align: right;">102 ms</td>
+</tr>
+<tr>
+<td>Cluster Jastrow</td>
+<td style="text-align: right;">11.0 s</td>
+<td style="text-align: right;">424 ms</td>
+<td style="text-align: right;">372 ms</td>
+<td style="text-align: right;">294 ms</td>
+<td style="text-align: right;">304 ms</td>
+<td style="text-align: right;">393 ms</td>
+<td style="text-align: right;">294 ms</td>
+<td style="text-align: right;">199 ms</td>
+</tr>
+<tr>
+<td>Hybrid contraction</td>
+<td style="text-align: right;">97.1 ms</td>
+<td style="text-align: right;">98.0 ms</td>
+<td style="text-align: right;">104 ms</td>
+<td style="text-align: right;">98.6 ms</td>
+<td style="text-align: right;">100 ms</td>
+<td style="text-align: right;">103 ms</td>
+<td style="text-align: right;">99.1 ms</td>
+<td style="text-align: right;">99.8 ms</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The table shows the final terms.</p>
+<div class="pq-results" markdown>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th style="text-align: right;">0.1.2</th>
+<th style="text-align: right;">0.1.3</th>
+<th style="text-align: right;">0.1.4</th>
+<th style="text-align: right;">0.1.5</th>
+<th style="text-align: right;">0.1.6</th>
+<th style="text-align: right;">0.1.7</th>
+<th style="text-align: right;">0.1.8</th>
+<th style="text-align: right;">0.2.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ising</td>
+<td style="text-align: right;">11,759,103</td>
+<td style="text-align: right;">11,759,103</td>
+<td style="text-align: right;">11,759,103</td>
+<td style="text-align: right;">11,759,103</td>
+<td style="text-align: right;">11,759,103</td>
+<td style="text-align: right;">11,759,103</td>
+<td style="text-align: right;">11,759,103</td>
+<td style="text-align: right;">11,759,103</td>
+</tr>
+<tr>
+<td>Hubbard</td>
+<td style="text-align: right;">1,926,105</td>
+<td style="text-align: right;">1,926,105</td>
+<td style="text-align: right;">1,926,105</td>
+<td style="text-align: right;">1,926,105</td>
+<td style="text-align: right;">1,926,105</td>
+<td style="text-align: right;">1,926,105</td>
+<td style="text-align: right;">1,926,105</td>
+<td style="text-align: right;">1,923,864</td>
+</tr>
+<tr>
+<td>Kicked Ising</td>
+<td style="text-align: right;">664,546</td>
+<td style="text-align: right;">664,546</td>
+<td style="text-align: right;">664,546</td>
+<td style="text-align: right;">664,546</td>
+<td style="text-align: right;">664,546</td>
+<td style="text-align: right;">664,546</td>
+<td style="text-align: right;">664,546</td>
+<td style="text-align: right;">664,546</td>
+</tr>
+<tr>
+<td>Kicked Ising with noise</td>
+<td style="text-align: right;">664,546</td>
+<td style="text-align: right;">664,546</td>
+<td style="text-align: right;">664,546</td>
+<td style="text-align: right;">664,546</td>
+<td style="text-align: right;">664,546</td>
+<td style="text-align: right;">664,546</td>
+<td style="text-align: right;">664,546</td>
+<td style="text-align: right;">664,546</td>
+</tr>
+<tr>
+<td>Cluster Jastrow</td>
+<td style="text-align: right;">5,171,816</td>
+<td style="text-align: right;">5,171,816</td>
+<td style="text-align: right;">5,171,816</td>
+<td style="text-align: right;">5,171,816</td>
+<td style="text-align: right;">5,171,816</td>
+<td style="text-align: right;">5,171,816</td>
+<td style="text-align: right;">5,171,816</td>
+<td style="text-align: right;">5,171,816</td>
+</tr>
+<tr>
+<td>Hybrid contraction</td>
+<td style="text-align: right;">32,637</td>
+<td style="text-align: right;">32,637</td>
+<td style="text-align: right;">32,637</td>
+<td style="text-align: right;">32,637</td>
+<td style="text-align: right;">32,637</td>
+<td style="text-align: right;">32,637</td>
+<td style="text-align: right;">32,637</td>
+<td style="text-align: right;">32,637</td>
+</tr>
+</tbody>
+</table>
+</div>
+</details>
+<h3 id="propagation-with-a-coefficient-cutoff">Propagation with a coefficient cutoff<a class="headerlink" href="#propagation-with-a-coefficient-cutoff" title="Permanent link">&para;</a></h3>
+<p>With a coefficient cutoff, the versions do different amounts of work. Versions 0.1.2 and 0.2.0
+apply the cutoff after they merge equal terms. Versions 0.1.3 to 0.1.8 apply it to each new
+contribution before the merge, so they keep more terms for the same cutoff. To illustrate this,
+the lower row of the figure shows the number of final terms.</p>
+<p><img alt="Time and final terms of three large cases with a coefficient cutoff" class="pq-plot" src="../assets/benchmarks/versions-cutoff-light.svg#only-light" />
+<img alt="Time and final terms of three large cases with a coefficient cutoff" class="pq-plot" src="../assets/benchmarks/versions-cutoff-dark.svg#only-dark" /></p>
+<p>The effect is the largest for the kicked Ising model, where version 0.2.0 keeps 5.5 times fewer
+terms than version 0.1.8 and takes half of the time.</p>
+<div class="pq-results">
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th style="text-align: right;">0.1.2</th>
+<th style="text-align: right;">0.1.3</th>
+<th style="text-align: right;">0.1.4</th>
+<th style="text-align: right;">0.1.5</th>
+<th style="text-align: right;">0.1.6</th>
+<th style="text-align: right;">0.1.7</th>
+<th style="text-align: right;">0.1.8</th>
+<th style="text-align: right;">0.2.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ising, 20 steps</td>
+<td style="text-align: right;">291 s</td>
+<td style="text-align: right;">8.52 s</td>
+<td style="text-align: right;">7.97 s</td>
+<td style="text-align: right;">7.96 s</td>
+<td style="text-align: right;">7.97 s</td>
+<td style="text-align: right;">7.95 s</td>
+<td style="text-align: right;">7.92 s</td>
+<td style="text-align: right;">5.75 s</td>
+</tr>
+<tr>
+<td>Hubbard, 20 steps</td>
+<td style="text-align: right;">2379 s</td>
+<td style="text-align: right;">22.9 s</td>
+<td style="text-align: right;">27.0 s</td>
+<td style="text-align: right;">26.1 s</td>
+<td style="text-align: right;">26.4 s</td>
+<td style="text-align: right;">26.2 s</td>
+<td style="text-align: right;">26.3 s</td>
+<td style="text-align: right;">26.0 s</td>
+</tr>
+<tr>
+<td>Kicked Ising, 20 steps</td>
+<td style="text-align: right;">600 s</td>
+<td style="text-align: right;">32.0 s</td>
+<td style="text-align: right;">33.8 s</td>
+<td style="text-align: right;">33.3 s</td>
+<td style="text-align: right;">33.3 s</td>
+<td style="text-align: right;">33.3 s</td>
+<td style="text-align: right;">33.5 s</td>
+<td style="text-align: right;">16.6 s</td>
+</tr>
+<tr>
+<td>Ising, 30 steps</td>
+<td style="text-align: right;">302 s</td>
+<td style="text-align: right;">6.07 s</td>
+<td style="text-align: right;">6.30 s</td>
+<td style="text-align: right;">6.29 s</td>
+<td style="text-align: right;">6.27 s</td>
+<td style="text-align: right;">6.28 s</td>
+<td style="text-align: right;">6.31 s</td>
+<td style="text-align: right;">5.64 s</td>
+</tr>
+<tr>
+<td>Hubbard, 10 steps</td>
+<td style="text-align: right;">269 s</td>
+<td style="text-align: right;">2.99 s</td>
+<td style="text-align: right;">3.34 s</td>
+<td style="text-align: right;">3.31 s</td>
+<td style="text-align: right;">3.29 s</td>
+<td style="text-align: right;">3.30 s</td>
+<td style="text-align: right;">3.32 s</td>
+<td style="text-align: right;">2.89 s</td>
+</tr>
+</tbody>
+</table>
+</div>
+<details class="note">
+<summary>Final terms of each case</summary>
+<div class="pq-results" markdown>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th style="text-align: right;">0.1.2</th>
+<th style="text-align: right;">0.1.3</th>
+<th style="text-align: right;">0.1.4</th>
+<th style="text-align: right;">0.1.5</th>
+<th style="text-align: right;">0.1.6</th>
+<th style="text-align: right;">0.1.7</th>
+<th style="text-align: right;">0.1.8</th>
+<th style="text-align: right;">0.2.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ising, 20 steps</td>
+<td style="text-align: right;">58,167,549</td>
+<td style="text-align: right;">69,394,558</td>
+<td style="text-align: right;">69,394,558</td>
+<td style="text-align: right;">69,394,558</td>
+<td style="text-align: right;">69,394,558</td>
+<td style="text-align: right;">69,394,558</td>
+<td style="text-align: right;">69,394,558</td>
+<td style="text-align: right;">58,167,549</td>
+</tr>
+<tr>
+<td>Hubbard, 20 steps</td>
+<td style="text-align: right;">83,472,894</td>
+<td style="text-align: right;">125,623,169</td>
+<td style="text-align: right;">125,623,169</td>
+<td style="text-align: right;">125,623,169</td>
+<td style="text-align: right;">125,623,169</td>
+<td style="text-align: right;">125,623,169</td>
+<td style="text-align: right;">125,623,169</td>
+<td style="text-align: right;">83,472,894</td>
+</tr>
+<tr>
+<td>Kicked Ising, 20 steps</td>
+<td style="text-align: right;">47,222,756</td>
+<td style="text-align: right;">261,376,336</td>
+<td style="text-align: right;">261,376,336</td>
+<td style="text-align: right;">261,376,336</td>
+<td style="text-align: right;">261,376,336</td>
+<td style="text-align: right;">261,376,336</td>
+<td style="text-align: right;">261,376,336</td>
+<td style="text-align: right;">47,222,756</td>
+</tr>
+<tr>
+<td>Ising, 30 steps</td>
+<td style="text-align: right;">25,500,383</td>
+<td style="text-align: right;">30,720,163</td>
+<td style="text-align: right;">30,720,163</td>
+<td style="text-align: right;">30,720,163</td>
+<td style="text-align: right;">30,720,163</td>
+<td style="text-align: right;">30,720,163</td>
+<td style="text-align: right;">30,720,163</td>
+<td style="text-align: right;">25,500,383</td>
+</tr>
+<tr>
+<td>Hubbard, 10 steps</td>
+<td style="text-align: right;">32,367,811</td>
+<td style="text-align: right;">39,929,399</td>
+<td style="text-align: right;">39,929,399</td>
+<td style="text-align: right;">39,929,399</td>
+<td style="text-align: right;">39,929,399</td>
+<td style="text-align: right;">39,929,399</td>
+<td style="text-align: right;">39,929,399</td>
+<td style="text-align: right;">32,367,811</td>
+</tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="note">
+<summary>Small cases</summary>
+<p>Version 0.2.0 is faster than version 0.1.8 for the Ising and Hubbard models, and 1.3 times
+slower for the kicked Ising model.</p>
+<div class="pq-results" markdown>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th style="text-align: right;">0.1.2</th>
+<th style="text-align: right;">0.1.3</th>
+<th style="text-align: right;">0.1.4</th>
+<th style="text-align: right;">0.1.5</th>
+<th style="text-align: right;">0.1.6</th>
+<th style="text-align: right;">0.1.7</th>
+<th style="text-align: right;">0.1.8</th>
+<th style="text-align: right;">0.2.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ising, 18 steps</td>
+<td style="text-align: right;">60.4 s</td>
+<td style="text-align: right;">1.66 s</td>
+<td style="text-align: right;">1.79 s</td>
+<td style="text-align: right;">1.78 s</td>
+<td style="text-align: right;">1.76 s</td>
+<td style="text-align: right;">1.81 s</td>
+<td style="text-align: right;">1.92 s</td>
+<td style="text-align: right;">968 ms</td>
+</tr>
+<tr>
+<td>Hubbard, 10 steps</td>
+<td style="text-align: right;">18.5 s</td>
+<td style="text-align: right;">418 ms</td>
+<td style="text-align: right;">492 ms</td>
+<td style="text-align: right;">489 ms</td>
+<td style="text-align: right;">490 ms</td>
+<td style="text-align: right;">537 ms</td>
+<td style="text-align: right;">480 ms</td>
+<td style="text-align: right;">341 ms</td>
+</tr>
+<tr>
+<td>Kicked Ising, 12 steps</td>
+<td style="text-align: right;">4.29 s</td>
+<td style="text-align: right;">230 ms</td>
+<td style="text-align: right;">254 ms</td>
+<td style="text-align: right;">250 ms</td>
+<td style="text-align: right;">248 ms</td>
+<td style="text-align: right;">256 ms</td>
+<td style="text-align: right;">250 ms</td>
+<td style="text-align: right;">328 ms</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The table shows the final terms.</p>
+<div class="pq-results" markdown>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th style="text-align: right;">0.1.2</th>
+<th style="text-align: right;">0.1.3</th>
+<th style="text-align: right;">0.1.4</th>
+<th style="text-align: right;">0.1.5</th>
+<th style="text-align: right;">0.1.6</th>
+<th style="text-align: right;">0.1.7</th>
+<th style="text-align: right;">0.1.8</th>
+<th style="text-align: right;">0.2.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ising, 18 steps</td>
+<td style="text-align: right;">18,037,480</td>
+<td style="text-align: right;">20,971,031</td>
+<td style="text-align: right;">20,971,031</td>
+<td style="text-align: right;">20,971,031</td>
+<td style="text-align: right;">20,971,031</td>
+<td style="text-align: right;">20,971,031</td>
+<td style="text-align: right;">20,971,031</td>
+<td style="text-align: right;">18,037,480</td>
+</tr>
+<tr>
+<td>Hubbard, 10 steps</td>
+<td style="text-align: right;">7,018,429</td>
+<td style="text-align: right;">8,931,060</td>
+<td style="text-align: right;">8,931,060</td>
+<td style="text-align: right;">8,931,060</td>
+<td style="text-align: right;">8,931,060</td>
+<td style="text-align: right;">8,931,060</td>
+<td style="text-align: right;">8,931,060</td>
+<td style="text-align: right;">7,018,429</td>
+</tr>
+<tr>
+<td>Kicked Ising, 12 steps</td>
+<td style="text-align: right;">376,484</td>
+<td style="text-align: right;">2,188,426</td>
+<td style="text-align: right;">2,188,426</td>
+<td style="text-align: right;">2,188,426</td>
+<td style="text-align: right;">2,188,426</td>
+<td style="text-align: right;">2,188,426</td>
+<td style="text-align: right;">2,188,426</td>
+<td style="text-align: right;">376,484</td>
+</tr>
+</tbody>
+</table>
+</div>
+</details>
+<h3 id="threads">Threads<a class="headerlink" href="#threads" title="Permanent link">&para;</a></h3>
+<p>The Rust backend distributes partitions of the terms among worker threads. To see how well this
+scales, we run the Ising model on 36 qubits with 5 steps and a weight limit of 6, and we increase
+the number of threads. The dotted line shows ideal scaling from the time of version 0.2.0 with
+one thread.</p>
+<p><img alt="Time against the number of threads for three versions" class="pq-plot" src="../assets/benchmarks/threads-light.svg#only-light" />
+<img alt="Time against the number of threads for three versions" class="pq-plot" src="../assets/benchmarks/threads-dark.svg#only-dark" /></p>
+<p>Version 0.2.0 stays close to ideal scaling up to 8 threads. With 64 threads, it is 27 times
+faster than with one thread.</p>
+<h3 id="memory">Memory<a class="headerlink" href="#memory" title="Permanent link">&para;</a></h3>
+<p>We also record the peak memory of the whole Python process for the large cases with a weight
+limit.</p>
+<p><img alt="Peak memory of three large cases with a weight limit for each propaq version" class="pq-plot" src="../assets/benchmarks/versions-memory-light.svg#only-light" />
+<img alt="Peak memory of three large cases with a weight limit for each propaq version" class="pq-plot" src="../assets/benchmarks/versions-memory-dark.svg#only-dark" /></p>
+<h3 id="surrogates">Surrogates<a class="headerlink" href="#surrogates" title="Permanent link">&para;</a></h3>
+<p>A surrogate model propagates an observable once with symbolic angles, and then evaluates the
+result for many parameter values. We thus measure the build and the evaluation separately. The
+model has 3 Ising steps, a weight limit of 4, and one parameter for each gate type. We evaluate
+it at 256 parameter points.</p>
+<p><img alt="Time of the surrogate build and evaluation for each propaq version" class="pq-plot" src="../assets/benchmarks/versions-surrogate-light.svg#only-light" />
+<img alt="Time of the surrogate build and evaluation for each propaq version" class="pq-plot" src="../assets/benchmarks/versions-surrogate-dark.svg#only-dark" /></p>
+<div class="pq-results">
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th style="text-align: right;">0.1.2</th>
+<th style="text-align: right;">0.1.3</th>
+<th style="text-align: right;">0.1.4</th>
+<th style="text-align: right;">0.1.5</th>
+<th style="text-align: right;">0.1.6</th>
+<th style="text-align: right;">0.1.7</th>
+<th style="text-align: right;">0.1.8</th>
+<th style="text-align: right;">0.2.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Surrogate build</td>
+<td style="text-align: right;">659 ms</td>
+<td style="text-align: right;">78.7 ms</td>
+<td style="text-align: right;">77.6 ms</td>
+<td style="text-align: right;">75.9 ms</td>
+<td style="text-align: right;">82.7 ms</td>
+<td style="text-align: right;">84.3 ms</td>
+<td style="text-align: right;">81.8 ms</td>
+<td style="text-align: right;">10.7 ms</td>
+</tr>
+<tr>
+<td>Surrogate evaluation</td>
+<td style="text-align: right;">1.55 ms</td>
+<td style="text-align: right;">667 µs</td>
+<td style="text-align: right;">816 µs</td>
+<td style="text-align: right;">908 µs</td>
+<td style="text-align: right;">1.52 ms</td>
+<td style="text-align: right;">1.27 ms</td>
+<td style="text-align: right;">1.18 ms</td>
+<td style="text-align: right;">1.13 ms</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="first-call">First call<a class="headerlink" href="#first-call" title="Permanent link">&para;</a></h3>
+<p>In version 0.2.0, propaq compiles the basis during its first use. The first call thus takes
+longer than the later calls. The table shows this cost.</p>
+<div class="pq-results">
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th style="text-align: right;">First call</th>
+<th style="text-align: right;">Later calls</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ising, 100 qubits</td>
+<td style="text-align: right;">13.7 s</td>
+<td style="text-align: right;">12.4 s</td>
+</tr>
+<tr>
+<td>Hubbard, 72 orbitals</td>
+<td style="text-align: right;">21.2 s</td>
+<td style="text-align: right;">19.9 s</td>
+</tr>
+<tr>
+<td>Kicked Ising, 127 qubits</td>
+<td style="text-align: right;">1.54 s</td>
+<td style="text-align: right;">592 ms</td>
+</tr>
+<tr>
+<td>Ising</td>
+<td style="text-align: right;">2.29 s</td>
+<td style="text-align: right;">225 ms</td>
+</tr>
+<tr>
+<td>Hubbard</td>
+<td style="text-align: right;">860 ms</td>
+<td style="text-align: right;">77.8 ms</td>
+</tr>
+<tr>
+<td>Kicked Ising</td>
+<td style="text-align: right;">987 ms</td>
+<td style="text-align: right;">104 ms</td>
+</tr>
+<tr>
+<td>Kicked Ising with noise</td>
+<td style="text-align: right;">987 ms</td>
+<td style="text-align: right;">102 ms</td>
+</tr>
+<tr>
+<td>Cluster Jastrow</td>
+<td style="text-align: right;">971 ms</td>
+<td style="text-align: right;">199 ms</td>
+</tr>
+<tr>
+<td>Hybrid contraction</td>
+<td style="text-align: right;">145 ms</td>
+<td style="text-align: right;">99.8 ms</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="rust-benchmarks">Rust benchmarks<a class="headerlink" href="#rust-benchmarks" title="Permanent link">&para;</a></h2>
+<p>The benchmarks above include the Python frontend. To measure the Rust backend directly, we use
+<a href="https://docs.rs/criterion">Criterion</a>.</p>
+<h3 id="engine-over-versions">Engine over versions<a class="headerlink" href="#engine-over-versions" title="Permanent link">&para;</a></h3>
+<p>We run three cases on the propagation engine of each version. The first two cases apply 32
+rotations to a closed set of Pauli strings, so each contribution merges with a term that exists.
+The third case starts from one term and grows to 11,759,103 terms. The dotted line is the time
+with one thread divided by 64, which is ideal scaling to 64 threads.</p>
+<p><img alt="Criterion times of the engine at 1 and 64 threads for each propaq version" class="pq-plot" src="../assets/benchmarks/rust-engine-light.svg#only-light" />
+<img alt="Criterion times of the engine at 1 and 64 threads for each propaq version" class="pq-plot" src="../assets/benchmarks/rust-engine-dark.svg#only-dark" /></p>
+<details class="note">
+<summary>All benchmarks that exist in more than one version</summary>
+<p>The number at the end of an engine benchmark is the number of threads.</p>
+<div class="pq-results" markdown>
+<table>
+<thead>
+<tr>
+<th>Benchmark</th>
+<th style="text-align: right;">0.1.2</th>
+<th style="text-align: right;">0.1.3</th>
+<th style="text-align: right;">0.1.4</th>
+<th style="text-align: right;">0.1.5</th>
+<th style="text-align: right;">0.1.6</th>
+<th style="text-align: right;">0.1.7</th>
+<th style="text-align: right;">0.1.8</th>
+<th style="text-align: right;">0.2.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MajoranaMonomial/commutes_with/8</code></td>
+<td style="text-align: right;">5.07 ns</td>
+<td style="text-align: right;">5.13 ns</td>
+<td style="text-align: right;">5.18 ns</td>
+<td style="text-align: right;">5.10 ns</td>
+<td style="text-align: right;">5.06 ns</td>
+<td style="text-align: right;">5.65 ns</td>
+<td style="text-align: right;">5.10 ns</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>MajoranaMonomial/commutes_with/40</code></td>
+<td style="text-align: right;">5.09 ns</td>
+<td style="text-align: right;">5.04 ns</td>
+<td style="text-align: right;">5.16 ns</td>
+<td style="text-align: right;">5.07 ns</td>
+<td style="text-align: right;">5.05 ns</td>
+<td style="text-align: right;">5.20 ns</td>
+<td style="text-align: right;">5.04 ns</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>MajoranaMonomial/commutes_with/80</code></td>
+<td style="text-align: right;">5.11 ns</td>
+<td style="text-align: right;">5.04 ns</td>
+<td style="text-align: right;">5.22 ns</td>
+<td style="text-align: right;">5.13 ns</td>
+<td style="text-align: right;">5.05 ns</td>
+<td style="text-align: right;">5.14 ns</td>
+<td style="text-align: right;">5.09 ns</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>MajoranaMonomial/commutes_with/128</code></td>
+<td style="text-align: right;">5.11 ns</td>
+<td style="text-align: right;">5.05 ns</td>
+<td style="text-align: right;">5.28 ns</td>
+<td style="text-align: right;">5.17 ns</td>
+<td style="text-align: right;">5.04 ns</td>
+<td style="text-align: right;">5.32 ns</td>
+<td style="text-align: right;">5.14 ns</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>MajoranaMonomial/compute_weight_for/8</code></td>
+<td style="text-align: right;">271 ns</td>
+<td style="text-align: right;">270 ns</td>
+<td style="text-align: right;">266 ns</td>
+<td style="text-align: right;">269 ns</td>
+<td style="text-align: right;">271 ns</td>
+<td style="text-align: right;">265 ns</td>
+<td style="text-align: right;">270 ns</td>
+<td style="text-align: right;">257 ns</td>
+</tr>
+<tr>
+<td><code>MajoranaMonomial/compute_weight_for/40</code></td>
+<td style="text-align: right;">444 ns</td>
+<td style="text-align: right;">449 ns</td>
+<td style="text-align: right;">435 ns</td>
+<td style="text-align: right;">443 ns</td>
+<td style="text-align: right;">446 ns</td>
+<td style="text-align: right;">437 ns</td>
+<td style="text-align: right;">442 ns</td>
+<td style="text-align: right;">437 ns</td>
+</tr>
+<tr>
+<td><code>MajoranaMonomial/compute_weight_for/80</code></td>
+<td style="text-align: right;">505 ns</td>
+<td style="text-align: right;">504 ns</td>
+<td style="text-align: right;">494 ns</td>
+<td style="text-align: right;">499 ns</td>
+<td style="text-align: right;">496 ns</td>
+<td style="text-align: right;">492 ns</td>
+<td style="text-align: right;">502 ns</td>
+<td style="text-align: right;">497 ns</td>
+</tr>
+<tr>
+<td><code>MajoranaMonomial/compute_weight_for/128</code></td>
+<td style="text-align: right;">493 ns</td>
+<td style="text-align: right;">491 ns</td>
+<td style="text-align: right;">481 ns</td>
+<td style="text-align: right;">491 ns</td>
+<td style="text-align: right;">490 ns</td>
+<td style="text-align: right;">484 ns</td>
+<td style="text-align: right;">489 ns</td>
+<td style="text-align: right;">491 ns</td>
+</tr>
+<tr>
+<td><code>MajoranaMonomial/matmul/8</code></td>
+<td style="text-align: right;">171 ns</td>
+<td style="text-align: right;">170 ns</td>
+<td style="text-align: right;">171 ns</td>
+<td style="text-align: right;">173 ns</td>
+<td style="text-align: right;">171 ns</td>
+<td style="text-align: right;">171 ns</td>
+<td style="text-align: right;">171 ns</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>MajoranaMonomial/matmul/40</code></td>
+<td style="text-align: right;">185 ns</td>
+<td style="text-align: right;">185 ns</td>
+<td style="text-align: right;">185 ns</td>
+<td style="text-align: right;">187 ns</td>
+<td style="text-align: right;">185 ns</td>
+<td style="text-align: right;">185 ns</td>
+<td style="text-align: right;">185 ns</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>MajoranaMonomial/matmul/80</code></td>
+<td style="text-align: right;">201 ns</td>
+<td style="text-align: right;">200 ns</td>
+<td style="text-align: right;">200 ns</td>
+<td style="text-align: right;">201 ns</td>
+<td style="text-align: right;">200 ns</td>
+<td style="text-align: right;">199 ns</td>
+<td style="text-align: right;">200 ns</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>MajoranaMonomial/matmul/128</code></td>
+<td style="text-align: right;">202 ns</td>
+<td style="text-align: right;">204 ns</td>
+<td style="text-align: right;">202 ns</td>
+<td style="text-align: right;">203 ns</td>
+<td style="text-align: right;">202 ns</td>
+<td style="text-align: right;">202 ns</td>
+<td style="text-align: right;">202 ns</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>MajoranaTermSum/add/10</code></td>
+<td style="text-align: right;">181 ns</td>
+<td style="text-align: right;">111 ns</td>
+<td style="text-align: right;">113 ns</td>
+<td style="text-align: right;">113 ns</td>
+<td style="text-align: right;">110 ns</td>
+<td style="text-align: right;">114 ns</td>
+<td style="text-align: right;">128 ns</td>
+<td style="text-align: right;">85.5 ns</td>
+</tr>
+<tr>
+<td><code>MajoranaTermSum/add/100</code></td>
+<td style="text-align: right;">177 ns</td>
+<td style="text-align: right;">119 ns</td>
+<td style="text-align: right;">119 ns</td>
+<td style="text-align: right;">118 ns</td>
+<td style="text-align: right;">114 ns</td>
+<td style="text-align: right;">118 ns</td>
+<td style="text-align: right;">120 ns</td>
+<td style="text-align: right;">72.5 ns</td>
+</tr>
+<tr>
+<td><code>MajoranaTermSum/add/1000</code></td>
+<td style="text-align: right;">131 ns</td>
+<td style="text-align: right;">109 ns</td>
+<td style="text-align: right;">101 ns</td>
+<td style="text-align: right;">107 ns</td>
+<td style="text-align: right;">103 ns</td>
+<td style="text-align: right;">106 ns</td>
+<td style="text-align: right;">109 ns</td>
+<td style="text-align: right;">86.3 ns</td>
+</tr>
+<tr>
+<td><code>MajoranaTermSum/merge/10</code></td>
+<td style="text-align: right;">2.51 µs</td>
+<td style="text-align: right;">2.78 µs</td>
+<td style="text-align: right;">2.63 µs</td>
+<td style="text-align: right;">2.75 µs</td>
+<td style="text-align: right;">2.66 µs</td>
+<td style="text-align: right;">2.65 µs</td>
+<td style="text-align: right;">2.64 µs</td>
+<td style="text-align: right;">3.79 µs</td>
+</tr>
+<tr>
+<td><code>MajoranaTermSum/merge/100</code></td>
+<td style="text-align: right;">21.6 µs</td>
+<td style="text-align: right;">24.9 µs</td>
+<td style="text-align: right;">23.6 µs</td>
+<td style="text-align: right;">24.9 µs</td>
+<td style="text-align: right;">23.8 µs</td>
+<td style="text-align: right;">23.6 µs</td>
+<td style="text-align: right;">23.6 µs</td>
+<td style="text-align: right;">35.7 µs</td>
+</tr>
+<tr>
+<td><code>MajoranaTermSum/merge/1000</code></td>
+<td style="text-align: right;">209 µs</td>
+<td style="text-align: right;">244 µs</td>
+<td style="text-align: right;">230 µs</td>
+<td style="text-align: right;">243 µs</td>
+<td style="text-align: right;">231 µs</td>
+<td style="text-align: right;">230 µs</td>
+<td style="text-align: right;">230 µs</td>
+<td style="text-align: right;">351 µs</td>
+</tr>
+<tr>
+<td><code>MajoranaTermSum/norm_squared/10</code></td>
+<td style="text-align: right;">2.94 ns</td>
+<td style="text-align: right;">2.98 ns</td>
+<td style="text-align: right;">2.81 ns</td>
+<td style="text-align: right;">3.05 ns</td>
+<td style="text-align: right;">2.85 ns</td>
+<td style="text-align: right;">2.90 ns</td>
+<td style="text-align: right;">2.94 ns</td>
+<td style="text-align: right;">3.12 ns</td>
+</tr>
+<tr>
+<td><code>MajoranaTermSum/norm_squared/100</code></td>
+<td style="text-align: right;">48.8 ns</td>
+<td style="text-align: right;">48.6 ns</td>
+<td style="text-align: right;">48.6 ns</td>
+<td style="text-align: right;">48.7 ns</td>
+<td style="text-align: right;">48.8 ns</td>
+<td style="text-align: right;">48.8 ns</td>
+<td style="text-align: right;">48.8 ns</td>
+<td style="text-align: right;">48.9 ns</td>
+</tr>
+<tr>
+<td><code>MajoranaTermSum/norm_squared/1000</code></td>
+<td style="text-align: right;">770 ns</td>
+<td style="text-align: right;">771 ns</td>
+<td style="text-align: right;">771 ns</td>
+<td style="text-align: right;">770 ns</td>
+<td style="text-align: right;">771 ns</td>
+<td style="text-align: right;">771 ns</td>
+<td style="text-align: right;">771 ns</td>
+<td style="text-align: right;">772 ns</td>
+</tr>
+<tr>
+<td><code>PauliString/commutes_with/4</code></td>
+<td style="text-align: right;">2.65 ns</td>
+<td style="text-align: right;">2.74 ns</td>
+<td style="text-align: right;">2.74 ns</td>
+<td style="text-align: right;">2.68 ns</td>
+<td style="text-align: right;">2.68 ns</td>
+<td style="text-align: right;">2.68 ns</td>
+<td style="text-align: right;">2.68 ns</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>PauliString/commutes_with/20</code></td>
+<td style="text-align: right;">2.65 ns</td>
+<td style="text-align: right;">2.71 ns</td>
+<td style="text-align: right;">2.65 ns</td>
+<td style="text-align: right;">2.68 ns</td>
+<td style="text-align: right;">2.71 ns</td>
+<td style="text-align: right;">2.68 ns</td>
+<td style="text-align: right;">2.68 ns</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>PauliString/commutes_with/40</code></td>
+<td style="text-align: right;">2.65 ns</td>
+<td style="text-align: right;">2.72 ns</td>
+<td style="text-align: right;">2.65 ns</td>
+<td style="text-align: right;">2.68 ns</td>
+<td style="text-align: right;">2.68 ns</td>
+<td style="text-align: right;">2.70 ns</td>
+<td style="text-align: right;">2.68 ns</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>PauliString/commutes_with/64</code></td>
+<td style="text-align: right;">2.65 ns</td>
+<td style="text-align: right;">2.74 ns</td>
+<td style="text-align: right;">2.65 ns</td>
+<td style="text-align: right;">2.76 ns</td>
+<td style="text-align: right;">2.82 ns</td>
+<td style="text-align: right;">2.68 ns</td>
+<td style="text-align: right;">2.68 ns</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>PauliString/matmul/4</code></td>
+<td style="text-align: right;">112 ns</td>
+<td style="text-align: right;">104 ns</td>
+<td style="text-align: right;">105 ns</td>
+<td style="text-align: right;">103 ns</td>
+<td style="text-align: right;">99.1 ns</td>
+<td style="text-align: right;">103 ns</td>
+<td style="text-align: right;">98.9 ns</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>PauliString/matmul/20</code></td>
+<td style="text-align: right;">113 ns</td>
+<td style="text-align: right;">104 ns</td>
+<td style="text-align: right;">103 ns</td>
+<td style="text-align: right;">105 ns</td>
+<td style="text-align: right;">98.8 ns</td>
+<td style="text-align: right;">105 ns</td>
+<td style="text-align: right;">99.2 ns</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>PauliString/matmul/40</code></td>
+<td style="text-align: right;">112 ns</td>
+<td style="text-align: right;">102 ns</td>
+<td style="text-align: right;">105 ns</td>
+<td style="text-align: right;">103 ns</td>
+<td style="text-align: right;">99.3 ns</td>
+<td style="text-align: right;">105 ns</td>
+<td style="text-align: right;">98.5 ns</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>PauliString/matmul/64</code></td>
+<td style="text-align: right;">112 ns</td>
+<td style="text-align: right;">103 ns</td>
+<td style="text-align: right;">105 ns</td>
+<td style="text-align: right;">103 ns</td>
+<td style="text-align: right;">99.0 ns</td>
+<td style="text-align: right;">104 ns</td>
+<td style="text-align: right;">98.7 ns</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>PauliTermSum/add/10</code></td>
+<td style="text-align: right;">272 ns</td>
+<td style="text-align: right;">195 ns</td>
+<td style="text-align: right;">192 ns</td>
+<td style="text-align: right;">208 ns</td>
+<td style="text-align: right;">193 ns</td>
+<td style="text-align: right;">207 ns</td>
+<td style="text-align: right;">209 ns</td>
+<td style="text-align: right;">127 ns</td>
+</tr>
+<tr>
+<td><code>PauliTermSum/add/100</code></td>
+<td style="text-align: right;">275 ns</td>
+<td style="text-align: right;">201 ns</td>
+<td style="text-align: right;">196 ns</td>
+<td style="text-align: right;">195 ns</td>
+<td style="text-align: right;">194 ns</td>
+<td style="text-align: right;">196 ns</td>
+<td style="text-align: right;">202 ns</td>
+<td style="text-align: right;">132 ns</td>
+</tr>
+<tr>
+<td><code>PauliTermSum/add/1000</code></td>
+<td style="text-align: right;">626 ns</td>
+<td style="text-align: right;">573 ns</td>
+<td style="text-align: right;">538 ns</td>
+<td style="text-align: right;">493 ns</td>
+<td style="text-align: right;">580 ns</td>
+<td style="text-align: right;">513 ns</td>
+<td style="text-align: right;">530 ns</td>
+<td style="text-align: right;">510 ns</td>
+</tr>
+<tr>
+<td><code>PauliTermSum/merge/10</code></td>
+<td style="text-align: right;">1.01 µs</td>
+<td style="text-align: right;">1.13 µs</td>
+<td style="text-align: right;">1.15 µs</td>
+<td style="text-align: right;">1.12 µs</td>
+<td style="text-align: right;">1.15 µs</td>
+<td style="text-align: right;">1.15 µs</td>
+<td style="text-align: right;">1.14 µs</td>
+<td style="text-align: right;">1.13 µs</td>
+</tr>
+<tr>
+<td><code>PauliTermSum/merge/100</code></td>
+<td style="text-align: right;">7.06 µs</td>
+<td style="text-align: right;">9.27 µs</td>
+<td style="text-align: right;">9.25 µs</td>
+<td style="text-align: right;">9.24 µs</td>
+<td style="text-align: right;">9.28 µs</td>
+<td style="text-align: right;">9.27 µs</td>
+<td style="text-align: right;">9.29 µs</td>
+<td style="text-align: right;">9.76 µs</td>
+</tr>
+<tr>
+<td><code>PauliTermSum/merge/1000</code></td>
+<td style="text-align: right;">59.7 µs</td>
+<td style="text-align: right;">83.8 µs</td>
+<td style="text-align: right;">84.1 µs</td>
+<td style="text-align: right;">84.0 µs</td>
+<td style="text-align: right;">84.4 µs</td>
+<td style="text-align: right;">84.0 µs</td>
+<td style="text-align: right;">84.0 µs</td>
+<td style="text-align: right;">90.3 µs</td>
+</tr>
+<tr>
+<td><code>PauliTermSum/norm_squared/10</code></td>
+<td style="text-align: right;">2.88 ns</td>
+<td style="text-align: right;">2.98 ns</td>
+<td style="text-align: right;">2.84 ns</td>
+<td style="text-align: right;">2.85 ns</td>
+<td style="text-align: right;">2.79 ns</td>
+<td style="text-align: right;">2.83 ns</td>
+<td style="text-align: right;">2.81 ns</td>
+<td style="text-align: right;">3.10 ns</td>
+</tr>
+<tr>
+<td><code>PauliTermSum/norm_squared/100</code></td>
+<td style="text-align: right;">48.7 ns</td>
+<td style="text-align: right;">48.6 ns</td>
+<td style="text-align: right;">48.7 ns</td>
+<td style="text-align: right;">48.7 ns</td>
+<td style="text-align: right;">48.7 ns</td>
+<td style="text-align: right;">48.8 ns</td>
+<td style="text-align: right;">48.7 ns</td>
+<td style="text-align: right;">49.0 ns</td>
+</tr>
+<tr>
+<td><code>PauliTermSum/norm_squared/1000</code></td>
+<td style="text-align: right;">771 ns</td>
+<td style="text-align: right;">771 ns</td>
+<td style="text-align: right;">770 ns</td>
+<td style="text-align: right;">770 ns</td>
+<td style="text-align: right;">777 ns</td>
+<td style="text-align: right;">771 ns</td>
+<td style="text-align: right;">770 ns</td>
+<td style="text-align: right;">771 ns</td>
+</tr>
+<tr>
+<td><code>engine/ising_6/1</code></td>
+<td style="text-align: right;">35.3 s</td>
+<td style="text-align: right;">8.40 s</td>
+<td style="text-align: right;">8.41 s</td>
+<td style="text-align: right;">8.40 s</td>
+<td style="text-align: right;">8.39 s</td>
+<td style="text-align: right;">8.41 s</td>
+<td style="text-align: right;">8.37 s</td>
+<td style="text-align: right;">10.1 s</td>
+</tr>
+<tr>
+<td><code>engine/ising_6/64</code></td>
+<td style="text-align: right;">13.0 s</td>
+<td style="text-align: right;">356 ms</td>
+<td style="text-align: right;">322 ms</td>
+<td style="text-align: right;">329 ms</td>
+<td style="text-align: right;">321 ms</td>
+<td style="text-align: right;">328 ms</td>
+<td style="text-align: right;">339 ms</td>
+<td style="text-align: right;">250 ms</td>
+</tr>
+<tr>
+<td><code>engine/merge_1048576/1</code></td>
+<td style="text-align: right;">2.81 s</td>
+<td style="text-align: right;">855 ms</td>
+<td style="text-align: right;">858 ms</td>
+<td style="text-align: right;">870 ms</td>
+<td style="text-align: right;">870 ms</td>
+<td style="text-align: right;">859 ms</td>
+<td style="text-align: right;">866 ms</td>
+<td style="text-align: right;">734 ms</td>
+</tr>
+<tr>
+<td><code>engine/merge_1048576/64</code></td>
+<td style="text-align: right;">555 ms</td>
+<td style="text-align: right;">53.3 ms</td>
+<td style="text-align: right;">47.7 ms</td>
+<td style="text-align: right;">49.9 ms</td>
+<td style="text-align: right;">45.8 ms</td>
+<td style="text-align: right;">47.9 ms</td>
+<td style="text-align: right;">49.0 ms</td>
+<td style="text-align: right;">20.3 ms</td>
+</tr>
+<tr>
+<td><code>engine/merge_65536/1</code></td>
+<td style="text-align: right;">103 ms</td>
+<td style="text-align: right;">44.2 ms</td>
+<td style="text-align: right;">44.7 ms</td>
+<td style="text-align: right;">44.8 ms</td>
+<td style="text-align: right;">44.8 ms</td>
+<td style="text-align: right;">44.7 ms</td>
+<td style="text-align: right;">44.7 ms</td>
+<td style="text-align: right;">41.8 ms</td>
+</tr>
+<tr>
+<td><code>engine/merge_65536/64</code></td>
+<td style="text-align: right;">110 ms</td>
+<td style="text-align: right;">5.73 ms</td>
+<td style="text-align: right;">4.42 ms</td>
+<td style="text-align: right;">6.33 ms</td>
+<td style="text-align: right;">7.12 ms</td>
+<td style="text-align: right;">4.95 ms</td>
+<td style="text-align: right;">5.62 ms</td>
+<td style="text-align: right;">6.68 ms</td>
+</tr>
+</tbody>
+</table>
+</div>
+</details>
+<h3 id="components-of-version-020">Components of version 0.2.0<a class="headerlink" href="#components-of-version-020" title="Permanent link">&para;</a></h3>
+<p>We also measure the components of the Rust backend with one thread. </p>
+<details class="note">
+<summary>All components</summary>
+<div class="pq-results" markdown>
+<table>
+<thead>
+<tr>
+<th>Benchmark</th>
+<th style="text-align: right;">Time</th>
+<th style="text-align: right;">Elements</th>
+<th style="text-align: right;">Time per element</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bitset/and_count/1</code></td>
+<td style="text-align: right;">20.7 ns</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>bitset/and_count/4</code></td>
+<td style="text-align: right;">22.5 ns</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>bitset/and_count/16</code></td>
+<td style="text-align: right;">87.6 ns</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>bitset/xor/1</code></td>
+<td style="text-align: right;">20.9 ns</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>bitset/xor/4</code></td>
+<td style="text-align: right;">22.1 ns</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>bitset/xor/16</code></td>
+<td style="text-align: right;">87.0 ns</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>hybrid/environments/8</code></td>
+<td style="text-align: right;">148 µs</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>hybrid/environments/16</code></td>
+<td style="text-align: right;">741 µs</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>hybrid/environments/32</code></td>
+<td style="text-align: right;">4.96 ms</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>hybrid/terms/8</code></td>
+<td style="text-align: right;">37.1 ms</td>
+<td style="text-align: right;">4,096</td>
+<td style="text-align: right;">9.06 µs</td>
+</tr>
+<tr>
+<td><code>hybrid/terms/16</code></td>
+<td style="text-align: right;">188 ms</td>
+<td style="text-align: right;">4,096</td>
+<td style="text-align: right;">45.9 µs</td>
+</tr>
+<tr>
+<td><code>hybrid/terms/32</code></td>
+<td style="text-align: right;">1.20 s</td>
+<td style="text-align: right;">4,096</td>
+<td style="text-align: right;">294 µs</td>
+</tr>
+<tr>
+<td><code>kernels/action/binary</code></td>
+<td style="text-align: right;">40.3 ms</td>
+<td style="text-align: right;">8,571,095</td>
+<td style="text-align: right;">4.70 ns</td>
+</tr>
+<tr>
+<td><code>kernels/action/general</code></td>
+<td style="text-align: right;">179 ms</td>
+<td style="text-align: right;">8,571,095</td>
+<td style="text-align: right;">20.8 ns</td>
+</tr>
+<tr>
+<td><code>kernels/clifford/frame</code></td>
+<td style="text-align: right;">170 ms</td>
+<td style="text-align: right;">22,329,469</td>
+<td style="text-align: right;">7.60 ns</td>
+</tr>
+<tr>
+<td><code>kernels/clifford/terms</code></td>
+<td style="text-align: right;">169 ms</td>
+<td style="text-align: right;">22,329,469</td>
+<td style="text-align: right;">7.58 ns</td>
+</tr>
+<tr>
+<td><code>kernels/key_words/1</code></td>
+<td style="text-align: right;">35.5 ms</td>
+<td style="text-align: right;">4,243,239</td>
+<td style="text-align: right;">8.36 ns</td>
+</tr>
+<tr>
+<td><code>kernels/key_words/2</code></td>
+<td style="text-align: right;">41.4 ms</td>
+<td style="text-align: right;">8,571,095</td>
+<td style="text-align: right;">4.83 ns</td>
+</tr>
+<tr>
+<td><code>kernels/key_words/4</code></td>
+<td style="text-align: right;">47.0 ms</td>
+<td style="text-align: right;">17,226,807</td>
+<td style="text-align: right;">2.73 ns</td>
+</tr>
+<tr>
+<td><code>kernels/key_words/8</code></td>
+<td style="text-align: right;">62.3 ms</td>
+<td style="text-align: right;">34,538,231</td>
+<td style="text-align: right;">1.80 ns</td>
+</tr>
+<tr>
+<td><code>kernels/load/4096</code></td>
+<td style="text-align: right;">479 µs</td>
+<td style="text-align: right;">4,096</td>
+<td style="text-align: right;">117 ns</td>
+</tr>
+<tr>
+<td><code>kernels/load/65536</code></td>
+<td style="text-align: right;">15.5 ms</td>
+<td style="text-align: right;">65,536</td>
+<td style="text-align: right;">236 ns</td>
+</tr>
+<tr>
+<td><code>kernels/load/1048576</code></td>
+<td style="text-align: right;">333 ms</td>
+<td style="text-align: right;">1,048,576</td>
+<td style="text-align: right;">318 ns</td>
+</tr>
+<tr>
+<td><code>kernels/policy/coefficient</code></td>
+<td style="text-align: right;">41.5 ms</td>
+<td style="text-align: right;">8,571,095</td>
+<td style="text-align: right;">4.84 ns</td>
+</tr>
+<tr>
+<td><code>kernels/policy/coefficient_noise</code></td>
+<td style="text-align: right;">37.7 ms</td>
+<td style="text-align: right;">7,637,842</td>
+<td style="text-align: right;">4.94 ns</td>
+</tr>
+<tr>
+<td><code>kernels/policy/coefficient_weight</code></td>
+<td style="text-align: right;">29.4 ms</td>
+<td style="text-align: right;">6,250,928</td>
+<td style="text-align: right;">4.70 ns</td>
+</tr>
+<tr>
+<td><code>surrogate/build/3</code></td>
+<td style="text-align: right;">560 µs</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>surrogate/build/4</code></td>
+<td style="text-align: right;">2.47 ms</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>surrogate/build/5</code></td>
+<td style="text-align: right;">9.85 ms</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td><code>surrogate/evaluate/3</code></td>
+<td style="text-align: right;">523 ns</td>
+<td style="text-align: right;">133</td>
+<td style="text-align: right;">3.93 ns</td>
+</tr>
+<tr>
+<td><code>surrogate/evaluate/4</code></td>
+<td style="text-align: right;">4.54 µs</td>
+<td style="text-align: right;">1,300</td>
+<td style="text-align: right;">3.49 ns</td>
+</tr>
+<tr>
+<td><code>surrogate/evaluate/5</code></td>
+<td style="text-align: right;">29.2 µs</td>
+<td style="text-align: right;">7,325</td>
+<td style="text-align: right;">3.99 ns</td>
+</tr>
+<tr>
+<td><code>term_file/read</code></td>
+<td style="text-align: right;">8.18 ms</td>
+<td style="text-align: right;">65,536</td>
+<td style="text-align: right;">125 ns</td>
+</tr>
+<tr>
+<td><code>term_file/write</code></td>
+<td style="text-align: right;">94.4 ms</td>
+<td style="text-align: right;">65,536</td>
+<td style="text-align: right;">1.44 µs</td>
+</tr>
+</tbody>
+</table>
+</div>
+</details>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+  
+
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../tutorials/quantum-fluid/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Reproducing the propaq background">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Reproducing the propaq background
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../reference/" class="md-footer__link md-footer__link--next" aria-label="Next: API reference">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                API reference
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">Copyright &copy; 2026 Hrishikesh Belagali - Apache 2.0 License</div>
+  
+  <div class="pq-background-credit">
+    Background simulation run with Propaq.
+    <a href="../tutorials/quantum-fluid/"> See how to reproduce it <u>here!</u></a>
+  </div>
+  
+    Made with <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">Material for MkDocs</a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+    <a href="https://github.com/hkbelagali/propaq" target="_blank" rel="noopener" title="propaq on GitHub" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="https://pypi.org/project/propaq/" target="_blank" rel="noopener" title="propaq on PyPI" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.8 200.5c-7.7-30.9-22.3-54.2-53.4-54.2h-40.1v47.4c0 36.8-31.2 67.8-66.8 67.8H172.7c-29.2 0-53.4 25-53.4 54.3v101.8c0 29 25.2 46 53.4 54.3 33.8 9.9 66.3 11.7 106.8 0 26.9-7.8 53.4-23.5 53.4-54.3v-40.7H226.2v-13.6h160.2c31.1 0 42.6-21.7 53.4-54.2 11.2-33.5 10.7-65.7 0-108.6M286.2 444.7a20.4 20.4 0 1 1 0-40.7 20.4 20.4 0 1 1 0 40.7M167.8 248.1h106.8c29.7 0 53.4-24.5 53.4-54.3V91.9c0-29-24.4-50.7-53.4-55.6-35.8-5.9-74.7-5.6-106.8.1-45.2 8-53.4 24.7-53.4 55.6v40.7h106.9v13.6h-147c-31.1 0-58.3 18.7-66.8 54.2-9.8 40.7-10.2 66.1 0 108.6 7.6 31.6 25.7 54.2 56.8 54.2H101v-48.8c0-35.3 30.5-66.4 66.8-66.4m-6.6-183.4a20.4 20.4 0 1 1 0 40.8 20.4 20.4 0 1 1 0-40.8"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+      <div class="md-progress" data-md-component="progress" role="progressbar"></div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["announce.dismiss", "content.action.edit", "content.code.annotate", "content.code.copy", "content.tabs.link", "content.tooltips", "navigation.footer", "navigation.indexes", "navigation.instant", "navigation.instant.progress", "navigation.sections", "navigation.tabs", "navigation.top", "navigation.tracking", "search.highlight", "search.share", "search.suggest", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../javascripts/favicon.js"></script>
+      
+        <script src="../javascripts/hero.js"></script>
+      
+        <script src="../javascripts/mathjax.js"></script>
+      
+        <script src="https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  <script data-mkdocs-jupyter-mathjax="{&quot;url&quot;: &quot;https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-mml-chtml.js&quot;, &quot;version&quot;: 4}">
+/* Shared by full pages and Material's instant navigation. */
+(() => {
+  const config = JSON.parse(document.currentScript.dataset.mkdocsJupyterMathjax);
+  if (window.mkdocsJupyterMathJax) return;
+
+  let loading;
+  let queue = Promise.resolve();
+  let previous = [];
+
+  const ready = async () => {
+    if (!loading) {
+      loading = (async () => {
+        let math = window.MathJax;
+        if (!math?.typesetPromise) {
+          const url = new URL(config.url, document.baseURI).href;
+          const existing = Array.from(document.scripts).find(script =>
+            script.src && (script.src === url || script.id === 'MathJax-script' ||
+              (/mathjax/i.test(script.src) &&
+               /\/(?:MathJax|latest|(?:tex|mml)(?:-mml)?-(?:chtml|svg))\.js(?:[?#]|$)/i.test(script.src))));
+          if (existing) {
+            if (!math?.startup?.promise) {
+              await new Promise((resolve, reject) => {
+                existing.addEventListener('load', resolve, { once: true });
+                existing.addEventListener('error', reject, { once: true });
+              });
+            }
+          } else {
+            // Keep site macros, delimiters and startup hooks when supplied.
+            const options = math || {};
+            window.MathJax = {
+              ...options,
+              loader: {
+                ...options.loader,
+                load: Array.from(new Set(['ui/safe', ...(options.loader?.load || [])]))
+              },
+              startup: { typeset: false, ...options.startup },
+              tex: {
+                tags: 'ams',
+                useLabelIds: true,
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true,
+                processEnvironments: true,
+                ...options.tex
+              }
+            };
+            await new Promise((resolve, reject) => {
+              const script = document.createElement('script');
+              script.src = config.url;
+              script.id = 'MathJax-script';
+              script.async = true;
+              script.onload = resolve;
+              script.onerror = reject;
+              document.head.appendChild(script);
+            });
+          }
+        }
+        math = window.MathJax;
+        await math.startup.promise;
+        return math;
+      })();
+    }
+    const math = await loading;
+    // A site owner can extend the v3 queue again on each navigation.
+    await math.startup.promise;
+    return math;
+  };
+
+  const unrendered = node => {
+    if (node.matches('mjx-container')) return [];
+    if (!node.querySelector('mjx-container')) return [node];
+    // In v3, scanning generated assistive MathML again produces nested output.
+    return Array.from(node.children).flatMap(unrendered);
+  };
+
+  const refresh = () => {
+    // A separate chain also serializes v3, without changing v4's startup promise.
+    queue = queue.then(async () => {
+      const notebooks = Array.from(document.querySelectorAll('.jupyter-wrapper'));
+      if (!notebooks.length && !previous.length) return;
+      if (notebooks.length === previous.length &&
+          notebooks.every((node, index) => node === previous[index])) return;
+      const math = await ready();
+      if (previous.length) {
+        math.typesetClear(previous);
+        math.texReset();
+      }
+      previous = notebooks.filter(node => node.isConnected);
+      const pending = previous.flatMap(unrendered);
+      if (pending.length) await math.typesetPromise(pending);
+    }).catch(error => console.error('mkdocs-jupyter: MathJax rendering failed', error));
+    return queue;
+  };
+
+  window.mkdocsJupyterMathJax = { refresh };
+  const start = () => {
+    if (typeof document$ !== 'undefined') document$.subscribe(refresh);
+    else refresh();
+  };
+  // Theme bundles and user-provided MathJax scripts can follow notebook content.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else start();
+})();
+
+</script>
+</body>
+</html>

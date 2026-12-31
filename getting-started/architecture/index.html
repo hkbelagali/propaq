@@ -300,6 +300,25 @@
   
   
   
+    <li class="md-tabs__item">
+      <a href="../../benchmarks/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Benchmarks
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
     
     
       <li class="md-tabs__item">
@@ -1879,6 +1898,33 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="../../benchmarks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmarks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
     
     
       
@@ -1925,7 +1971,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1947,14 +1993,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2632,7 +2678,7 @@ the basis will automatically be compiled during its first use.</p>
    Limits that need a global term count use an additional coordinated pass.</li>
 </ol>
 <h3 id="commutation-flags">Commutation flags<a class="headerlink" href="#commutation-flags" title="Permanent link">&para;</a></h3>
-<p>A rotation changes only the terms that do not commute with its generator. The engine divides the circuit into blocks of 16 gates. For each term, it stores one bit for each gate of the current block. This bit is a commutation flag, and it shows if the gate changes the term. A gate reads the flags of all terms, and then reads the keys of only the terms that it changes. This decreases the memory traffic of large operators.</p>
+<p>Since rotations only change terms that anticommute with their generator, the engine batch-processes commutation flags for 16 gates at a time. This reduces the amount of work that needs to be done for each gate at the cost of slightly increased memory usage.</p>
 <p>The engine reads all keys in these conditions:</p>
 <ul>
 <li>The gates of the previous block changed more than one quarter of the terms that they read.</li>
