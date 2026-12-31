@@ -23,6 +23,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Outboxes route emitted contributions to the partition that owns each key.
   Partitions merge equal keys before applying coefficient cutoffs.
   Terms use partition-local storage, and partitions share emitted-term buffers.
+- Rotations read commutation flags of two bytes for each term instead of all keys.
+  The flags cover a block of 16 gates, and new terms get their flags from the terms
+  that they come from. The engine does not use the flags if gates change many terms,
+  if a gate has no commutation mask, or if the run uses the Clifford frame.
+- Increased the largest number of partitions from 256 to 1024 for large operators.
 - Integrated compiled basis actions and the Clifford frame with the replacement engine.
   Named and generic propagators use the same backend.
 - Extended closing run records with visited-term counts, thread load, partition

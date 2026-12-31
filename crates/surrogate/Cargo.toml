@@ -13,3 +13,10 @@ propaq-propagation = { path = "../propagation" }
 num-complex = "0.4"
 rayon = "1.10"
 flate2 = "1"
+
+[dev-dependencies]
+criterion = { version = "0.5", features = ["html_reports"] }
+
+[[bench]]
+name = "surrogate"
+harness = false

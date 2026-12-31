@@ -216,6 +216,7 @@ nav:
           - What is hybrid simulation?: guides/hybrid.md
           - Hybrid example: examples/usage/10_hybrid_schrodinger_heisenberg.ipynb
           - Reproducing the propaq background: tutorials/quantum-fluid.ipynb
+  - Benchmarks: benchmarks.md
   - API reference:
       - reference/index.md
       - propaq.bases: reference/bases.md

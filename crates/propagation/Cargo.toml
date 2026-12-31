@@ -10,3 +10,15 @@ name = "propaq_propagation"
 propaq-core = { path = "../core" }
 num-complex = "0.4"
 rayon = "1.10"
+
+[dev-dependencies]
+criterion = { version = "0.5", features = ["html_reports"] }
+
+[[bench]]
+name = "kernels"
+harness = false
+
+[[bench]]
+name = "series"
+path = "../../benchmarks/rust/series.rs"
+harness = false

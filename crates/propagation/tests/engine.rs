@@ -245,6 +245,45 @@ fn rotations_match_the_reference_for_every_width() {
 }
 
 #[test]
+fn gates_that_change_few_terms_match_the_reference() {
+    let mut case = Case::new(2, 40, 8);
+    // Local gates change few terms, and wide gates change about one half.
+    let local = random_layers(9, 2, 40, 1).concat();
+    let wide: Vec<Gate> = local
+        .chunks(20)
+        .map(|gates| {
+            let mut gate = gates[0].clone();
+            for other in &gates[1..] {
+                for (word, other) in gate.generator.iter_mut().zip(&other.generator) {
+                    *word ^= other;
+                }
+            }
+            gate
+        })
+        .collect();
+    let layer = wide.iter().cycle().take(40).cloned().collect();
+    case.layers.insert(4, layer);
+    case.limits.coefficient = Some(1e-3);
+    assert!(case.check::<f64>(1e-12) > 1000);
+}
+
+#[test]
+fn blocks_with_mixed_phases_match_the_reference() {
+    let mut case = Case::new(2, 40, 6);
+    case.algebra.phases = true;
+    // A gate with a phase uses the general action. The blocks of 16 gates have
+    // no such gate, some of them, or only such gates.
+    for (index, gate) in case.layers.iter_mut().flatten().enumerate() {
+        let is_mixed = (48..112).contains(&index) && index % 5 == 0;
+        if is_mixed || (160..176).contains(&index) {
+            gate.phase = Complex64::new(-1.0, 0.0);
+        }
+    }
+    case.limits.coefficient = Some(1e-3);
+    assert!(case.check::<f64>(1e-12) > 1000);
+}
+
+#[test]
 fn many_partitions_match_the_reference() {
     let mut case = Case::new(1, 10, 6);
     case.limits.coefficient = Some(1e-5);
